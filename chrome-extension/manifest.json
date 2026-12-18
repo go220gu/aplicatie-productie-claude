@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Vertex iBee Import",
+  "version": "1.4",
+  "description": "Export comenzi din iBee in Vertex",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://app.ibee.ro/*",
+    "https://*.ibee.ro/*",
+    "https://go220gu.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Trimite in Vertex"
+  }
+}

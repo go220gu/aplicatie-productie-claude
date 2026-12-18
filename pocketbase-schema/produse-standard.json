@@ -1,0 +1,265 @@
+[
+  {
+    "id": "pbc_2746363272",
+    "listRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"view\" || @collection.role_permissions:standard.permissions.produse_standard ?= \"edit\")))",
+    "viewRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"view\" || @collection.role_permissions:standard.permissions.produse_standard ?= \"edit\")))",
+    "createRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"edit\"))) && @request.body.created_by = @request.auth.id",
+    "updateRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"edit\"))) && (@request.body.created_by:isset = false || @request.body.created_by = created_by)",
+    "deleteRule": null,
+    "name": "produse_standard",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text1579384326",
+        "max": 180,
+        "min": 0,
+        "name": "name",
+        "pattern": "",
+        "presentable": true,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text1997877400",
+        "max": 80,
+        "min": 0,
+        "name": "code",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text105650625",
+        "max": 100,
+        "min": 0,
+        "name": "category",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "json2918445923",
+        "maxSize": 500000,
+        "name": "data",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "hidden": false,
+        "id": "bool1639016958",
+        "name": "archived",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
+      },
+      {
+        "hidden": false,
+        "id": "file3760176746",
+        "maxSelect": 8,
+        "maxSize": 8388608,
+        "mimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "name": "images",
+        "presentable": false,
+        "protected": false,
+        "required": false,
+        "system": false,
+        "thumbs": [
+          "600x450",
+          "1200x900"
+        ],
+        "type": "file"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "hidden": false,
+        "id": "relation3725765462",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "created_by",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_standard_product_code ON produse_standard (code) WHERE code != ''",
+      "CREATE INDEX idx_standard_product_category ON produse_standard (category, archived)"
+    ],
+    "system": false
+  },
+  {
+    "id": "pbc_2710614718",
+    "listRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"view\" || @collection.role_permissions:standard.permissions.produse_standard ?= \"edit\")))",
+    "viewRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"view\" || @collection.role_permissions:standard.permissions.produse_standard ?= \"edit\")))",
+    "createRule": "@request.auth.id != \"\" && (@request.auth.roluri:each ?= \"admin\" || ((@request.auth.roluri:each ?= @collection.role_permissions:standard.role_id || @request.auth.roluri:each ?= @collection.role_permissions:standard.role_name) && (@collection.role_permissions:standard.permissions.produse_standard ?= \"edit\"))) && @request.body.created_by = @request.auth.id",
+    "updateRule": null,
+    "deleteRule": null,
+    "name": "oferte_standard",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text2929936659",
+        "max": 80,
+        "min": 0,
+        "name": "reference",
+        "pattern": "",
+        "presentable": true,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text3343123541",
+        "max": 200,
+        "min": 0,
+        "name": "client",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "json4274335913",
+        "maxSize": 500000,
+        "name": "content",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "hidden": false,
+        "id": "file3630795382",
+        "maxSelect": 1,
+        "maxSize": 20971520,
+        "mimeTypes": [
+          "application/pdf"
+        ],
+        "name": "document",
+        "presentable": false,
+        "protected": true,
+        "required": true,
+        "system": false,
+        "thumbs": null,
+        "type": "file"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "hidden": false,
+        "id": "relation3725765462",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "created_by",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_standard_offer_reference ON oferte_standard (reference)"
+    ],
+    "system": false
+  }
+]

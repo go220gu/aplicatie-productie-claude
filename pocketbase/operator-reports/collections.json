@@ -1,0 +1,23 @@
+[
+  {
+    "id": "pbc_opreports01",
+    "name": "operator_reports",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      { "id": "text1601200101", "name": "reporter", "type": "text", "required": true, "max": 15 },
+      { "id": "text1601200102", "name": "target", "type": "text", "required": true, "max": 30 },
+      { "id": "select1601200103", "name": "status", "type": "select", "required": true, "maxSelect": 1, "values": ["new", "resolved", "not_needed"] },
+      { "id": "text1601200104", "name": "submitted", "type": "text", "required": true, "max": 30 },
+      { "id": "number1601200105", "name": "revision", "type": "number", "onlyInt": true, "min": 0 },
+      { "id": "json1601200106", "name": "data", "type": "json", "required": true, "maxSize": 65536 },
+      { "id": "file1601200107", "name": "images", "type": "file", "maxSelect": 6, "maxSize": 550000, "mimeTypes": ["image/jpeg", "image/png", "image/webp"], "protected": true, "thumbs": [] }
+    ],
+    "indexes": ["CREATE INDEX idx_operator_reports_status_date ON operator_reports (status, submitted DESC)"]
+  }
+]

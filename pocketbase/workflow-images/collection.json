@@ -1,0 +1,19 @@
+[
+  {
+    "id": "pbc_wfimages001",
+    "name": "workflow_images",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      { "name": "root", "type": "text", "required": true, "max": 40 },
+      { "name": "actor", "type": "text", "required": true, "max": 15 },
+      { "name": "image", "type": "file", "required": true, "maxSelect": 1, "maxSize": 1048576, "mimeTypes": ["image/png", "image/jpeg"], "protected": true, "thumbs": [] }
+    ],
+    "indexes": []
+  }
+]

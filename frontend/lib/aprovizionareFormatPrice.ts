@@ -1,0 +1,141 @@
+import { isPriceOnBaseUnit } from "@/lib/transferAprovPriceToMagazie";
+import {
+  formatNamesMatch,
+  mergeFormateForMaterial,
+  type FormatLike,
+} from "@/lib/magazieFormate";
+
+export type AprovRowLike = {
+  nume: string;
+  format?: string;
+  pret_unitate?: number;
+};
+
+export type AprovFormatOption = {
+  id: string;
+  label: string;
+  extra?: {
+    hasPretInDb?: boolean;
+    pret_unitar?: number;
+    moneda?: string;
+  };
+};
+
+export type ResolvedAprovPrice = {
+  pret: number;
+  moneda: string;
+};
+
+function findMaterial(stocMateriale: any[], materialNume: string) {
+  const needle = String(materialNume || "").trim().toLowerCase();
+  if (!needle) return null;
+  return (
+    stocMateriale.find((m) => String(m.nume || "").trim().toLowerCase() === needle) || null
+  );
+}
+
+function getMergedFormatsForMaterial(mat: any, stocFormate: any[]): FormatLike[] {
+  const onMaterial = stocFormate.filter((f) => f.material_id === mat.id);
+  const templates = mat.expand?.formate_suportate || [];
+  return mergeFormateForMaterial(onMaterial, templates);
+}
+
+/** Opțiuni format pentru dropdown aprovizionare (cu flag preț în DB). */
+export function buildFormatOptionsForAprov(
+  materialNume: string,
+  stocMateriale: any[],
+  stocFormate: any[]
+): AprovFormatOption[] {
+  const m = findMaterial(stocMateriale, materialNume);
+  if (!m) {
+    return stocFormate.map((f) => ({
+      id: f.id,
+      label: f.nume,
+      extra: formatExtra(f, undefined),
+    }));
+  }
+
+  const merged = getMergedFormatsForMaterial(m, stocFormate);
+  return merged.map((f) => ({
+    id: f.id,
+    label: f.nume || "",
+    extra: formatExtra(f, m),
+  }));
+}
+
+function formatExtra(f: FormatLike, material?: any) {
+  const pret = Number(f.pret_unitar);
+  const hasPret = Number.isFinite(pret) && pret > 0;
+  return {
+    hasPretInDb: hasPret,
+    pret_unitar: hasPret ? pret : undefined,
+    moneda: (f.moneda || material?.moneda || "EUR") as string,
+  };
+}
+
+/** Preț din magazie pentru material + format (sau UM de bază). */
+export function resolveFormatPriceForAprov(
+  materialNume: string,
+  formatNume: string,
+  stocMateriale: any[],
+  stocFormate: any[]
+): ResolvedAprovPrice | null {
+  const m = findMaterial(stocMateriale, materialNume);
+  if (!m) return null;
+
+  const um = m.unitate_masura || "buc";
+  const formatLabel = String(formatNume || "").trim();
+
+  if (isPriceOnBaseUnit(formatLabel, um)) {
+    const pret = Number(m.pret_unitar);
+    if (Number.isFinite(pret) && pret > 0) {
+      return { pret, moneda: m.moneda || "EUR" };
+    }
+    return null;
+  }
+
+  const merged = getMergedFormatsForMaterial(m, stocFormate);
+  const fmt =
+    merged.find((f) => formatNamesMatch(f.nume || "", formatLabel)) ||
+    stocFormate.find((f) => formatNamesMatch(f.nume || "", formatLabel));
+
+  if (fmt) {
+    const pret = Number(fmt.pret_unitar);
+    if (Number.isFinite(pret) && pret > 0) {
+      return { pret, moneda: fmt.moneda || m.moneda || "EUR" };
+    }
+  }
+
+  return null;
+}
+
+/** Completează pret_unitate din magazie (opțional doar unde lipsește). */
+export function fillAprovPricesFromDb<T extends AprovRowLike>(
+  rows: T[],
+  stocMateriale: any[],
+  stocFormate: any[],
+  onlyEmpty = true
+): T[] {
+  return rows.map((row) => {
+    if (onlyEmpty && row.pret_unitate != null && Number(row.pret_unitate) > 0) return row;
+    const resolved = resolveFormatPriceForAprov(
+      row.nume,
+      row.format || "",
+      stocMateriale,
+      stocFormate
+    );
+    if (!resolved) return row;
+    return { ...row, pret_unitate: resolved.pret };
+  });
+}
+
+export function optionHasPretInDb(
+  options: AprovFormatOption[],
+  value: string
+): boolean {
+  const v = String(value || "").trim();
+  if (!v) return false;
+  return options.some(
+    (o) => o.label === v && o.extra?.hasPretInDb === true
+  );
+}

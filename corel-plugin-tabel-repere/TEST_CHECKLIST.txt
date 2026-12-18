@@ -1,0 +1,52 @@
+================================================================================
+  TEST CHECKLIST - Tabel Repere CorelDRAW 2024
+================================================================================
+
+Pregatire
+[ ] Plugin importat (vezi INSTALL.txt)
+[ ] Document CDR nou, unitati mm
+[ ] Creeaza 3-4 forme pe pagina 1
+[ ] Redenumeste-le:
+      placare fata_Forex 3mm_3buc
+      spate_HDF 18mm_1buc
+      latura stanga_Plexi 5mm_2buc
+      usa_glisanta_aluminiu_1buc
+
+Header
+[ ] Deschide ShowTabelRepere
+[ ] Completeaza Nr. comanda, Client, Denumire comanda
+[ ] Apasa "Actualizeaza header pe tabel" (dupa ce exista cel putin 1 reper)
+
+Adaugare
+[ ] Selecteaza primul reper -> Adauga reper
+[ ] Verifica: apare in lista; se creeaza pagina "Tabel Repere 1"
+[ ] Verifica coloane: Nr, Previzualizare, Denumire, Dimensiune, Material, Cantitate
+[ ] Verifica dimensiunea (mm) vs bounding box din Corel
+[ ] Verifica thumbnail (imagine in celula Previzualizare)
+[ ] Adauga restul reperelor pe rand
+
+Paginare
+[ ] Adauga destule repere ca sa depaseasca o pagina (~8-9 randuri)
+[ ] Verifica pagina "Tabel Repere 2"
+[ ] Footer: "Pagina 1 / 2", "Pagina 2 / 2"
+[ ] Numerotarea Nr continua pe pagina 2 (nu reincepe de la 1)
+[ ] Header (comanda/client/denumire) apare pe ambele pagini
+
+Editare
+[ ] Selecteaza un reper din lista -> Sterge selectat -> tabel regenerat
+[ ] Regenereaza tabel -> layout recreat, date pastrate
+[ ] Schimba Client -> Actualizeaza header -> text nou pe pagini
+
+Persistenta
+[ ] Salveaza CDR, inchide formularul
+[ ] Redeschide ShowTabelRepere -> lista se reincarca
+[ ] Optional: verifica fisierul sidecar Nume.cdr.repere.txt langa CDR
+
+Reset
+[ ] Reseteaza tot -> lista goala, paginile "Tabel Repere *" dispar
+[ ] Pagina de desen (cu vectorii originali) ramane intacta
+
+Erori asteptate (mesaje clare, fara crash)
+[ ] Adauga fara selectie
+[ ] Adauga obiect fara Name
+[ ] Adauga obiect cu Name invalid (fara _)

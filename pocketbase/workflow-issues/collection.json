@@ -1,0 +1,273 @@
+[
+  {
+    "id": "pbc_vertexissues",
+    "name": "workflow_issues",
+    "type": "base",
+    "system": false,
+    "listRule": "@request.auth.collectionName = \"users\"",
+    "viewRule": "@request.auth.collectionName = \"users\"",
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "name": "title",
+        "type": "text",
+        "id": "4a1c09efdfb7fd9",
+        "required": false,
+        "max": 180
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "id": "6eb62c69ea86b30",
+        "required": false,
+        "max": 4000
+      },
+      {
+        "name": "source_collection",
+        "type": "text",
+        "id": "813b3c9414f8d9a",
+        "required": false,
+        "max": 40
+      },
+      {
+        "name": "source_record",
+        "type": "text",
+        "id": "629f7471c96a519",
+        "required": false,
+        "max": 40
+      },
+      {
+        "name": "source_key",
+        "type": "text",
+        "id": "f12b2d1d387ffbe",
+        "required": false,
+        "max": 300
+      },
+      {
+        "name": "source_ref",
+        "type": "text",
+        "id": "cc6bef018f4aef8",
+        "required": false,
+        "max": 500
+      },
+      {
+        "name": "resolution",
+        "type": "text",
+        "id": "91fb614f25bf6ce",
+        "required": false,
+        "max": 4000
+      },
+      {
+        "name": "state",
+        "type": "select",
+        "id": "b3a804d900cab17",
+        "maxSelect": 1,
+        "required": true,
+        "values": [
+          "new",
+          "claimed",
+          "resolved"
+        ]
+      },
+      {
+        "name": "severity",
+        "type": "select",
+        "id": "38370b1cc16e234",
+        "maxSelect": 1,
+        "required": true,
+        "values": [
+          "normal",
+          "critical"
+        ]
+      },
+      {
+        "name": "category",
+        "type": "select",
+        "id": "121409f8ad26715",
+        "maxSelect": 1,
+        "required": true,
+        "values": [
+          "material",
+          "files",
+          "graphics",
+          "technical",
+          "schedule",
+          "other"
+        ]
+      },
+      {
+        "name": "owner",
+        "type": "relation",
+        "id": "f1511c0ed9b7065",
+        "collectionId": "_pb_users_auth_",
+        "cascadeDelete": false,
+        "maxSelect": 1,
+        "minSelect": 0,
+        "required": false
+      },
+      {
+        "name": "reporter",
+        "type": "relation",
+        "id": "5aae63f8bba47a6",
+        "collectionId": "_pb_users_auth_",
+        "cascadeDelete": false,
+        "maxSelect": 1,
+        "minSelect": 0,
+        "required": false
+      },
+      {
+        "name": "escalate_to",
+        "type": "relation",
+        "id": "1d2d0bbd991b77e",
+        "collectionId": "_pb_users_auth_",
+        "cascadeDelete": false,
+        "maxSelect": 1,
+        "minSelect": 0,
+        "required": false
+      },
+      {
+        "name": "watchers",
+        "type": "relation",
+        "id": "f75578584a887ac",
+        "collectionId": "_pb_users_auth_",
+        "cascadeDelete": false,
+        "maxSelect": 99,
+        "minSelect": 0,
+        "required": false
+      },
+      {
+        "name": "order_ref",
+        "type": "relation",
+        "id": "a2267fd69b2b0c7",
+        "collectionId": "pbc_2171490564",
+        "cascadeDelete": false,
+        "maxSelect": 1,
+        "minSelect": 0,
+        "required": false
+      },
+      {
+        "name": "revision",
+        "id": "bb52443bdc3fcbc",
+        "type": "number",
+        "onlyInt": true,
+        "min": 1,
+        "required": true
+      },
+      {
+        "name": "response_due",
+        "id": "0a3c812347458e2",
+        "type": "date",
+        "required": false
+      },
+      {
+        "name": "taken_at",
+        "id": "e24dbdbdc6273b2",
+        "type": "date",
+        "required": false
+      },
+      {
+        "name": "resolved_at",
+        "id": "0a5d9a67b0d35e5",
+        "type": "date",
+        "required": false
+      },
+      {
+        "name": "escalated_at",
+        "id": "db22d1cc54e02e9",
+        "type": "date",
+        "required": false
+      },
+      {
+        "name": "history",
+        "id": "dd8721cae9763ec",
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "name": "created",
+        "id": "3df8c4f5336a1d3",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": false
+      },
+      {
+        "name": "updated",
+        "id": "60dd67a22db227a",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": true
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_vertex_issue_source ON workflow_issues (source_ref) WHERE source_ref != '' AND state != 'resolved'"
+    ]
+  },
+  {
+    "id": "pbc_vertexrevs0",
+    "name": "workflow_issue_commits",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "values": [
+          "revision",
+          "maintenance",
+          "cursor"
+        ],
+        "maxSelect": 1,
+        "name": "kind",
+        "type": "select",
+        "required": true,
+        "id": "select1002749145"
+      },
+      {
+        "name": "issue_key",
+        "type": "text",
+        "max": 30,
+        "id": "text85227156"
+      },
+      {
+        "onlyInt": true,
+        "min": 0,
+        "name": "revision",
+        "type": "number",
+        "id": "number1835210188"
+      },
+      {
+        "name": "cursor",
+        "maxSize": 2048,
+        "type": "json",
+        "id": "json3313461902"
+      },
+      {
+        "onCreate": true,
+        "name": "created",
+        "type": "autodate",
+        "onUpdate": false,
+        "id": "autodate2990389176"
+      },
+      {
+        "onCreate": true,
+        "name": "updated",
+        "type": "autodate",
+        "onUpdate": true,
+        "id": "autodate3332085495"
+      },
+      {
+        "name": "fingerprint",
+        "type": "text",
+        "max": 100,
+        "id": "text4228609354"
+      }
+    ],
+    "indexes": []
+  }
+]

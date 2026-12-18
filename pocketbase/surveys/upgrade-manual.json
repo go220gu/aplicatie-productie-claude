@@ -1,0 +1,148 @@
+[
+  {
+    "id": "pbc_sitesurvey1",
+    "name": "site_surveys",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "text1912200000",
+        "name": "owner",
+        "type": "text",
+        "max": 30,
+        "required": true
+      },
+      {
+        "id": "text1912200001",
+        "name": "title",
+        "type": "text",
+        "max": 200,
+        "required": true
+      },
+      {
+        "id": "text1912200002",
+        "name": "client",
+        "type": "text",
+        "max": 200,
+        "required": false
+      },
+      {
+        "id": "text1912200003",
+        "name": "at",
+        "type": "text",
+        "max": 30,
+        "required": true
+      },
+      {
+        "id": "text1912200004",
+        "name": "order",
+        "type": "text",
+        "max": 30,
+        "required": false
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX idx_site_surveys_at ON site_surveys (at DESC)"
+    ]
+  },
+  {
+    "id": "pbc_siteitems01",
+    "name": "site_survey_items",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "text1912200100",
+        "name": "project",
+        "type": "text",
+        "max": 30,
+        "required": true
+      },
+      {
+        "id": "text1912200101",
+        "name": "actor",
+        "type": "text",
+        "max": 30,
+        "required": true
+      },
+      {
+        "id": "select1912200102",
+        "name": "state",
+        "type": "select",
+        "maxSelect": 1,
+        "required": true,
+        "values": [
+          "uploaded",
+          "analyzing",
+          "draft",
+          "final",
+          "failed"
+        ]
+      },
+      {
+        "id": "number1912200103",
+        "name": "revision",
+        "type": "number",
+        "min": 0,
+        "onlyInt": true
+      },
+      {
+        "id": "json1912200104",
+        "name": "data",
+        "type": "json",
+        "maxSize": 1048576,
+        "required": true
+      },
+      {
+        "id": "file1912200105",
+        "name": "photo",
+        "type": "file",
+        "maxSelect": 1,
+        "maxSize": 550000,
+        "required": false,
+        "protected": true,
+        "mimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "thumbs": []
+      },
+      {
+        "id": "text1912200106",
+        "name": "at",
+        "type": "text",
+        "max": 30,
+        "required": true
+      },
+      {
+        "id": "file1912200107",
+        "name": "photos",
+        "type": "file",
+        "maxSelect": 2,
+        "maxSize": 550000,
+        "required": false,
+        "protected": true,
+        "mimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "thumbs": []
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX idx_site_survey_items_at ON site_survey_items (project, at)"
+    ]
+  }
+]

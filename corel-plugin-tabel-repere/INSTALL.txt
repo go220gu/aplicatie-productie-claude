@@ -1,0 +1,123 @@
+================================================================================
+  TABEL REPERE - Plugin VBA pentru CorelDRAW 2024
+  Instalare
+================================================================================
+
+CERINTE
+- CorelDRAW 2024 (cu VBA activ)
+- Windows
+
+STRUCTURA FISIERE
+  corel-plugin-tabel-repere\
+    modules\
+      modMain.bas
+      modParser.bas
+      modThumb.bas
+      modLayout.bas
+      modStore.bas
+      modActions.bas
+      modExportSelection.bas
+      ReperItem.cls          <- Class Module
+    forms\
+      frmTabelRepere.frm
+    INSTALL.txt             <- acest fisier
+    TEST_CHECKLIST.txt
+    CONVENTIE_NUME.txt
+
+--------------------------------------------------------------------------------
+PASUL 1 - Deschide editorul VBA
+--------------------------------------------------------------------------------
+1. Deschide CorelDRAW 2024
+2. Meniu: Tools > Macros > Macro Editor...
+   (sau Alt+F11 in unele instalari)
+3. In Project Explorer vei vedea proiectul GlobalMacros sau un proiect GMS
+
+Recomandat: creeaza un proiect GMS dedicat
+  - File > New Project (sau in Macro Manager: New > GMS)
+  - Salveaza ca: TabelRepere.gms
+  - Locatie tipica GMS:
+    %AppData%\Corel\CorelDRAW Graphics Suite 2024\Draw\GMS\
+
+--------------------------------------------------------------------------------
+PASUL 2 - Import module
+--------------------------------------------------------------------------------
+In VBA Editor, pe proiectul TabelRepere:
+
+A) Module standard (.bas) - click dreapta pe proiect > Import File...
+   Importa pe rand:
+   - modMain.bas
+   - modParser.bas
+   - modThumb.bas
+   - modLayout.bas
+   - modStore.bas
+   - modActions.bas
+   - modExportSelection.bas
+
+B) Class module (.cls)
+   - Import File... > ReperItem.cls
+   - SAU: Insert > Class Module, redenumeste in Properties la "ReperItem",
+     apoi lipeste continutul din ReperItem.cls (fara header-ul VERSION/BEGIN)
+
+--------------------------------------------------------------------------------
+PASUL 3 - UserForm
+--------------------------------------------------------------------------------
+Varianta A (import):
+  - File > Import File > forms\frmTabelRepere.frm
+  - Daca cere .frx si esueaza, foloseste Varianta B
+
+Varianta B (manual, recomandata daca importul esueaza):
+  1. Insert > UserForm
+  2. In Properties: Name = frmTabelRepere, Caption = Tabel Repere
+  3. Nu e nevoie sa desenezi controale (se creeaza din cod)
+  4. Dublu-click pe form > sterge tot codul generat
+  5. Lipeste DOAR partea de cod din frmTabelRepere.frm
+     (de la "Option Explicit" pana la final, FARA liniile VERSION/Begin/Attribute)
+
+--------------------------------------------------------------------------------
+PASUL 4 - Ruleaza
+--------------------------------------------------------------------------------
+1. In CorelDRAW deschide un document (.cdr)
+2. Tools > Macros > Run Macro...
+3. Alege: TabelRepere.ShowTabelRepere  (sau GlobalMacros... dupa unde ai importat)
+4. Apare fereastra "Tabel Repere"
+
+OPTIONAL - buton pe toolbar:
+  Tools > Options > Customization > Commands > Macros
+  Drag & drop ShowTabelRepere pe o bara de instrumente
+
+--------------------------------------------------------------------------------
+PASUL 5 - Folosire
+--------------------------------------------------------------------------------
+1. Completeaza Nr. comanda / Client / Denumire comanda
+2. Redenumeste in Object Manager fiecare reper:
+     Denumire_Material_Cantitate
+     Exemplu: placare fata_Forex 3mm_3buc
+3. Selecteaza forma sau grupul
+4. Apasa "Adauga reper"
+5. Se creeaza/actualizeaza pagini A4 "Tabel Repere N" in acelasi document
+6. Cand se umple pagina, se adauga automat pagina urmatoare (cu numerotare)
+
+--------------------------------------------------------------------------------
+NOTE
+--------------------------------------------------------------------------------
+- Unitati: tabelul se genereaza in mm, A4 portrait (210 x 297)
+- Datele se pastreaza in layer-ul ascuns TBL_REP_META + fisier sidecar
+  langa CDR: NumeFisier.cdr.repere.txt
+- Thumbnail-urile temporare: %TEMP%\CorelTabelRepere\
+- "Reseteaza tot" sterge reperele si paginile de tabel (nu sterge paginile de desen)
+
+--------------------------------------------------------------------------------
+DEPANARE
+--------------------------------------------------------------------------------
+"Selecteaza o forma..."
+  -> Nu ai nimic selectat
+
+"Format invalid"
+  -> Numele obiectului trebuie sa aiba exact structura X_Y_Z cu 2 underscore-uri
+     (underscore-uri in denumire sunt OK: se parseaza din dreapta)
+
+Thumbnail gol
+  -> Verifica ca exportul PNG e permis; incearca din nou "Regenereaza tabel"
+
+Eroare la UserForm
+  -> Refa formularul cu Varianta B din Pasul 3

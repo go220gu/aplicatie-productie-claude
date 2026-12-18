@@ -1,0 +1,3 @@
+import type {jsPDF} from 'jspdf';
+import {surveySymbol} from './surveySymbols';
+export function drawSurveySymbolPdf(doc:jsPDF,id:string|undefined,cx:number,cy:number,size:number){const symbol=surveySymbol(id),x=cx-size/2,y=cy-size/2,scale=size/24;doc.saveGraphicsState();doc.setLineWidth(size*.075);doc.setLineCap('round');doc.setLineJoin('round');for(const line of symbol.lines)for(let i=1;i<line.length;i++)doc.line(x+line[i-1][0]*scale,y+line[i-1][1]*scale,x+line[i][0]*scale,y+line[i][1]*scale);for(const[a,b,r]of symbol.circles||[])doc.circle(x+a*scale,y+b*scale,r*scale,'S');doc.restoreGraphicsState();}

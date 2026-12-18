@@ -1,0 +1,42 @@
+{
+  "name": "Sistem Productie",
+  "short_name": "Productie",
+  "description": "Aplicatie management productie",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "shortcuts": [
+    {
+      "name": "Semnalează / mențiune",
+      "short_name": "Semnalează",
+      "description": "Trimite text și fotografii pentru o lucrare de-a ta",
+      "url": "/semnaleaza",
+      "icons": [
+        {
+          "src": "/report-shortcut.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Relevee",
+      "short_name": "Relevee",
+      "description": "Fotografii, schițe și cote",
+      "url": "/relevee"
+    }
+  ],
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

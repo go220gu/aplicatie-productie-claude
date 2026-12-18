@@ -1,0 +1,31 @@
+================================================================================
+  CONVENTIE DENUMIRE REPERE
+================================================================================
+
+Format obligatoriu (Object Manager > Name):
+
+  Denumire_Material_Cantitate
+
+Separatoare: caracterul underscore "_"
+Parsare: din DREAPTA (ultimele 2 underscore-uri)
+
+Exemple CORECTE:
+  placare fata_Forex 3mm_3buc
+  -> Denumire  = placare fata
+  -> Material  = Forex 3mm
+  -> Cantitate = 3buc
+
+  usa_glisanta_HDF 18mm_2buc
+  -> Denumire  = usa_glisanta     (underscore pastrat in denumire)
+  -> Material  = HDF 18mm
+  -> Cantitate = 2buc
+
+  suport monitor_aluminiu_1
+  -> Denumire  = suport monitor
+  -> Material  = aluminiu
+  -> Cantitate = 1
+
+Exemple GRESITE:
+  placare fata Forex 3mm 3buc     (lipsesc underscore-urile)
+  placare fata_Forex 3mm          (lipseste cantitatea)
+  _Forex_3buc                     (denumire goala)

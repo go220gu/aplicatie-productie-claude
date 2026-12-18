@@ -1,0 +1,208 @@
+{
+  "source": "UI_WORKFLOW_PLAN.txt",
+  "updated": "2026-11-10",
+  "confirmedAcceptedPoints": [
+    2,
+    3,
+    6
+  ],
+  "currentPoint": 14,
+  "point4": {
+    "status": "ready_for_local_testing",
+    "area": "FiÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢a comenzii: General, Estimare ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i materiale, ProducÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âºie, LogisticÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i FiÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢iere",
+    "checkpoint": "Rollback/2026-11-09-order-sheet-tabs",
+    "schemaChanges": false,
+    "note": "Instrumentele de estimare ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i aprovizionare sunt accesate pe rutele existente; unificarea lor rÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ne pentru punctul 7."
+  },
+  "point5": {
+    "status": "accepted_for_implemented_modules",
+    "stages": [
+      {
+        "area": "FiÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢a comenzii ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i editorul consumurilor",
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-06-save-feedback"
+      },
+      {
+        "area": "Dashboard aprovizionare ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i centralizatorul comenzii",
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-06-aprovizionare-save-feedback"
+      },
+      {
+        "area": "Pagina magaziei: materiale, categorii, formate, imagini ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i alerte",
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-06-magazie-save-feedback"
+      }
+    ],
+    "remaining": "Extindere gradualÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â®n formularele rÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢mase; aceastÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ etapÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ acoperÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ pagina principalÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ a magaziei, fÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢rÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ schimbarea fluxurilor separate de intrÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ri/ieÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢iri de stoc."
+  },
+  "point6": {
+    "status": "accepted",
+    "area": "Statusuri ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i prioritÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âºi la /admin/status; /admin/workflow redirecÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºioneazÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ aici",
+    "checkpoint": "Rollback/2026-11-06-workflow-status-unification",
+    "schemaChanges": false
+  },
+  "nextPlannedPointAfter5": 6,
+  "nextPlannedPointAfter4": 7,
+  "nextPlannedPointTitle": "O singurÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ intrare pentru estimare, necesar ÃƒÆ’Ã†â€™Ãƒâ€¹Ã¢â‚¬Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢i aprovizionarea comenzii",
+  "note": "Starea celorlalte puncte nu a fost reconfirmatÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â®n aceastÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ etapÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢.",
+  "point7": {
+    "status": "stage_1_accepted",
+    "area": "Common navigation: Consumuri, Preturi si oferta, Aprovizionare",
+    "checkpoint": "Rollback/2026-11-09-estimate-workspace-navigation",
+    "schemaChanges": false,
+    "note": "Unified access and navigation only; existing editors, storage and explicit procurement import retained. Legacy necessary-material lists remain available separately.",
+    "remaining": "Validate stage 1 locally before changing data synchronization or consolidating legacy structures."
+  },
+  "point8": {
+    "status": "accepted",
+    "area": "Compact contextual actions, additional sections on demand, shortcuts to existing operation and details editors",
+    "checkpoint": "Rollback/2026-11-09-context-menu-quick-actions",
+    "schemaChanges": false
+  },
+  "point9": {
+    "status": "accepted",
+    "area": "Compact operator cards, secondary actions, expandable details and completed work",
+    "checkpoint": "Rollback/2026-11-09-operator-compact-cards",
+    "schemaChanges": false,
+    "latestAdjustment": {
+      "checkpoint": "Rollback/2026-11-09-operator-direct-paths",
+      "status": "accepted",
+      "note": "Direct production/print paths and Explorer; unique notes; compact slider without increments; smaller actions in one row."
+    }
+  },
+  "point10": {
+    "status": "stage_1_accepted",
+    "area": "Material details, formats/prices, stock and history; common material links",
+    "checkpoint": "Rollback/2026-11-09-warehouse-material-sections",
+    "schemaChanges": false,
+    "remaining": "Catalog associations and creation dialogs retain their existing routes and logic. Further consolidation follows local validation.",
+    "baseUnitEditing": {
+      "status": "accepted",
+      "checkpoint": "Rollback/2026-11-09-warehouse-base-unit",
+      "schemaChanges": false
+    }
+  },
+  "point11": {
+    "status": "accepted",
+    "area": "Read-only attention indicators and filtered lists, grouped dashboard tools",
+    "checkpoint": "Rollback/2026-11-09-dashboard-attention",
+    "schemaChanges": false
+  },
+  "point12": {
+    "status": "accepted",
+    "area": "Unified team, machine, person-tag mapping and operator account assignments",
+    "checkpoint": "Rollback/2026-11-10-team-machines",
+    "schemaChanges": false
+  },
+  "point13": {
+    "status": "stage_1_accepted",
+    "area": "Grouped global search, order metadata, permission-aware module pages, keyboard navigation and record-specific destinations",
+    "checkpoint": "Rollback/2026-11-10-global-search",
+    "schemaChanges": false,
+    "remaining": "Optional later stage: creation actions and secondary administration pages.",
+    "keyboardActions": {
+      "status": "accepted",
+      "checkpoint": "Rollback/2026-11-10-search-keyboard-actions",
+      "schemaChanges": false,
+      "note": "Explicit container scrolling, Right opens, Left keyboard quick editors for order fields and material price/unit/owned formats; background refresh preserves navigation."
+    }
+  },
+  "point14": {
+    "status": "stage_2_ready_for_local_testing",
+    "area": "Transport daily program, optional route map, secondary vehicle administration and visible/resettable filters",
+    "checkpoint": "Rollback/2026-11-10-transport-daily-view",
+    "schemaChanges": false,
+    "remaining": "Gradually standardize remaining modules after local validation.",
+    "transportStatus": "accepted",
+    "ordersList": {
+      "status": "ready_for_local_testing",
+      "area": "Primary new order action, grouped list options, compact sorting, saved-rule summaries, safe filter reset and distinct status/workflow/logistics presentation",
+      "checkpoint": "Rollback/2026-11-10-orders-list-presentation",
+      "schemaChanges": false,
+      "compactHeader": {
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-10-orders-list-compact",
+        "schemaChanges": false,
+        "note": "Visual-only compact header, views, search/sort row and inline rule summary. Existing actions and order rows retained."
+      }
+    }
+  },
+  "productionWorkflowRoadmap": {
+    "currentStage": 5,
+    "stages": [
+      {
+        "id": 1,
+        "title": "Tools and team from calendar and orders",
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-10-workspace-utilities",
+        "schemaChanges": false
+      },
+      {
+        "id": 2,
+        "title": "Shared issues, owner, acknowledgement and escalation",
+        "status": "context_reporting_ready_for_local_testing",
+        "checkpoint": "Rollback/2026-11-10-workflow-issue-menu",
+        "schemaChanges": true,
+        "activation": "User imported collections and enabled Batch API; local core worked. Incomplete GUI import of technical fields was repaired manually using repair-commits.json and user confirmed 100-source synchronization. No new collections for recipient groups or ASAP. Vercel upload not performed.",
+        "backend": "Next.js API routes on Vercel with atomic PocketBase batches and private revision guards",
+        "feedback": "Optional details, ASAP, server order sorting and readable selection, two-column searchable recipients with personal presets, temporary red order colors, mandatory per-problem review queue, optimistic revision protection and import repair with explicit field IDs.",
+        "deletion": "Confirmed permanent deletion for active/resolved issues, server authorization/revision guards, source signal cleanup and notification retirement. Isolated PocketBase 0.40.6 and browser tests passed; no schema changes.",
+        "contextualReporting": "Shared global report dialog from order context menus and keyboard search quick actions, preassociated orders, generic material report, focus/portal handling. No schema or environment changes.",
+        "searchNavigation": "Page shortcuts follow personal sidebar order/visibility. User explicitly chose to retain order/material/client record search regardless of hidden page shortcuts."
+      },
+      {
+        "id": 3,
+        "title": "Production readiness and confirmed revisions",
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-13-standalone-production",
+        "schemaChanges": false,
+        "implemented": "Evidence panel plus shared explicit confirmations for files, technical details and materials; not-required and withdrawal, trusted author/time, immutable audit, canonical source signatures with needs-review on relevant changes, draft protection and server permissions/revision guards. Existing private commits storage, no schema changes or automatic release block.",
+        "revisionCommunication": "Browser SDK capture of relevant successful saves after active calendar planning; bounded before/after comparisons, server-routed operators/persons/agent/confirmers/issue stakeholders, persistent notices and formal receipts independent of bell reads/deletes. Atomic deduplicated delivery, per-user per-operation browser outbox, native SDK and isolated PocketBase tests. No new schema or environment variables. Direct external PB writes are not intercepted.",
+        "calendarIntegration": "Active unfinished main-calendar entries or dated unfinished machine operations replace the legacy in_productie gate. Shared batched status for visible orders, subtle grey/green/orange shields, compact confirmation/history dialog, preserved card colours/heights and pinned machine drawers. Calendar permissions are enforced on the server.",
+        "operatorIntegration": "Shared indicator on linked operator jobs and completed work, direct opening of the current operator pending revision, read-only preparation through verified direct/linked machine assignment, no new technical edit rights, unchanged progress/files/actions. Native and browser tests passed.",
+        "standaloneIntegration": "Same batched preparation and formal receipts for standalone machine tasks; stable task identity preserves private audit/receipts after linking and source deletion, independent order confirmations, assigned-operator read access, SDK specification tracking with no progress noise. Native PocketBase/SDK and Chrome tests passed. No schema or environment changes.",
+        "remaining": "Local validation of standalone tasks, then roadmap stage 4 (partial receipts and material reservations).",
+        "documentation": "frontend/docs/PRODUCTION_READINESS.md"
+      },
+      {
+        "id": 4,
+        "title": "Partial receipts and material reservations",
+        "status": "accepted",
+        "checkpoint": "Rollback/2026-11-17-material-availability",
+        "schemaChanges": false,
+        "implemented": "Shared procurement table receipt dialog; ordered/received/remaining quantities, partial status, immutable private server audit, corrections, pagination, guarded atomic writes and idempotent retries independent of draft JSON. Existing PocketBase configuration and private commits collection. Receipt ledger remains separate from physical stock; manual reservation support is described below.",
+        "relatedRequest": "Ctrl-hover previews in orders, main calendar and calendar search include the per-article additional description with line breaks.",
+        "manualReservations": "Explicit warehouse material and owned stock source per procurement row, partial quantities, saved-factor conversion to base units, release and private audit. Physical/reserved/available warehouse totals with batched reads. Atomic material and allocation guards prevent concurrent over-allocation and cross-material rebinding; idempotent retries, permission checks, stale identity and deficit handling. No schema or environment changes. Native PocketBase and browser tests passed.",
+        "reservationsDocumentation": "frontend/docs/STOCK_RESERVATIONS.md",
+        "receiptStockIntegration": "Optional atomic receipt + real stock movement, later transfer from received remainder, reversal with free-stock check, exact six-decimal conversions and whole-format validation. Trusted movement author/order, idempotent retries, receipt/material guards shared with reservations, independent authoritative transfer provenance preserved across older receipt writers. Numeric stock modifiers in legacy addition/consumption flows and stock history refresh. No schema or environment changes. Isolated PB and real-page browser checks passed.",
+        "receiptStockDocumentation": "frontend/docs/RECEIPTS_TO_STOCK.md",
+        "remaining": "Continue with stage 5; retain local validation of material indicators if needed.",
+        "documentation": "frontend/docs/PROCUREMENT_RECEIPTS.md",
+        "materialAvailability": "Read-only batched material coverage projection for calendar/readiness/operator indicators and compact details. Coverage requires valid explicit reservations; receipts and legacy in-stock markers alone never qualify. Changed or orphaned reservations, source metadata and shared physical deficits require review. Real six-decimal conversions, permission-scoped order/operator reads, no financial/other-order disclosure. Local/storage/realtime updates and visible 15-second refresh. Global feature flag depends on preparation and reservations; no schema changes.",
+        "materialAvailabilityDocumentation": "frontend/docs/MATERIAL_AVAILABILITY.md"
+      },
+      {
+        "id": 5,
+        "title": "Operation dependencies, capacity and final quality checks",
+        "status": "visual_workflow_ready_for_local_testing",
+        "checkpoint": "Rollback/2026-11-18-visual-workflow",
+        "schemaChanges": false,
+        "documentation": "frontend/docs/VISUAL_WORKFLOWS.md",
+        "visualWorkflow": "Machine library, visual DAG with parallel branches/joins and repeated machines, keyboard and pointer editing, explicit planning, shared templates, all-node calendar indicators with unscheduled state, operator instructions and live completion dependencies. Stable free-task group identity and lossless linking through private alias. Existing order plans imported without JSON rewrites; new operations materialize as independent calendar task records in atomic revision-guarded batches. 128 selected native tests and actual-component Chrome fixture passed; no new lint messages, unchanged 27 baseline TypeScript errors.",
+        "implemented": "Per-order operation DAG in private commits, explicit multi-prerequisite editor, transitive finished/reopen status, missing/converted-operation review, revision and operation-identity signature protection, atomic graph guards and trusted edit history. Compact calendar and operator indicators; fresh advisory check before Start, cancel before automatic pause, confirmed override included in existing activity log. Global feature switch, batched visible reads, realtime/local/storage/focus/poll refresh.",
+        "remaining": "User validation of the visual workflow and templates locally; then machine capacity, followed by final quality checks."
+      }
+    ]
+  },
+  "applicationFeatures": {
+    "status": "ready_for_local_testing",
+    "scope": "global_for_company",
+    "date": "2026-11-17",
+    "checkpoint": "Rollback/2026-11-17-app-features",
+    "documentation": "frontend/docs/APP_FEATURES.md",
+    "schemaChanges": false,
+    "initialCatalogCount": 17,
+    "implemented": "Admin-managed optional capabilities, explicit save, dependency suspension with retained child preferences, 30-second/focus refresh, multi-role server authorization, optimistic revision and atomic guards. UI effects and SDK tracking suspended, relevant server endpoints enforce flags. Saved stock/receipts/reservations/issues/audits retained; integrity protections stay mandatory. Visual redesign is not rolled back.",
+    "remaining": "Local user validation; then continue material availability in calendar/readiness. Historical capabilities outside the initial catalog keep existing settings and may be connected explicitly later."
+  }
+}

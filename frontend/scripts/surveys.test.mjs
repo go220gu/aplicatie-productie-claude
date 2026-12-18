@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {spawn,spawnSync} from 'node:child_process';
+import * as crypto from 'node:crypto';
+import ts from 'typescript';
+import PocketBase from 'pocketbase';
+import {jsPDF} from 'jspdf';
+import {PDFDocument} from 'pdf-lib';
+import {encode as encodePng} from 'fast-png';
+const root=path.resolve(import.meta.dirname,'../..'),directory=path.join(root,'Test_Output',`surveys-manual-${Date.now()}`);fs.mkdirSync(directory,{recursive:true});
+const binary=path.join(root,'Test_Output/pocketbase-0.40.6/pocketbase.exe'),args=['--dir',path.join(directory,'pb_data'),'--hooksDir',path.join(directory,'no_hooks')],email='fixture@example.invalid',password='Fixture-App-Features-8215!';
+assert.equal(spawnSync(binary,['superuser','upsert',email,password,...args],{windowsHide:true}).status,0);
+const child=spawn(binary,['serve','--http=127.0.0.1:8215',...args],{windowsHide:true,stdio:'ignore'}),admin=new PocketBase('http://127.0.0.1:8215');admin.autoCancellation(false);
+const cache=new Map();let upstreamCalls=0;
+const safeFetch=async(url,options)=>{assert(String(url).startsWith(admin.baseURL),'No external APIs may be called by surveys');upstreamCalls++;return fetch(url,options);};
+function load(file,overrides={}){const filename=path.join(root,'frontend',file);if(cache.has(filename)&&!Object.keys(overrides).length)return cache.get(filename).exports;const module={exports:{}};cache.set(filename,module);vm.runInNewContext(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,{module,exports:module.exports,require:key=>{if(key in overrides)return overrides[key];if(key==='node:crypto')return crypto;const target=key.startsWith('@/')?key.slice(2):path.relative(path.join(root,'frontend'),path.resolve(path.dirname(filename),key));return load(`${target}.ts`);},console,Buffer,Request,Response,URL,URLSearchParams,AbortSignal,fetch:safeFetch,structuredClone,FormData,File});return module.exports;}
+const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,15);
+try{
+  for(let i=0;i<60;i++){try{await admin.health.check();break;}catch{await new Promise(r=>setTimeout(r,100));}}
+  await admin.collection('_superusers').authWithPassword(email,password);await admin.settings.update({batch:{enabled:true,maxRequests:100,timeout:10,maxBodySize:8388608}});
+  const users=await admin.collections.getOne('users');await admin.collections.update(users.id,{fields:[...users.fields,{name:'roluri',type:'json'},{name:'name',type:'text'},{name:'username',type:'text'},{name:'nume_complet',type:'text'}]});
+  await admin.collections.create({name:'role_permissions',type:'base',fields:[{name:'role_id',type:'text'},{name:'role_name',type:'text'},{name:'permissions',type:'json'}]});
+  await admin.collections.import(JSON.parse(fs.readFileSync(path.join(root,'pocketbase/workflow-issues/repair-commits.json'),'utf8')),false);
+  const schema=JSON.parse(fs.readFileSync(path.join(root,'pocketbase/surveys/collections.json'),'utf8')),old=structuredClone(schema);old[0].fields=old[0].fields.filter(f=>f.name!=='order');old[1].fields.find(f=>f.name==='photo').required=true;await admin.collections.import(old,false);
+  const person=async(name,roles)=>admin.collection('users').create({email:`${name}@example.invalid`,password,passwordConfirm:password,roluri:roles,name});
+  const manager=await person('manager',['admin']),operator=await person('operator',['operator']),outsider=await person('outsider',['operator']);
+  const actor=async user=>{const client=new PocketBase(admin.baseURL);client.autoCancellation(false);await client.collection('users').authWithPassword(user.email,password);return{id:user.id,client};};
+  const ma=await actor(manager),oa=await actor(operator),xa=await actor(outsider),Service=load('lib/server/surveysService.ts').SurveysService,service=new Service(admin,safeFetch),manual=load('lib/surveyManual.ts');
+  await assert.rejects(service.projects(oa,1),e=>e.status===403);await service.saveAccess(ma,{revision:0,userIds:[operator.id,manager.id]});
+  const project=await service.createProject(oa,{title:'Manual site visit',client:'Fixture',requestId:uid()});
+  const bytes=Buffer.from(encodePng({width:8,height:8,channels:3,data:new Uint8Array(8*8*3).fill(220)})),image=new File([bytes],'fixture.png',{type:'image/png'}),photoId=uid();
+  const photo=await service.upload(oa,project.id,'On site wall',photoId,image);assert.equal(photo.data.drawing.mode,'photo');assert.equal(photo.data.drawing.shapes[0].kind,'image');assert.equal((await service.upload(oa,project.id,'On site wall',photoId,image)).id,photo.id);
+  assert.equal((await fetch(admin.files.getURL(photo,photo.photo))).status,404);await assert.rejects(service.image(xa,photo.id),e=>e.status===403);
+  await assert.rejects(service.manualPage(oa,{project:project.id,requestId:uid()}),e=>e.status===503);
+  await admin.collections.import(JSON.parse(fs.readFileSync(path.join(root,'pocketbase/surveys/upgrade-manual.json'),'utf8')),false);
+  assert.equal((await admin.collection('site_survey_items').getOne(photo.id)).photo,photo.photo,'Merge keeps existing originals');assert((await admin.collections.getOne('users')).id);
+  const requestId=uid(),blank=await service.manualPage(oa,{project:project.id,requestId,title:'Prepared elevation'});assert.equal(blank.photo,'');assert.equal((await service.manualPage(oa,{project:project.id,requestId})).id,blank.id);
+  let drawing=manual.addSurveySegment(manual.manualDrawing('Prepared elevation'),{x:100,y:100},{x:800,y:100},true);drawing.dimensions[0].label='Overall width';drawing.shapes=[{id:'s1',kind:'rect',x:100,y:100,width:700,height:500,stroke:'#112233',fill:'none',strokeWidth:3},{id:'s2',kind:'text',x:150,y:150,width:300,height:100,stroke:'#334455',fill:'none',strokeWidth:1,fontSize:24,text:'Opening / field checks'}];
+  let saved=await service.save(oa,{id:blank.id,revision:blank.revision,state:'draft',views:[{id:'v1',kind:'elevation',photoIndices:[],drawing}]});assert.equal(saved.data.drawing.dimensions[0].value,null,'Prepared mandatory fields may remain empty');
+  await assert.rejects(service.save(oa,{id:blank.id,revision:saved.revision,state:'final',drawing:{...drawing,confirmed:true}}),e=>e.status===400);
+  drawing.dimensions[0]={...drawing.dimensions[0],value:4200,notes:'Measured between finished faces',origin:'field'};drawing.notes='Site access is through the rear door.';drawing.confirmed=true;
+  const concurrent=await Promise.allSettled([service.save(oa,{id:blank.id,revision:saved.revision,state:'final',drawing}),service.save(ma,{id:blank.id,revision:saved.revision,state:'final',drawing})]);assert.equal(concurrent.filter(r=>r.status==='fulfilled').length,1);assert.equal(concurrent.filter(r=>r.status==='rejected'&&r.reason.status===409).length,1);
+  saved=await admin.collection('site_survey_items').getOne(blank.id);assert.equal(saved.data.drawing.shapes.length,2);assert(saved.data.drawing.notes.includes('rear'));
+  const geometry=load('lib/surveyGeometry.ts'),refPage=await service.manualPage(oa,{project:project.id,requestId:uid(),title:'Linked dimensions'});let referenced=geometry.addNamedSurveyDimension(drawing,{x:100,y:100,reference:{kind:'shape',id:'s1',anchor:'tl'}},{x:800,y:100,reference:{kind:'shape',id:'s1',anchor:'tr'}},'Width of opening');
+  let refSaved=await service.save(oa,{id:refPage.id,revision:refPage.revision,state:'draft',drawing:referenced});assert.equal(refSaved.data.drawing.dimensions.at(-1).aRef.id,'s1');assert.equal(refSaved.data.drawing.dimensions.at(-1).displayName,true);
+  referenced=manual.moveSurveySelection(refSaved.data.drawing,{shapes:['s1'],lines:[],dimensions:[]},50,20).drawing;refSaved=await service.save(oa,{id:refSaved.id,revision:refSaved.revision,state:'draft',drawing:referenced});const attached=refSaved.data.drawing.dimensions.at(-1);assert.equal(refSaved.data.drawing.points.find(p=>p.id===attached.a).x,150);assert.equal(new Set(refSaved.data.drawing.points.map(p=>p.id)).size,refSaved.data.drawing.points.length);
+  let annotated=manual.addSurveySegment(photo.data.drawing,{x:200,y:300},{x:700,y:600},true,true);annotated.dimensions[0].value=1700;annotated.confirmed=true;annotated.notes='Photo with measured diagonal.';
+  const finalPhoto=await service.save(oa,{id:photo.id,revision:photo.revision,state:'final',drawing:annotated});assert.equal(finalPhoto.data.drawing.dimensions[0].origin,'field');
+  const replaced=await service.updatePhotos(oa,photo.id,finalPhoto.revision,[image],0);assert.equal(replaced.data.drawing.dimensions[0].value,1700);assert.equal(replaced.data.drawing.confirmed,false);
+  await assert.rejects(service.save(oa,{id:blank.id,revision:saved.revision,state:'draft',drawing:{...drawing,shapes:[{...drawing.shapes[0],kind:'image',photoIndex:0}]}}),e=>e.status===400,'Missing image references are rejected');
+  await admin.collections.create({name:'comenzi',type:'base',viewRule:'@request.auth.id != ""',listRule:'@request.auth.id != ""',fields:[{name:'titlu',type:'text'}]});const order=await admin.collection('comenzi').create({titlu:'[Releveu] Site visit'});
+  const linked=await service.linkOrder(oa,{project:project.id,order:order.id});assert.equal(linked.order,order.id);assert.equal((await service.projects(oa,1,order.id)).items.length,1);await assert.rejects(service.linkOrder(xa,{project:project.id,order:order.id}),e=>e.status===403);
+  assert.equal((await service.orderMode(oa,order.id)).survey,true,'Existing survey title is recognized');
+  const normalOrder=await admin.collection('comenzi').create({titlu:'Regular production order'});await service.linkOrder(oa,{project:project.id,order:normalOrder.id});assert.equal((await service.orderMode(oa,normalOrder.id)).survey,false,'Attaching a survey does not turn a normal production order into a survey-only form');
+  await service.linkOrder(oa,{project:project.id,order:order.id,surveyOrder:true});await admin.collection('comenzi').update(order.id,{titlu:'Renamed visit'});assert.equal((await service.orderMode(oa,order.id)).survey,true,'Explicit survey mode survives title changes');await assert.rejects(service.markOrderMode(xa,normalOrder.id),e=>e.status===403);
+  const Http=load('lib/server/surveysHttp.ts',{'./workflowIssuesHttp':{workflowServerAccess:{}}}),handler=Http.createSurveysHandler({authenticate:async()=>oa,administrator:async()=>admin}),before=upstreamCalls;
+  for(const route of ['analyze','live/session','live/record'])assert.equal((await handler(new Request(`https://fixture.invalid/api/surveys/${route}`,{method:'POST'}))).status,410);
+  assert.equal(upstreamCalls,before,'Removed AI routes never reach a provider');
+  assert.equal((await handler(new Request('https://fixture.invalid/api/surveys/save',{method:'POST',headers:{origin:'https://evil.invalid'}}))).status,403);
+  const original=jsPDF.API.save;let pdfBytes;jsPDF.API.save=function(){pdfBytes=this.output('arraybuffer');return this;};
+  try{
+    const pdf=load('lib/surveyReportPdf.ts',{'jspdf':{jsPDF}}),fonts={regular:fs.readFileSync(path.join(root,'frontend/public/fonts/open-sans/OpenSans-Regular.ttf')).toString('base64'),bold:fs.readFileSync(path.join(root,'frontend/public/fonts/open-sans/OpenSans-Bold.ttf')).toString('base64')};
+    pdf.exportSurveyPdf(linked,[saved,finalPhoto],fonts,{[`${photo.id}:0`]:`data:image/png;base64,${bytes.toString('base64')}`});const document=await PDFDocument.load(pdfBytes);assert(document.getPageCount()>=5);assert(Buffer.from(pdfBytes).toString('latin1').includes('/Subtype /Image'));fs.writeFileSync(path.join(directory,'manual-report.pdf'),Buffer.from(pdfBytes));
+  }finally{jsPDF.API.save=original;}
+  const removable=await service.manualPage(oa,{project:project.id,requestId:uid(),title:'Temporary page'}),changed=await service.save(oa,{id:removable.id,revision:removable.revision,state:'draft',views:removable.data.views});
+  await assert.rejects(service.removePage(oa,{id:removable.id,revision:removable.revision}),e=>e.status===409);assert.equal((await service.removePage(oa,{id:changed.id,revision:changed.revision})).removed,true);assert.equal((await service.removePage(oa,{id:changed.id,revision:changed.revision})).removed,true);
+  const access=await service.access(ma);await service.saveAccess(ma,{revision:access.revision,userIds:[]});await assert.rejects(service.items(oa,project.id,1),e=>e.status===403);
+  console.log('Manual surveys passed: non-destructive upgrade, blank sketches, prepared fields, photographed dimensions, notes, private images, concurrent edits, normal order linking, PDF images and retired AI routes. No hosted database or AI used.');
+}catch(e){console.error({message:e.message,status:e.status,details:e.response,stack:e.stack});process.exitCode=1;}finally{child.kill();}

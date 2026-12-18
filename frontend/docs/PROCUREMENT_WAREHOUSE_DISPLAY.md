@@ -1,0 +1,10 @@
+# Aprovizionare și magazie: observații și afișare
+
+- În headerul fiecărei comenzi din Aprovizionare, butonul cu observații deschide textul general al comenzii. Este roșu dacă există text. Salvarea este imediată; erorile păstrează textul în dialog pentru reîncercare. Nu deschide și nu închide lista de materiale. Textul este separat de observațiile fiecărui rând.
+- Observațiile generale sunt salvate în câmpul JSON existent `comenzi.aprovizionare_extra`, cheia `observatii_comanda`. Salvările de monedă, imagini și afișare prețuri păstrează observațiile. Nu sunt necesare câmpuri sau colecții noi în PocketBase.
+- Headerele comenzilor folosesc aceleași coloane, inclusiv când unele comenzi nu au autor/data modificării. Numărul, clientul și titlul rămân aliniate. Pe ecrane mai înguste, informațiile secundare sunt reduse sau mutate pe al doilea rând; butoanele păstrează funcțiile existente.
+- În **Personalizare → Aspect și texte · firmă / utilizator** există acum categoriile **Aprovizionare** și **Magazie**. Pot fi modificate dimensiunea, culoarea și grosimea fonturilor pentru headere, materiale, formate, coduri, cantități, prețuri și controale. Previzualizarea este interactivă. Setările folosesc stocarea și permisiunile existente, globale sau per utilizator.
+- Cartonașele magaziei arată stocul fiecărui format și când sunt închise. Formatele suportate care nu sunt încă activate pe material apar cu zero, fără a prelua stocul materialului de la care provine șablonul. Totalurile fizice și rezervările își păstrează calculul existent.
+- La **Fișă inventar**, alege orice categorie sau subcategorie în dialog. Implicit, se exportă **doar materialele atribuite direct categoriei alese**. Bifează **Include și subcategoriile** pentru întreaga ramură. Căutarea din magazie nu limitează exportul. Restul PDF-ului păstrează tabelele cu cinci rânduri și QR-urile.
+
+Punct de revenire al acestei etape: `Rollback/2026-11-25-procurement-warehouse-display`. Revenirea codului nu șterge observațiile sau setările din baza de date.

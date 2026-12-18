@@ -1,0 +1,67 @@
+[
+  {
+    "id": "pbc_vertexrevs0",
+    "name": "workflow_issue_commits",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "values": [
+          "revision",
+          "maintenance",
+          "cursor"
+        ],
+        "maxSelect": 1,
+        "name": "kind",
+        "type": "select",
+        "required": true,
+        "id": "select1002749145"
+      },
+      {
+        "name": "issue_key",
+        "type": "text",
+        "max": 30,
+        "id": "text85227156"
+      },
+      {
+        "onlyInt": true,
+        "min": 0,
+        "name": "revision",
+        "type": "number",
+        "id": "number1835210188"
+      },
+      {
+        "name": "cursor",
+        "maxSize": 2048,
+        "type": "json",
+        "id": "json3313461902"
+      },
+      {
+        "onCreate": true,
+        "name": "created",
+        "type": "autodate",
+        "onUpdate": false,
+        "id": "autodate2990389176"
+      },
+      {
+        "onCreate": true,
+        "name": "updated",
+        "type": "autodate",
+        "onUpdate": true,
+        "id": "autodate3332085495"
+      },
+      {
+        "name": "fingerprint",
+        "type": "text",
+        "max": 100,
+        "id": "text4228609354"
+      }
+    ],
+    "indexes": []
+  }
+]

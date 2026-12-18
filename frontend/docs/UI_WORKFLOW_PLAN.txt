@@ -1,0 +1,120 @@
+1. O singură zonă pentru navigație și notificări — prioritate mare, efort mediu
+
+Acum există clopoțel în sidebar și încă un sistem de notificări în grupul de butoane plutitoare. Home și Înapoi apar și în anumite pagini.
+
+Aș propune o bară comună, compactă, cu titlul paginii, căutare și notificări. Pe desktop, butoanele plutitoare ar putea fi retrase; pe telefon, grupate într-un control compact. Ferestrele deschise ar avea astfel mai puține elemente suprapuse.
+
+Alertele operatorilor care cer confirmare își păstrează comportamentul dedicat.
+
+2. Calendar: un singur buton „Exportă PDF ▾” — prioritate mare, efort mic
+
+Cele trei butoane PDF A4 / PDF A3 / PDF interval ocupă permanent spațiu.
+
+Le-aș transforma într-un buton cu două zone:
+- apăsare principală: repetă ultimul export folosit;
+- săgeata: alege A4, A3, interval și opțiunile de weekend.
+Legenda poate avea o prezentare scurtă, cu explicațiile extinse la apăsare. Bara utilajelor și navigarea între săptămâni rămân prioritare.
+
+3. Cotații AI: „Drafturi” trebuie să fie vizibil separat — prioritate mare, efort mic
+
+În prezent, lista drafturilor se deschide din „Salvează draft”. Întrebarea ta despre unde găsești drafturile arată exact problema de denumire.
+
+Aș pune:
+- Salvează pentru actualizarea draftului curent;
+- Drafturi pentru deschidere, duplicare și ștergere;
+- numele draftului și starea „Salvat local” lângă titlu.
+La finalul estimării: „Continuă ▾”, cu „Creează comandă” și „Pregătește ofertă PDF”. Excel și textul pentru email pot sta într-un meniu separat „Exportă”.
+
+4. Fișa comenzii: împărțire în secțiuni clare — prioritate mare, efort mediu
+
+Formularul reunește multe informații: date comerciale, articole, fluxuri, utilaje, logistică, fișiere și referințe vizuale.
+
+Aș organiza fișa în taburi:
+
+General · Estimare și materiale · Producție · Logistică · Fișiere
+
+Sus rămâne un rezumat compact: client, titlu, agent, status și deadline, plus salvarea. Câmpurile avansate și configurațiile rare pot fi restrânse implicit.
+
+5. Salvare și mesaje consecvente — prioritate mare, efort mediu
+
+Există combinații de salvare automată, salvare explicită și ferestre native „OK”. Utilizatorului îi este greu să știe uneori dacă modificarea s-a păstrat.
+
+Aș folosi aceleași stări peste tot:
+
+Modificări nesalvate → Se salvează… → Salvat / Salvare eșuată
+
+Mesajele de succes pot fi notificări discrete. Confirmările rămân pentru acțiuni importante, precum ștergerea sau renunțarea la modificări. În formularele cu date nesalvate, navigarea înapoi trebuie tratată consecvent.
+
+6. Administrare: eliminarea dublării „Workflow” / „Status” — prioritate mare, efort mediu
+
+Am confirmat că aceste două pagini editează aceleași colecții de statusuri și priorități, folosind interfețe diferite.
+
+Aș păstra o singură pagină „Statusuri și priorități”, cu ordonare, culori și editare. Legăturile existente pot duce către această pagină, pentru a păstra accesul din aplicație.
+
+7. O singură intrare pentru estimare, necesar și aprovizionarea comenzii — prioritate mare, efort mare
+
+În jurul unei comenzi există mai multe interfețe pentru necesar, estimare, ofertare și aprovizizionare. Unele funcții se suprapun, dar folosesc structuri diferite.
+
+Aș construi o zonă comună „Estimare și materiale”, cu taburi:
+
+Consumuri · Prețuri și ofertă · Aprovizionare
+
+Acesta este un proiect mai amplu: trebuie verificate legăturile dintre date înainte de retragerea vreunei interfețe.
+
+8. Meniul contextual: o versiune rapidă și una completă — prioritate medie, efort mediu
+
+Meniul actual poate conține multe secțiuni: fișiere, taguri, planificare, logistică, transport, fluxuri, taskuri și comunicare.
+
+La prima deschidere aș afișa acțiunile uzuale pentru contextul respectiv și un „Mai multe acțiuni”. De exemplu, în calendarul utilajului contează progresul, problema, detaliile și fișierele; în lista comenzilor contează deschiderea, statusul și planificarea.
+
+Același meniu poate adapta ordinea opțiunilor fără să oblige utilizatorul să parcurgă toate secțiunile.
+
+9. Modul operator: cartonase cu mai puține acțiuni simultane — prioritate medie, efort mediu
+
+Start/Pauză este deja adaptiv, ceea ce funcționează bine. Aș păstra la vedere Start/Pauză, Gata, Problemă și Fișiere.
+
+Acțiunile suplimentare pot fi grupate în „Acțiuni ▾”, iar lucrările terminate prezentate compact, cu posibilitate de extindere. Detaliile lungi ar afișa primele rânduri și „Vezi toate detaliile”.
+
+Ordinea de execuție trebuie să rămână foarte vizibilă.
+
+10. Magazie: un singur editor al materialului — prioritate medie, efort mediu–mare
+
+Materialele și formatele sunt gestionate din mai multe locuri, inclusiv pagina separată de configurare a formatelor.
+
+Aș avea un editor comun cu:
+
+Date material · Formate și prețuri · Stoc · Istoric
+
+Accesul rapid prin QR pentru adăugarea stocului merită păstrat. În lista materialelor, acțiunile rare, precum QR PDF sau ștergerea, pot fi grupate într-un meniu secundar.
+
+11. Dashboard orientat spre ce necesită intervenție — prioritate medie, efort mediu
+
+Dashboard-ul combină activitate, colegi, statistici și instrumente precum generatorul de cutii și etichete.
+
+Aș pune întâi informațiile care cer o decizie: lucrări întârziate, probleme active, comenzi care necesită prețuri și materiale de comandat. Fiecare indicator ar deschide direct lista filtrată corespunzătoare.
+
+Generatoarele pot sta într-un singur buton „Instrumente ▾”.
+
+12. Administrarea utilajelor și operatorilor, într-un singur loc — prioritate medie, efort mediu
+
+Configurarea implică acum taguri, asocierea persoană–utilizator și asocierea operator–utilaj, pe pagini separate.
+
+Aș grupa aceste operațiuni într-o zonă „Echipă și utilaje”. Din fișa unui utilaj ai vedea operatorii, culoarea și configurația relevantă, cu legături către utilizatori.
+
+13. Căutarea globală existentă, făcută mai utilă — prioritate medie, efort mediu
+
+Căutarea globală există deja, dar lista paginilor ei nu acoperă toate modulele. În plus, un rezultat „client” sau „material” duce la pagina generală, fără să deschidă direct înregistrarea găsită.
+
+Aș completa căutarea cu toate zonele permise și acțiuni precum Comandă nouă, Cotație AI nouă sau Task nou. Rezultatele ar trebui să deschidă direct obiectul căutat ori lista deja filtrată.
+
+14. Aceleași convenții vizuale în toate modulele — prioritate medie, efort gradual
+
+Aș standardiza:
+- acțiunea principală, meniul secundar și poziția salvării;
+- iconițele și etichetele pentru editare, ștergere, fișiere și export;
+- înălțimea câmpurilor și afișarea denumirilor lungi;
+- filtrele active, cu o comandă comună „Resetează filtrele”;
+- diferența vizuală dintre statusul comenzii, starea operației și starea aprovizionării.
+Pentru transport aș păstra programul zilei ca vedere principală, cu harta extensibilă și comenzile de administrare a mașinilor în meniu secundar. Pentru pontaj și hală aș păstra accesul adaptat rolului: acestea folosesc deja aceeași componentă de pontare.
+
+Eu aș începe cu 2, 3, 5 și 6: sunt schimbări ușor de înțeles, reduc aglomerația și clarifică folosirea aplicației. Apoi aș aborda fișa comenzii și unificarea zonei de estimare/materiale, unde câștigul de workflow poate fi cel mai mare.

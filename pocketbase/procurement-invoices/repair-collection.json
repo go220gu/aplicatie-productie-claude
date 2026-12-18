@@ -1,0 +1,52 @@
+[
+  {
+    "id": "pbc_procinv0001",
+    "name": "procurement_invoices",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "name": "actor",
+        "type": "text",
+        "required": true,
+        "max": 15,
+        "id": "text1019040201"
+      },
+      {
+        "name": "links",
+        "type": "json",
+        "required": true,
+        "maxSize": 65536,
+        "id": "json1019040202"
+      },
+      {
+        "name": "image",
+        "type": "file",
+        "required": true,
+        "maxSelect": 1,
+        "maxSize": 2500000,
+        "mimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "protected": true,
+        "thumbs": [],
+        "id": "file1019040203"
+      },
+      {
+        "name": "created",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": false,
+        "id": "autodate2990389176"
+      }
+    ],
+    "indexes": []
+  }
+]
