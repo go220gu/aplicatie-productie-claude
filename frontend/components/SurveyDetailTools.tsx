@@ -3,6 +3,7 @@ import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Check,X,Circle,RectangleHorizontal,Move,Maximize2} from 'lucide-react';
 import {useSurveyPhotoGestures} from '@/hooks/useSurveyPhotoGestures';
 import {photoViewCrop,type PhotoView} from '@/lib/surveyPhotoGestures';
+import {fitDetailInspection,transformDetailInspection,type DetailInspectionFrame} from '@/lib/surveyDetailInspection';
 import {surveyJobAsset} from '@/lib/surveyJobsClient';
 import {calloutLayout} from '@/lib/surveyPhotoCallouts';
 import {validateDetailCrop,type SurveyDetailCrop,type SurveyPhotoDetail} from '@/lib/surveyPhotoDetails';
@@ -12,8 +13,60 @@ export function SurveyDetailMarks({details,width,height,onOpen}:{details:SurveyP
   return <>{details.map((d,i)=>{const{points,arrow,label}=calloutLayout({id:d.id,text:'Detaliu',points:d.points},width,height,size);return <g key={d.id} data-survey-detail={d.id} onPointerDown={e=>{if(onOpen)e.stopPropagation();}} onClick={e=>{if(onOpen){e.stopPropagation();onOpen(d);}}} style={{cursor:onOpen?'pointer':undefined}}><polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} stroke="white" strokeWidth={size/5} fill="none"/><polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} stroke="#0891b2" strokeWidth={size/12} fill="none"/><polygon points={arrow.map(p=>`${p.x},${p.y}`).join(' ')} fill="#0891b2"/><circle cx={label.x} cy={label.y} r={size*.95} fill="#ecfeff" stroke="#0891b2" strokeWidth={size/14}/><circle cx={label.x-size*.1} cy={label.y-size*.1} r={size*.32} fill="none" stroke="#0e7490" strokeWidth={size/10}/><line x1={label.x+size*.15} y1={label.y+size*.15} x2={label.x+size*.46} y2={label.y+size*.46} stroke="#0e7490" strokeWidth={size/8}/><text x={label.x+size*.75} y={label.y+size*1.5} textAnchor="middle" fontSize={size*.65} fontWeight="bold" fill="#0e7490" stroke="white" strokeWidth={size/20} paintOrder="stroke">D{i+1}</text><title>Deschide detaliul D{i+1}</title></g>;})}</>;
 }
 export function SurveyDetailInset({job,detail,width,height,marks,onClose,view}:{job:string;detail:SurveyPhotoDetail;width:number;height:number;view?:PhotoView;marks:(w:number,h:number)=>ReactNode;onClose:()=>void}){
-  const{url,error,size}=useDetailImage(job,detail.photoId),clip=useId().replaceAll(':',''),visible=photoViewCrop(view),side=Math.min(width*.52,height*.52)/(view?.zoom||1),tip=detail.points[0],x=Math.max(visible.x*width,Math.min((visible.x+visible.w)*width-side,tip.x*width-side*.35)),y=Math.max(visible.y*height,Math.min((visible.y+visible.h)*height-side,tip.y*height-side*.65)),round=detail.crop.shape==='circle'?side/2:side*.08;
-  return <g data-detail-inset={detail.id} onPointerDown={e=>e.stopPropagation()}><defs><clipPath id={clip}><rect x={x} y={y} width={side} height={side} rx={round}/></clipPath></defs><rect x={x} y={y} width={side} height={side} rx={round} fill="white" style={{filter:'drop-shadow(0 8px 10px #0006)'}}/><g clipPath={`url(#${clip})`}>{url?<svg x={x} y={y} width={side} height={side} viewBox={`${detail.crop.x*size.w} ${detail.crop.y*size.h} ${detail.crop.w*size.w} ${detail.crop.h*size.h}`} preserveAspectRatio="none"><image href={url} width={size.w} height={size.h}/>{marks(size.w,size.h)}</svg>:<text x={x+side/2} y={y+side/2} textAnchor="middle" fontSize={width/45} fill="#334155">{error||'Se încarcă…'}</text>}</g><rect x={x} y={y} width={side} height={side} rx={round} fill="none" stroke="#06b6d4" strokeWidth={width/300}/><g role="button" aria-label="Închide detaliul" onClick={e=>{e.stopPropagation();onClose();}} style={{cursor:'pointer'}}><circle cx={x+side*.9} cy={y+side*.1} r={side*.065} fill="#0f172a"/><path d={`M ${x+side*.875} ${y+side*.075} l ${side*.05} ${side*.05} m 0 ${-side*.05} l ${-side*.05} ${side*.05}`} stroke="white" strokeWidth={side*.008}/></g></g>;
+  const {url,error,size}=useDetailImage(job,detail.photoId),clip=useId().replaceAll(':','');
+  const visible=photoViewCrop(view),bounds={x:visible.x*width,y:visible.y*height,width:visible.w*width,height:visible.h*height};
+  const baseSide=Math.min(bounds.width,bounds.height)*.52,tip=detail.points[0];
+  const initial=fitDetailInspection({side:baseSide,x:tip.x*width-baseSide*.35,y:tip.y*height-baseSide*.65},bounds);
+  const [inspection,setInspection]=useState<DetailInspectionFrame|null>(null);
+  const frame=inspection?fitDetailInspection(inspection,bounds):initial,{x,y,side}=frame;
+  const group=useRef<SVGGElement>(null),pointers=useRef(new Map<number,{x:number;y:number}>());
+  const gesture=useRef<{frame:DetailInspectionFrame;start:{x:number;y:number};distance:number;kind:'move'|'resize';moved:boolean}|null>(null),suppressClick=useRef(false);
+  const round=detail.crop.shape==='circle'?side/2:side*.08,control=baseSide*.085;
+  const point=(clientX:number,clientY:number)=>{const el=group.current,matrix=el?.getScreenCTM(),svg=el?.ownerSVGElement;if(!matrix||!svg)return null;const p=svg.createSVGPoint();p.x=clientX;p.y=clientY;return p.matrixTransform(matrix.inverse());};
+  const begin=(kind:'move'|'resize'='move')=>{
+    const values=[...pointers.current.values()];if(!values.length)return;
+    const start=values.length>1?{x:(values[0].x+values[1].x)/2,y:(values[0].y+values[1].y)/2}:values[0];
+    gesture.current={frame,start,distance:values.length>1?Math.max(.001,Math.hypot(values[1].x-values[0].x,values[1].y-values[0].y)):0,kind,moved:false};
+  };
+  const zoom=(ratio:number)=>setInspection(previous=>transformDetailInspection(previous?fitDetailInspection(previous,bounds):initial,bounds,ratio));
+  // Native listener prevents browser/page zoom while using the wheel over the inset.
+  useEffect(()=>{const el=group.current;if(!el)return;const wheel=(e:WheelEvent)=>{e.preventDefault();e.stopPropagation();const anchor=point(e.clientX,e.clientY)||undefined;setInspection(previous=>transformDetailInspection(previous?fitDetailInspection(previous,bounds):initial,bounds,Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.003),undefined,anchor));};el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel);});
+  const finish=(e:React.PointerEvent<SVGGElement>)=>{e.stopPropagation();pointers.current.delete(e.pointerId);if(group.current?.hasPointerCapture(e.pointerId))group.current.releasePointerCapture(e.pointerId);if(pointers.current.size)begin();else gesture.current=null;};
+  const stopControl=(e:React.PointerEvent)=>e.stopPropagation();
+  const activate=(action:()=>void)=>(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();action();}};
+  return <g ref={group} data-detail-inset={detail.id} data-inspection-x={x} data-inspection-y={y} data-inspection-side={side} style={{touchAction:'none',cursor:'grab'}}
+    onPointerDownCapture={e=>{
+      if((e.target as Element).closest('[data-detail-control]')||e.pointerType==='mouse'&&e.button!==0)return;
+      e.stopPropagation();const p=point(e.clientX,e.clientY);if(!p)return;
+      if(!pointers.current.size)suppressClick.current=false;
+      pointers.current.set(e.pointerId,p);if(pointers.current.size>1)suppressClick.current=true;
+      begin((e.target as Element).closest('[data-detail-resize]')?'resize':'move');
+    }}
+    onPointerDown={stopControl}
+    onPointerMoveCapture={e=>{
+      if(!pointers.current.has(e.pointerId))return;e.stopPropagation();const p=point(e.clientX,e.clientY),state=gesture.current;if(!p||!state)return;
+      pointers.current.set(e.pointerId,p);const values=[...pointers.current.values()],multiple=values.length>1;
+      const center=multiple?{x:(values[0].x+values[1].x)/2,y:(values[0].y+values[1].y)/2}:p;
+      const delta={x:center.x-state.start.x,y:center.y-state.start.y},matrix=group.current?.getScreenCTM();
+      if(!multiple&&!state.moved&&Math.hypot(delta.x,delta.y)*(matrix?Math.hypot(matrix.a,matrix.b):1)<5)return;
+      state.moved=true;suppressClick.current=true;e.preventDefault();group.current?.setPointerCapture(e.pointerId);
+      if(multiple){const ratio=Math.hypot(values[1].x-values[0].x,values[1].y-values[0].y)/state.distance;setInspection(transformDetailInspection(state.frame,bounds,ratio,delta,state.start));}
+      else if(state.kind==='resize')setInspection(transformDetailInspection(state.frame,bounds,1+Math.max(delta.x,delta.y)/state.frame.side,undefined,{x:state.frame.x,y:state.frame.y}));
+      else setInspection(transformDetailInspection(state.frame,bounds,1,delta));
+    }}
+    onPointerUpCapture={finish} onPointerCancelCapture={finish}
+    onLostPointerCapture={e=>{if(e.target===e.currentTarget&&pointers.current.has(e.pointerId)){pointers.current.clear();gesture.current=null;suppressClick.current=true;}}}
+    onClickCapture={e=>{if(suppressClick.current&&!(e.target as Element).closest('[data-detail-control]')){e.preventDefault();e.stopPropagation();}}}>
+    <title>Trage pentru poziție. Mărește cu două degete, rotița sau butoanele + și −. Ajustările se resetează la închidere.</title>
+    <defs><clipPath id={clip}><rect x={x} y={y} width={side} height={side} rx={round}/></clipPath></defs>
+    <rect x={x} y={y} width={side} height={side} rx={round} fill="white" style={{filter:'drop-shadow(0 8px 10px #0006)'}}/>
+    <g clipPath={`url(#${clip})`}>{url?<svg x={x} y={y} width={side} height={side} viewBox={`${detail.crop.x*size.w} ${detail.crop.y*size.h} ${detail.crop.w*size.w} ${detail.crop.h*size.h}`} preserveAspectRatio="none"><image href={url} width={size.w} height={size.h}/>{marks(size.w,size.h)}</svg>:<text x={x+side/2} y={y+side/2} textAnchor="middle" fontSize={width/45} fill="#334155">{error||'Se încarcă…'}</text>}</g>
+    <rect x={x} y={y} width={side} height={side} rx={round} fill="none" stroke="#06b6d4" strokeWidth={width/300} pointerEvents="none"/>
+    <g data-detail-control role="button" tabIndex={0} aria-label="Mută detaliul" onKeyDown={e=>{const delta={x:0,y:0},step=baseSide*.08;if(e.key==='ArrowLeft')delta.x=-step;else if(e.key==='ArrowRight')delta.x=step;else if(e.key==='ArrowUp')delta.y=-step;else if(e.key==='ArrowDown')delta.y=step;else return;e.preventDefault();e.stopPropagation();setInspection(transformDetailInspection(frame,bounds,1,delta));}}><title>Poți muta detaliul și cu tastele săgeți</title><rect x={x+side*.35} y={y+side*.42} width={side*.3} height={side*.16} fill="transparent" pointerEvents="none"/></g>
+    {[{label:'Micșorează detaliul',sign:'−',action:()=>zoom(1/1.2),cx:x+side/2-control*1.35},{label:'Mărește detaliul',sign:'+',action:()=>zoom(1.2),cx:x+side/2+control*1.35}].map(c=><g key={c.label} data-detail-control role="button" tabIndex={0} aria-label={c.label} onPointerDown={stopControl} onKeyDown={activate(c.action)} onClick={e=>{e.stopPropagation();c.action();}} style={{cursor:'pointer'}}><circle cx={c.cx} cy={y+side-control*1.35} r={control} fill="#0f172a" fillOpacity={.9}/><text x={c.cx} y={y+side-control*1.35} dominantBaseline="central" textAnchor="middle" fill="white" fontSize={control*1.6} pointerEvents="none">{c.sign}</text></g>)}
+    <g data-detail-resize role="button" tabIndex={0} aria-label="Redimensionează detaliul" onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();zoom(1.2);}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();zoom(1/1.2);}}} style={{cursor:'nwse-resize'}}><circle cx={x+side*.85} cy={y+side*.85} r={control} fill="#0e7490"/><path d={`M ${x+side*.85-control*.4} ${y+side*.85+control*.4} l ${control*.8} ${-control*.8}`} stroke="white" strokeWidth={control*.2}/></g>
+    <g data-detail-control role="button" tabIndex={0} aria-label="Închide detaliul" onPointerDown={stopControl} onKeyDown={activate(onClose)} onClick={e=>{e.stopPropagation();onClose();}} style={{cursor:'pointer'}}><circle cx={x+side*.85} cy={y+side*.15} r={control} fill="#0f172a"/><path d={`M ${x+side*.85-control*.35} ${y+side*.15-control*.35} l ${control*.7} ${control*.7} m 0 ${-control*.7} l ${-control*.7} ${control*.7}`} stroke="white" strokeWidth={control*.15}/></g>
+  </g>;
 }
 export function SurveyDetailCropEditor({job,photoId,initial,busy,error,onConfirm,onCancel,marks,view}:{job:string;photoId:string;initial?:SurveyDetailCrop;view?:PhotoView;busy:boolean;error:string;onConfirm:(crop:SurveyDetailCrop)=>void;onCancel:()=>void;marks:(w:number,h:number)=>ReactNode}){
   const{url,error:imageError,size}=useDetailImage(job,photoId),[crop,setCrop]=useState<SurveyDetailCrop|null>(initial||null),svg=useRef<SVGSVGElement>(null),drag=useRef<{id:number;kind:'move'|'resize';x:number;y:number;crop:SurveyDetailCrop}|null>(null);

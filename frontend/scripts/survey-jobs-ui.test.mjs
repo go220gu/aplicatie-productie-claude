@@ -250,6 +250,22 @@ test('detail crops validate shape/bounds and the contextual legend uses visible 
   assert.deepEqual(detailLegend(photo,crop).dimensions.map(d=>d.id),['yes']);assert.equal(detailLegend(photo,crop).surfaces[0].id,'enclosing');
 });
 
+test('detail inspection resizes about the gesture anchor and stays inside the visible photo',()=>{
+  const {fitDetailInspection,transformDetailInspection}=load('../lib/surveyDetailInspection.ts');
+  const bounds={x:100,y:200,width:800,height:600},frame={x:300,y:350,side:200};
+  assert.deepEqual(transformDetailInspection(frame,bounds,2),{x:200,y:250,side:400});
+  assert.deepEqual(transformDetailInspection(frame,bounds,1,{x:25,y:-20}),{...frame,x:325,y:330});
+  assert.deepEqual(transformDetailInspection(frame,bounds,1.5,{x:10,y:15},{x:300,y:350}),{x:310,y:365,side:300});
+  for(const ratio of [-10,0,.01,1,100]){
+    const result=transformDetailInspection(frame,bounds,ratio,{x:10000,y:-10000});
+    assert(result.side>=180&&result.side<=576);
+    assert(result.x>=100&&result.x+result.side<=900);
+    assert(result.y>=200&&result.y+result.side<=800);
+  }
+  assert.deepEqual(frame,{x:300,y:350,side:200},'Inspection must not mutate saved geometry');
+  assert.deepEqual(fitDetailInspection({x:0,y:0,side:400},{x:400,y:400,width:200,height:200}),{x:400,y:400,side:192});
+});
+
 test('saved photo framing initializes gestures and keeps a stable normalized crop',()=>{
   const {validatePhotoView,photoViewCrop}=load('../lib/surveyPhotoGestures.ts'),initialView={zoom:2,cx:.6,cy:.4};
   const states=[],refs=[];let si=0,ri=0;const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return[states[i],v=>states[i]=v];},useRef:initial=>refs[ri++]||(refs[ri-1]={current:initial})};

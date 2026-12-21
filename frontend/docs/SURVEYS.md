@@ -159,6 +159,12 @@ Pe orice fotografie, inclusiv una principală, fă zoom cu gesturi sau +/− și
 
 În fluxul de detaliu, **Alege încadrarea detaliului** salvează automat și zoom-ul curent înainte să deschidă editorul cropului. Editorul are și **Zoom / încadrează**, pentru pinch și deplasarea imaginii; cadrul arată zona care va fi păstrată. **Mută cadrul** revine la mutarea/redimensionarea formei. Confirmarea fixează cropul din lupă. PDF-ul afișează numai zona salvată și elementele vizibile/intersectate în legenda paginii, fără să elimine din date elementele din exterior.
 
+## Inspecția temporară a detaliilor
+
+Lupa deschisă peste fotografia principală poate fi mutată prin tragere și mărită sau micșorată cu două degete, rotița mouse-ului, butoanele +/− ori mânerul de redimensionare. Cadrul rămâne în limitele porțiunii vizibile a fotografiei. Controalele sunt accesibile și din tastatură. Legenda și butoanele de vizibilitate continuă să controleze detaliul deschis.
+
+Poziția și dimensiunea sunt temporare: închiderea cu X (sau revenirea la fotografia principală) le resetează. Redeschiderea lupei folosește poziția și dimensiunea implicite. Nu se modifică fotografia, încadrarea salvată, cotele sau PDF-ul și nu se execută cereri de salvare pentru aceste gesturi.
+
 ## Încadrarea paginilor PDF
 
 Raportul nou se deschide pe prima pagină A4 întreagă (OpenAction /Fit), cu afișare SinglePage. Toate legăturile care schimbă pagina — copertă, lupe, întoarcere, continuări de legendă și controalele lor — folosesc /Fit pentru întreaga pagină, nu FitR pentru fotografie sau o poziție XYZ. Selectarea unui reper ori schimbarea vizibilității pe aceeași pagină nu mută vederea. Zoom-ul manual rămâne posibil; la următoarea navigare pe altă pagină se revine la pagina întreagă. Reexportă PDF-ul pentru aplicarea modificărilor.
