@@ -53,7 +53,8 @@ export function buildSurveyJobPdf(job:SurveyJob,photos:SurveyJobPhoto[],images:R
     raw(`/OC /${dimensionLayer} BDC`);
     shown.dimensions.forEach(d=>{
       const layout=surveyDimensionLayout(d,w,h,3.8),draw=(a:{x:number;y:number},b:{x:number;y:number})=>doc.line(x+a.x,imgY+a.y,x+b.x,imgY+b.y);
-      if(layout.short){doc.setDrawColor(225,229,240);doc.setLineWidth(.25);draw(layout.a,layout.start);draw(layout.b,layout.end);}
+      if(layout.extended){doc.setDrawColor(255);doc.setLineWidth(.7);draw(layout.a,layout.start);draw(layout.b,layout.end);doc.setDrawColor(129,140,248);doc.setLineWidth(.2);draw(layout.a,layout.start);draw(layout.b,layout.end);}
+      if(layout.labelLeader){doc.setDrawColor(129,140,248);doc.setLineWidth(.2);doc.setLineDashPattern([.8,.6],0);draw(layout.labelLeader.start,layout.labelLeader.end);doc.setLineDashPattern([],0);}
       doc.setDrawColor(255);doc.setLineWidth(.9);draw(layout.haloStart,layout.haloEnd);
       doc.setDrawColor(79,70,229);doc.setLineWidth(.35);doc.setLineDashPattern([1,1],0);draw(layout.lineStart,layout.lineEnd);doc.setLineDashPattern([],0);
       doc.setFillColor(79,70,229);doc.setDrawColor(30,27,75);doc.setLineWidth(.15);

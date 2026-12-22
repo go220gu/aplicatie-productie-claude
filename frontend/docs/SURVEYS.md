@@ -27,9 +27,17 @@ Pentru ștergerea întregului releveu folosește coșul de pe cartonașul din ca
 
 ## Titluri, cote scurte și raport navigabil
 
+Pe desktop, pagina releveului folosește lățimea disponibilă: detaliile, adresa și referințele sunt într-o coloană laterală, iar galeria și acțiunile foto/PDF în coloana principală. Numărul coloanelor de fotografii se adaptează spațiului. Pe telefon și tabletă, secțiunile rămân așezate vertical.
+
+În lista de comenzi, tabul **Toate** respectă aceleași filtre ca orice alt tab, inclusiv pentru statusul **Relevee**. Dacă sunt bifate statusuri, apar doar cele selectate; fără nicio bifă nu se aplică restricția pe status. Numărătoarea tabului și filtrarea locală folosesc aceleași reguli, fără includerea forțată a releveelor.
+
 În modul foto, câmpul **Titlu fotografie · opțional** acceptă maximum 150 de caractere. Bifa salvează titlul fără a schimba cotele; **Done** salvează și un titlu încă neconfirmat înainte de închidere. Pentru **+P**, confirmă mai întâi titlul prin bifă, astfel încât camera să fie apelată direct prin gestul utilizatorului. Titlul apare pe miniatură și în raport. Stocarea folosește JSON-ul existent `site_survey_items.data.title`, fără modificări de schemă.
 
 Cotele cu puncte apropiate folosesc o linie de cotare decalată, linii ajutătoare și săgeți exterioare. Punctele măsurate nu se mută; litera este separată de segment. Săgețile sunt pline, iar stratul alb de contrast al cotelor normale începe în interiorul săgeților. Aceeași geometrie este folosită în interfață și PDF.
+
+Pentru aranjare manuală, selectează litera unei cote (sau creionul din legendă), apoi **Poziționează cota**. Alege **Linie + literă** pentru deplasarea paralelă a liniei, cu linii ajutătoare către cele două puncte originale, sau **Doar litera** pentru mutarea independentă a etichetei. Glisează oriunde pe fotografie folosind crucea și lupa de precizie. **Automat** restabilește poziționarea implicită, **Undo** revine la ajustarea anterioară, iar **Salvează poziția** confirmă aranjamentul. Anularea nu modifică fotografia salvată.
+
+Pozițiile sunt normalizate în `dimensions[].placement` din JSON-ul existent; nu sunt necesare câmpuri sau colecții noi. Denumirea, valoarea în mm și punctele măsurate nu se schimbă. Poziționarea se păstrează la redeschidere și la editarea valorii/observațiilor și este folosită de miniaturi, lupele de detaliu și exportul PDF.
 
 Butonul cu ochiul **Ascunde cotele / Arată cotele** afișează fotografia curată, fără să șteargă măsurători sau să afecteze exportul. La adăugare sau reglare, marcajele sunt afișate pentru a putea lucra.
 

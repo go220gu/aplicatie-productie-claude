@@ -1,5 +1,6 @@
 /** Global optional capabilities. Data integrity and permissions are never flags. */
 export const APP_FEATURES = [
+  { id: 'guidedTutorials', group: 'Comenzi și echipă', label: 'Tutoriale interactive', description: 'Ghiduri vizuale pentru calendar, comenzi, aprovizionare, materiale comandate, magazie și modul operator, reluabile din ?, cu invitație la prima accesare și parcurgere memorată separat per ghid și utilizator.' },
   { id: 'uiTypography', group: 'Comenzi și echipă', label: 'Aspectul personalizat al textelor', description: 'Dimensiuni, culori și grosimi de font definite pentru firmă sau individual din Personalizare. Oprirea păstrează setările și revine la stilurile aplicației.' },
   { id: 'progressMilestones', group: 'Comunicare și producție', label: 'Repere de progres pe utilaj', description: 'Bare comune cu repere configurabile și marcarea etapelor care nu se aplică, în operator și calendar.' },
   { id: 'calendarZoom', group: 'Calendar', label: 'Zoom pentru calendar', description: 'Slider pentru micșorarea sau mărirea grilei, cu preferință memorată per utilizator în browser.' },

@@ -1,5 +1,6 @@
 "use client";
 import WarehouseBatchImport from '@/components/WarehouseBatchImport';
+import WarehouseTutorial from '@/components/WarehouseTutorial';
 import useManualSave from '@/hooks/useManualSave';
 import useSaveAction from '@/hooks/useSaveAction';
 import useUnsavedChanges from '@/hooks/useUnsavedChanges';
@@ -835,7 +836,7 @@ export default function PaginaMagazie() {
     } finally { bulkLock.current = false; setBulkBusy(false); }
   };
   const renderMaterialList = (items: Material[], variant: "card" | "embedded") => items.filter(m => m.id !== materialEditat).map((m, index) => renderMaterialCard(m, variant, false, index));
-  const inventoryButton = (category: Categorie) => <button type="button" aria-label={`Fișă inventar: ${category.nume}`} title="Alege categoria sau subcategoria pentru inventar" disabled={inventoryCategory !== null} onClick={event => { event.stopPropagation(); setInventoryError(''); setInventoryDialogId(category.id); setInventoryIncludeChildren(false); }} className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-50"><FileDown size={14} />Fișă inventar</button>;
+  const inventoryButton = (category: Categorie) => <button data-tour="warehouse-inventory" type="button" aria-label={`Fișă inventar: ${category.nume}`} title="Alege categoria sau subcategoria pentru inventar" disabled={inventoryCategory !== null} onClick={event => { event.stopPropagation(); setInventoryError(''); setInventoryDialogId(category.id); setInventoryIncludeChildren(false); }} className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-50"><FileDown size={14} />Fișă inventar</button>;
 
 
   const categoryNavigation = () => <WarehouseCategoryTree nodes={categoryNodes} expanded={categoriiDeschise} selected={categorieSelectata} disabled={bulkBusy} counts={categoryIndex.counts} allLabel={t('all_categories')} total={materiale.length} onAll={() => selectCategory(null)} onSelect={node => {
@@ -867,9 +868,9 @@ export default function PaginaMagazie() {
       <Sidebar />
       {inventoryDialogId && createPortal(<div className="fixed inset-0 z-[270] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm" onClick={() => { if (!inventoryLock.current) setInventoryDialogId(null); }}><section role="dialog" aria-modal="true" aria-label="Fișă de inventar pe categorie" onClick={event => event.stopPropagation()} onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape' && !inventoryLock.current) setInventoryDialogId(null); }} className="w-full max-w-md space-y-4 rounded-xl bg-white p-4 shadow-2xl"><h2 className="font-bold text-slate-800">Fișă de inventar</h2><label className="block text-sm text-slate-600">Categorie / subcategorie<select autoFocus aria-label="Categorie pentru fișa de inventar" disabled={inventoryCategory !== null} value={inventoryDialogId} onChange={event => { setInventoryDialogId(event.target.value); setInventoryError(''); }} className="mt-1 w-full rounded-md border border-slate-300 bg-white p-2">{categoryOptions.map(category => <option key={category.id} value={category.id}>{category.nume}</option>)}</select></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={inventoryCategory !== null} checked={inventoryIncludeChildren} onChange={event => setInventoryIncludeChildren(event.target.checked)} />Include și subcategoriile</label><p className="text-xs text-slate-500">Cu bifa oprită se exportă doar materialele atribuite direct categoriei alese, indiferent de căutarea din magazie.</p>{inventoryError && <p role="alert" className="text-sm text-red-700">{inventoryError}</p>}<footer className="flex justify-end gap-2"><button type="button" disabled={inventoryCategory !== null} onClick={() => setInventoryDialogId(null)} className="rounded-md border px-3 py-2 text-sm">Închide</button><button type="button" disabled={inventoryCategory !== null} onClick={async () => { const category = categorii.find(item => item.id === inventoryDialogId); if (category && await exportInventory({ ...category, nume: categoryPath(categorii, category.id) }, inventoryIncludeChildren)) setInventoryDialogId(null); }} className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{inventoryCategory ? 'Se generează…' : 'Exportă PDF'}</button></footer></section></div>, document.body)}
       
-      <main className="flex-1 min-w-0 p-4 md:p-8 w-full flex flex-col md:flex-row gap-4 md:gap-6">
-        <details className="w-full rounded-lg border border-slate-200 bg-white p-3 md:hidden"><summary className="cursor-pointer text-sm font-semibold text-slate-700">{t('categories_sidebar')}</summary><div className="mt-3">{categoryNavigation()}</div></details>
-        <aside className="hidden md:block w-64 shrink-0 sticky top-8 h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+      <main data-warehouse-tour-root className="flex-1 min-w-0 p-4 md:p-8 w-full flex flex-col md:flex-row gap-4 md:gap-6">
+        <details data-tour="warehouse-categories" className="w-full rounded-lg border border-slate-200 bg-white p-3 md:hidden"><summary className="cursor-pointer text-sm font-semibold text-slate-700">{t('categories_sidebar')}</summary><div className="mt-3">{categoryNavigation()}</div></details>
+        <aside data-tour="warehouse-categories" className="hidden md:block w-64 shrink-0 sticky top-8 h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
           <h3 className="mb-3 text-sm font-bold text-slate-700">{t('categories_sidebar')}</h3><div className="max-h-[calc(100vh-180px)] overflow-y-auto">{categoryNavigation()}</div>
         </aside>
 
@@ -877,13 +878,13 @@ export default function PaginaMagazie() {
         {/* Header: pe mobil stivuit (titlu apoi butoane), pe desktop rând */}
         <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-4 md:mb-6 border-b border-slate-200 pb-4 md:pb-6">
           <div>
-            <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight mb-1">📦 {t('magazie_title')}</h1>
+            <div className="mb-1 flex items-center gap-2"><h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">📦 {t('magazie_title')}</h1><WarehouseTutorial readOnly={isReadOnly} editing={!!materialEditat} ready={!loading && !loadError && !bulkBusy}/></div>
             <p className="text-xs md:text-sm text-slate-500">{t('formats_stocks')}</p>
           </div>
           {!isReadOnly && (
-              <div className="flex flex-wrap gap-2">
+              <div data-tour="warehouse-create" className="flex flex-wrap gap-2">
                 <button onClick={() => openCreation('categorie')} className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 shadow-sm font-semibold text-sm transition">+ {t('add_category')}</button>
-                <WarehouseBatchImport onSaved={async () => { await fetchData(); }}/>
+                <div data-tour="warehouse-batch" className="flex flex-wrap gap-2"><WarehouseBatchImport onSaved={async () => { await fetchData(); }}/></div>
                 <button onClick={() => openCreation('material')} className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-sm font-semibold text-sm transition">+ {t('add_material')}</button>
               </div>
           )}
@@ -891,7 +892,7 @@ export default function PaginaMagazie() {
         
         <div data-ui-type-group="warehouseControls" className="flex flex-col md:flex-row justify-between items-stretch md:items-center mb-4 md:mb-6 gap-4">
             {/* SEARCH BAR */}
-            <div className="w-full md:flex-1 relative">
+            <div data-tour="warehouse-search" className="w-full md:flex-1 relative">
                 <input 
                     type="text" 
                     placeholder={t('search_material_placeholder')} 
@@ -910,7 +911,7 @@ export default function PaginaMagazie() {
                 )}
             </div>
 
-            <div className="flex gap-2 flex-wrap w-full md:w-auto">
+            <div data-tour="warehouse-fold" className="flex gap-2 flex-wrap w-full md:w-auto">
                 {categorieSelectata && categorii.find(cat => cat.id === categorieSelectata) && inventoryButton(categorii.find(cat => cat.id === categorieSelectata)!)}
                 <button onClick={() => toggleToateCateg(true)} className="flex-1 md:flex-none min-w-0 px-3 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 text-sm font-bold transition">▼ {t('open_all')}</button>
                 <button onClick={() => toggleToateCateg(false)} className="flex-1 md:flex-none min-w-0 px-3 py-2 bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200 text-sm font-bold transition">▶ {t('close_all')}</button>
@@ -1052,7 +1053,7 @@ export default function PaginaMagazie() {
                 {paginatedCategorii.map((node, index) => renderCategoryNode(node, index, 0))}
                 {visibleCategoryRoots.length === 0 && <p className="col-span-full py-8 text-center text-sm text-slate-400">{t('no_results')}</p>}
                 {visibleCategoryRoots.length > 0 && totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 mt-8 pt-6 border-t border-slate-200">
+                  <div data-tour="warehouse-pagination" className="flex items-center justify-center gap-2 mt-8 pt-6 border-t border-slate-200">
                     <button type="button" onClick={() => { if (canChangeEditor()) setPage(p => Math.max(1, p - 1)); }} disabled={page <= 1} className="px-4 py-2 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed">← {t('back')}</button>
                     <span className="px-4 py-2 text-sm font-bold text-slate-600">{t('page_label')} {page} / {totalPages}</span>
                     <button type="button" onClick={() => { if (canChangeEditor()) setPage(p => Math.min(totalPages, p + 1)); }} disabled={page >= totalPages} className="px-4 py-2 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed">{t('next_btn')} →</button>

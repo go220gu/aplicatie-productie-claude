@@ -23,6 +23,7 @@ import { machineCarryoverInfo, machineHasProblem, operatorCompletionHistory, mac
 import { useCalendarToday } from "@/hooks/useCalendarToday";
 import { postponeOperatorTask, reportOperatorProblem, resolvedProblemChange } from "@/lib/machineOperatorActions";
 import OperatorProgressControl from "@/components/OperatorProgressControl";
+import OperatorTutorial from "@/components/OperatorTutorial";
 import { OperatorTaskShell, OperatorTaskText } from "@/components/OperatorTaskPresentation";
 import { toLocalDateStr } from "@/lib/calendarWeek";
 import { MACHINE_TASK_FILTER, standaloneMetadata, standalonePlanPayload, standaloneTasksAsOrders, type StandaloneTaskRecord } from "@/lib/machineStandaloneTasks";
@@ -178,10 +179,10 @@ async function exportOperatorPdfMulti(
   doc.save(fileName);
 }
 
-const CollapsibleSection = ({ title, count, children, defaultOpen = true, color = "bg-slate-50" }: any) => {
+const CollapsibleSection = ({ title, count, children, defaultOpen = true, color = "bg-slate-50", tour }: any) => {
     const [isOpen, setIsOpen] = useState(defaultOpen);
     return (
-        <div className="mb-6">
+        <div data-tour={tour} className="mb-6">
             <button onClick={() => setIsOpen(!isOpen)} className={`w-full flex justify-between items-center p-4 rounded-xl font-semibold text-slate-700 shadow-sm border border-slate-200 mb-2 transition-all ${color}`}>
                 <span data-ui-type="operatorHeader" className="flex items-center gap-2">{isOpen ? '▼' : '▶'} {title} <span className="bg-white px-2 py-0.5 rounded text-xs border border-slate-200">{count}</span></span>
             </button>
@@ -558,10 +559,10 @@ export default function OperatorInterface() {
                         </div>
                     ) : (
                         <>
-                            {status !== 'running' && status !== 'finished' && <button onClick={() => handleStart(task)} className="bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-md text-xs font-bold">▶ START</button>}
-                            {status === 'running' && <button onClick={() => handlePause(task)} className="bg-yellow-500 hover:bg-yellow-600 text-white py-1.5 rounded-md text-xs font-bold">⏸ PAUZĂ</button>}
-                            {status === 'finished' ? <button onClick={() => handleReopen(task)} className="col-span-2 bg-slate-200 text-slate-600 rounded-md py-1.5 font-bold text-xs">↩️ REDESCHIDE</button> : <><button aria-label="Marchează terminat" onClick={() => handleFinish(task)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-1.5 font-bold text-xs">Gata</button><button aria-label={problemActive ? "Rezolvă problema" : "Raportează o problemă"} aria-pressed={problemActive} title={problemActive ? "Problema este activă; apasă pentru a o rezolva" : "Raportează o problemă"} onClick={() => { void toggleProblem(task); }} className={`rounded-md py-1 text-base font-bold ${problemActive ? "bg-red-600 text-white ring-2 ring-red-300" : "bg-red-100 text-red-600"}`}>⚠️</button></>}
-                            <details className={`${status === 'finished' ? 'col-span-2' : ''} relative min-w-0 self-start rounded-md border border-slate-200 bg-white text-xs`}>
+                            {status !== 'running' && status !== 'finished' && <button data-tour="operator-start-pause" onClick={() => handleStart(task)} className="bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-md text-xs font-bold">▶ START</button>}
+                            {status === 'running' && <button data-tour="operator-start-pause" onClick={() => handlePause(task)} className="bg-yellow-500 hover:bg-yellow-600 text-white py-1.5 rounded-md text-xs font-bold">⏸ PAUZĂ</button>}
+                            {status === 'finished' ? <button data-tour="operator-reopen" onClick={() => handleReopen(task)} className="col-span-2 bg-slate-200 text-slate-600 rounded-md py-1.5 font-bold text-xs">↩️ REDESCHIDE</button> : <><button aria-label="Marchează terminat" onClick={() => handleFinish(task)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-1.5 font-bold text-xs">Gata</button><button data-tour="operator-problem" aria-label={problemActive ? "Rezolvă problema" : "Raportează o problemă"} aria-pressed={problemActive} title={problemActive ? "Problema este activă; apasă pentru a o rezolva" : "Raportează o problemă"} onClick={() => { void toggleProblem(task); }} className={`rounded-md py-1 text-base font-bold ${problemActive ? "bg-red-600 text-white ring-2 ring-red-300" : "bg-red-100 text-red-600"}`}>⚠️</button></>}
+                            <details data-tour="operator-task-actions" className={`${status === 'finished' ? 'col-span-2' : ''} relative min-w-0 self-start rounded-md border border-slate-200 bg-white text-xs`}>
                                 <summary className="cursor-pointer select-none px-1.5 py-1.5 font-semibold text-slate-600">Acțiuni</summary>
                                 <div className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[calc(100vw-24px)] space-y-1 rounded-lg border border-slate-200 bg-white p-2 shadow-xl">
                     {!isHistory && (
@@ -587,8 +588,8 @@ export default function OperatorInterface() {
                                     {task._standaloneTaskId && status === 'finished' && <p className="px-2 py-1 text-xs text-slate-500">Fișierele și detaliile sunt disponibile pe cartonaș.</p>}
                                 </div>
                             </details>
-                            {pendingPostpone && <button type="button" onClick={() => { void handlePostpone(task); }} className="col-span-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900 disabled:opacity-50">{postponingTask === operatorTaskId(task) ? "Se actualizează…" : pendingPostpone ? "Retrimite alerta către destinatari" : "Împinge în ziua următoare →"}</button>}
-                            {!!task.planificare_resurse?.[activeKey]?.pending_problem_alert && <button type="button" onClick={() => { void handleProblemReport(task, task.planificare_resurse[activeKey].problem_desc || "Problemă raportată"); }} className="col-span-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">Retrimite alerta despre problemă</button>}
+                            {pendingPostpone && <button data-tour="operator-alert-retry" type="button" onClick={() => { void handlePostpone(task); }} className="col-span-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900 disabled:opacity-50">{postponingTask === operatorTaskId(task) ? "Se actualizează…" : pendingPostpone ? "Retrimite alerta către destinatari" : "Împinge în ziua următoare →"}</button>}
+                            {!!task.planificare_resurse?.[activeKey]?.pending_problem_alert && <button data-tour="operator-alert-retry" type="button" onClick={() => { void handleProblemReport(task, task.planificare_resurse[activeKey].problem_desc || "Problemă raportată"); }} className="col-span-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">Retrimite alerta despre problemă</button>}
                             {status === 'finished' && problemActive && <button type="button" aria-pressed="true" onClick={() => { void toggleProblem(task); }} className="col-span-4 rounded-lg bg-red-600 py-2 font-bold text-white">Rezolvă problema</button>}
 
 
@@ -603,24 +604,25 @@ export default function OperatorInterface() {
     if (loadingInit) { return <PageSkeleton />; }
 
     return (
-        <div className="min-h-screen bg-slate-50 p-2 sm:p-4 md:p-8 font-sans text-slate-800 pb-20 relative">
+        <div data-operator-tour-root className="min-h-screen bg-slate-50 p-2 sm:p-4 md:p-8 font-sans text-slate-800 pb-20 relative">
             {toastMsg && <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-xl z-50 animate-bounce">{toastMsg}</div>}
             
             <div className="flex flex-col gap-3 mb-6 bg-white p-3 md:p-4 rounded-xl shadow-sm border border-slate-200 sticky top-0 z-20">
-                <div className="flex flex-col md:flex-row justify-between items-stretch gap-3">
+                <div className="flex flex-col md:flex-row md:flex-wrap xl:flex-nowrap justify-between items-stretch gap-3">
                     <div className="flex items-center gap-3 w-full md:w-auto shrink-0">
                         <Link href={userHomePage(pb.authStore.record?.home_page)} className="text-3xl hover:scale-110 transition">🏠</Link>
-                        <select data-ui-type="operatorHeader" value={selectedUtilaj} onChange={handleUtilajChange} disabled={isMachineLocked} className={`text-lg md:text-xl font-bold bg-slate-50 border rounded-lg px-3 py-2 w-full md:w-auto ${isMachineLocked ? 'text-slate-500 cursor-not-allowed bg-slate-100' : 'cursor-pointer'}`}>
+                        <select data-tour="operator-machine" data-ui-type="operatorHeader" value={selectedUtilaj} onChange={handleUtilajChange} disabled={isMachineLocked} className={`text-lg md:text-xl font-bold bg-slate-50 border rounded-lg px-3 py-2 min-w-0 w-full md:w-auto ${isMachineLocked ? 'text-slate-500 cursor-not-allowed bg-slate-100' : 'cursor-pointer'}`}>
                             <option value="">-- Alege Utilajul --</option>{utilaje.map(u => <option key={u} value={u}>{u}</option>)}
                         </select>
+                        <OperatorTutorial machineLocked={isMachineLocked} hasMachine={!!selectedUtilaj} dependenciesEnabled={dependenciesEnabled}/>
                         {isMachineLocked && <span className="text-xs text-slate-400 font-bold uppercase border p-1 rounded">🔒 Fixat</span>}
                     </div>
                     {selectedUtilaj && (
-                        <div className="w-full flex-1 min-w-[180px] max-w-[720px]">
+                        <div data-tour="operator-chat" className="w-full flex-1 min-w-[180px] max-w-[720px]">
                             <OperatorChatWidget utilaj={selectedUtilaj} />
                         </div>
                     )}
-                    <div className="flex items-center bg-slate-100 rounded-lg p-1 border w-full md:w-auto justify-between md:justify-start shrink-0">
+                    <div data-tour="operator-date" className="flex items-center bg-slate-100 rounded-lg p-1 border w-full md:w-auto justify-between md:justify-start shrink-0">
                         <button onClick={() => changeDate(-1)} className="px-4 py-2 hover:bg-white rounded-md text-xl">◀️</button>
                         <div className="px-6 text-center"><div className="text-[10px] text-slate-400 font-bold uppercase">Data</div><div className="font-bold cursor-pointer" onClick={() => setCurrentDate(new Date())}>{currentDate.toDateString() === new Date().toDateString() ? "AZI" : currentDate.toLocaleDateString('ro-RO')}</div></div>
                         <button onClick={() => changeDate(1)} className="px-4 py-2 hover:bg-white rounded-md text-xl">▶️</button>
@@ -633,10 +635,10 @@ export default function OperatorInterface() {
             {!selectedUtilaj ? <div className="text-center p-10 text-slate-400 font-bold">Selectează utilajul.</div> : (
                 <>
                     <p className="mb-2 text-xs text-slate-500">Execută lucrările în ordinea numerelor. Ordinea este stabilită din calendarul utilajului.</p>
-                    <CollapsibleSection title="În Curs / Restanțe" count={tasksInCurs.length} defaultOpen={true} color="bg-blue-50 border-blue-200 text-blue-800">
+                    <CollapsibleSection title="În Curs / Restanțe" tour="operator-pending" count={tasksInCurs.length} defaultOpen={true} color="bg-blue-50 border-blue-200 text-blue-800">
                         {tasksInCurs.length === 0 ? <div className="text-center p-8 text-slate-400 border-2 border-dashed rounded-xl bg-white">Nimic în lucru.</div> : (<div className="grid items-start grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">{tasksInCurs.map((task, position) => renderTaskCard(task, position))}</div>)}
                     </CollapsibleSection>
-                    <CollapsibleSection title="Completate Azi" count={tasksFinalizate.length} defaultOpen={false} color="bg-green-50 border-green-200 text-green-800">
+                    <CollapsibleSection title="Completate Azi" tour="operator-completed" count={tasksFinalizate.length} defaultOpen={false} color="bg-green-50 border-green-200 text-green-800">
                         {tasksFinalizate.length === 0 ? <div className="text-center p-8 text-slate-400 border-2 border-dashed rounded-xl bg-white">Nimic finalizat azi.</div> : (<div className="grid items-start grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">{tasksFinalizate.map(task => renderTaskCard(task))}</div>)}
                     </CollapsibleSection>
                 </>

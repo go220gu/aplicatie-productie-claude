@@ -43,8 +43,8 @@ function load(file, imports = {}, globals = {}) {
   const result = compile(read(file));
   assert.equal(result.diagnostics.length, 0, `${file}: syntax`);
   vm.runInNewContext(result.outputText, {
-    exports: compiledModule.exports, module: compiledModule, Date, setTimeout, clearTimeout, ...globals,
-    require: (name) => { assert(name in imports, `Unexpected dependency: ${name}`); return imports[name]; },
+    exports: compiledModule.exports, module: compiledModule, Date, setTimeout, clearTimeout, Element:class{}, ...globals,
+    require: (name) => { if(name==='@/lib/surveyToolShortcuts')return load('lib/surveyToolShortcuts.ts');assert(name in imports, `Unexpected dependency: ${name}`); return imports[name]; },
   });
   return compiledModule.exports;
 }
@@ -1317,6 +1317,13 @@ test('shortcuts do not interfere with typing, dialogs, recording, repeated event
     const f=shortcutHarness(settings,options);f.press('k',{ctrlKey:true});f.press('3');assert.deepEqual(f.events,[]);assert.deepEqual(f.routes,[]);f.cleanup();
   }
   const f=shortcutHarness(settings);f.press('3',{repeat:true});f.press('3',{isComposing:true});assert.deepEqual(f.routes,[]);f.cleanup();
+});
+
+test('tutorial shortcut capture never queues Back or Home after Escape closes the guide',async()=>{
+  const options={capture:true},f=shortcutHarness(uiCustomization.normalizeCustomization(),options);
+  f.press('Escape');f.press('Escape');f.press('3');options.capture=false;
+  await new Promise(resolve=>setTimeout(resolve,550));
+  assert.deepEqual(f.routes,[]);assert.deepEqual(f.events,[]);f.cleanup();
 });
 
 

@@ -20,7 +20,7 @@ export function orderHistoryFilter(view:OrderListView,statuses:DeliveryStatus[],
   if(r.archive_only){add(choices('status',deliveredStatusSlugs(statuses)));add(options.archiveReady?'arhivata_la!=""':'id=""');}
   else if(options.archiveReady&&!options.includeArchive)add('arhivata_la=""');
   const statusFilter=choices('status',r.status_is);
-  add(view.id==='toate'&&statusFilter?`(${statusFilter} || id ~ "rv2%")`:statusFilter);if(r.status_not?.length)add(r.status_not.map(status=>`status!=${quote(status)}`).join(' && '));
+  add(statusFilter);if(r.status_not?.length)add(r.status_not.map(status=>`status!=${quote(status)}`).join(' && '));
   add(choices('prioritate',r.priority_is));add(choices('agent_vanzari_ref',r.agent_is));
   const logistics:Record<string,string>={montaj:'montaj=true',curier:'montaj!=true && livrare_curier=true',ridicare:'montaj!=true && livrare_curier!=true && info_livrare="RIDICARE"',livrare:'montaj!=true && livrare_curier!=true && info_livrare!="" && info_livrare!="RIDICARE"'};
   if(r.logistics_is?.length)add(any(r.logistics_is.map(value=>logistics[value]).filter(Boolean).map(value=>`(${value})`))||'id=""');

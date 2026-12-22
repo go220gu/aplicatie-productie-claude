@@ -245,7 +245,7 @@ export default function MagazieMaterialCard({
     <div className={outerClass} data-material-id={m.id}>
       <div className={variant === "card" ? "" : ""}>
         {/* Header compact */}
-        <div className="px-2.5 py-2 flex items-center gap-2">
+        <div data-tour="warehouse-material-header" className="px-2.5 py-2 flex items-center gap-2">
           {!isReadOnly && onSelect && <input type="checkbox" checked={!!selected} disabled={selectionDisabled} onChange={onSelect} aria-label={`Selectează material ${m.nume}`} className="h-4 w-4 shrink-0 accent-indigo-600" />}
           <button
             type="button"
@@ -301,7 +301,7 @@ export default function MagazieMaterialCard({
           </div>
         </div>
 
-        <div aria-label={`Stocuri ${m.nume}`} className="mx-2.5 mb-2 space-y-1.5" onClick={event => event.stopPropagation()}>
+        <div data-tour="warehouse-stock" aria-label={`Stocuri ${m.nume}`} className="mx-2.5 mb-2 space-y-1.5" onClick={event => event.stopPropagation()}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded border border-slate-200 bg-white/80 px-2 py-1 text-[11px]">
             <span className="font-semibold text-slate-600">{formateAfisate.length ? 'Vrac' : 'Stoc'}</span>
             <WarehouseStockEditor stock={Number(m.stoc_curent) || 0} label={`Stoc vrac ${m.id}`} editorKey={`stock-compact:${m.id}:vrac`} readOnly={isReadOnly} onSave={onUpdateStocVrac} register={registerInlineDraft} onChangeAction={() => onInlineChange(`stock:${m.id}:vrac`)} />
@@ -314,7 +314,7 @@ export default function MagazieMaterialCard({
             <span data-ui-type="warehouseStock" className="text-slate-500">{getFormatStockUnitLabel(format.nume || '')}</span>
           </div>)}</div>}
         </div>
-        <details data-ui-type-group="warehouseControls" className="mx-2.5 mb-2 rounded border border-slate-200 bg-white text-xs">
+        <details data-tour="warehouse-actions" data-ui-type-group="warehouseControls" className="mx-2.5 mb-2 rounded border border-slate-200 bg-white text-xs">
           <summary className="cursor-pointer px-2 py-1.5 font-semibold text-slate-500">{locale === 'en' ? 'Actions' : 'Acțiuni'}</summary>
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 p-2">
             <button
@@ -343,7 +343,7 @@ export default function MagazieMaterialCard({
             <WarehouseMaterialNavigation active={section} onChange={setSection} english={locale === 'en'} />
             {isEditing && !isReadOnly && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-white p-2"><p className="text-xs text-slate-500">Categoria, unitatea de bază, prețul și stocul vrac se salvează cu Actualizează.</p>                    <div className="flex items-end">
                       <button
-                        disabled={savingMaterial}
+                        data-tour="warehouse-update" disabled={savingMaterial}
                         onClick={onSaveMaterial}
                         className="w-full bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700 font-bold"
                       >

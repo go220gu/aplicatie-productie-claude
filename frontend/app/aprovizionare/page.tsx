@@ -44,6 +44,7 @@ import {
 import AprovizionareScreenshotPaste from '@/components/AprovizionareScreenshotPaste';
 import AprovMonedaToggle from '@/components/AprovMonedaToggle';
 import ProcurementOrderNotes from '@/components/ProcurementOrderNotes';
+import ProcurementTutorial from '@/components/ProcurementTutorial';
 import {
   TableAprovizionare,
   normalizeNecesarAprovizionare,
@@ -457,14 +458,14 @@ function CentralizatorEmbed({
           <span>Ultima modificare: {formatNecesarModificat(necesarMeta)}</span>
         </div>
       )}
-      <div className="p-3 bg-white border-b border-slate-200">
+      <div data-tour="procurement-attachments" className="p-3 bg-white border-b border-slate-200">
         <AprovizionareScreenshotPaste
           screenshots={screenshots}
           onScreenshotsChange={handleScreenshotsChange}
           compact
         />
       </div>
-      <div className="px-3 py-2 bg-white border-b border-slate-200 flex justify-end items-center gap-2 flex-wrap">
+      <div data-tour="procurement-prices" className="px-3 py-2 bg-white border-b border-slate-200 flex justify-end items-center gap-2 flex-wrap">
         {showPreturi && <AprovMonedaToggle value={monedaPreturi} onChange={handleMonedaChange} />}
         <button
           type="button"
@@ -509,7 +510,7 @@ function CentralizatorEmbed({
       <div className="p-3 bg-white border-t border-slate-200 flex justify-end">
         <button
           type="button"
-          disabled={draft.saving}
+          data-tour="procurement-save" disabled={draft.saving}
           onClick={() => { void saveNecesar(draft.rowsRef.current, true); }}
           className="flex items-center gap-1 bg-green-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-green-700 shadow-sm transition"
         >
@@ -792,17 +793,18 @@ export default function AprovizionareDashboardPage() {
     <div className="flex min-h-screen bg-slate-100">
       <Sidebar />
       {orderedOpen && <OrderedMaterialsDialog onClose={() => setOrderedOpen(false)} />}
-      <main data-sidebar-page-gutter className="flex-1 min-w-0 w-full md:ml-64 overflow-auto p-3 pt-20 pb-32 md:pt-4 md:pb-28 md:p-4 lg:p-6">
+      <main data-procurement-page data-sidebar-page-gutter className="flex-1 min-w-0 w-full md:ml-64 overflow-auto p-3 pt-20 pb-32 md:pt-4 md:pb-28 md:p-4 lg:p-6">
         <div className="w-full min-w-0">
           <div className="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between md:mb-6">
             <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2 md:text-2xl">
               <Package className="text-amber-600 shrink-0" />
               <span className="truncate">Dashboard Aprovizionare</span>
+              <ProcurementTutorial readOnly={aprovPerm !== 'edit'} expanded={!!openId} orderedEnabled={orderedEnabled} receiptsEnabled={receiptFeature} canOpenContext={can('meniu_contextual') !== 'none'} ready={!loading}/>
             </h1>
-            <button type="button" disabled={!orderedEnabled} onClick={() => setOrderedOpen(true)} title={orderedEnabled ? 'Recepții, facturi și retururi' : 'Activează Recepții și Transferul recepțiilor în magazie din funcțiile firmei'} className="min-h-10 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-40">Materiale comandate</button>
+            <button data-tour="procurement-ordered" type="button" disabled={!orderedEnabled} onClick={() => setOrderedOpen(true)} title={orderedEnabled ? 'Recepții, facturi și retururi' : 'Activează Recepții și Transferul recepțiilor în magazie din funcțiile firmei'} className="min-h-10 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-40">Materiale comandate</button>
             <button
               type="button"
-              onClick={() => setFurnizoriModalOpen(true)}
+              data-tour="procurement-suppliers" onClick={() => setFurnizoriModalOpen(true)}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-sm font-bold hover:bg-amber-100 shrink-0"
             >
               <Truck size={16} /> Furnizori
@@ -810,7 +812,7 @@ export default function AprovizionareDashboardPage() {
           </div>
 
           {unseenCount > 0 && (
-            <div className="mb-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            <div data-tour="procurement-updates" className="mb-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
               <Bell className="w-5 h-5 shrink-0 text-sky-600 mt-0.5" />
               <div>
                 <p className="font-semibold">
@@ -826,7 +828,7 @@ export default function AprovizionareDashboardPage() {
           )}
 
           <div data-ui-type-group="procurementControls" className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-4 space-y-4">
-            <div className="relative">
+            <div data-tour="procurement-search" className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
               <input data-ui-type="procurementControls"
                 type="text"
@@ -836,7 +838,7 @@ export default function AprovizionareDashboardPage() {
                 className="w-full pl-10 pr-4 py-2.5 md:py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 text-base md:text-sm"
               />
             </div>
-            <div className="flex flex-col gap-2 pt-2 border-t border-slate-100 md:flex-row md:items-center md:gap-3">
+            <div data-tour="procurement-filters" className="flex flex-col gap-2 pt-2 border-t border-slate-100 md:flex-row md:items-center md:gap-3">
               <span className="text-xs font-bold text-slate-500 uppercase shrink-0">Afișează flux:</span>
               <div className="flex flex-wrap gap-2">
               <button
@@ -882,7 +884,7 @@ export default function AprovizionareDashboardPage() {
 
           {protectedDrafts.size > 0 && <p role="status" className="mb-3 text-xs text-amber-800">Comanda cu modificări nesalvate sau salvare în curs rămâne vizibilă și dacă schimbi filtrele.</p>}
           {materialeComune.length > 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 md:p-4 overflow-x-auto">
+            <div data-tour="procurement-common" className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 md:p-4 overflow-x-auto">
               <h2 className="text-sm font-bold text-amber-800 flex items-center gap-2 mb-2">
                 <Layers className="w-4 h-4 shrink-0" />
                 Același material în mai multe comenzi
@@ -942,6 +944,7 @@ export default function AprovizionareDashboardPage() {
                 return (
                   <div
                     key={cmd.id}
+                    data-procurement-expanded={isOpen ? "true" : "false"}
                     className={`bg-white rounded-xl border shadow-sm w-full min-w-0 transition-all duration-300 ease-out ${
                       isOpen
                         ? 'border-amber-200 ring-2 ring-amber-200/70 shadow-md z-[1] relative'
@@ -1019,7 +1022,7 @@ export default function AprovizionareDashboardPage() {
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setLedMenuOpenId((id) => (id === cmd.id ? null : cmd.id)); }}
                           className="w-7 h-7 flex items-center justify-center rounded-full border-2 shrink-0 hover:ring-2 hover:ring-amber-400/50 transition"
-                          title="Alege status flux aprovizionare"
+                          data-tour="procurement-flow" title="Alege status flux aprovizionare"
                           style={{
                             backgroundColor:
                               ledVal === 'terminat'

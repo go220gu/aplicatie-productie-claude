@@ -53,7 +53,16 @@ test('archive/search/pagination, native access rules and atomic reopen are verif
     }
     assert.equal((await query({id:'filtered',rules:{...history.rules,tags_has:['tag-cn']}})).totalItems,0);
     const allFilter=archive.orderHistoryFilter({id:'toate',rules:{status_is:['noua']}},[],{archiveReady:true});
-    assert((await member.collection('comenzi').getFullList({filter:allFilter})).some(row=>row.id===survey.id));
+    const activeOnly=await member.collection('comenzi').getFullList({filter:allFilter});
+    assert(activeOnly.some(row=>row.id===active.id));assert(!activeOnly.some(row=>row.id===survey.id),'All tab must respect deselected survey status');
+    const applyRules=load('lib/viewHelpers.ts').applyRules;
+    for(const rules of [{status_is:['noua']},{status_is:['noua','releveu']},{status_is:['releveu']},{status_is:[]},{status_not:['releveu']}]){
+      const view={id:'toate',rules},rows=await query(view),allRows=await member.collection('comenzi').getFullList({filter:archive.orderHistoryFilter(view,[],{archiveReady:true})}),ids=allRows.map(row=>row.id);
+      assert.equal(ids.includes(survey.id),applyRules(survey,rules),'Server rows/count filters and client fallback agree for survey inclusion');
+      assert.equal(ids.includes(active.id),applyRules(active,rules));
+      const count=await member.collection('comenzi').getList(1,1,{filter:archive.orderHistoryFilter(view,[],{archiveReady:true}),fields:'id',requestKey:null});
+      assert.equal(count.totalItems,rows.totalItems,'Tab counts use the same filter as their rows');
+    }
     assert.equal(await archive.archiveOrders(member,[target.id],false,[]),1);
     const archived=await member.collection('comenzi').getOne(target.id);assert(archived.arhivata_la);assert.equal(archived.status,'livrat');assert.equal(archived.manual_path,target.manual_path);assert.equal(archived.livrata_la,target.livrata_la);
     assert.equal((await query()).totalItems,75);assert.equal((await query(history,{includeArchive:true,search:'Unique'})).totalItems,1);

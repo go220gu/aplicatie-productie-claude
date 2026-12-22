@@ -56,6 +56,7 @@ export default function ViewConfigModal({
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="bg-slate-50 p-3 rounded border border-slate-100">
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('statusuri_label')}</label>
+                            <p className="mb-2 text-[11px] text-slate-500">Fără bife: toate statusurile. Cu bife: doar cele selectate.</p>
                             <div className="max-h-48 overflow-y-auto space-y-1">
                                 {statusOptions.map((s: any) => (
                                     <label key={s.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">

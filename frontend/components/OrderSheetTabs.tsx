@@ -22,7 +22,7 @@ export function useOrderSheetSection(orderId: string) {
 export default function OrderSheetTabs({ active, onChange, locale, fileCount = 0, actions,hiddenSections=[] }: { active: OrderSheetSection; onChange: (section: OrderSheetSection) => void; locale: string; fileCount?: number; actions?: ReactNode;hiddenSections?:readonly OrderSheetSection[] }) {
   const labels = LABELS[locale === 'en' ? 'en' : 'ro'];
   const sections=ORDER_SHEET_SECTIONS.filter(s=>!hiddenSections.includes(s));
-  return <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-200 pt-2"><div role="tablist" aria-label={orderSheetText(locale).sections} className="flex min-w-0 flex-1 basis-full gap-1 overflow-x-auto sm:basis-0" onKeyDown={event => {
+  return <div data-tour="sheet-tabs" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-200 pt-2"><div role="tablist" aria-label={orderSheetText(locale).sections} className="flex min-w-0 flex-1 basis-full gap-1 overflow-x-auto sm:basis-0" onKeyDown={event => {
     const index = sections.indexOf(active);
     const next = event.key === 'ArrowRight' ? (index + 1) % sections.length : event.key === 'ArrowLeft' ? (index + sections.length - 1) % sections.length : event.key === 'Home' ? 0 : event.key === 'End' ? sections.length - 1 : null;
     if (next === null) return;

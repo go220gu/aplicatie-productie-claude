@@ -50,6 +50,7 @@ import CalendarSlotCell, { parseCellDropId } from "@/components/CalendarSlotCell
 import CalendarDayHeader from '@/components/CalendarDayHeader';
 import CalendarMachineBar, { MachineTaskContent, type MachineCalendarDrop, type OrderMachineProgress } from "@/components/CalendarMachineBar";
 import CalendarToolbar from "@/components/CalendarToolbar";
+import CalendarTutorial, {CalendarTutorialAnchor} from "@/components/CalendarTutorial";
 import OperatorReportsButton from '@/components/OperatorReportsButton';
 import CalendarZoomControl from "@/components/CalendarZoomControl";
 import { useCalendarZoom } from "@/hooks/useCalendarZoom";
@@ -1271,20 +1272,22 @@ export default function CalendarPage() {
           detached ? "!ml-0" : sidebarOpen ? "md:ml-64" : "ml-0"
         } h-full min-h-0 min-w-0 flex flex-col overflow-hidden`}
       >
-        <CalendarDesktopHeader range={rangeLabel} onPrevious={() => setWeekStart(w => addDays(w, -7))} onCurrent={() => setWeekStart(startOfWeekMonday(new Date()))} onNext={() => setWeekStart(w => addDays(w, 7))}>
-        <header className="ui-page-header relative z-30 shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-2 py-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-between">
+        <CalendarTutorial readOnly={isReadOnly}/>
+        <CalendarDesktopHeader help={<CalendarTutorialAnchor/>} range={rangeLabel} onPrevious={() => setWeekStart(w => addDays(w, -7))} onCurrent={() => setWeekStart(startOfWeekMonday(new Date()))} onNext={() => setWeekStart(w => addDays(w, 7))}>
+        {help=><header data-calendar-main-header className="ui-page-header relative z-30 shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-2 py-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-between">
           <div className={`flex shrink-0 items-center gap-2 min-w-0 ${detached ? '' : 'pl-10 sm:pl-0'}`}>
             <div className="w-8 h-8 rounded-[3px] bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
               <CalendarIcon size={18} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold text-slate-900 truncate">{t("nav_calendar")}{detached ? ' · Fereastră separată' : ''}</h1>
+              <div className="flex items-center gap-2"><h1 className="text-lg font-bold text-slate-900 truncate">{t("nav_calendar")}{detached ? ' · Fereastră separată' : ''}</h1>{help}</div>
               <p className="text-xs text-slate-500 truncate">{rangeLabel}</p>
             </div>
           </div>
 
           <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap">
 {detachEnabled && (<button type="button" aria-label="Deschide săptămâna în fereastră separată" title="Deschide săptămâna de referință într-o fereastră independentă" onClick={() => openDetachedWeek(weekStart)} className="inline-flex shrink-0 items-center gap-1 border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-xs font-semibold text-indigo-800"><ExternalLink size={16}/></button>)}
+            <div data-tour="calendar-navigation" className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               aria-label="Săptămâna anterioară" title="Săptămâna anterioară"
@@ -1309,6 +1312,7 @@ export default function CalendarPage() {
               <ChevronRight size={18} />
             </button>
 
+            </div>
             <div className="shrink-0 w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
 
             <div className="inline-flex shrink-0 rounded-[3px] border border-slate-200 bg-white overflow-hidden">
@@ -1365,7 +1369,7 @@ export default function CalendarPage() {
             <WorkspaceUtilities />
             <CalendarCreateActions/>
           </div>
-        </header>
+        </header>}
         </CalendarDesktopHeader>
 
         {mobileViewport.narrow && <div data-calendar-mobile-days className="shrink-0 border-b bg-white px-2 py-1">
@@ -1481,7 +1485,7 @@ export default function CalendarPage() {
                 return (
                   <div className="flex flex-1 min-h-0">
                     {/* Coloana „În așteptare” — ascunsă, expandată la hover */}
-                    <div
+                    <div data-tour="calendar-waiting"
                       className={`relative shrink-0 flex flex-col ${
                         shelfOpen ? "" : "w-9 transition-[width] duration-200 ease-out"
                       }`}

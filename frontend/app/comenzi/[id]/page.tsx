@@ -7,6 +7,7 @@ import useUnsavedChanges from '@/hooks/useUnsavedChanges';
 import SaveFeedback from '@/components/ui/SaveFeedback';
 import OrderSheetTabs, { OrderSheetPanel, orderSheetText, useOrderSheetSection } from '@/components/OrderSheetTabs';
 import ProductionReadiness from '@/components/ProductionReadiness';
+import OrderSheetTutorial from '@/components/OrderSheetTutorial';
 import { allowAppNavigation } from '@/lib/saveFeedback';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -1352,13 +1353,13 @@ function DetaliiComandaForm() {
         `}</style>
 
       <Sidebar />
-      <main className="flex-1 min-w-0 w-full md:ml-64 px-4 md:px-8 transition-all duration-300 pt-16 md:pt-8 pb-32">
+      <main data-order-sheet className="flex-1 min-w-0 w-full md:ml-64 px-4 md:px-8 transition-all duration-300 pt-16 md:pt-8 pb-32">
         {quoteTransferNotice && <p role="status" className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">{quoteTransferNotice}</p>}
         <Breadcrumbs items={[{ label: t('orders_breadcrumb'), href: '/comenzi' }, { label: esteComandaNoua ? t('order_new') : (titlu || t('breadcrumb_sheet')), href: esteComandaNoua ? undefined : `/comenzi/${comandaId}` }]} />
         <div className="mb-4 space-y-2 border-b border-slate-200 bg-slate-50 py-2 md:sticky md:top-0 md:z-20 md:py-3">
 {!isReadOnly && <SaveFeedback {...save} message={save.message === 'Comanda a fost salvată.' && !save.dirty ? '' : save.message} onDismiss={save.clearMessage} cleanLabel={esteComandaNoua ? 'Comandă nouă' : undefined} />}
 <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1fr)_auto]">
-<div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_auto] gap-2 md:gap-4 w-full flex-1 min-w-0">
+<div data-tour="sheet-identity" className="grid grid-cols-2 md:grid-cols-[1fr_1fr_auto] gap-2 md:gap-4 w-full flex-1 min-w-0">
                     <div className="relative min-w-0 flex flex-col justify-center">
                         <textarea ref={clientTextareaRef} disabled={isReadOnly} placeholder={t('client_required')} value={client} onChange={handleClientChange} onFocus={() => !isReadOnly && setShowClientSuggestions(true)} onBlur={() => setTimeout(() => setShowClientSuggestions(false), 200)} rows={1} className={`header-field-no-scrollbar text-sm font-bold border px-2 md:px-3 rounded-xl placeholder-slate-400 resize-none w-full min-w-0 text-center h-[2.75rem] ${!client ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : 'bg-white'}`} style={{ lineHeight: '1.4', paddingTop: headerClientTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)', paddingBottom: headerClientTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)' }} />
                         {showClientSuggestions && !isReadOnly && client.length > 0 && filteredClients.length > 0 && <div className="absolute top-full left-0 w-full bg-white border border-slate-200 shadow-lg rounded-xl mt-1 z-50 max-h-60 overflow-y-auto">{filteredClients.map(c => <div key={c.id} className="p-2 hover:bg-blue-50 cursor-pointer text-sm border-b border-slate-50 last:border-0" onClick={() => selectClient(c)}><div className="font-bold text-slate-700">{c.nume}</div></div>)}</div>}
@@ -1372,13 +1373,13 @@ function DetaliiComandaForm() {
                         </select>
                     </div>
                 </div>
-<div className="flex flex-wrap items-center justify-end gap-2"><button onClick={() => { if (allowAppNavigation()) router.push('/comenzi'); }} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-300 hover:border-slate-400 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">← {t('back_btn')}</button>{!esteComandaNoua && (
-                    <button onClick={genereazaFisaComanda} disabled={generatingPdf} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-400 hover:border-slate-500 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">
+<div className="flex flex-wrap items-center justify-end gap-2"><OrderSheetTutorial key={comandaId} newOrder={esteComandaNoua} readOnly={isReadOnly} surveyOrder={isSurveyOrder}/><button onClick={() => { if (allowAppNavigation()) router.push('/comenzi'); }} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-300 hover:border-slate-400 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">← {t('back_btn')}</button>{!esteComandaNoua && (
+                    <button data-tour="sheet-pdf" onClick={genereazaFisaComanda} disabled={generatingPdf} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-400 hover:border-slate-500 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">
                         {generatingPdf ? '⏳...' : '📄 ' + t('sheet_btn')}
                     </button>
-                )}{!isReadOnly && (<button onClick={() => handleSave()} disabled={saving} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-blue-500 hover:border-blue-600 hover:bg-blue-50/50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">{saving ? '⏳...' : '💾 ' + t('save_btn')}</button>)}</div>
+                )}{!isReadOnly && (<button data-tour="sheet-save" onClick={() => handleSave()} disabled={saving} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-blue-500 hover:border-blue-600 hover:bg-blue-50/50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">{saving ? '⏳...' : '💾 ' + t('save_btn')}</button>)}</div>
 </div>
-<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:grid-cols-2"><div>
+<div data-tour="sheet-deadline" className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:grid-cols-2"><div>
                         <LabelReq text={t('status')} />
                         <select value={status} disabled={isReadOnly} onChange={e => setStatus(e.target.value)} className={`w-full border p-2 rounded font-bold outline-none bg-slate-50 ${!status && 'border-red-300'} ${isReadOnly ? 'cursor-not-allowed opacity-70' : ''}`}>
                             <option value="">-- {t('choose_option')} --</option>{statusesList.map(s => <option key={s.id} value={s.slug}>{s.nume}</option>)}
@@ -1425,12 +1426,12 @@ function DetaliiComandaForm() {
                     </div></div>
 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{ibeeId && <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">#{ibeeId}</span>}<span>{inProductie ? sheetText.inProduction : sheetText.outsideProduction}</span>{tipDeadline === 'in_transe' && <button type="button" onClick={() => setActiveSection('general')} className="font-semibold text-indigo-700 underline">{sheetText.tranches} ({transeLivrare.length})</button>}</div>
 <OrderSheetTabs hiddenSections={isSurveyOrder?surveyOrderHiddenSections:[]} active={activeSection} onChange={setActiveSection} locale={locale} fileCount={simulari.length}
-  actions={!isReadOnly && <select aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-44 max-w-[60vw] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select>}/>
+  actions={!isReadOnly && <select data-tour="sheet-preset" aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-44 max-w-[60vw] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select>}/>
 {isSurveyOrder&&<span className="rounded border border-cyan-300 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">Comandă de releveu · formular simplificat</span>}{!esteComandaNoua&&<OrderSurveyLink order={comandaId}/>}
 </div>
 <div className="min-w-0">
 <OrderSheetPanel section="general" active={activeSection}>
-<div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5"><h2 className="mb-3 text-sm font-semibold text-slate-700">{sheetText.commercial}</h2><div className="grid grid-cols-1 gap-4 md:grid-cols-2"><div>
+<div data-tour="sheet-commercial" className="rounded-xl border border-slate-200 bg-white p-4 md:p-5"><h2 className="mb-3 text-sm font-semibold text-slate-700">{sheetText.commercial}</h2><div className="grid grid-cols-1 gap-4 md:grid-cols-2"><div>
                         <LabelReq text={t('priority')} />
                         <select value={prioritate} disabled={isReadOnly} onChange={e => setPrioritate(e.target.value)} className={`w-full border p-2 rounded font-bold outline-none bg-slate-50 ${!prioritate && 'border-red-300'} ${isReadOnly ? 'cursor-not-allowed opacity-70' : ''}`}>
                             <option value="">-- {t('choose_option')} --</option>{prioritiesList.map(p => <option key={p.id} value={p.slug}>{p.nume}</option>)}
@@ -1506,7 +1507,7 @@ function DetaliiComandaForm() {
                         </div>
                     </div>
                 )}</div>
-<details open={esteComandaNoua} className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-600">{sheetText.identification}</summary><div className="mt-3 space-y-3"><div className="flex gap-2 md:gap-3 items-center flex-wrap">
+<details data-tour="sheet-identification" open={esteComandaNoua} className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-600">{sheetText.identification}</summary><div className="mt-3 space-y-3"><div className="flex gap-2 md:gap-3 items-center flex-wrap">
                 {!esteComandaNoua ? (
                     <>
                         {isReadOnly ? (
@@ -1543,7 +1544,7 @@ function DetaliiComandaForm() {
                     </div>
                 )}
             </div>{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}</div></details>
-<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4">{!isSurveyOrder&&<div className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
+<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4">{!isSurveyOrder&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b"><span className="font-bold text-slate-700">📋 Articole <span className="text-red-500">*</span></span></div>
                         {/* Mobil: listă carduri */}
                         <div className="md:hidden p-3 space-y-3">
@@ -1598,7 +1599,7 @@ function DetaliiComandaForm() {
                             </table>
                             {!isReadOnly && <button onClick={adaugaLinie} className="mt-4 text-sm text-blue-600 font-bold hover:underline">+ Adaugă rând</button>}
                         </div>
-                    </div>}<div className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
+                    </div>}<div data-tour="sheet-details" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b font-bold text-slate-700 text-sm">📝 Detalii (Text Liber)</div>
                         <div className="p-4 space-y-3">
                             <textarea 
@@ -1636,7 +1637,7 @@ function DetaliiComandaForm() {
                                 </div>
                             )}
                         </div>
-                    </div></div><div className="min-w-0">{!esteComandaNoua && <div className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">💬 Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}</div></div>
+                    </div></div><div className="min-w-0">{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">💬 Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}</div></div>
 </OrderSheetPanel>
 {!isSurveyOrder&&<OrderSheetPanel section="estimare" active={activeSection}>
 <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-6"><h2 className="text-base font-semibold text-slate-800">{sheetText.estimateTitle}</h2><p className="mt-2 max-w-2xl text-sm text-slate-500">{sheetText.estimateDescription}</p>{esteComandaNoua ? <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">{sheetText.saveFirst}</p> : <div className="mt-5 flex flex-wrap gap-3"><Link href={`/comenzi/${comandaId}/estimari`} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">{sheetText.openEstimate}</Link></div>}</div>
@@ -1644,7 +1645,7 @@ function DetaliiComandaForm() {
 <OrderSheetPanel section="productie" active={activeSection}>
 {!isSurveyOrder&&<ProductionReadiness orderId={comandaId} active={activeSection === 'productie'} draft={save.dirty} locale={locale} productionPath={manualPath} printPath={pathNasPrint} description={descriere} articleCount={liniiOferta.length} flux={statusFlux} plans={planificareResurse} onSection={setActiveSection} />}
 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.production}</h2>{!isReadOnly && (<button disabled={saving} onClick={() => handleSave(!inProductie)} className={`rounded-full min-h-[2.25rem] md:min-h-[2.75rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ${inProductie ? 'border-amber-400 hover:border-amber-500 hover:bg-amber-50/50' : 'border-slate-400 hover:border-slate-500 hover:bg-slate-100'}`}>{inProductie ? '✅ ' + t('prod_btn') : '📅 ' + t('plan_btn')}</button>)}</div>
-<div id="production-workflow-controls" className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 overflow-x-auto transition-shadow duration-200 hover:shadow-card-hover">
+<div data-tour="sheet-flux" id="production-workflow-controls" className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 overflow-x-auto transition-shadow duration-200 hover:shadow-card-hover">
                 <div className="flex flex-col md:flex-row gap-4">
                     {/* ZONA 1: FLUX */}
                     <div className="flex-1 min-w-0">
@@ -1664,7 +1665,7 @@ function DetaliiComandaForm() {
                     )}
                 </div>
             </div>
-<div className="grid min-w-0 gap-4 lg:grid-cols-2"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
+<div data-tour="sheet-tags" className="grid min-w-0 gap-4 lg:grid-cols-2"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
                         <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">🏷️ Etichete</h3>
                         <div className="mb-4"><label className="text-xs font-bold text-slate-400 block mb-1">Utilaje</label><SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder="Caută utilaj..." /></div>
                         <div><label className="text-xs font-bold text-slate-400 block mb-1">Persoane</label><SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder="Caută persoană..." /></div>
@@ -1685,9 +1686,9 @@ function DetaliiComandaForm() {
                             {tipLivrare === 'montaj' && <div className="min-w-0 w-full pl-6 flex items-start gap-2"><textarea disabled={isReadOnly} className={`flex-1 min-w-0 max-w-full border p-2 text-sm bg-blue-50 box-border ${isReadOnly ? 'cursor-not-allowed' : ''}`} rows={2} value={infoMontaj} onChange={e => setInfoMontaj(e.target.value)} placeholder="Detalii montaj..." />{!isReadOnly && <button type="button" onClick={() => setAddressModalType('montaj')} className="shrink-0 p-2 text-slate-500 hover:bg-slate-100 rounded-lg border border-slate-200" title="Adresă pe hartă"><MapPin size={18} /></button>}</div>}
                         </div>
                     </div></div></OrderSheetPanel>}
-<OrderSheetPanel section="fisiere" active={activeSection}>{esteComandaNoua && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">{sheetText.saveFirst}</p>}{!esteComandaNoua && (
+<OrderSheetPanel section="fisiere" active={activeSection}>{esteComandaNoua && <p data-tour="sheet-files" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">{sheetText.saveFirst}</p>}{!esteComandaNoua && (
                     <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
-                        <div>
+                        <div data-tour="sheet-files">
                             <h3 className="font-bold text-slate-700 mb-4 border-b pb-2 flex items-center gap-2">📂 Gestionare Fișiere <span className="text-xs font-normal text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">Cloud & NAS</span></h3>
                             {/* MODIFICARE: Folosim FileManager-ul nou cu props pentru path manual */}
                             <FileManager 
@@ -1700,7 +1701,7 @@ function DetaliiComandaForm() {
                             />
                         </div>
                         
-                        <div 
+                        <div data-tour="sheet-references"
                             className={`relative bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center group focus-within:border-blue-400 focus-within:bg-blue-50 transition-all duration-200 ${dragActive ? 'border-blue-500 bg-blue-50' : ''} ${!isReadOnly ? 'cursor-pointer' : ''}`} 
                             tabIndex={0} 
                             title={isReadOnly ? undefined : "Click, Ctrl+V sau Drag & Drop pentru mai multe fișiere"}

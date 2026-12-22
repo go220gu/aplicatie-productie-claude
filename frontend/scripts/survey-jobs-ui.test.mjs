@@ -119,6 +119,17 @@ test('photo mode performs two touch points → name → measurement → autosave
   point(760,230);button('Salvează punctele').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();
   assert.deepEqual(photo.data.dimensions[0].a,first.a);assert.deepEqual(photo.data.dimensions[0].b,{x:.76,y:.23});assert.deepEqual(photo.data.dimensions[1],nearby,'Close neighboring dimensions are untouched');assert.equal(photo.data.dimensions[0].value,2300);assert.equal(states[2],'idle');
   button('Undo').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.deepEqual(photo.data.dimensions[0],first,'Saved point adjustments participate in global Undo');
+  nodes(tree,n=>n.props?.dimensions&&n.props.onEdit)[0].props.onEdit(photo.data.dimensions[0]);tree=render();
+  button('Pozi\u021bioneaz\u0103 cota').props.onClick();tree=render();assert.equal(states[2],'layout');
+  point(420,420);assert.deepEqual(photo.data.dimensions[0],first,'Moving the rail is only a local preview');
+  button('Doar litera').props.onClick();tree=render();point(150,650);
+  failSave=true;button('Salveaz\u0103 pozi\u021bionarea cotei').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.equal(states[2],'layout');assert.deepEqual(photo.data.dimensions[0],first,'Failed save preserves stored measurement and draft');
+  failSave=false;button('Salveaz\u0103 pozi\u021bionarea cotei').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();
+  assert.deepEqual(photo.data.dimensions[0].placement,{rail:{x:.42,y:.42},label:{x:.15,y:.65}});
+  assert.deepEqual(photo.data.dimensions[0].a,first.a);assert.deepEqual(photo.data.dimensions[0].b,first.b);
+  assert.equal(photo.data.dimensions[0].value,2300);assert.deepEqual(photo.data.dimensions[1],nearby);
+  button('Undo').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.deepEqual(photo.data.dimensions[0],first,'Undo restores automatic placement');
+
   button('Ascunde cotele').props.onClick();tree=render();assert.equal(nodes(tree,n=>n.props?.dimensions&&n.props.onEdit).length,0,'Clean photo hides all existing measurements');button('Arată cotele').props.onClick();tree=render();assert.equal(nodes(tree,n=>n.props?.dimensions&&n.props.onEdit).length,1);
   nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Titlul fotografiei')[0].props.onChange({target:{value:' Wall detail '}});tree=render();button('Salvează titlul fotografiei').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.equal(photo.data.title,'Wall detail');assert.deepEqual(photo.data.dimensions[0],first,'Saving a title preserves measurement geometry');
   assert(!('notes' in photo.data.dimensions[0]),'Empty optional notes do not create data');
@@ -176,6 +187,24 @@ test('short dimensions keep exact feature points, separate the badge and use ext
   assert(short.short);assert.deepEqual(short.a,{x:500,y:500});assert.deepEqual(short.b,{x:502,y:500});assert(short.start.y!==short.a.y);assert(short.label.y!==short.start.y);assert(short.arrows[0][1].x<short.start.x);assert(short.arrows[1][1].x>short.end.x);
   const long=surveyDimensionLayout({...dimension,b:{x:.9,y:.5}},1000,1000,24);
   assert(!long.short);assert.deepEqual(long.start,long.a);assert.deepEqual(long.end,long.b);assert(long.haloStart.x>long.start.x);assert(long.haloEnd.x<long.end.x,'White contrast never goes past the arrow tip');
+});
+
+test('dimension placement keeps measured anchors, validates normalized positions and shares SVG/PDF geometry',()=>{
+  const {surveyDimensionLayout,placeSurveyDimension}=load('../lib/surveyDimensionLayout.ts');
+  const original={id:'measure',name:'Width',letter:'A',value:100,a:{x:.4,y:.5},b:{x:.42,y:.5}};
+  const placement=placeSurveyDimension(undefined,{x:.6,y:.7},'rail');
+  const positioned={...original,placement:placeSurveyDimension(placement,{x:.2,y:.8},'label')};
+  assert.deepEqual(model.validatePhotoDimensions([positioned])[0].placement,positioned.placement);
+  const svg=surveyDimensionLayout(positioned,1000,800,24),pdf=surveyDimensionLayout(positioned,200,160,3.8);
+  assert.deepEqual(svg.a,{x:400,y:400});assert.deepEqual(svg.b,{x:420,y:400});
+  assert.equal(svg.start.y,560);assert.equal(svg.end.y,560);assert(svg.extended&&svg.labelLeader);
+  assert.deepEqual(svg.label,{x:200,y:640});assert.deepEqual(pdf.label,{x:40,y:128});
+  assert.equal(pdf.start.y,svg.start.y*.2);assert.equal(pdf.end.x,svg.end.x*.2);
+  assert.deepEqual(placeSurveyDimension(positioned.placement,{x:.5,y:.3},'rail'),{rail:{x:.5,y:.3}},'Moving the rail carries its badge back to the rail');
+  const diagonal=surveyDimensionLayout({...positioned,a:{x:.2,y:.2},b:{x:.5,y:.5}},1000,800,24);
+  assert(Math.abs((diagonal.end.x-diagonal.start.x)*240-(diagonal.end.y-diagonal.start.y)*300)<1e-6,'Moved rail remains parallel');
+  for(const placement of [null,[],{label:{x:2,y:0}},{rail:{x:0,y:NaN}},{label:{x:'0.3',y:.2}}])assert.throws(()=>model.validatePhotoDimensions([{...original,placement}]));
+  assert.equal(model.validatePhotoDimensions([original])[0].placement,undefined,'Existing surveys retain automatic placement');
 });
 
 test('precision loupe samples around the exact cursor at four times the displayed image scale',()=>{

@@ -25,7 +25,7 @@ export default function OperatorProgressControl({ progress, problem, status, dis
     finally { savingRef.current = false; setSaving(false); }
   };
   const inactive = disabled || saving || status === "finished";
-  return <div className={compact ? "mb-1 rounded border bg-slate-50 px-2 py-1" : "mb-2 rounded border bg-slate-50 p-2"}>
+  return <div data-tour={typographyRole === "operatorProgress" ? "operator-progress" : undefined} className={compact ? "mb-1 rounded border bg-slate-50 px-2 py-1" : "mb-2 rounded border bg-slate-50 p-2"}>
     <div className={`flex justify-between ${compact ? 'text-[10px] font-semibold leading-3' : 'mb-1 text-xs font-bold'} ${problem ? "text-red-600" : ""}`}><span data-ui-type={typographyRole}>Progres</span><span data-ui-type={typographyRole} aria-live="polite">{draft}%{saving ? " · Se salvează…" : ""}</span></div>
     <OperationMilestoneSlider typographyRole={typographyRole} target={target} operationKey={operationKey} value={draft} disabled={inactive} aria-label="Progresul operației" aria-valuetext={`${draft}%`} style={{ accentColor: problem ? '#dc2626' : status === 'finished' ? '#2563eb' : status === 'paused' ? '#ca8a04' : '#16a34a' }}
       onPointerDown={() => { editing.current = true; }}

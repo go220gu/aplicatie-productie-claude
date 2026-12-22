@@ -180,7 +180,7 @@ export const TableAprovizionare = ({
     return (
         <div className="border border-slate-200 rounded-xl bg-white shadow-sm mb-6 flex flex-col w-full min-w-0">
             <div
-                id={headerAnchorId || undefined}
+                data-tour="procurement-row-tools" id={headerAnchorId || undefined}
                 className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap scroll-mt-24 md:scroll-mt-6"
             >
                 <span className="text-sm font-bold flex items-center gap-2 text-slate-700"><Box size={14} /> {title}</span>
@@ -200,7 +200,7 @@ export const TableAprovizionare = ({
                         <tr>
                             <th className="p-2 w-7 text-center" title="Adaugă în magazie dacă nu există"/>
                             <th className="p-2 w-8 text-center">Nr</th>
-                            <th className="p-2 text-left lg:w-[32%]">Material / Denumire</th>
+                            <th data-tour="procurement-material" className="p-2 text-left lg:w-[32%]">Material / Denumire</th>
                             <th className="p-2 w-28 text-left">Cod produs</th>
                             <th className="p-2 w-32 lg:w-[14%] text-left">Format</th>
                             <th className="p-2 w-24 lg:w-[8%] text-center">Necesar</th>
@@ -325,7 +325,7 @@ export const TableAprovizionare = ({
                                     <button
                                         type="button"
                                         disabled={!!receiptState}
-                                        data-ui-type="procurementStatus" onClick={() => onToggleStatus(i)}
+                                        data-tour="procurement-material-status" data-ui-type="procurementStatus" onClick={() => onToggleStatus(i)}
                                         title={receiptState?'Starea este calculată din recepții. Folosește butonul Recepții pentru actualizare.':undefined}
                                         className={`flex items-center justify-center gap-2 w-full px-2 py-1 rounded border transition select-none ${receiptState?.outdated?'bg-amber-50 text-amber-800 border-amber-300':getStatusColor(receiptStatus)}`}
                                     >
@@ -359,7 +359,7 @@ export const TableAprovizionare = ({
                                     </button>
                                 </td>
 
-                                <td className="p-2 text-center align-middle"><button type="button" aria-label={`Observații ${row.nume || `rând ${i + 1}`}`} title={row.observatii?.trim() ? row.observatii : 'Adaugă observații'} onClick={() => setNotesRow({ id: row.id, title: row.nume || `Rând ${i + 1}`, text: row.observatii || '' })} className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${row.observatii?.trim() ? 'bg-red-100 text-red-700 ring-1 ring-red-300 hover:bg-red-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}><MessageSquareText size={14} /></button></td>
+                                <td className="p-2 text-center align-middle"><button data-tour="procurement-row-notes" type="button" aria-label={`Observații ${row.nume || `rând ${i + 1}`}`} title={row.observatii?.trim() ? row.observatii : 'Adaugă observații'} onClick={() => setNotesRow({ id: row.id, title: row.nume || `Rând ${i + 1}`, text: row.observatii || '' })} className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${row.observatii?.trim() ? 'bg-red-100 text-red-700 ring-1 ring-red-300 hover:bg-red-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}><MessageSquareText size={14} /></button></td>
                                 <td className="p-2 text-center">
                                     <button onClick={() => onRemoveRow(i)} className="text-red-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition"><Trash2 size={14} /></button>
                                 </td>

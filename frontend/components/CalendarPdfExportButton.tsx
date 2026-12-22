@@ -44,7 +44,7 @@ export default function CalendarPdfExportButton({ choice, busy, disabled, onWeek
     { label: 'PDF A3', help: 'Săptămâna de referință · include În așteptare', selected: choice.kind === 'week' && choice.format === 'a3', run: () => onWeek('a3') },
     { label: 'PDF pe interval…', help: 'Alege perioada, formatul și zilele de weekend', selected: choice.kind === 'range', run: onRange },
   ];
-  return <div ref={group} className="inline-flex shrink-0 rounded-[3px] bg-slate-800 text-white">
+  return <div ref={group} data-tour="calendar-pdf" className="inline-flex shrink-0 rounded-[3px] bg-slate-800 text-white">
     <button type="button" disabled={unavailable} onClick={() => choice.kind === 'range' ? onRange() : onWeek(choice.format)}
       className="inline-flex items-center gap-1.5 rounded-l-[3px] px-2 py-1.5 text-xs font-bold hover:bg-slate-900 disabled:opacity-50"
       title={choice.kind === 'range' ? 'Deschide configurarea exportului pe interval' : `Exportă săptămâna de referință în PDF ${choice.format.toUpperCase()}, cu sertarul În așteptare`}

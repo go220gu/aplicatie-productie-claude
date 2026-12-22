@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:tutorials": "node --test scripts/guided-tours.test.mjs",
     "test:machine-calendar": "node --test scripts/machine-calendar.test.mjs",
     "test:aprovizionare": "node --test scripts/aprovizionare.test.mjs",
     "test:explorer": "node --test scripts/explorer-opener.test.mjs",

@@ -61,8 +61,12 @@ try{
   await assert.rejects(service().editPhoto(oa,job.id,{...save,revision:saved.revision,dimensions:[{...dimension,a:{x:2,y:0}}]}),e=>e.status===400);checks++;
   const reference=await service().addReference(ma,job.id,image);check((await service().references(oa,job.id)).length===1,'Visual references visible to assigned users');check((await service().reference(oa,job.id,reference.id)).status===200,'Reference bytes authorized');
   const geometry=structuredClone(saved.data.dimensions);geometry[0].notes='  Perete fragil\nVerificare înainte de găurire  ';
+  geometry[0].placement={rail:{x:.45,y:.65},label:{x:.2,y:.72}};
   saved=await service().editPhoto(oa,job.id,{photoId:photo.id,revision:saved.revision,dimensions:geometry,title:'  Entrance detail  '});check(saved.data.title==='Entrance detail','Optional photo title is trimmed and saved');check(saved.data.dimensions[0].notes==='Perete fragil\nVerificare înainte de găurire','Notes roundtrip through protected server storage');
   saved=await service().editPhoto(oa,job.id,{photoId:photo.id,revision:saved.revision,dimensions:geometry});check(saved.data.title==='Entrance detail','Geometry edits preserve existing titles');
+  check(saved.data.dimensions[0].placement.rail.y===.65&&saved.data.dimensions[0].placement.label.x===.2,'Dimension placement survives protected storage and repeated edits');
+  check(saved.data.dimensions[0].a.x===geometry[0].a.x&&saved.data.dimensions[0].b.x===geometry[0].b.x,'Moving the label/rail preserves measured anchors');
+  await assert.rejects(service().editPhoto(oa,job.id,{photoId:photo.id,revision:saved.revision,dimensions:[{...geometry[0],placement:{rail:{x:Infinity,y:.5}}}]}),e=>e.status===400);checks++;
   await assert.rejects(service().editPhoto(oa,job.id,{photoId:photo.id,revision:saved.revision,dimensions:geometry,title:'x'.repeat(151)}),e=>e.status===400);checks++;
   const fonts={regular:fs.readFileSync(path.join(root,'frontend/public/fonts/open-sans/OpenSans-Regular.ttf')).toString('base64'),bold:fs.readFileSync(path.join(root,'frontend/public/fonts/open-sans/OpenSans-Bold.ttf')).toString('base64')};
   const interaction=load('lib/surveyPdfInteraction.ts',{'pdf-lib':pdfLib});
@@ -91,6 +95,11 @@ try{
   const pdf=buildPdf(job,[reportPhoto],{[saved.id]:`data:image/png;base64,${bytes.toString('base64')}`},fonts);
   check((pdf.output().match(/ BDC\n/g)||[]).length===(pdf.output().match(/\nEMC\n/g)||[]).length,'Legacy reports without callouts have balanced optional-layer drawing scopes');
   const pdfBytes=pdf.output('arraybuffer'),document=await PDFDocument.load(pdfBytes);check(document.getPageCount()===2,'Cover and one photo page');check(Buffer.from(pdfBytes).toString('latin1').includes('/Subtype /Image'),'PDF contains embedded photography');fs.writeFileSync(path.join(directory,'survey-report.pdf'),Buffer.from(pdfBytes));
+  const automaticPhoto={...reportPhoto,data:{...reportPhoto.data,dimensions:reportPhoto.data.dimensions.map(d=>({...d,placement:undefined}))}};
+  const automaticPdf=await PDFDocument.load(buildPdf(job,[automaticPhoto],{[saved.id]:`data:image/png;base64,${bytes.toString('base64')}`},fonts).output('arraybuffer'));
+  // Two visibility controls precede the first dimension's letter on this photo.
+  const firstLabelRect=doc=>doc.context.lookup(doc.getPages()[1].node.Annots().asArray()[2]).get(PDFName.of('Rect')).toString();
+  check(firstLabelRect(document)!==firstLabelRect(automaticPdf),'PDF clickable letter follows saved placement instead of automatic geometry');
   const annotations=document.getPages().flatMap(page=>page.node.Annots()?.asArray()||[]).map(ref=>document.context.lookup(ref));check(annotations.filter(annotation=>annotation.get(PDFName.of('Subtype'))?.toString()==='/Link').length>=3,'PDF links connect cover, dimension label and table row');
   check(annotations.every(annotation=>annotation.get(PDFName.of('Dest'))),'PDF navigation uses internal destinations without embedded scripts');
   const interactiveBytes=await pdfModule.buildInteractiveSurveyPdf(pdf),interactive=await PDFDocument.load(interactiveBytes),properties=interactive.catalog.lookup(PDFName.of('OCProperties'),pdfLib.PDFDict),groups=properties.lookup(PDFName.of('OCGs'),pdfLib.PDFArray);

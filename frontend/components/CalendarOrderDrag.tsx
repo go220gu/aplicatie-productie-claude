@@ -11,7 +11,7 @@ export function CalendarOrderHandle({ order, disabled = false, surface = 'table'
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: `${calendarListDragId(order.id)}:${surface}`, data: { machineSearchOrder: order, calendarListOrder: true }, disabled,
   });
-  return <button ref={setNodeRef} type="button" {...attributes} {...listeners} disabled={disabled}
+  return <button data-tour="orders-drag-handle" ref={setNodeRef} type="button" {...attributes} {...listeners} disabled={disabled}
     aria-label={`Programează comanda ${order.ibee_id || order.titlu || order.id}`}
     title="Trage în calendar sau pe un utilaj pentru programare"
     onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
