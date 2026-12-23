@@ -1,13 +1,13 @@
 "use client";
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Search, Settings, Users, Factory, Clock, Palette, Bell, Sparkles, Wrench, SlidersHorizontal, Workflow } from 'lucide-react';
+import { Activity, ArrowUpRight, Search, Settings, Users, Factory, Clock, Palette, Bell, Sparkles, Wrench, SlidersHorizontal, Workflow } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import { useAuth } from '@/context/AuthProvider';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ADMIN_GROUPS, accessibleAdminPages } from '@/lib/adminNavigation';
 
-const icons = { users: Users, machines: Factory, clock: Clock, palette: Palette, bell: Bell, sparkles: Sparkles, tools: Wrench, sliders: SlidersHorizontal, workflow: Workflow, settings: Settings };
+const icons = { health: Activity, users: Users, machines: Factory, clock: Clock, palette: Palette, bell: Bell, sparkles: Sparkles, tools: Wrench, sliders: SlidersHorizontal, workflow: Workflow, settings: Settings };
 export default function AdministrationPage() {
   const { user } = useAuth(), { can, loading } = usePermissions();
   const [query, setQuery] = useState('');

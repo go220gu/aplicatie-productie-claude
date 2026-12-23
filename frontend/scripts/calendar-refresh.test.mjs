@@ -117,3 +117,84 @@ test('Scoped realtime, tab signals, minute fallback and unsubscribe work without
   stop(); await Promise.resolve(); await Promise.resolve(); assert.deepEqual(stopped.sort(), ['calendar_entries','comenzi','notificari']);
   const count = refreshed.length; callbacks.comenzi({record:{id:a},action:'update'}); assert.equal(refreshed.length, count);
 });
+
+function refreshHarness() {
+  const window = new EventTarget(), document = Object.assign(new EventTarget(), { visibilityState:'visible' });
+  const navigator = {onLine:true}, timers = new Map(), reads = [];
+  let id = 0;
+  const {visibleRefresh} = load('visibleRefresh.ts', {}, {
+    window,document,navigator,AbortController,console:{warn:()=>{}},
+    setTimeout: fn => { timers.set(++id,fn); return id; },
+    clearTimeout: key => timers.delete(key),
+  });
+  const sync = visibleRefresh(signal => {
+    const job=deferred();
+    reads.push({...job,signal});
+    return job.promise;
+  },100);
+  const tick = () => {
+    const pending = [...timers.values()];
+    timers.clear();
+    return Promise.all(pending.map(fn=>fn()));
+  };
+  return {sync,reads,window,document,navigator,timers,tick};
+}
+
+test('realtime bursts and resumed windows share one read and at most one pending refresh',async()=>{
+  const {sync,window,document,timers,reads,tick}=refreshHarness();
+  for(let i=0;i<1000;i++)sync.schedule();
+  assert.equal(timers.size,1);
+  const first=tick();
+  assert.equal(reads.length,1);
+  window.dispatchEvent(new Event('focus'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  for(let i=0;i<1000;i++)sync.schedule();
+  assert.equal(timers.size,0);
+  reads[0].resolve();await first;
+  assert.equal(timers.size,1);
+  const second=tick();
+  assert.equal(reads.length,2);
+  sync.stop();
+  assert.equal(reads[1].signal.aborted,true);
+  reads[1].resolve();await second;
+  window.dispatchEvent(new Event('online'));
+  sync.schedule();
+  assert.equal(timers.size,0);
+});
+
+test('hidden and offline tabs wait for reconnect and cancel queued work on unmount',async()=>{
+  const {sync,window,document,navigator,timers,reads,tick}=refreshHarness();
+  sync.schedule();
+  document.visibilityState='hidden';
+  await tick();
+  assert.equal(reads.length,0);
+  navigator.onLine=false;
+  document.visibilityState='visible';
+  document.dispatchEvent(new Event('visibilitychange'));
+  sync.schedule();
+  assert.equal(timers.size,0);
+  navigator.onLine=true;
+  window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(new Event('focus'));
+  const current=tick();
+  assert.equal(reads.length,1);
+  reads[0].resolve();await current;
+  sync.schedule();sync.stop();
+  await tick();
+  assert.equal(reads.length,1);
+});
+
+test('a slow order list keeps its active read and schedules a single follow-up after loading',async()=>{
+  const {sync,timers,reads,tick}=refreshHarness();
+  sync.schedule();
+  sync.setBusy(true);
+  await tick();
+  for(let i=0;i<100;i++)sync.schedule();
+  assert.equal(timers.size,0);
+  assert.equal(reads.length,0);
+  sync.setBusy(false);
+  assert.equal(timers.size,1);
+  const current=tick();
+  assert.equal(reads.length,1);
+  reads[0].resolve();await current;sync.stop();
+});

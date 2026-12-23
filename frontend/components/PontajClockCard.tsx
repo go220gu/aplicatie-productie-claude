@@ -56,7 +56,17 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
     captureGeo();
   }, [captureGeo]);
 
+  const submittingRef = React.useRef(false);
+  const lastRead = React.useRef<AbortController | null>(null);
+  const cancelRead = useCallback(() => {
+    lastRead.current?.abort();
+    lastRead.current = null;
+  }, []);
+  const baseline = React.useRef<{uid:string;day:string;previous:string} | null>(null);
   const refreshTodayStatus = useCallback(async () => {
+    cancelRead();
+    const read = new AbortController();
+    lastRead.current = read;
     const uid = pb.authStore.model?.id;
     if (!uid) {
       setCurrentStatus("");
@@ -64,19 +74,23 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
     }
     try {
       const todayKey = bucharestCalendarDayKey();
-      const res = await pb.collection("pontaj_entries").getList(1, 80, {
+      const res = await pb.collection("pontaj_entries").getList(1, 1, {
+        fields:"id,event_type,created", skipTotal:true, signal:read.signal,
         filter: `user="${uid}"`,
         sort: "-created",
         requestKey: null,
       });
+      if (read !== lastRead.current || pb.authStore.model?.id !== uid) return;
       const last = (res?.items || []).find(
         (it) => it?.created && bucharestDayKeyFromRecordCreated(String(it.created)) === todayKey
       );
+      baseline.current = {uid,day:todayKey,previous:last?.id ?? ""};
       if (!last) {
         setCurrentStatus("Nu ai pontaj înregistrat azi.");
         return;
       }
       const hhmm = new Date(last.created).toLocaleTimeString("ro-RO", {
+        timeZone: "Europe/Bucharest",
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -88,19 +102,33 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         setCurrentStatus(`Ultima înregistrare: ${hhmm}.`);
       }
     } catch {
-      setCurrentStatus("");
+      if (read === lastRead.current) setCurrentStatus("Ultimul pontaj nu a putut fi verificat.");
     }
-  }, []);
+  }, [cancelRead]);
 
   useEffect(() => {
-    refreshTodayStatus();
-  }, [refreshTodayStatus]);
+    const refresh = () => { void refreshTodayStatus(); };
+    refresh();
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      cancelRead();
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [cancelRead,refreshTodayStatus]);
 
   const submit = async (event_type: "sosire" | "plecare") => {
     if (!pb.authStore.token) {
       setLastMessage({ ok: false, text: t("pontaj_not_logged") });
       return;
     }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    const token = pb.authStore.token;
+    const saved = baseline.current;
+    const day = bucharestCalendarDayKey();
+    const previous = saved && saved.uid === pb.authStore.model?.id && saved.day === day ? saved.previous : undefined;
     setSubmitting(event_type);
     setLastMessage(null);
     try {
@@ -109,10 +137,11 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${pb.authStore.token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           event_type,
+          expected_day:day, expected_previous:previous,
           exception_note: exception.trim(),
           device_id: deviceId,
           lat,
@@ -122,7 +151,8 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (pb.authStore.token !== token) return;
+      if (!res.ok || !data.ok) {
         setLastMessage({ ok: false, text: data.error || t("pontaj_error_generic") });
         return;
       }
@@ -130,11 +160,14 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
       if (data.alert_device_conflict) {
         text += " " + t("pontaj_alert_device_warning");
       }
+      if (data.id && pb.authStore.model?.id) baseline.current = {uid:pb.authStore.model.id,day,previous:data.id};
+      if (data.alert_failed) text += " Alerta nu s-a salvat. Anunță administratorul.";
       setLastMessage({ ok: true, text });
-      await refreshTodayStatus();
     } catch (e: unknown) {
       setLastMessage({ ok: false, text: (e as Error).message || t("pontaj_error_generic") });
     } finally {
+      void refreshTodayStatus();
+      submittingRef.current = false;
       setSubmitting(null);
     }
   };

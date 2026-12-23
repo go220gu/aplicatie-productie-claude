@@ -6,6 +6,7 @@ import "./clean.css";
 import UiCustomizationProvider from "@/context/UiCustomizationProvider";
 import UiTypographyProvider from "@/context/UiTypographyProvider";
 import MobileControls from "@/components/MobileControls";
+import HealthMonitor from '@/components/HealthMonitor';
 import { AuthProvider } from "@/context/AuthProvider";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { ActivityProvider } from "@/context/ActivityContext";
@@ -56,6 +57,7 @@ export default function RootLayout({
         </Suspense>
         
         <AuthProvider>
+          <HealthMonitor />
           <NotificationCenterProvider serverEnabled={process.env.NOTIFICATIONS_V2_ENABLED === 'true'}>
           <LanguageProvider>
           <ActivityProvider>

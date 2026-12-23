@@ -2,10 +2,23 @@
 import React, { useState, useEffect } from 'react';
 import OpenExplorerButton from '@/components/OpenExplorerButton';
 
+import pb from '@/lib/pocketbase';
+import { usePermissions } from '@/hooks/usePermissions';
+
 const SUBFOLDERS = ["Vanzari", "Proiectare", "DTP", "Productie", "Livrare"];
 
-export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: { folderName: string, nasIp?: string }) {
-    const [files, setFiles] = useState<string[]>([]);
+type Props = {orderId: string; folderName: string; nasIp?: string};
+export default function ListaFisiereNAS(props: Props) {
+    const { can, loading } = usePermissions();
+    const level = can('fise_comanda');
+    if (loading || level === 'none') return null;
+    return <OrderFiles key={JSON.stringify([props.orderId,props.folderName,pb.authStore.record?.id])} {...props} editable={level === 'edit'} />;
+}
+
+function OrderFiles({orderId, folderName, nasIp = "192.168.0.41", editable}: Props & {editable:boolean}) {
+    const [files, setFiles] = useState<{id:string;name:string;url:string}[]>([]);
+    const [failure,setFailure] = useState(false);
+    const [revision,refresh] = React.useReducer(n=>n+1,0);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [mode, setMode] = useState<'web' | 'local'>('web'); 
@@ -25,10 +38,28 @@ export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: 
     // Calea finala folosita pentru afisare si deschidere
     const finalLocalPath = useCustomPath ? customPathInput : defaultLocalPath;
 
-    const loadFolder = React.useEffectEvent(() => fetchFiles());
     useEffect(() => {
-        if (mode === 'web' && currentSubfolder) void loadFolder();
-    }, [folderName, mode, currentSubfolder]);
+        if (mode !== 'web' || !currentSubfolder) return;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const params = new URLSearchParams({orderId,path:currentSubfolder});
+        async function read() {
+            setLoading(true);
+            setFailure(false);
+            try {
+                const response = await fetch('/api/nas?' + params, {signal,cache:'no-store',headers:{Authorization:'Bearer ' + pb.authStore.token}});
+                if (!response.ok) throw Error();
+                const data = await response.json();
+                if (!signal.aborted) setFiles(data);
+            } catch {
+                if (!signal.aborted) setFailure(true);
+            } finally {
+                if (!signal.aborted) setLoading(false);
+            }
+        }
+        void read();
+        return () => controller.abort();
+    }, [orderId,mode,currentSubfolder,revision]);
 
     // Initializam campul custom cu calea default cand userul da click prima data
     useEffect(() => {
@@ -37,15 +68,6 @@ export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: 
         }
     }, [defaultLocalPath, useCustomPath, customPathInput]);
 
-    const fetchFiles = async () => {
-        setLoading(true);
-        try {
-            const res = await fetch(`/api/nas?folder=${encodeURIComponent(activePath)}`);
-            if (res.ok) { const data = await res.json(); setFiles(data.files || []); }
-        } catch (e) { console.error(e); }
-        finally { setLoading(false); }
-    };
-
     const copyToClipboard = () => { navigator.clipboard.writeText(finalLocalPath); setCopied(true); setTimeout(() => setCopied(false), 2000); };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -53,10 +75,11 @@ export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: 
         setUploading(true);
         const formData = new FormData();
         formData.append("file", e.target.files[0]);
-        formData.append("folder", activePath);
+        formData.append("orderId", orderId);
+        formData.append("path", currentSubfolder);
         try {
-            const res = await fetch('/api/nas/upload', { method: 'POST', body: formData });
-            if (res.ok) { alert("✅ Fișier încărcat cu succes!"); fetchFiles(); } else { alert("❌ Eroare la upload."); }
+            const res = await fetch('/api/nas', { method: 'POST', headers:{Authorization:'Bearer ' + pb.authStore.token}, body: formData });
+            if (res.ok) { alert("✅ Fișier încărcat cu succes!"); refresh(); } else { alert("❌ Eroare la upload."); }
         } catch (err) { console.error(err); alert("Eroare conexiune."); } 
         finally { setUploading(false); e.target.value = ''; }
     };
@@ -72,14 +95,14 @@ export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: 
             </div>
             {mode === 'web' && (
                 <div className="flex flex-col flex-1 min-h-0 animate-in fade-in">
-                    {!currentSubfolder && <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">{SUBFOLDERS.map(sub => <button key={sub} onClick={() => setCurrentSubfolder(sub)} className="bg-slate-700 hover:bg-blue-600 p-4 rounded-xl flex flex-col items-center gap-2 transition-all border border-slate-600 hover:border-blue-400"><span className="text-3xl">📁</span><span className="font-bold text-sm">{sub}</span></button>)}</div>}
+                    {!currentSubfolder && <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">{SUBFOLDERS.map(sub => <button key={sub} onClick={() => {setFiles([]);setCurrentSubfolder(sub);}} className="bg-slate-700 hover:bg-blue-600 p-4 rounded-xl flex flex-col items-center gap-2 transition-all border border-slate-600 hover:border-blue-400"><span className="text-3xl">📁</span><span className="font-bold text-sm">{sub}</span></button>)}</div>}
                     {currentSubfolder && (
                         <>
                             <div className="text-center text-slate-400 text-xs mb-2 font-mono border-b border-slate-700 pb-2">/{currentSubfolder}</div>
                             <div className="flex-1 overflow-y-auto custom-scrollbar mb-3 border border-slate-700 rounded p-2 bg-slate-900/50">
-                                {loading ? <div className="text-slate-400 text-center py-4">⏳ Se caută fișiere...</div> : files.length === 0 ? <div className="text-slate-500 italic text-center py-4">Folder gol.</div> : <ul className="space-y-1">{files.map((f, i) => <li key={i} className="flex items-center gap-2 group p-1.5 hover:bg-slate-700 rounded border-b border-slate-700/50 last:border-0"><span className="text-lg">📄</span><a href={`/api/nas/download?folder=${encodeURIComponent(activePath)}&file=${encodeURIComponent(f)}`} target="_blank" className="hover:text-blue-300 truncate flex-1 font-mono text-xs">{f}</a><a href={`/api/nas/download?folder=${encodeURIComponent(activePath)}&file=${encodeURIComponent(f)}`} target="_blank" className="text-[10px] bg-slate-600 px-2 py-1 rounded hover:bg-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">⬇️</a></li>)}</ul>}
+                                {loading ? <div className="text-slate-400 text-center py-4">⏳ Se caută fișiere...</div> : failure ? <button onClick={refresh}>Lista nu a putut fi încărcată. Reîncearcă</button> : files.length === 0 ? <div className="text-slate-500 italic text-center py-4">Folder gol.</div> : <ul className="space-y-1">{files.map(f => <li key={f.id} className="p-1.5 truncate">{f.url?.startsWith('https://') ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-300">{f.name}</a> : f.name}</li>)}</ul>}
                             </div>
-                            <div className="pt-2 border-t border-slate-700"><label className={`block w-full text-center border-2 border-dashed border-slate-600 rounded-lg p-3 cursor-pointer hover:border-blue-500 hover:bg-slate-700 transition ${uploading ? 'opacity-50 pointer-events-none' : ''}`}><input type="file" className="hidden" onChange={handleFileUpload} /><span className="text-slate-400 text-xs font-bold">{uploading ? '⏳ Se încarcă...' : `📤 Upload în ${currentSubfolder}`}</span></label></div>
+                            {editable && <div className="pt-2 border-t border-slate-700"><label className={`block w-full text-center border-2 border-dashed border-slate-600 rounded-lg p-3 cursor-pointer hover:border-blue-500 hover:bg-slate-700 transition ${uploading ? 'opacity-50 pointer-events-none' : ''}`}><input type="file" className="hidden" onChange={handleFileUpload} /><span className="text-slate-400 text-xs font-bold">{uploading ? '⏳ Se încarcă...' : `📤 Upload în ${currentSubfolder}`}</span></label></div>}
                         </>
                     )}
                 </div>

@@ -98,3 +98,8 @@ export function orderSortValue(order: ListOrder, key: string): string | number {
     default: return '';
   }
 }
+
+export function pageEstimateFilter(ids: string[]) {
+  return [...new Set(ids)].filter(id => /^[a-zA-Z0-9_-]+$/.test(id))
+    .map(id => 'articol_id.comanda_id="' + id + '"').join(' || ');
+}

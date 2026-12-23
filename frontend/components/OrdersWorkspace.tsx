@@ -1,8 +1,9 @@
 "use client";
+import { visibleRefresh } from '@/lib/visibleRefresh';
 import type { DragEndEvent } from '@dnd-kit/core';
 import type { RowInput } from 'jspdf-autotable';
 import type { OrderListView } from '@/lib/orderArchive';
-import { dropIndices, procurementPreviewRows, orderCopyPatch, orderSortValue, type CopyableField, type ListOrder, type OrderOption, type OrderTag, type OrderTask, type OrderEstimate, type SalesAgent } from '@/lib/orderListModel';
+import { pageEstimateFilter, dropIndices, procurementPreviewRows, orderCopyPatch, orderSortValue, type CopyableField, type ListOrder, type OrderOption, type OrderTag, type OrderTask, type OrderEstimate, type SalesAgent } from '@/lib/orderListModel';
 import OrderDeadline from '@/components/OrderDeadline';
 import OrderColumnsMenu from '@/components/OrderColumnsMenu';
 import {isDeliveredOnlyView} from '@/lib/orderDelivery';
@@ -409,57 +410,46 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                 currentViews = user.saved_views.map((v) => ({ ...v, rules: normalizeRules(v.rules) }));
             }
             setViews(ensureOrderHistoryViews(currentViews,sList.map(status=>({slug:status.slug,nume:status.nume}))));setListReady(true); 
-            fetchOrders();
-            if (user?.id) {
-                try {
-                    const pt = await pb.collection('personal_tasks').getFullList<OrderTask>({ filter: `user="${user.id}"`, fields: 'comanda' });
-                    setOrderIdsWithPersonalTasks(new Set(pt.map(x => x.comanda).filter(Boolean)));
-                } catch { setOrderIdsWithPersonalTasks(new Set()); }
-            }
         } catch(e) { console.error("Err init:", e); setLoading(false); }
     }
     init();
-  }, [fetchOrders]);
+  }, []);
 
+  const orderSync = useRef<ReturnType<typeof visibleRefresh> | null>(null);
   useEffect(() => {
-    let canceled = false, unsubscribe: (() => void) | undefined;let timer:ReturnType<typeof setTimeout>;
-    pb.collection('comenzi').subscribe('*', () => { clearTimeout(timer);timer=setTimeout(()=>{if(!canceled&&!archiveBusy)void fetchOrders();},500); }).then(stop => { if (canceled) stop(); else unsubscribe = stop; }).catch(() => {});
-    const onFocus = () => { if (!archiveBusy) fetchOrders(); };
-    window.addEventListener('focus', onFocus);
-    return () => { canceled = true; clearTimeout(timer);unsubscribe?.(); window.removeEventListener('focus', onFocus); };
-  }, [archiveBusy, fetchOrders]);
-
-  useEffect(() => {
-    const uid = pb.authStore.model?.id;
-    if (!uid) return;
-    const refetch = async () => {
-      try {
-        const pt = await pb.collection('personal_tasks').getFullList<OrderTask>({ filter: `user="${uid}"`, fields: 'comanda' });
-        setOrderIdsWithPersonalTasks(new Set(pt.map((x) => x.comanda).filter(Boolean)));
-      } catch { setOrderIdsWithPersonalTasks(new Set()); }
+    if (!listReady || archiveBusy) return;
+    const sync = visibleRefresh(fetchOrders, 500);
+    orderSync.current = sync;
+    const subscription = pb.collection('comenzi').subscribe('*', sync.schedule).catch(() => null);
+    return () => {
+      orderSync.current = null;
+      sync.stop();
+      void subscription.then(stop => stop?.()).catch(() => {});
     };
-    let canceled = false, unsubscribe: (() => void) | undefined;
-    pb.collection('personal_tasks').subscribe('*', () => { if (!canceled && pb.authStore.model?.id === uid) void refetch(); }).then(stop => { if (canceled) stop(); else unsubscribe = stop; }).catch(() => {});
-    return () => { canceled = true; unsubscribe?.(); };
-  }, [currentUser?.id]);
+  }, [archiveBusy, fetchOrders, listReady]);
+  useEffect(() => {
+    orderSync.current?.setBusy(loading);
+  }, [loading, archiveBusy, fetchOrders, listReady]);
 
   useEffect(() => {
-    if (comenzi.length === 0) { setOrderIdsWithAprovizionare(new Set()); return; }
-    const orderIds = new Set(comenzi.map((c) => c.id));
-    (async () => {
-      try {
-        const estimari = await pb.collection('estimari').getFullList<OrderEstimate>({ expand: 'articol_id', fields: 'articol_id,json_materiale,json_procese,json_ambalare' });
-        const withData = new Set<string>();
-        estimari.forEach((est) => {
-          const comandaId = est.expand?.articol_id?.comanda_id;
-          if (!comandaId || !orderIds.has(comandaId)) return;
-          const has = (est.json_materiale && est.json_materiale.length > 0) || (est.json_procese && est.json_procese.length > 0) || (est.json_ambalare && est.json_ambalare.length > 0);
-          if (has) withData.add(comandaId);
-        });
-        setOrderIdsWithAprovizionare(withData);
-      } catch (e) { console.error(e); setOrderIdsWithAprovizionare(new Set()); }
-    })();
-  }, [comenzi]);
+    const uid = currentUser?.id;
+    if (!uid) return;
+    const sync = visibleRefresh(async signal => {
+      if (pb.authStore.record?.id !== uid) return;
+      const tasks = await pb.collection('personal_tasks').getFullList<OrderTask>({
+        filter: `user="${uid}"`, fields:'comanda', signal, requestKey:null,
+      });
+      if (signal.aborted || pb.authStore.record?.id !== uid) return;
+      const ids = new Set(tasks.map(task => task.comanda).filter(Boolean));
+      setOrderIdsWithPersonalTasks(old => old.size === ids.size && [...old].every(id => ids.has(id)) ? old : ids);
+    }, 150);
+    const subscription = pb.collection('personal_tasks').subscribe('*', sync.schedule).catch(() => null);
+    sync.schedule();
+    return () => {
+      sync.stop();
+      void subscription.then(stop => stop?.()).catch(() => {});
+    };
+  }, [currentUser?.id]);
 
   const activateFromUrl = React.useEffectEvent((id: string) => setActiveViewId(id));
   // --- FILTRARE DIN URL (VIEW ID) ---
@@ -656,6 +646,33 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   
   const totalPages = archiveData.serverMode?archiveData.totals.totalPages:Math.ceil(filteredAndSortedOrders.length / ITEMS_PER_PAGE);
   const paginatedOrders = useMemo(() => {if(archiveData.serverMode)return filteredAndSortedOrders; const start = (currentPage - 1) * ITEMS_PER_PAGE; return filteredAndSortedOrders.slice(start, start + ITEMS_PER_PAGE); }, [filteredAndSortedOrders, currentPage,archiveData.serverMode]);
+
+  const estimatesFilter = can('coloana_aprov') !== 'none' && !hiddenCols.includes('aprov')
+    ? pageEstimateFilter(paginatedOrders.map(row => row.id)) : '';
+  useEffect(() => {
+    if (!estimatesFilter) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    const timer = setTimeout(async () => {
+      try {
+        const estimates = await pb.collection('estimari').getFullList<OrderEstimate>({
+          filter: estimatesFilter, expand: 'articol_id',
+          fields: 'expand.articol_id.comanda_id,json_materiale,json_procese,json_ambalare',
+          signal, requestKey: null,
+        });
+        if (signal.aborted) return;
+        const ids = new Set<string>();
+        for (const est of estimates) {
+          const id = est.expand?.articol_id?.comanda_id;
+          if (id && (est.json_materiale?.length || est.json_procese?.length || est.json_ambalare?.length)) ids.add(id);
+        }
+        setOrderIdsWithAprovizionare(ids);
+      } catch {
+        if (!signal.aborted) console.warn('[orders] Procurement indicators unavailable');
+      }
+    }, 150);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [estimatesFilter, comenzi]);
   const viewCounts=archiveData.counts;
   const openNewViewModal = () => { setEditingView({ id: `view_${Date.now()}`, name: t('tab_new'), rules: normalizeRules({}) }); setShowConfigModal(true); };
   const openEditViewModal = (view: OrderListView) => { const safeView = structuredClone(view); safeView.rules = normalizeRules(safeView.rules); setEditingView(safeView); setShowConfigModal(true); };

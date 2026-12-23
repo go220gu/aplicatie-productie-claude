@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import PocketBase from "pocketbase";
+import { createHash } from 'node:crypto';
+import PocketBase, { BaseAuthStore } from "pocketbase";
 import {
   bucharestCalendarDayKey,
   bucharestDayKeyFromRecordCreated,
@@ -40,10 +41,10 @@ function readBearer(request: NextRequest): string | null {
  * Ultimul eveniment pontaj din ziua curentă (Europe/Bucharest), după `created`.
  * Nu folosim filtru PB pe interval de zi (fus server ≠ București → false negative la „plecare”).
  */
-async function getLastPontajEventTodayBucharest(pb: PocketBase, userId: string) {
-  const todayKey = bucharestCalendarDayKey();
+async function getLastPontajEventTodayBucharest(pb: PocketBase, userId: string, todayKey: string) {
   const escUid = escapePbFilterValue(userId);
-  const res = await pb.collection(COL_PONTAJ_ENTRIES).getList(1, 80, {
+  const res = await pb.collection(COL_PONTAJ_ENTRIES).getList(1, 1, {
+    fields: "id,event_type,created", skipTotal: true,
     filter: `user="${escUid}"`,
     sort: "-created",
     requestKey: null,
@@ -52,7 +53,7 @@ async function getLastPontajEventTodayBucharest(pb: PocketBase, userId: string) 
     const created = it?.created;
     if (!created) continue;
     if (bucharestDayKeyFromRecordCreated(String(created)) === todayKey) {
-      return it as { event_type?: PontajEventType; created?: string };
+      return it as { id:string; event_type?: PontajEventType; created?: string };
     }
   }
   return null;
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
   const client_ts = typeof body.client_ts === "string" ? body.client_ts.slice(0, 40) : "";
 
   const base = pbBaseUrl();
-  const userPb = new PocketBase(base);
+  const userPb = new PocketBase(base, new BaseAuthStore());
   userPb.autoCancellation(false);
   userPb.authStore.save(token, null as never);
   try {
@@ -124,100 +125,71 @@ export async function POST(request: NextRequest) {
   const adminPassword = process.env.POCKETBASE_ADMIN_PASSWORD?.trim();
 
   try {
+    const db = adminEmail && adminPassword ? new PocketBase(base, new BaseAuthStore()) : userPb;
+    const privileged = db !== userPb;
     if (adminEmail && adminPassword) {
-      const adminPb = new PocketBase(base);
-      adminPb.autoCancellation(false);
-      await adminPb.admins.authWithPassword(adminEmail, adminPassword);
+      db.autoCancellation(false);
+      await db.admins.authWithPassword(adminEmail, adminPassword);
+    } else {
+      delete payload.server_ip;
+    }
 
-      // Validare anti-dublare consecutivă în aceeași zi (Europe/Bucharest):
-      // - "sosire" nu poate veni după "sosire" fără "plecare" între ele
-      // - "plecare" nu poate veni după "plecare" sau fără "sosire" inițială
-      const last = await getLastPontajEventTodayBucharest(adminPb, userId);
-      const lastType = last?.event_type;
+    const day = bucharestCalendarDayKey();
+    const last = await getLastPontajEventTodayBucharest(db, userId, day);
+    const previous = last?.id ?? "";
+    const changed = () => NextResponse.json({
+      error: "Pontajul s-a schimbat. Verifică ultima înregistrare înainte de a continua."
+    }, {status:409});
+    if ((body.expected_day !== undefined && body.expected_day !== day) ||
+        (body.expected_previous !== undefined && body.expected_previous !== previous)) return changed();
+    if (last?.event_type === event_type) {
+      const next = event_type === "sosire" ? "plecare" : "sosire";
+      return NextResponse.json({error: `Ai deja o „${event_type}” înregistrată. Apasă mai întâi „${next}”.`}, {status:409});
+    }
+    if (event_type === "plecare" && last?.event_type !== "sosire") {
+      return NextResponse.json({error: "Nu poți înregistra plecarea înainte de sosire."}, {status:409});
+    }
 
-      if (event_type === "sosire" && lastType === "sosire") {
-        return NextResponse.json(
-          { error: 'Ai deja o "sosire" înregistrată. Apasă mai întâi "plecare".' },
-          { status: 409 }
-        );
-      }
-      if (event_type === "plecare" && !lastType) {
-        return NextResponse.json(
-          { error: 'Nu poți înregistra "plecare" înainte de "sosire".' },
-          { status: 409 }
-        );
-      }
-      if (event_type === "plecare" && lastType === "plecare") {
-        return NextResponse.json(
-          { error: 'Ai deja o "plecare" înregistrată. Apasă mai întâi "sosire".' },
-          { status: 409 }
-        );
-      }
-
-      const escDev = escapePbFilterValue(device_id);
-      const escUid = escapePbFilterValue(userId);
-      const conflict = await adminPb.collection(COL_PONTAJ_ENTRIES).getList(1, 1, {
-        filter: `device_id="${escDev}" && user!="${escUid}"`,
-        requestKey: null,
+    let otherId = "";
+    if (privileged) {
+      const conflict = await db.collection(COL_PONTAJ_ENTRIES).getList(1, 1, {
+        filter: `device_id="${escapePbFilterValue(device_id)}" && user!="${escapePbFilterValue(userId)}"`,
+        fields:"user", skipTotal:true, requestKey:null,
       });
+      otherId = conflict.items[0]?.user || "";
+    }
+    if (day !== bucharestCalendarDayKey()) return changed();
 
-      if (conflict.items.length > 0) {
-        const row = conflict.items[0] as { user?: string };
-        const otherId = typeof row.user === "string" ? row.user : "";
-        if (otherId) {
-          await adminPb.collection(COL_PONTAJ_ALERTS).create(
-            {
-              user: userId,
-              other_user: otherId,
-              device_id,
-              message:
-                "Același device a înregistrat deja pontaj pentru alt utilizator. Verificare necesară.",
-              resolved: false,
-            },
-            { requestKey: null }
-          );
-        }
+    // All workers reading the same predecessor compete for one PocketBase primary key.
+    const id = createHash("sha256").update(JSON.stringify(["pontaj", userId, day, previous])).digest("hex").slice(0,15);
+    const entries = db.collection(COL_PONTAJ_ENTRIES);
+    try {
+      await entries.create({...payload, id}, {requestKey:null});
+    } catch (error) {
+      const existing = await entries.getOne(id, {fields:"user,event_type",requestKey:null}).catch(() => null);
+      if (existing?.user === userId && existing.event_type === event_type) return changed();
+      throw error;
+    }
+
+    // Only the successful writer reports a shared device. Never retry a saved clock event for an alert failure.
+    let alertFailed = false;
+    if (otherId) {
+      try {
+        await db.collection(COL_PONTAJ_ALERTS).create({
+          user:userId, other_user:otherId, device_id,
+          message:"Același device a înregistrat deja pontaj pentru alt utilizator. Verificare necesară.",
+          resolved:false,
+        }, {requestKey:null});
+      } catch {
+        alertFailed = true;
+        console.error("[pontaj] Device alert could not be saved");
       }
-
-      const record = await adminPb.collection(COL_PONTAJ_ENTRIES).create(payload, { requestKey: null });
-      return NextResponse.json({ ok: true, id: record.id, alert_device_conflict: conflict.items.length > 0 });
     }
-
-    const last = await getLastPontajEventTodayBucharest(userPb, userId);
-    const lastType = last?.event_type;
-
-    if (event_type === "sosire" && lastType === "sosire") {
-      return NextResponse.json(
-        { error: 'Ai deja o "sosire" înregistrată. Apasă mai întâi "plecare".' },
-        { status: 409 }
-      );
-    }
-    if (event_type === "plecare" && !lastType) {
-      return NextResponse.json(
-        { error: 'Nu poți înregistra "plecare" înainte de "sosire".' },
-        { status: 409 }
-      );
-    }
-    if (event_type === "plecare" && lastType === "plecare") {
-      return NextResponse.json(
-        { error: 'Ai deja o "plecare" înregistrată. Apasă mai întâi "sosire".' },
-        { status: 409 }
-      );
-    }
-
-    const { server_ip: _ip, ...userPayload } = payload;
-    void _ip;
-    const record = await userPb.collection(COL_PONTAJ_ENTRIES).create(userPayload, { requestKey: null });
     return NextResponse.json({
-      ok: true,
-      id: record.id,
-      alert_device_conflict: false,
-      hint:
-        "Fără POCKETBASE_ADMIN_EMAIL/PASSWORD: alerta device comun și IP de încredere nu sunt garantate.",
+      ok:true, id, alert_device_conflict:!!otherId, alert_failed:alertFailed,
+      ...(!privileged && {hint:"Alerta pentru un dispozitiv comun și IP-ul de încredere nu sunt garantate."}),
     });
-  } catch (e: unknown) {
-    const err = e as { status?: number; message?: string; data?: unknown };
-    const msg = err?.message || "Eroare PocketBase";
-    return NextResponse.json({ error: msg, data: err?.data }, { status: err?.status && err.status < 600 ? err.status : 500 });
+  } catch {
+    return NextResponse.json({error:"Nu am putut confirma pontajul. Verifică ultima înregistrare."}, {status:503});
   }
 }

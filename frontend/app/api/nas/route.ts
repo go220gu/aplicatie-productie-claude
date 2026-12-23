@@ -2,6 +2,7 @@ import { workflowServerAccess } from '@/lib/server/workflowIssuesHttp';
 import { google } from 'googleapis';
 import { NextResponse } from 'next/server';
 import { Readable } from 'node:stream';
+import type { ReadableStream } from 'node:stream/web';
 
 // ID-ul fix al folderului tău părinte
 const ID_LIBRARIE_PRODUCTIE = "1DmoQBRvqMqktiqM4OPAAENOBIglQ_1tu";
@@ -44,74 +45,106 @@ async function findFolderId(drive: ReturnType<typeof getDriveClient>, name: stri
 
   const query = `name = '${cleanName}' and '${actualParent}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
   
-  const res = await drive.files.list({ q: query, fields: 'files(id, name)', spaces: 'drive' });
-  if ((res.data.files?.length ?? 0) > 1) throw new Error('Ambiguous folder');
+  const res = await drive.files.list({ q: query, fields: 'nextPageToken, files(id, name)', spaces: 'drive' });
+  if (res.data.nextPageToken || (res.data.files?.length ?? 0) > 1) throw new Error('Ambiguous folder');
   return res.data.files?.[0]?.id ?? null;
 }
 
-// --- HANDLERS API ---
+type Actor = Awaited<ReturnType<typeof workflowServerAccess.authenticate>>;
+type Input = {get(name: string): FormDataEntryValue | null};
+const folders = ['Vanzari', 'Proiectare', 'DTP', 'Productie', 'Livrare', 'Design'];
+const errorResponse = (status: number, error: string) => NextResponse.json({error}, {status});
+const denied = () => errorResponse(403, 'Acces refuzat.');
 
-export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const root = searchParams.get('root');
-    const path = searchParams.get('path');
-
-    if (!root || !path) return NextResponse.json([]);
-
-    const drive = getDriveClient();
-    
-    // Găsim folderul rădăcină al comenzii
-    const rootId = await findFolderId(drive, root);
-    if (!rootId) {
-        console.log(`⚠️ Folderul root [${root}] nu există.`);
-        return NextResponse.json([]);
-    }
-
-    // Găsim subfolderul (Vanzari, Design, etc.)
-    const subId = await findFolderId(drive, path, rootId);
-    if (!subId) {
-        console.log(`⚠️ Subfolderul [${path}] nu există în [${root}].`);
-        return NextResponse.json([]);
-    }
-
-    const res = await drive.files.list({
-      q: `'${subId}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`,
-      fields: 'files(id, name, size, webViewLink)',
-    });
-
-    return NextResponse.json(res.data.files?.map((f) => ({
-        name: f.name, 
-        id: f.id, 
-        url: f.webViewLink 
-    })) || []);
-
-  } catch {
-    return NextResponse.json({ error: 'Operația Google Drive a eșuat.' }, { status: 500 });
-  }
-}
-
-// Only a confirmed conversion can rename a direct child of the production library.
-async function renameQuote(request: Request, data: FormData) {
-  const id = data.get('orderId');
+async function access(request: Request, write: boolean) {
   const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return NextResponse.json({error:'Origine invalidă.'},{status:403});
-  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return NextResponse.json({error:'Comandă invalidă.'},{status:400});
+  if (origin && origin !== new URL(request.url).origin) return denied();
   const actor = await workflowServerAccess.authenticate(request).catch(() => null);
-  if (!actor) return NextResponse.json({error:'Autentificare necesară.'},{status:401});
+  if (!actor) return errorResponse(401, 'Autentificare necesară.');
   const raw = actor.client.authStore.record?.roluri;
   const roles: string[] = (Array.isArray(raw) ? raw : [raw]).filter(role => typeof role === 'string' && role.length > 0);
-  if (!roles.includes('admin')) {
-    const rules = await actor.client.collection('role_permissions').getFullList({ requestKey:null });
-    if (!rules.some(r => (roles.includes(r.role_id) || roles.includes(r.role_name)) && r.permissions?.fise_comanda === 'edit')) {
-      return NextResponse.json({error:'Acces refuzat.'},{status:403});
-    }
+  if (roles.includes('admin')) return actor;
+  const rules = await actor.client.collection('role_permissions').getFullList({ requestKey:null });
+  const allowed = rules.some(row => {
+    const level = row.permissions?.fise_comanda;
+    return (roles.includes(row.role_id) || roles.includes(row.role_name)) && (level === 'edit' || (!write && level === 'view'));
+  });
+  return allowed ? actor : denied();
+}
+
+async function orderFolders(actor: Actor, input: Input) {
+  const id = input.get('orderId');
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return errorResponse(400,'Comandă invalidă.');
+  // The user's own PocketBase session applies per-order visibility.
+  const order = await actor.client.collection('comenzi').getOne(id, {
+    fields:'id,client,titlu,ibee_id,este_ferma', requestKey:null
+  }).catch((e: unknown) => {
+    if (e && typeof e === 'object' && 'status' in e && (e.status === 403 || e.status === 404)) return null;
+    throw e;
+  });
+  if (!order || order.id !== id) return denied();
+  if (!order.client?.trim() || !order.titlu?.trim() || (order.este_ferma && !order.ibee_id)) {
+    return errorResponse(409,'Datele comenzii sunt incomplete.');
   }
-  const order = await actor.client.collection('comenzi').getOne(id, { fields:'id,client,titlu,ibee_id,este_ferma' });
-  if (!order.este_ferma || !order.ibee_id || !order.client || !order.titlu) return NextResponse.json({error:'Comandă neconfirmată.'},{status:409});
   const clean = (text:string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const source = clean(order.client) + ' - Cotatie - ' + clean(order.titlu);
   const target = [order.ibee_id,order.client,order.titlu].join('_').replace(/[^a-z0-9]/gi,'_');
+  return {source, target, confirmed:order.este_ferma, root:order.este_ferma ? target : source};
+}
+
+async function directory(actor: Actor, input: Input) {
+  const order = await orderFolders(actor, input);
+  if ('status' in order) return order;
+  const path = input.get('path');
+  if (typeof path !== 'string' || !folders.includes(path)) return errorResponse(400,'Subfolder invalid.');
+  if (input.get('root') !== null && input.get('root') !== order.root) return errorResponse(409,'Folderul comenzii s-a schimbat.');
+  const drive = getDriveClient();
+  const rootId = await findFolderId(drive, order.root);
+  if (!rootId) return errorResponse(404,'Folderul comenzii nu există pe Drive.');
+  return {drive, rootId, path, subId:await findFolderId(drive, path, rootId)};
+}
+
+async function monitored(operation: string, run: () => Promise<Response>) {
+  const started = Date.now();
+  let response: Response;
+  try {
+    response = await run();
+  } catch {
+    response = errorResponse(500,'Operația cu documente a eșuat.');
+  }
+  // Keep document names, identifiers, credentials and provider errors out of logs.
+  const elapsedMs = Date.now() - started;
+  const event = { operation, status: response.status, elapsedMs };
+  if (response.status >= 500) console.error('[documents]', event);
+  else if (elapsedMs >= 3000) console.warn('[documents]', event);
+  return response;
+}
+
+export async function GET(request: Request) {
+  return monitored('GET', async () => {
+    const actor = await access(request, false);
+    if ('status' in actor) return actor;
+    const dir = await directory(actor, new URL(request.url).searchParams);
+    if ('status' in dir) return dir;
+    const results = [];
+    let pageToken: string | undefined;
+    if (dir.subId) do {
+      const res = await dir.drive.files.list({
+        q: `'${dir.subId}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`,
+        fields:'nextPageToken, files(id, name, webViewLink)', pageToken, pageSize:1000
+      });
+      for (const f of res.data.files ?? []) results.push({name:f.name,id:f.id,url:f.webViewLink});
+      pageToken = res.data.nextPageToken || undefined;
+    } while (pageToken);
+    return NextResponse.json(results, {headers:{'Cache-Control':'private, no-store'}});
+  });
+}
+
+async function renameQuote(actor: Actor, data: FormData) {
+  const order = await orderFolders(actor, data);
+  if ('status' in order) return order;
+  if (!order.confirmed) return errorResponse(409,'Comandă neconfirmată.');
+  const {source,target} = order;
   if (data.get('oldName') !== source || data.get('newName') !== target) return NextResponse.json({error:'Datele comenzii s-au schimbat.'},{status:409});
   const drive = getDriveClient();
   const folder = await findFolderId(drive,source);
@@ -122,24 +155,17 @@ async function renameQuote(request: Request, data: FormData) {
 }
 
 export async function POST(request: Request) {
-  try {
+  return monitored('POST', async () => {
+    const actor = await access(request, true);
+    if ('status' in actor) return actor;
     const data = await request.formData();
-    if (data.get('action') === 'make_firm') return await renameQuote(request,data);
+    if (data.get('action') === 'make_firm') return await renameQuote(actor,data);
     const file = data.get('file');
-    const rootName = data.get('root');
-    const pathName = data.get('path');
-    if (!file || typeof file === 'string' || typeof rootName !== 'string' || !rootName.trim() || typeof pathName !== 'string' || !pathName.trim()) {
-      return NextResponse.json({ error: 'Fișier sau folder invalid.' }, { status: 400 });
-    }
-
-    const drive = getDriveClient();
-
-    const rootId = await findFolderId(drive, rootName);
-    if (!rootId) {
-        return NextResponse.json({ error: "Folderul comenzii nu există pe Drive." }, { status: 404 });
-    }
-
-    let subId = await findFolderId(drive, pathName, rootId);
+    if (!file || typeof file === 'string' || !file.name?.trim()) return errorResponse(400,'Fișier invalid.');
+    const dir = await directory(actor, data);
+    if ('status' in dir) return dir;
+    const {drive,rootId,path:pathName} = dir;
+    let subId = dir.subId;
     if (!subId) {
         const folder = await drive.files.create({
             requestBody: { name: cleanFolderName(pathName), parents: [rootId], mimeType: 'application/vnd.google-apps.folder' },
@@ -149,29 +175,30 @@ export async function POST(request: Request) {
         subId = folder.data.id;
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     await drive.files.create({
       requestBody: { name: file.name, parents: [subId] },
-      media: { mimeType: file.type, body: Readable.from(buffer) },
+      media: { mimeType: file.type, body: Readable.fromWeb(file.stream() as ReadableStream<Uint8Array>) },
       fields: 'id',
     });
 
     return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: 'Operația Google Drive a eșuat.' }, { status: 500 });
-  }
+  });
 }
 
 export async function DELETE(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    if (!id) return NextResponse.json({ error: "Lipsă ID" }, { status: 400 });
-
-    const drive = getDriveClient();
-    await drive.files.update({ fileId: id, requestBody: { trashed: true } });
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: 'Operația Google Drive a eșuat.' }, { status: 500 });
-  }
+  return monitored('DELETE', async () => {
+    const actor = await access(request, true);
+    if ('status' in actor) return actor;
+    const input = new URL(request.url).searchParams;
+    const id = input.get('id');
+    if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return errorResponse(400,'Fișier invalid.');
+    const dir = await directory(actor, input);
+    if ('status' in dir) return dir;
+    if (!dir.subId) return errorResponse(404,'Subfolderul nu există.');
+    const {data:file} = await dir.drive.files.get({fileId:id,fields:'parents,mimeType,trashed'});
+    if (file.trashed || !file.mimeType || file.mimeType === 'application/vnd.google-apps.folder' ||
+        file.parents?.length !== 1 || file.parents[0] !== dir.subId) return denied();
+    await dir.drive.files.update({fileId:id,requestBody:{trashed:true}});
+    return NextResponse.json({success:true});
+  });
 }

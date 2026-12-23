@@ -7,7 +7,7 @@ const source = fs.readFileSync(new URL('../lib/orderListModel.ts', import.meta.u
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { dropIndices, orderSortValue, orderCopyPatch, procurementPreviewRows } =
+const { pageEstimateFilter, dropIndices, orderSortValue, orderCopyPatch, procurementPreviewRows } =
   await import('data:text/javascript,' + encodeURIComponent(outputText));
 
 test('dragging a row or tab outside its list or over a removed item has no destination', () => {
@@ -48,4 +48,10 @@ test('procurement preview accepts saved arrays and legacy JSON without losing va
   assert.deepEqual(procurementPreviewRows(JSON.stringify(rows)), expected);
   assert.deepEqual(procurementPreviewRows('invalid'), []);
   assert.deepEqual(procurementPreviewRows({}), []);
+});
+
+test('procurement filters include just the distinct IDs on the current page',()=>{
+  assert.equal(pageEstimateFilter([]),'');
+  assert.equal(pageEstimateFilter(['a','b','a','']), 'articol_id.comanda_id="a" || articol_id.comanda_id="b"');
+  assert.equal(pageEstimateFilter(Array.from({length:50},(_,i)=>'order'+i)).split(' || ').length,50);
 });

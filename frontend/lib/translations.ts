@@ -471,6 +471,10 @@ export const translations: Record<Locale, Record<string, string>> = {
     // Backup admin
     backup_restore: 'Backup & Restore',
     admin_backup: 'Administrare Backup',
+    backup_admin_only: 'Acces rezervat administratorilor.',
+    backup_unconfigured: 'Verifică adresa PocketBase din NEXT_PUBLIC_POCKETBASE_URL înainte de a deschide panoul.',
+    backup_local: 'Server local pe acest calculator',
+    backup_remote: 'Server la distanță',
     backup_description: 'Pentru siguranța datelor, operațiunile de Backup și Restore se efectuează exclusiv din panoul administrativ securizat al PocketBase.',
     go_admin_panel: 'Mergi la Panoul Admin',
 
@@ -1243,6 +1247,10 @@ export const translations: Record<Locale, Record<string, string>> = {
 
     backup_restore: 'Backup & Restore',
     admin_backup: 'Backup administration',
+    backup_admin_only: 'Administrators only.',
+    backup_unconfigured: 'Check the PocketBase address in NEXT_PUBLIC_POCKETBASE_URL before opening the panel.',
+    backup_local: 'Local server on this computer',
+    backup_remote: 'Remote server',
     backup_description: 'For data safety, Backup and Restore operations are performed only from the secured PocketBase admin panel.',
     go_admin_panel: 'Go to Admin Panel',
 

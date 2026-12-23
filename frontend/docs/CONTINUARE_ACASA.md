@@ -2,6 +2,12 @@
 
 Actualizat: 23 decembrie 2026. Document de predare fără parole sau chei.
 
+## Regula de lucru pentru funcționalități noi
+
+Pentru fiecare funcționalitate nouă verificăm impactul asupra performanței,
+permisiunilor, sincronizării și tutorialelor. Actualizăm ghidurile afectate,
+apoi rulăm testele relevante și consemnăm rezultatele și limitele verificării.
+
 ## Proiect și infrastructură
 
 - Repository privat: https://github.com/go220gu/aplicatie-productie.git

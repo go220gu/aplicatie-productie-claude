@@ -117,15 +117,17 @@ function pageLoaderFactory(){
   const compiledModule={exports:{}};
   const code=`exports.factory=(rangeKeys)=>{${declarations.join('\n')}return{loadEntries,reloadEntriesSilent};}`;
   vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{
-    exports:compiledModule.exports,useCallback:fn=>fn,loadVersion,user:{id:'user'},calendarPerm:'edit',calendarEntriesLoadFilter:week.calendarEntriesLoadFilter,
+    exports:compiledModule.exports,useCallback:fn=>fn,loadVersion,AbortController,entryRead:{current:null},user:{id:'user'},calendarPerm:'edit',calendarEntriesLoadFilter:week.calendarEntriesLoadFilter,
     mapPbCalendarRows:week.mapPbCalendarRows,
-    pb:{collection:()=>({getFullList:()=>new Promise((resolve,reject)=>calls.push({resolve,reject}))})},
+    pb:{collection:()=>({getFullList:({signal})=>new Promise((resolve,reject)=>calls.push({resolve,reject,signal}))})},
     setEntries:rows=>state.entries=rows,setLoading:value=>state.loading=value,setLoadError:value=>state.error=value,notifyCalendarRef:{current:()=>state.notifications++},console:{error(){}},
   });
   return {factory:compiledModule.exports.factory,calls,state};
 }
 test('a slower old-week response cannot replace a newer week or broadcast stale data',async()=>{
   const f=pageLoaderFactory(),a=f.factory(['2026-10-19','2026-10-25']).loadEntries(),b=f.factory(['2026-10-26','2026-11-01']).loadEntries();
+  assert.equal(f.calls[0].signal.aborted,true);
+  assert.equal(f.calls[1].signal.aborted,false);
   f.calls[1].resolve([{id:'new',day:'2026-10-26',slot:0}]);await b;f.calls[0].resolve([{id:'old',day:'2026-10-19',slot:0}]);await a;
   assert.equal(f.state.entries[0].id,'new');assert.equal(f.state.notifications,1);assert.equal(f.state.loading,false);
 });

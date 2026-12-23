@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef } from 'react';
+import { visibleRefresh } from '@/lib/visibleRefresh';
 import pb from '@/lib/pocketbase';
 import { CALENDAR_WINDOW_CHANNEL, CALENDAR_WINDOW_REFRESH_KEY, calendarTransferId } from '@/lib/calendarWindows';
 
@@ -20,11 +21,9 @@ export function useCalendarWindowSync(enabled: boolean, userId: string | undefin
   useEffect(() => {
     if (!enabled || !userId) return;
     sender.current = calendarTransferId();
-    let disposed = false, timer: ReturnType<typeof setTimeout> | undefined, unsubscribe: (() => void | Promise<void>) | undefined;
-    const requestRefresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => { if (!disposed) void refreshRef.current(); }, 100);
-    };
+    let disposed = false, unsubscribe: (() => void | Promise<void>) | undefined;
+    const sync = visibleRefresh(() => refreshRef.current(), 100);
+    const requestRefresh = sync.schedule;
     const receive = (message: unknown) => {
       if (!message || typeof message !== 'object') return;
       const m = message as Record<string, unknown>;
@@ -37,8 +36,7 @@ export function useCalendarWindowSync(enabled: boolean, userId: string | undefin
       }
     } catch { channel.current = null; }
     const storage = (event: StorageEvent) => { if (event.key === CALENDAR_WINDOW_REFRESH_KEY && event.newValue) { try { receive(JSON.parse(event.newValue)); } catch { /* malformed optional message */ } } };
-    const focus = () => { if (document.visibilityState !== 'hidden') requestRefresh(); };
-    window.addEventListener('storage', storage); window.addEventListener('focus', focus); document.addEventListener('visibilitychange', focus);
+    window.addEventListener('storage', storage);
     pb.collection('calendar_entries').subscribe('*', event => { if (!event.record.group_id?.startsWith('machine-task:')) requestRefresh(); })
       .then(stop => { if (disposed) void Promise.resolve(stop()).catch(() => {}); else unsubscribe = stop; }).catch(() => { /* Local cross-window messages and focus refresh still work. */ });
     let stopOrders: (() => void | Promise<void>) | undefined;
@@ -49,11 +47,11 @@ export function useCalendarWindowSync(enabled: boolean, userId: string | undefin
       else stopOrders = stop;
     }).catch(() => { /* Focus refresh remains available. */ });
     return () => {
-      disposed = true; clearTimeout(timer);
+      disposed = true; sync.stop();
       try { void Promise.resolve(stopOrders?.()).catch(() => {}); } catch { /* Session changed. */ }
       try { void Promise.resolve(unsubscribe?.()).catch(() => {}); } catch { /* Authentication may have changed. */ }
       channel.current?.close(); channel.current = null;
-      window.removeEventListener('storage', storage); window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);
+      window.removeEventListener('storage', storage);
     };
   }, [enabled, userId]);
   return notify;

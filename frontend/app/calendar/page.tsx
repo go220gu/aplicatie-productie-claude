@@ -182,7 +182,12 @@ export default function CalendarPage() {
   }) || [];
   const nativeTransferBusy = React.useRef(false);
   const loadVersion = React.useRef(0);
-  const invalidateEntryLoads = useCallback(() => { loadVersion.current++; }, []);
+  const entryRead = React.useRef<AbortController | null>(null);
+  const invalidateEntryLoads = useCallback(() => {
+    loadVersion.current++;
+    entryRead.current?.abort();
+    entryRead.current = null;
+  }, []);
   const notifyCalendarRef = React.useRef<() => void>(() => {});
   const latestCalendarReload = React.useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
@@ -383,12 +388,16 @@ export default function CalendarPage() {
     if (!user?.id || calendarPerm === "none") return;
     if (!rangeKeys.length) return;
     const version = ++loadVersion.current;
+    entryRead.current?.abort();
+    const controller = new AbortController();
+    entryRead.current = controller;
     setLoading(true);
     setLoadError("");
     try {
       const from = rangeKeys[0];
       const to = rangeKeys[rangeKeys.length - 1];
       const list = await pb.collection("calendar_entries").getFullList<CalendarEntry>({
+        signal: controller.signal,
         filter: calendarEntriesLoadFilter(from, to),
         sort: "day,slot",
         expand: "comanda",
@@ -409,7 +418,7 @@ export default function CalendarPage() {
         setLoadError(msg || "Eroare la încărcarea calendarului");
       }
     } finally {
-      if (version === loadVersion.current) setLoading(false);
+      if (version === loadVersion.current) { entryRead.current = null; setLoading(false); }
     }
   }, [rangeKeys, calendarPerm, user?.id]);
 
@@ -418,10 +427,14 @@ export default function CalendarPage() {
     if (!user?.id || calendarPerm === "none") return;
     if (!rangeKeys.length) return;
     const version = ++loadVersion.current;
+    entryRead.current?.abort();
+    const controller = new AbortController();
+    entryRead.current = controller;
     try {
       const from = rangeKeys[0];
       const to = rangeKeys[rangeKeys.length - 1];
       const list = await pb.collection("calendar_entries").getFullList<CalendarEntry>({
+        signal: controller.signal,
         filter: calendarEntriesLoadFilter(from, to),
         sort: "day,slot",
         expand: "comanda",
@@ -431,12 +444,12 @@ export default function CalendarPage() {
       setEntries(mapPbCalendarRows(list));
       setLoadError('');
     } catch (e) {
-      console.error("[calendar] reloadEntriesSilent failed:", e);
       if (version !== loadVersion.current) return;
+      console.error("[calendar] reloadEntriesSilent failed:", e);
       const message = e && typeof e === 'object' && 'message' in e ? String(e.message || '') : '';
       setLoadError(`Calendarul nu s-a putut actualiza. ${message}`);
     } finally {
-      if (version === loadVersion.current) setLoading(false);
+      if (version === loadVersion.current) { entryRead.current = null; setLoading(false); }
     }
   }, [rangeKeys, calendarPerm, user?.id]);
 

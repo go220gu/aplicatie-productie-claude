@@ -1,23 +1,27 @@
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
 import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-function load(file, imports, env) {
+function load(file, imports, env, globals={}) {
   const source = fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const exports = {};
   vm.runInNewContext(outputText, {
-    exports, Response, URL, Buffer, process: { env },
+    exports, Response, URL, Buffer, process: { env }, ...globals,
     require(name) { assert.ok(Object.hasOwn(imports, name), name); return imports[name]; },
   });
   return exports;
 }
 
 test('Drive rejects malformed uploads and never creates folders after a lookup failure',async()=>{
+  const logs=[];
+  let signedIn=false;
+  const client={authStore:{record:{roluri:['admin']}},collection:()=>({getOne:async()=>({id:'order',client:"Client's",titlu:'Test',este_ferma:false})})};
   const queries=[],writes=[];
   const files={
     list:async({q})=>{
@@ -28,16 +32,22 @@ test('Drive rejects malformed uploads and never creates folders after a lookup f
     create:async payload=>writes.push(payload),
   };
   const route=load('app/api/nas/route.ts',{
-    '@/lib/server/workflowIssuesHttp':{workflowServerAccess:{authenticate:async()=>{throw Error('unauthorized');}}},
+    '@/lib/server/workflowIssuesHttp':{workflowServerAccess:{authenticate:async()=>signedIn?{client}:null}},
     googleapis:{google:{auth:{OAuth2:class{setCredentials(){}}},drive:()=>({files})}},
     'next/server':{NextResponse:Response},'node:stream':{},
-  },{GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',GOOGLE_REFRESH_TOKEN:'test'});
-  const post=values=>route.POST({headers:new Headers(),url:'https://example.invalid/api/nas',formData:async()=>({get:key=>values[key]})});
-  assert.equal((await post({})).status,400);
+  },{GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',GOOGLE_REFRESH_TOKEN:'test'},{console:{error:(...args)=>logs.push(args)}});
+  const post=values=>route.POST({headers:new Headers(),url:'https://example.invalid/api/nas',formData:async()=>({get:key=>values[key]??null})});
+
   assert.equal((await post({action:'make_firm',orderId:'order'})).status,401);
   assert.equal(queries.length,0);
-  const result=await post({root:"Client's",path:'Design',file:new Blob(['demo'])});
+  signedIn=true;
+  assert.equal((await post({})).status,400);
+  const result=await post({orderId:'order',path:'Design',file:new File(['demo'],'test.txt')});
   assert.equal(result.status,500);
+  assert.equal(logs.length,1);
+  assert.equal(logs[0][1].status,500);
+  assert.deepEqual(Object.keys(logs[0][1]).sort(),['elapsedMs','operation','status']);
+  assert.doesNotMatch(JSON.stringify(logs),/private provider details|Client|demo/);
   assert.ok(queries[0].includes("Client\\'s"));
   assert.equal(queries.length,2);
   assert.doesNotMatch(await result.text(),/private provider details/);
@@ -71,6 +81,84 @@ test('quote folder rename uses the confirmed order and refuses ambiguous destina
   collision=false;
   assert.equal((await post()).status,200);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)),[{fileId:'quote',requestBody:{name:'12_Firm__Panou'}}]);
+});
+
+test('backup panel identifies the configured server and stays unavailable on invalid configuration',()=>{
+  const {backupPanel}=load('lib/backupPanel.ts',{});
+  assert.equal(backupPanel('pb.example.invalid').href,'https://pb.example.invalid/_/');
+  assert.equal(backupPanel('https://pb.example.invalid/').local,false);
+  assert.equal(backupPanel('http://127.0.0.1:8090').local,true);
+  for(const raw of [undefined,'','http://pb.example.invalid','https://user@host','https://host/path','javascript:alert(1)','https://host?key=test']) assert.equal(backupPanel(raw),null);
+});
+
+test('document permissions and order visibility precede Drive access and writes stay in the selected folder',async()=>{
+  const slow=[];
+  let now=0;
+  let level='none', visible=true, session=false, parent='other', mime='text/plain', calls=0;
+  const writes=[];
+  const client={authStore:{record:{roluri:['sales']}},collection:name=>({
+    role_permissions:{getFullList:async()=>[{role_id:'sales',permissions:{fise_comanda:level}}]},
+    comenzi:{getOne:async id=>{
+      if(!visible) throw {status:404};
+      return {id,client:'Firm',titlu:'Test',este_ferma:true,ibee_id:'10'};
+    }},
+  })[name]};
+  const files={
+    list:async({q})=>{
+      calls++;
+      now+=1100;
+      if(q.includes("name = '10_Firm_Test'"))return {data:{files:[{id:'root'}]}};
+      if(q.includes("'root' in parents"))return {data:{files:[{id:'sub'}]}};
+      assert.ok(q.includes("'sub' in parents"));
+      return {data:{files:[{id:'doc',name:'test.txt'}]}};
+    },
+    get:async()=>({data:{parents:[parent],mimeType:mime,trashed:false}}),
+    update:async payload=>writes.push(payload),
+    create:async payload=>writes.push(payload),
+  };
+  const route=load('app/api/nas/route.ts',{
+    '@/lib/server/workflowIssuesHttp':{workflowServerAccess:{authenticate:async()=>session?{client}:null}},
+    googleapis:{google:{auth:{OAuth2:class{setCredentials(){}}},drive:()=>({files})}},
+    'next/server':{NextResponse:Response},'node:stream':{Readable},
+  },{GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',GOOGLE_REFRESH_TOKEN:'test'},
+  {Date:{now:()=>now},console:{warn:(_label,event)=>slow.push(event)}});
+  const request=(method,path='Design',origin='https://example.invalid')=>{
+    const params=new URLSearchParams({orderId:'order',id:'doc',path});
+    const body=new FormData();
+    for(const [k,v] of params)body.append(k,v);
+    body.append('file',new File(['test'],'test.txt'));
+    return route[method](new Request('https://example.invalid/api/nas?'+params,{method,headers:{origin},body:method==='POST'?body:undefined}));
+  };
+  for(const method of ['GET','POST','DELETE'])assert.equal((await request(method)).status,401);
+  session=true;
+  assert.equal((await request('GET')).status,403);
+  level='edit';
+  visible=false;
+  for(const method of ['GET','POST','DELETE'])assert.equal((await request(method)).status,403);
+  visible=true;
+  assert.equal((await request('POST','unknown')).status,400);
+  assert.equal((await request('DELETE','Design','https://other.invalid')).status,403);
+  level='view';
+  for(const method of ['POST','DELETE'])assert.equal((await request(method)).status,403);
+  assert.equal(calls,0);
+  assert.equal((await (await request('GET')).json())[0].id,'doc');
+  assert.equal(slow.length,1);
+  assert.equal(slow[0].elapsedMs,3300);
+  assert.equal(slow[0].operation,'GET');
+  level='edit';
+  assert.equal((await request('DELETE')).status,403);
+  parent='sub';
+  mime='application/vnd.google-apps.folder';
+  assert.equal((await request('DELETE')).status,403);
+  assert.equal(writes.length,0);
+  mime='text/plain';
+  assert.equal((await request('POST')).status,200);
+  let content='';
+  for await(const part of writes[0].media.body) content+=part.toString();
+  assert.equal(content,'test');
+  assert.equal(writes[0].requestBody.parents[0],'sub');
+  assert.equal((await request('DELETE')).status,200);
+  assert.equal(writes[1].requestBody.trashed,true);
 });
 
 function notificationFixture() {
