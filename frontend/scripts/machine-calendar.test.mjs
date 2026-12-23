@@ -758,11 +758,15 @@ test("directory indexing streams a first page and cancels the remaining network 
 
 test("per-user Gantt visibility can be enabled without changing roles, print settings or other users", async () => {
   const writes=[];
-  const context={formData:{name:'Operator',email:'operator@example.invalid',roluri:['operator'],assigned_machines:['cnc'],home_page:'/hala',password:''},editMode:true,currentId:'operator',settingsId:'settings',showGantt:true,ganttUsers:[],
+  const context={...load('lib/loginIdentity.ts'),mode:'mixed',savingUser:false,setSavingUser:()=>{},passwordMin:8,
+    original:{email:'operator@example.invalid',login_name:'operator1'},
+    formData:{name:'Operator',email:'operator@example.invalid',login_name:'operator1',roluri:['operator'],assigned_machines:['cnc'],home_page:'/hala',password:''},editMode:true,currentId:'operator',settingsId:'settings',showGantt:true,ganttUsers:[],
     settingsObject:serverPaths.settingsObject,ganttUserIds:navigation.ganttUserIds,setShowForm:()=>{},fetchData:()=>{},alert:()=>{},t:key=>key,
-    pb:{collection:name=>({getOne:async()=>({comenzi_defaults:{server_paths:{print:'P:/Print'},ui_preferences:{gantt_user_ids:['other']}}}),update:async(id,data)=>writes.push({name,id,data:plain(data)})})}};
+    pb:{collection:name=>({listAuthMethods:async()=>({password:{identityFields:['email','login_name']}}),getOne:async()=>({comenzi_defaults:{server_paths:{print:'P:/Print'},ui_preferences:{gantt_user_ids:['other']}}}),update:async(id,data)=>writes.push({name,id,data:plain(data)})})}};
   await extracted('app/admin/users/page.tsx',['handleSaveUser'],context).handleSaveUser({preventDefault(){}});
   assert.deepEqual(writes[0].data.roluri,['operator']);
+  assert.equal('email' in writes[0].data,false);
+  assert.equal('login_name' in writes[0].data,false);
   assert.deepEqual(writes[1].data.comenzi_defaults.ui_preferences.gantt_user_ids,['other','operator']);
   assert.equal(writes[1].data.comenzi_defaults.server_paths.print,'P:/Print');
 });

@@ -1,14 +1,17 @@
 "use client";
 
+import AccountRecovery from '@/components/AccountRecovery';
 import PreviewImage from 'next/image';
 import { useState, useEffect, Suspense } from "react";
+import { BaseAuthStore } from "pocketbase";
 import pb from "@/lib/pocketbase";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
-import { Eye, EyeOff } from "lucide-react";
+import { loginMode, normalizeIdentity, type LoginMode } from '@/lib/loginIdentity';
+import { Eye, EyeOff, Factory, ArrowRight } from "lucide-react";
 
 function LoginContent() {
-  const router = useRouter();
+
   const searchParams = useSearchParams();
   const { t } = useLanguage();
   
@@ -17,7 +20,24 @@ function LoginContent() {
   const [appLogo, setAppLogo] = useState<string | null>(null);
   
   // Datele din formular
-  const [email, setEmail] = useState("");
+  const [identity,setIdentity]=useState("");
+  const [mode,setMode]=useState<LoginMode>();
+  const [offline,setOffline]=useState(false);
+  const label=mode==='local'?t('login_username'):mode==='legacy'?t('email'):t('login_identity');
+  useEffect(()=>{
+    const controller=new AbortController();
+    const check=async()=>{
+      try{
+        const methods=await pb.collection('users').listAuthMethods({requestKey:null,signal:controller.signal});
+        if(!controller.signal.aborted){ setMode(loginMode(methods.password.identityFields));setOffline(false); }
+      }catch{if(!controller.signal.aborted)setOffline(true);}
+    };
+    const lost=()=>setOffline(true);
+    void check();
+    window.addEventListener('online',check);
+    window.addEventListener('offline',lost);
+    return ()=>{controller.abort();window.removeEventListener('online',check);window.removeEventListener('offline',lost);};
+  },[]);
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -36,28 +56,24 @@ function LoginContent() {
     fetchLogo();
   }, []);
 
- const handleLogin = async (e: React.FormEvent) => {
+ const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
+    const data = new FormData(e.currentTarget);
+    const username = normalizeIdentity(String(data.get('username') ?? ''));
+    const secret = String(data.get('password') ?? '');
+    if (!username || !secret) return setError(t('login_error_bad_credentials'));
     setLoading(true);
     setError("");
 
     try {
-      // 2. Autentificare în PocketBase
-      const authData = await pb.collection("users").authWithPassword(email, password);
-
-      // 3. Salvare preferință "Ține-mă minte" pentru a o folosi la fiecare actualizare cookie (inclusiv pe mobil)
-      if (typeof window !== "undefined") {
-        localStorage.setItem("pb_remember_me", rememberMe ? "1" : "0");
-      }
-
-      // 4. Setare cookie cu sau fără Max-Age (session vs persistent)
-      const cookieString = pb.authStore.exportToCookie({ httpOnly: false });
-      const isSecure = typeof window !== "undefined" && window.location?.protocol === "https:";
-      const cookieOpts = `Path=/; SameSite=Lax${isSecure ? "; Secure" : ""}`;
-      if (rememberMe) {
-        document.cookie = `${cookieString}; Max-Age=31536000; ${cookieOpts}`;
-      } else {
-        document.cookie = `${cookieString}; ${cookieOpts}`;
+      try { localStorage.setItem("pb_remember_me", rememberMe ? "1" : "0"); } catch { /* Session only */ }
+      const authData = await pb.collection("users").authWithPassword(username, secret);
+      const session = new BaseAuthStore();
+      session.loadFromCookie(document.cookie);
+      if (!session.isValid || session.token !== authData.token) {
+        setError(t('login_session_error'));
+        return;
       }
 
       // 5. Redirect: pagina de start a userului dacă e setată și validă, altfel returnUrl sau /
@@ -68,21 +84,19 @@ function LoginContent() {
       const target = /^(?:\/semnaleaza(?:\/[a-z0-9]{15})?|\/relevee)$/.test(reportReturn) ? reportReturn : (userHome && ALLOWED_HOME_ROUTES.includes(userHome))
         ? userHome
         : (searchParams.get('returnUrl') || '/');
-      router.push(target);
-      router.refresh(); 
+      window.location.replace(/^\/(?![\/\\])[^\\\u0000-\u001f]*$/.test(target) ? target : '/');
 
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      setError(msg.includes("Failed to authenticate") || (typeof err === "object" && err !== null && "status" in err && err.status === 400) ? t("login_error_bad_credentials") : (msg || t("login_error_bad_credentials")));
-      console.error(err);
+      const status = (err as {status?:number})?.status;
+      setError(status===429?t('login_retry'):status===0?t('login_unreachable'):status===400?t('login_error_bad_credentials'):t('login_server_error') + (status ? ' (' + status + ')' : ''));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="ui-login-canvas min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100/80 p-4">
-      <div className="ui-login-card bg-white p-8 rounded-2xl shadow-elevated max-w-sm w-full border border-slate-200/80 transition-shadow duration-300 hover:shadow-xl">
+    <div className="ui-login-canvas min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 via-indigo-50 to-slate-100 p-4">
+      <div className="ui-login-card bg-white p-6 sm:p-9 rounded-3xl shadow-elevated max-w-md w-full border border-slate-200/80 transition-shadow duration-300 hover:shadow-xl">
         
         <div className="text-center mb-8 flex flex-col items-center">
           {appLogo ? (
@@ -92,37 +106,39 @@ function LoginContent() {
                 className="h-20 w-auto object-contain mb-4" 
               />
           ) : (
-              <div className="text-4xl mb-2">🏭</div>
+              <div className="mb-4 rounded-2xl bg-indigo-600 p-4 text-white shadow-lg shadow-indigo-200"><Factory size={30}/></div>
           )}
           
           <h1 className="text-2xl font-bold text-slate-800">{t("login_title")}</h1>
           <p className="text-slate-400 text-xs mt-1 uppercase tracking-wide font-bold">{t("login_subtitle")}</p>
         </div>
 
+        {searchParams.get('parola')==='schimbata' && <p role="status" className="mb-4 text-sm text-emerald-700">Parolă schimbată. Autentifică-te din nou.</p>}
         {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm mb-6 border border-red-200 text-center font-medium animate-pulse">
+          <div role="alert" className="bg-red-50 text-red-600 p-3 rounded-md text-sm mb-6 border border-red-200 text-center font-medium animate-pulse">
             ⚠️ {error}
           </div>
         )}
 
         <form onSubmit={handleLogin} className="space-y-5">
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1">{t("email")}</label>
+            <label htmlFor="identity" className="block text-xs font-bold text-slate-600 mb-2 ml-1">{label}</label>
             <input 
-              type="email" 
+              id="identity" name="username" type={mode==='legacy'?'email':'text'}
+              autoCapitalize="none" spellCheck={false} autoComplete="username"
               required
               className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all duration-200 bg-slate-50/80 focus:bg-white"
-              placeholder={t("email_placeholder")}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder={mode==="legacy"?t("email_placeholder"):mode==="local"?"ion.popescu":t("login_example")}
+              value={identity}
+              onChange={(e) => setIdentity(e.target.value)}
             />
           </div>
           
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1">{t("password")}</label>
+            <label htmlFor="password" className="block text-xs font-bold text-slate-600 mb-2 ml-1">{t("password")}</label>
             <div className="relative">
               <input 
-                type={showPassword ? "text" : "password"}
+                id="password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"}
                 required
                 className="w-full p-3 pr-12 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-slate-50 focus:bg-white"
                 placeholder={t("password_placeholder")}
@@ -157,13 +173,18 @@ function LoginContent() {
           <button 
             type="submit" 
             disabled={loading}
-            className="w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] transition-all duration-200 font-bold shadow-md shadow-blue-200/50 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="flex items-center justify-center gap-2 w-full bg-indigo-600 text-white py-3 rounded-xl hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] transition-all duration-200 font-bold shadow-md shadow-blue-200/50 disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            {loading ? "⏳ " + t("checking") : t("log_in_btn")}
+            {loading ? "⏳ " + t("checking") : t("log_in_btn")}{!loading && <ArrowRight size={17}/>}
           </button>
         </form>
+        <AccountRecovery/>
         
         <div className="mt-6 text-center">
+            <p role="status" className="mb-2 flex items-center justify-center gap-2 text-xs text-slate-600">
+              <span className={'size-2 rounded-full '+(offline?'bg-amber-500':mode?'bg-emerald-500':'bg-slate-300')}/>
+              {offline?t('login_unreachable'):mode?t('login_connected'):t('checking')}
+            </p>
             <p className="text-[10px] text-slate-400">
                 {t("system_footer")}
             </p>

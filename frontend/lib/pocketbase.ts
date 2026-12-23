@@ -25,13 +25,12 @@ if (typeof document !== 'undefined') {
 
     // La fiecare schimbare de auth, rescriem cookie-ul păstrând "Ține-mă minte" (Max-Age 1 an dacă e bifat)
     const syncAuthCookie = () => {
-        const cookieString = pb.authStore.exportToCookie({ httpOnly: false });
-        let remember = false; try { remember = localStorage.getItem('pb_remember_me') === '1'; } catch { /* Session cookie when storage is unavailable. */ }
-        const isSecure = window.location?.protocol === 'https:';
-        const opts = `Path=/; SameSite=Lax${isSecure ? '; Secure' : ''}`;
-        document.cookie = remember
-            ? `${cookieString}; Max-Age=31536000; ${opts}`
-            : `${cookieString}; ${opts}`;
+        let remember = false;
+        try { remember = localStorage.getItem('pb_remember_me') === '1'; } catch { /* Session only */ }
+        document.cookie = pb.authStore.exportToCookie({
+            httpOnly: false, secure: window.location.protocol === 'https:', sameSite: 'lax',
+            ...(pb.authStore.isValid && !remember ? { expires: undefined } : {}),
+        });
     };
     pb.authStore.onChange(syncAuthCookie);
     syncAuthCookie();

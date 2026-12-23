@@ -6,6 +6,9 @@ import AdminSurveyAccessSettings from '@/components/AdminSurveyAccessSettings';
 import { settingsObject } from "@/lib/serverPaths";
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
+import Link from 'next/link';
+import { useAuth } from '@/context/AuthProvider';
+import { identityPatch, loginMode, LOGIN_PATTERN, type LoginMode } from '@/lib/loginIdentity';
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/context/LanguageContext";
 import { 
@@ -59,12 +62,23 @@ export const HOME_PAGE_VALUES = HOME_PAGE_OPTIONS.map(o => o.value).filter(Boole
 
 import type { OrderTag, OrderOption } from '@/lib/orderListModel';
 type AdminUser = {
-  id: string; name: string; email: string; roluri: string[]; assigned_machines: string[];
+  id: string; name: string; email?: string; verified?:boolean; login_name?:string; emailVisibility?:boolean; roluri: string[]; assigned_machines: string[];
   home_page?: string; expand?: { assigned_machines?: OrderTag[] };
 };
 type AccessLevel = 'none' | 'view' | 'edit';
 
 export default function AdminUsersPage() {
+  const {isAdmin,isLoading,user}=useAuth();
+  if (isLoading) return null;
+  if (!isAdmin || !user?.id) return <p role="alert" className="p-8">Acces rezervat administratorilor.</p>;
+  return <UsersWorkspace key={user.id}/>;
+}
+
+function UsersWorkspace() {
+  const [mode,setMode]=useState<LoginMode>();
+  const [savingUser,setSavingUser]=useState(false);
+  const [passwordMin,setPasswordMin]=useState(8);
+  const modern=mode==='local'||mode==='mixed';
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'users' | 'roles' | 'order_defaults' | 'operator_alerts' | 'operator_reports' | 'surveys'>('users');
 
@@ -83,6 +97,7 @@ export default function AdminUsersPage() {
 
   const [formData, setFormData] = useState({
     name: '',
+    login_name: '',
     email: '',
     password: '',
     passwordConfirm: '',
@@ -108,11 +123,16 @@ export default function AdminUsersPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const userRecords = await pb.collection('users').getList<AdminUser>(1, 100, {
-        sort: '-created',
-        expand: 'assigned_machines' 
-      });
-      setUsers(userRecords.items);
+      const [userRecords,methods] = await Promise.all([
+        pb.collection('users').getFullList<AdminUser>({sort:'-created',expand:'assigned_machines',requestKey:null}),
+        pb.collection('users').listAuthMethods({requestKey:null}).catch(()=>null),
+      ]);
+      setUsers(userRecords);
+      setMode(methods ? loginMode(methods.password.identityFields) : undefined);
+      if (methods?.password.identityFields.includes('login_name')) {
+        void fetch('/api/admin/security',{cache:'no-store',headers:{Authorization:'Bearer '+pb.authStore.token}})
+          .then(res=>res.ok?res.json():null).then(data=>{if(data?.min)setPasswordMin(data.min);}).catch(()=>{});
+      }
 
       const tags = await pb.collection('global_tags').getFullList<OrderTag>({
           filter: 'tip="utilaj" && activ=true', 
@@ -168,7 +188,7 @@ export default function AdminUsersPage() {
   const handleOpenCreate = () => {
     setShowGantt(false);
     setEditMode(false);
-    setFormData({ name: '', email: '', password: '', passwordConfirm: '', roluri: [], assigned_machines: [], home_page: '' });
+    setFormData({ name: '', login_name:'', email: '', password: '', passwordConfirm: '', roluri: [], assigned_machines: [], home_page: '' });
     setShowForm(true);
   };
 
@@ -179,6 +199,7 @@ export default function AdminUsersPage() {
     setFormData({
       name: user.name || '',
       email: user.email || '',
+      login_name: user.login_name || '',
       password: '',
       passwordConfirm: '',
       roluri: user.roluri || [],
@@ -188,30 +209,37 @@ export default function AdminUsersPage() {
     setShowForm(true);
   };
 
+  const original=editMode ? users.find(user=>user.id===currentId) : undefined;
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!mode || savingUser) return;
+    setSavingUser(true);
     try {
-      const dataToSend: Omit<typeof formData, 'password' | 'passwordConfirm'> & { emailVisibility: boolean; password?: string; passwordConfirm?: string } = {
+      if(editMode && !original) throw Error('Redeschide formularul pentru acest cont.');
+      const methods=await pb.collection('users').listAuthMethods({requestKey:null});
+      if(loginMode(methods.password.identityFields)!==mode) throw Error('Configurația s-a schimbat. Reîncarcă pagina înainte de salvare.');
+      const identity=identityPatch(mode,formData.login_name,formData.email,original);
+      if(original?.email && identity.email!==undefined && !window.confirm('Modifici adresa de e-mail a acestui cont? Verifică noua adresă înainte de salvare.'))return;
+      const dataToSend = {
         name: formData.name,
-        email: formData.email,
+        ...identity,
         roluri: formData.roluri || [],
         assigned_machines: formData.assigned_machines || [],
         home_page: formData.home_page || "",
-        emailVisibility: true,
+        ...(formData.password ? {password:formData.password,passwordConfirm:formData.passwordConfirm}:{}),
       };
 
       const wantsPasswordChange = !!(formData.password && formData.password.length > 0);
       if (!editMode || wantsPasswordChange) {
-        if (!formData.password || formData.password.length < 8) {
-          alert(t('min_chars') || 'Parola trebuie să aibă minim 8 caractere.');
+        if (!formData.password || formData.password.length < passwordMin) {
+          alert(`Parola trebuie să aibă minimum ${passwordMin} caractere.`);
           return;
         }
         if (formData.password !== formData.passwordConfirm) {
           alert(t('passwords_dont_match'));
           return;
         }
-        dataToSend.password = formData.password;
-        dataToSend.passwordConfirm = formData.passwordConfirm;
+
       }
 
       let savedUserId = currentId;
@@ -237,7 +265,9 @@ export default function AdminUsersPage() {
       setShowForm(false);
       fetchData();
     } catch (err) {
-      console.error('[AdminUsers] save error', err);
+      const fields=(err as {response?:{data?:Record<string,unknown>}})?.response?.data;
+      if(fields?.login_name){alert('Nume de utilizator invalid sau deja folosit.');return;}
+      if(fields?.email){alert('Adresa de e-mail nu este validă sau este deja folosită.');return;}
       const details = err && typeof err === 'object' && (('data' in err && err.data) || ('response' in err && err.response)) || {};
       const fieldMsgs = Object.entries(details)
         .map(([k, v]: [string, unknown]) => {
@@ -252,7 +282,7 @@ export default function AdminUsersPage() {
           ((err instanceof Error && err.message) || 'Salvare eșuată') +
           (fieldMsgs ? '\n\n' + fieldMsgs : '')
       );
-    }
+    } finally { setSavingUser(false); }
   };
 
   const handleDeleteUser = async (id: string) => {
@@ -415,9 +445,11 @@ export default function AdminUsersPage() {
         {/* --- TAB 1: UTILIZATORI --- */}
         {activeTab === 'users' && (
            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-             <div className="flex justify-end mb-4">
+             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+               <Link href="/admin/securitate" className="text-sm font-semibold text-indigo-700">Securitate și autentificare →</Link>
+               {!loading && !mode && <span role="alert">Nu pot verifica metodele de login. Reîncarcă pagina.</span>}
                {!showForm && (
-                 <button onClick={handleOpenCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm font-bold flex items-center gap-2 text-sm transition-transform active:scale-95">
+                 <button disabled={!mode||loading} onClick={handleOpenCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm font-bold flex items-center gap-2 text-sm transition-transform active:scale-95">
                    <span>+</span> {t('add_user')}
                  </button>
                )}
@@ -437,14 +469,29 @@ export default function AdminUsersPage() {
                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('full_name')}</label>
                                <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required placeholder={t('admin_placeholder_name')} />
                            </div>
+                           {modern && <div>
+                             <label htmlFor="login-name" className="block text-xs font-bold text-slate-600 mb-1">{t('login_username')}</label>
+                             <input id="login-name" autoComplete="off" autoCapitalize="none" spellCheck={false} pattern={LOGIN_PATTERN}
+                               className="w-full rounded-lg border border-slate-300 p-2.5" placeholder="ion.popescu" maxLength={48}
+                               value={formData.login_name} onChange={e=>setFormData({...formData,login_name:e.target.value.toLowerCase()})}
+                               required={mode==='local'||!editMode||!!original?.login_name||!formData.email}/>
+                             <p className="mt-1 text-xs text-slate-500">3–48 caractere. Începe cu o literă sau cifră. Folosește a–z, 0–9, punct, cratimă sau _.</p>
+                           </div>}
                            <div>
-                               <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('email_login')}</label>
-                               <input type="email" className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required placeholder={t('admin_placeholder_email')} />
+                             <label htmlFor="user-email" className="block text-xs font-bold text-slate-600 mb-1">{modern?'E-mail privat (opțional)':t('email_login')}</label>
+                             <input id="user-email" type="email" autoComplete="off" className="w-full border border-slate-300 p-2.5 rounded-lg"
+                               value={formData.email} onChange={e=>setFormData({...formData,email:e.target.value})}
+                               required={!modern && (!editMode||original?.email!==undefined)} placeholder={t('admin_placeholder_email')}/>
+                             <p className="mt-1 text-xs text-slate-500">
+                               {formData.email ? (original?.verified && original.email===formData.email ? 'Adresă verificată' : 'Adresă neverificată') : original && original.email===undefined?'Adresă privată. Lasă gol pentru a o păstra.':'Fără adresă de e-mail'}
+                               {mode==='mixed' && ' În modul mixt, adresa salvată permite și autentificarea.'}
+                               {mode==='local' && ' Autentificarea se face numai cu numele de utilizator.'}
+                             </p>
                            </div>
                            <div className="pt-2">
                                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{editMode ? t('password_reset_optional') : t('password')}</label>
-                                <input type="password" className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none mb-2" placeholder={editMode ? t('leave_empty_no_change') : t('min_chars')} value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} required={!editMode} minLength={8} />
-                                <input type="password" className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder={t('password_confirm_placeholder')} value={formData.passwordConfirm} onChange={e => setFormData({...formData, passwordConfirm: e.target.value})} required={!editMode} minLength={8} />
+                                <input type="password" className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none mb-2" placeholder={editMode ? t('leave_empty_no_change') : 'Minimum '+passwordMin+' caractere'} value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} required={!editMode} autoComplete="new-password" minLength={passwordMin} />
+                                <input type="password" className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder={t('password_confirm_placeholder')} value={formData.passwordConfirm} onChange={e => setFormData({...formData, passwordConfirm: e.target.value})} required={!editMode} autoComplete="new-password" minLength={passwordMin} />
                            </div>
                            <div>
                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('home_page_label')}</label>
@@ -496,7 +543,7 @@ export default function AdminUsersPage() {
 
                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                        <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-bold text-sm">{t('cancel')}</button>
-                       <button type="submit" className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow font-bold flex items-center gap-2 text-sm">
+                       <button type="submit" disabled={!mode||savingUser} className="disabled:opacity-50 px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow font-bold flex items-center gap-2 text-sm">
                            <Save size={16} /> {t('save_user')}
                        </button>
                    </div>
@@ -520,7 +567,8 @@ export default function AdminUsersPage() {
                             <tr id={`admin-user-${user.id}`} key={user.id} className="hover:bg-slate-50 target:bg-indigo-50 transition group">
                                 <td className="p-4">
                                     <div className="font-bold text-slate-800">{user.name}</div>
-                                    <div className="text-slate-400 text-xs font-mono">{user.email}</div>
+                                    {modern && <div className="text-sm font-mono text-indigo-700">{user.login_name || 'Nume de login neatribuit'}</div>}
+                                    <div className="text-slate-500 text-xs">{user.email ? user.email+(user.verified?' · verificat':' · neverificat') : user.email===undefined?'E-mail privat':'Fără e-mail'}</div>
                                 </td>
                                 <td className="p-4">
                                     <div className="flex flex-wrap gap-1">
@@ -708,7 +756,7 @@ export default function AdminUsersPage() {
                                             />
                                             <div className="min-w-0">
                                                 <div className="text-sm font-bold text-slate-800 truncate">{user.name || user.email}</div>
-                                                <div className="text-[10px] text-slate-400 font-mono truncate">{user.email}</div>
+                                                <div className="text-[10px] text-slate-400 font-mono truncate">{user.login_name || user.email}</div>
                                                 {linkedTag ? (
                                                     <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded text-white" style={{ backgroundColor: linkedTag.culoare || '#64748b' }}>
                                                         {linkedTag.nume}

@@ -11,6 +11,7 @@ export const ADMIN_PAGES = [
   { path: '/admin/departments', label: 'Departamente', description: 'Organizarea echipei pe departamente.', group: 'team', access: 'reports', icon: 'users' },
   { path: '/admin/agenti', label: 'Agenți', description: 'Agenții disponibili în formularele de comandă.', group: 'team', access: 'admin', icon: 'users' },
   { path: '/admin/customization', label: 'Personalizare', description: 'Fonturi, culori, meniuri și scurtături de tastatură.', group: 'app', access: 'personal', icon: 'palette' },
+  { path: '/admin/securitate', label: 'Securitate și autentificare', description: 'Nume de utilizator, e-mail opțional, parole și trecerea la modul local.', group: 'app', access: 'admin', icon: 'security' },
   { path: '/admin/sanatate', label: 'Sănătatea aplicației', description: 'Conexiuni, erori recente, performanță și copii de siguranță.', group: 'app', access: 'admin', icon: 'health' },
   { path: '/admin/features', label: 'Funcții și automatizări', description: 'Activează sau dezactivează funcțiile pentru firmă.', group: 'app', access: 'admin', icon: 'settings' },
   { path: '/admin/notificari', label: 'Notificări', description: 'Reguli, destinatari, dispozitive și livrări.', group: 'app', access: 'admin', icon: 'bell' },
