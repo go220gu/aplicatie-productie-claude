@@ -69,7 +69,7 @@ export default function ConfigurareMateriale() {
             byCat[cid].push(m);
         });
         Object.keys(byCat).forEach(cid => byCat[cid].sort((a, b) => a.nume.localeCompare(b.nume)));
-        const catIds = [...new Set(materialeFiltrate.map(m => m.categorie_id || '__fara__'))];
+
         const catOrder = categorii.slice().sort((a, b) => a.nume.localeCompare(b.nume));
         const result: { categorieId: string; numeCategorie: string; materiale: Material[] }[] = [];
         const faraId = '__fara__';
@@ -85,13 +85,13 @@ export default function ConfigurareMateriale() {
         setLoading(true);
         try {
             const [resFormate, resMateriale, resCategorii] = await Promise.all([
-                pb.collection('formate').getFullList({ sort: 'nume' }),
-                pb.collection('materiale').getFullList({ sort: 'nume' }),
-                pb.collection('categorii_materiale').getFullList({ sort: 'nume' }),
+                pb.collection('formate').getFullList<Categorie & { factor_conversie: number }>({ sort: 'nume' }),
+                pb.collection('materiale').getFullList<Material>({ sort: 'nume' }),
+                pb.collection('categorii_materiale').getFullList<Categorie>({ sort: 'nume' }),
             ]);
 
             const groupsMap = new Map<string, FormatGroup>();
-            (resFormate as any[]).forEach((f: any) => {
+            resFormate.forEach((f) => {
                 const factor = f.factor_conversie || 1;
                 const uniqueKey = `${(f.nume || '').trim().toLowerCase()}-${factor}`;
                 if (!groupsMap.has(uniqueKey)) {
@@ -103,13 +103,13 @@ export default function ConfigurareMateriale() {
             const uniqueGroups = Array.from(groupsMap.values()).sort((a, b) => a.numeAfisat.localeCompare(b.numeAfisat));
             setFormatGroups(uniqueGroups);
 
-            setMateriale((resMateriale as any[]).map((m: any) => ({
+            setMateriale(resMateriale.map((m) => ({
                 id: m.id,
                 nume: m.nume,
                 categorie_id: m.categorie_id || '',
                 formate_suportate: m.formate_suportate || [],
             })));
-            setCategorii((resCategorii as any[]).map((c: any) => ({ id: c.id, nume: c.nume })));
+            setCategorii(resCategorii.map((c) => ({ id: c.id, nume: c.nume })));
         } catch (e) {
             console.error("Eroare incarcare:", e);
             alert("Nu am putut incarca datele.");

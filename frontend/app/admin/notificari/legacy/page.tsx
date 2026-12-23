@@ -5,17 +5,12 @@ import Sidebar from "@/components/Sidebar";
 import { Save, Bell, Play, XCircle, Users, FileText, Copy, Plus, ChevronDown } from 'lucide-react';
 import { usePermissions } from "@/hooks/usePermissions";
 import { useLanguage } from "@/context/LanguageContext";
-import { NOTIFICATION_SLUGS, type RecipientsType } from '@/lib/notifications';
+import { NOTIFICATION_SLUGS, type NotificationRule, type StatusRule } from '@/lib/notifications';
 
-const RECIPIENTS_KEYS: { value: RecipientsType; labelKey: string }[] = [
-    { value: 'agent', labelKey: 'notif_recipient_agent' },
-    { value: 'operators', labelKey: 'notif_recipient_operators' },
-    { value: 'agent_si_operators', labelKey: 'notif_recipient_agent_operators' },
-    { value: 'admins', labelKey: 'notif_recipient_admins' },
-    { value: 'persoane_comanda', labelKey: 'notif_recipient_order_people' },
-    { value: 'persoane_comanda_cu_aprovizionare', labelKey: 'notif_recipient_order_people_aprov' },
-    { value: 'toti_userii', labelKey: 'notif_recipient_all_users' },
-];
+type EditableRule = NotificationRule & { isDirty?: boolean };
+type Recipient = { id: string; nume_complet?: string; email: string };
+type Status = { id: string; nume: string; slug: string };
+
 
 const CATEGORY_KEYS: Record<string, string> = {
     comenzi: 'notif_cat_orders',
@@ -26,20 +21,20 @@ const CATEGORY_KEYS: Record<string, string> = {
 export default function ConfigurareNotificari() {
     const { t } = useLanguage();
     const { can } = usePermissions();
-    const [rules, setRules] = useState<any[]>([]);
+    const [rules, setRules] = useState<EditableRule[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [testModalOpen, setTestModalOpen] = useState(false);
-    const [selectedRuleForTest, setSelectedRuleForTest] = useState<any>(null);
-    const [usersList, setUsersList] = useState<any[]>([]);
+    const [selectedRuleForTest, setSelectedRuleForTest] = useState<EditableRule | null>(null);
+    const [usersList, setUsersList] = useState<Recipient[]>([]);
     const [testUserId, setTestUserId] = useState("");
     const [testResult, setTestResult] = useState("");
     const [importing, setImporting] = useState(false);
     const [importResult, setImportResult] = useState<string | null>(null);
 
-    const [statusRules, setStatusRules] = useState<any[]>([]);
-    const [statusesList, setStatusesList] = useState<any[]>([]);
-    const [statusRuleModal, setStatusRuleModal] = useState<any>(null);
+    const [statusRules, setStatusRules] = useState<StatusRule[]>([]);
+    const [statusesList, setStatusesList] = useState<Status[]>([]);
+    const [statusRuleModal, setStatusRuleModal] = useState<StatusRule | 'new' | null>(null);
     const [statusRuleForm, setStatusRuleForm] = useState<{ label: string; status_slugs: string[]; user_ids: string[]; template: string; active: boolean }>({ label: '', status_slugs: [], user_ids: [], template: 'Comandă {titlu} – status: {status}', active: true });
     const [savingStatusRule, setSavingStatusRule] = useState(false);
     const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
@@ -52,16 +47,16 @@ export default function ConfigurareNotificari() {
     const loadData = async () => {
         try {
             const [rData, uData, statusRulesData, statusesData] = await Promise.all([
-                pb.collection('notification_rules').getFullList({ sort: 'category,slug' }),
-                pb.collection('users').getFullList({ sort: 'nume_complet' }),
-                pb.collection('status_notification_rules').getFullList({ sort: 'label' }).catch((e) => { console.error('[status_notification_rules] load', e); return []; }),
-                pb.collection('workflow_statuses').getFullList({ sort: 'ordine' }).catch(() => [])
+                pb.collection('notification_rules').getFullList<EditableRule>({ sort: 'category,slug' }),
+                pb.collection('users').getFullList<Recipient>({ sort: 'nume_complet' }),
+                pb.collection('status_notification_rules').getFullList<StatusRule>({ sort: 'label' }).catch((e) => { console.error('[status_notification_rules] load', e); return []; }),
+                pb.collection('workflow_statuses').getFullList<Status>({ sort: 'ordine' }).catch(() => [])
             ]);
-            setRules(rData as any[]);
-            setUsersList(uData as any[]);
-            setStatusRules((statusRulesData as any[])?.length ? (statusRulesData as any[]) : []);
-            setStatusesList((statusesData as any[])?.length ? (statusesData as any[]) : []);
-            if ((uData as any[]).length > 0) setTestUserId((uData as any[])[0].id);
+            setRules(rData);
+            setUsersList(uData);
+            setStatusRules(statusRulesData);
+            setStatusesList(statusesData);
+            if (uData.length > 0) setTestUserId(uData[0].id);
         } catch (e) {
             console.error(e);
         } finally {
@@ -73,7 +68,7 @@ export default function ConfigurareNotificari() {
         setRules(prev => prev.map(r => r.id === id ? { ...r, active: !currentVal } : r));
         try {
             await pb.collection('notification_rules').update(id, { active: !currentVal });
-        } catch (e) {
+        } catch {
             alert(t('admin_notif_save_error'));
             loadData();
         }
@@ -83,9 +78,6 @@ export default function ConfigurareNotificari() {
         setRules(prev => prev.map(r => r.id === id ? { ...r, template: val, isDirty: true } : r));
     };
 
-    const handleRecipientsChange = (id: string, val: RecipientsType) => {
-        setRules(prev => prev.map(r => r.id === id ? { ...r, recipients: val, isDirty: true } : r));
-    };
 
     const handleRecipientsConfigChange = (id: string, key: string, checked: boolean) => {
         setRules(prev => prev.map(r => {
@@ -103,22 +95,22 @@ export default function ConfigurareNotificari() {
         }));
     };
 
-    const saveRule = async (rule: any) => {
+    const saveRule = async (rule: EditableRule) => {
         setSaving(true);
         try {
-            const payload: any = { template: rule.template };
+            const payload: Partial<NotificationRule> = { template: rule.template };
             if (rule.recipients !== undefined) payload.recipients = rule.recipients;
             if (rule.recipients_config !== undefined) payload.recipients_config = rule.recipients_config;
             await pb.collection('notification_rules').update(rule.id, payload);
             setRules(prev => prev.map(r => r.id === rule.id ? { ...r, isDirty: false } : r));
-        } catch (e) {
+        } catch {
             alert(t('notif_error_save_recipients'));
         } finally {
             setSaving(false);
         }
     };
 
-    const openTestModal = (rule: any) => {
+    const openTestModal = (rule: EditableRule) => {
         setSelectedRuleForTest(rule);
         setTestResult("");
         setTestModalOpen(true);
@@ -155,18 +147,18 @@ export default function ConfigurareNotificari() {
             if (typeof window !== 'undefined') {
                 fetch(`${window.location.origin}/api/push-send`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token },
                     body: JSON.stringify({ notifications: [{ userId: testUserId, text, link }] }),
                 }).catch(() => {});
             }
             setTestResult("✅ " + t('notif_success_sent'));
             setTimeout(() => setTestModalOpen(false), 1500);
-        } catch (e: any) {
-            setTestResult("❌ " + t('error_prefix') + ": " + e.message);
+        } catch (e) {
+            setTestResult("❌ " + t('error_prefix') + ": " + (e instanceof Error ? e.message : String(e)));
         }
     };
 
-    const openStatusRuleModal = (rule?: any) => {
+    const openStatusRuleModal = (rule?: StatusRule) => {
         if (rule) {
             setStatusRuleForm({
                 label: rule.label || '',
@@ -204,8 +196,8 @@ export default function ConfigurareNotificari() {
             }
             await loadData();
             setStatusRuleModal(null);
-        } catch (e: any) {
-            alert(t('admin_notif_save_error') + (e?.message ? ': ' + e.message : ''));
+        } catch (e) {
+            alert(t('admin_notif_save_error') + (e instanceof Error && e.message ? ': ' + e.message : ''));
         } finally {
             setSavingStatusRule(false);
         }
@@ -216,12 +208,12 @@ export default function ConfigurareNotificari() {
         try {
             await pb.collection('status_notification_rules').delete(id);
             await loadData();
-        } catch (e: any) {
+        } catch {
             alert(t('admin_notif_save_error'));
         }
     };
 
-    const cloneStatusRule = async (rule: any) => {
+    const cloneStatusRule = async (rule: StatusRule) => {
         try {
             await pb.collection('status_notification_rules').create({
                 label: (t('status_rule_clone_prefix') || 'Copia: ') + (rule.label || ''),
@@ -231,27 +223,27 @@ export default function ConfigurareNotificari() {
                 active: true
             });
             await loadData();
-        } catch (e: any) {
+        } catch {
             alert(t('admin_notif_save_error'));
         }
     };
 
-    const toggleStatusRuleActive = async (rule: any) => {
+    const toggleStatusRuleActive = async (rule: StatusRule) => {
         try {
             await pb.collection('status_notification_rules').update(rule.id, { active: !rule.active });
             setStatusRules(prev => prev.map(r => r.id === rule.id ? { ...r, active: !rule.active } : r));
-        } catch (e) {
+        } catch {
             alert(t('admin_notif_save_error'));
         }
     };
 
-    const groupedRules = rules.reduce((acc: any, rule) => {
+    const groupedRules = rules.reduce<Record<string, EditableRule[]>>((acc, rule) => {
         if (!acc[rule.category]) acc[rule.category] = [];
         acc[rule.category].push(rule);
         return acc;
     }, {});
 
-    const definedSlugs = new Set(rules.map((r: any) => r.slug));
+    const definedSlugs = new Set(rules.map((r) => r.slug));
     const missingSlugs = Object.entries(NOTIFICATION_SLUGS).filter(([slug]) => !definedSlugs.has(slug));
 
     const handleImportMissing = async () => {
@@ -260,12 +252,12 @@ export default function ConfigurareNotificari() {
         try {
             const res = await fetch('/notification_rules_seed.json');
             if (!res.ok) throw new Error('notification_rules_seed.json not found');
-            const seed: any[] = await res.json();
+            const seed: Omit<NotificationRule, 'id'>[] = await res.json();
             let created = 0;
             const safeRecipients = ['agent', 'operators', 'admins', 'agent_si_operators', 'persoane_comanda', 'persoane_comanda_cu_aprovizionare', 'toti_userii'];
             for (const item of seed) {
                 if (definedSlugs.has(item.slug)) continue;
-                const payload: any = {
+                const payload: Omit<NotificationRule, 'id'> = {
                     slug: item.slug,
                     category: item.category,
                     label: item.label,
@@ -281,8 +273,8 @@ export default function ConfigurareNotificari() {
             }
             setImportResult(created > 0 ? `✅ ${created} rules created. Reload page.` : 'No new rules to import.');
             if (created > 0) loadData();
-        } catch (e: any) {
-            setImportResult('❌ ' + t('error_prefix') + ': ' + (e.message || String(e)));
+        } catch (e) {
+            setImportResult('❌ ' + t('error_prefix') + ': ' + (e instanceof Error ? e.message : String(e)));
         } finally {
             setImporting(false);
         }
@@ -349,7 +341,7 @@ export default function ConfigurareNotificari() {
                             {statusRules.length === 0 ? (
                                 <div className="p-6 text-slate-500 text-sm">{t('status_rule_empty')}</div>
                             ) : (
-                                statusRules.map((rule: any) => (
+                                statusRules.map((rule) => (
                                     <div key={rule.id} className="p-6 hover:bg-slate-50/50">
                                         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
                                             <div className="flex items-center gap-3">
@@ -368,7 +360,7 @@ export default function ConfigurareNotificari() {
                                         <div className="flex flex-wrap gap-2 text-xs">
                                             <span className="text-slate-500 font-bold uppercase">{t('status')}:</span>
                                             {(Array.isArray(rule.status_slugs) ? rule.status_slugs : []).map((slug: string) => {
-                                                const s = statusesList.find((x: any) => x.slug === slug);
+                                                const s = statusesList.find((x) => x.slug === slug);
                                                 return <span key={slug} className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded">{s ? s.nume : slug}</span>;
                                             })}
                                             <span className="text-slate-400 mx-1">→</span>
@@ -393,7 +385,7 @@ export default function ConfigurareNotificari() {
                                         </span>
                                     </div>
                                     <div className="divide-y divide-slate-100">
-                                        {(groupedRules[category] as any[]).map((rule: any) => (
+                                        {(groupedRules[category]).map((rule) => (
                                             <div key={rule.id} className="p-6 hover:bg-slate-50/50 transition-colors">
                                                 <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-3">
                                                     <div className="flex items-center gap-3">
@@ -498,7 +490,7 @@ export default function ConfigurareNotificari() {
                                                             className="shape-card w-full border border-slate-200 p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500"
                                                             size={3}
                                                         >
-                                                            {usersList.map((u: any) => (
+                                                            {usersList.map((u) => (
                                                                 <option key={u.id} value={u.id}>
                                                                     {u.nume_complet || u.email || u.id}
                                                                 </option>
@@ -547,7 +539,7 @@ export default function ConfigurareNotificari() {
                                 <div>
                                     <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('notif_test_recipient')}</label>
                                     <select value={testUserId} onChange={e => setTestUserId(e.target.value)} className="w-full border p-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                                        {usersList.map((u: any) => (
+                                        {usersList.map((u) => (
                                             <option key={u.id} value={u.id}>{u.nume_complet || u.email || u.id}</option>
                                         ))}
                                     </select>
@@ -580,12 +572,12 @@ export default function ConfigurareNotificari() {
                                 <div className="relative">
                                     <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('status')} ({t('status_rule_select_many')})</label>
                                     <button type="button" onClick={() => { setStatusDropdownOpen(!statusDropdownOpen); setUsersDropdownOpen(false); }} className="w-full border border-slate-200 rounded-lg p-2 text-sm text-left bg-white flex items-center justify-between">
-                                        <span className="text-slate-600">{(statusRuleForm.status_slugs.length ? statusRuleForm.status_slugs.map(slug => statusesList.find((x: any) => x.slug === slug)?.nume || slug).join(', ') : t('status_rule_choose_status'))}</span>
+                                        <span className="text-slate-600">{(statusRuleForm.status_slugs.length ? statusRuleForm.status_slugs.map(slug => statusesList.find((x) => x.slug === slug)?.nume || slug).join(', ') : t('status_rule_choose_status'))}</span>
                                         <ChevronDown size={16} className="text-slate-400" />
                                     </button>
                                     {statusDropdownOpen && (
                                         <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto p-2">
-                                            {statusesList.map((s: any) => (
+                                            {statusesList.map((s) => (
                                                 <label key={s.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
                                                     <input type="checkbox" checked={statusRuleForm.status_slugs.includes(s.slug)} onChange={e => {
                                                         const next = e.target.checked ? [...statusRuleForm.status_slugs, s.slug] : statusRuleForm.status_slugs.filter((x: string) => x !== s.slug);
@@ -605,7 +597,7 @@ export default function ConfigurareNotificari() {
                                     </button>
                                     {usersDropdownOpen && (
                                         <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto p-2">
-                                            {usersList.map((u: any) => (
+                                            {usersList.map((u) => (
                                                 <label key={u.id} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer">
                                                     <input type="checkbox" checked={statusRuleForm.user_ids.includes(u.id)} onChange={e => {
                                                         const next = e.target.checked ? [...statusRuleForm.user_ids, u.id] : statusRuleForm.user_ids.filter((x: string) => x !== u.id);

@@ -154,7 +154,33 @@ export class NotificationCenterService {
   }
   async test(actor:Actor,input:Values) {await this.manage(actor);const rule=(await this.settings()).settings.rules.find(r=>r.id===input.ruleId);if(!rule)throw new WorkflowIssueError('Salvează regula înainte de test.');const values={numar:'TEST',titlu:'Lucrare demonstrativă',client:'Client demonstrativ',status:'în producție',termen:bucharestClock(this.now()).date,nume_utilizator:'Test administrator',mesaj:'Test al sistemului de notificări'};const messageId=await this.enqueue(actor.id,{...rule,title:'[TEST] '+rule.title},values,centerId('test',actor.id,input.testId),'/admin/notificari',actor.id,'',true);const devices=await this.admin.collection('notification_devices').getList(1,1,{filter:`user_id="${actor.id}" && active=true`,fields:'id',requestKey:null});return{ok:true,messageId,activeDevices:devices.totalItems,warning:!rule.push?'Regula nu solicită push: testul este doar în aplicație.':!devices.totalItems?'Nu ai niciun dispozitiv conectat pentru push. Testul a fost salvat numai în aplicație; activează telefonul din clopoțel.':'Testul pleacă numai către contul tău, indiferent de destinatarii regulii.'};}
   signature(jobId:string,userId:string) {return createHmac('sha256',this.secret).update(`${jobId}:${userId}`).digest('hex');}
-  async receipt(input:Values) {if(!id(input.id)||!id(input.userId)||!['displayed','opened'].includes(String(input.action)))throw new WorkflowIssueError('Confirmare invalidă.');const expected=Buffer.from(this.signature(String(input.id),String(input.userId))),actual=Buffer.from(String(input.token||''));if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw new WorkflowIssueError('Confirmare neautorizată.',403);const job=await this.admin.collection('notification_outbox').getOne(String(input.id),{requestKey:null});if(job.user_id!==input.userId||job.kind!=='job'||job.data?.channel!=='push')throw new WorkflowIssueError('Confirmare invalidă.');await this.admin.collection('notification_outbox').update(job.id,{[input.action==='opened'?'opened_at':'displayed_at']:this.now().toISOString()},{requestKey:null});if(input.action==='opened'){const note=await noRow(this.admin.collection('notificari').getOne(job.data.messageId,{requestKey:null}));if(note&&note.user_id===input.userId&&!this.blocking(note.link))await this.admin.collection('notificari').update(note.id,{citit:true},{requestKey:null});}return{ok:true};}
+  async receipt(input:Values) {
+    if(!id(input.id)||!id(input.userId)||!['displayed','opened'].includes(String(input.action)))throw new WorkflowIssueError('Confirmare invalidă.');
+    const expected=Buffer.from(this.signature(String(input.id),String(input.userId))),actual=Buffer.from(String(input.token||''));
+    if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw new WorkflowIssueError('Confirmare neautorizată.',403);
+    const job=await this.admin.collection('notification_outbox').getOne(String(input.id),{requestKey:null});
+    if(job.user_id!==input.userId||job.kind!=='job'||job.data?.channel!=='push')throw new WorkflowIssueError('Confirmare invalidă.');
+    // PocketBase reads and saves the record inside the batch transaction.
+    // Separate REST updates can overwrite a concurrent receipt on the same job.
+    const field = input.action === 'opened' ? 'opened_at' : 'displayed_at';
+    const patch = { [field]: this.now().toISOString() };
+    const batch = this.admin.createBatch();
+    batch.collection('notification_outbox').update(job.id, patch);
+    try {
+      await batch.send({ requestKey: null });
+    } catch (error) {
+      if (![403, 404].includes(status(error))) throw error;
+      // Preserve direct updates on installations without the batch endpoint.
+      await this.admin.collection('notification_outbox').update(job.id, patch, { requestKey: null });
+    }
+    if (input.action === 'opened') {
+      const note = await noRow(this.admin.collection('notificari').getOne(job.data.messageId, { requestKey: null }));
+      if (note && note.user_id === input.userId && !this.blocking(note.link)) {
+        await this.admin.collection('notificari').update(note.id, { citit: true }, { requestKey: null });
+      }
+    }
+    return { ok: true };
+  }
   async inbox(actor:Actor,page=1,history=false) {
     const notes=await actor.client.collection('notificari').getList(page,100,{filter:`user_id="${actor.id}"${history?'':' && citit=false'}`,sort:'-created,-id',skipTotal:true,requestKey:null});
     if(!notes.items.length)return[];

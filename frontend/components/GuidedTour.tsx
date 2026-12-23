@@ -39,7 +39,7 @@ export default function GuidedTour({tour,onFinish,parentDialog}:{tour:TourDefini
     schedule();
     const resize=new ResizeObserver(schedule);if(target)resize.observe(target);if(card.current)resize.observe(card.current);
     const mutations=new MutationObserver(records=>{if(records.some(record=>!root.current?.contains(record.target)))schedule();});
-    mutations.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-modal']});
+    mutations.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-modal','open']});
     window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,true);window.visualViewport?.addEventListener('resize',schedule);
     return()=>{cancelAnimationFrame(frame);resize.disconnect();mutations.disconnect();window.removeEventListener('resize',schedule);window.removeEventListener('scroll',schedule,true);window.visualViewport?.removeEventListener('resize',schedule);};
   },[step,onFinish,parentDialog]);
@@ -63,7 +63,7 @@ export default function GuidedTour({tour,onFinish,parentDialog}:{tour:TourDefini
   const panel=target?placeTourCard(target,{width:layout.width,height:layout.height},{width:layout.cardWidth,height:layout.cardHeight}):{x:Math.max(12,(layout.width-layout.cardWidth)/2),y:Math.max(12,(layout.height-layout.cardHeight)/2),width:layout.cardWidth,height:layout.cardHeight};
   const hole=target?`M ${target.x} ${target.y} h ${target.width} v ${target.height} h ${-target.width} Z`:'';
   const arrow=target?tourArrow(target,panel):'';
-  return createPortal(<div ref={root} data-guided-tour={tour.id} data-shortcut-capture="true" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="fixed inset-0 z-[10040] isolate text-white" style={{touchAction:'none'}}>
+  return createPortal(<div ref={root} data-guided-tour={tour.id} data-shortcut-capture="true" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="fixed inset-0 z-[10055] isolate text-white" style={{touchAction:'none'}}>
     <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox={`0 0 ${layout.width} ${layout.height}`} preserveAspectRatio="none">
       <defs><marker id={arrowId} markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#fbbf24" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></marker></defs>
       <path d={`M 0 0 H ${layout.width} V ${layout.height} H 0 Z ${hole}`} fill="#020617" fillOpacity=".83" fillRule="evenodd"/>

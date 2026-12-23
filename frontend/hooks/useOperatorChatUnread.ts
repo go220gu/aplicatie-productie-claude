@@ -7,14 +7,10 @@ const CHAT_COLLECTION = "operator_chat";
 const READ_COLLECTION = "operator_chat_read";
 
 /** Returns list of utilaje that have unread chat messages for the current user. */
-export function useOperatorChatUnread() {
-  const [unreadUtilaje, setUnreadUtilaje] = useState<string[]>([]);
-
-  const fetchUnread = useCallback(async () => {
+async function readUnread(): Promise<string[]> {
     const userId = pb.authStore.model?.id;
     if (!userId) {
-      setUnreadUtilaje([]);
-      return;
+      return [];
     }
     try {
       const [messagesRes, readRes] = await Promise.all([
@@ -23,11 +19,11 @@ export function useOperatorChatUnread() {
       ]);
       const messages = messagesRes?.items || [];
       const readMap: Record<string, string> = {};
-      (readRes || []).forEach((r: any) => {
+      (readRes || []).forEach(r => {
         readMap[r.utilaj] = r.last_read_at || "";
       });
       const latestByUtilaj: Record<string, string> = {};
-      messages.forEach((m: any) => {
+      messages.forEach(m => {
         const u = m.utilaj;
         if (u && (!latestByUtilaj[u] || (m.created && m.created > latestByUtilaj[u]))) {
           latestByUtilaj[u] = m.created || "";
@@ -40,25 +36,30 @@ export function useOperatorChatUnread() {
         if (!lastRead || lastMsg > lastRead) unread.push(utilaj);
       });
       unread.sort();
-      setUnreadUtilaje(unread);
+      return unread;
     } catch {
-      setUnreadUtilaje([]);
+      return [];
     }
-  }, []);
+}
+
+export function useOperatorChatUnread() {
+  const [unreadUtilaje, setUnreadUtilaje] = useState<string[]>([]);
+  const fetchUnread = useCallback(() => readUnread().then(setUnreadUtilaje), []);
 
   useEffect(() => {
-    fetchUnread();
+    let active = true;
+    void readUnread().then(items => { if (active) setUnreadUtilaje(items); });
     let unsubChat: (() => void) | null = null;
     let unsubRead: (() => void) | null = null;
     pb.collection(CHAT_COLLECTION)
       .subscribe("*", () => fetchUnread())
-      .then((u) => { unsubChat = u; })
+      .then((u) => { if (active) unsubChat = u; else u(); })
       .catch(() => {});
     pb.collection(READ_COLLECTION)
       .subscribe("*", () => fetchUnread())
-      .then((u) => { unsubRead = u; })
+      .then((u) => { if (active) unsubRead = u; else u(); })
       .catch(() => {});
-    return () => { unsubChat?.(); unsubRead?.(); };
+    return () => { active = false; unsubChat?.(); unsubRead?.(); };
   }, [fetchUnread]);
 
   return { unreadUtilaje, refetch: fetchUnread };
@@ -71,7 +72,7 @@ export async function markOperatorChatReadForAll(utilaje: string[]) {
   const now = new Date().toISOString();
   try {
     const existing = await pb.collection(READ_COLLECTION).getFullList({ filter: `user_id="${userId}"` });
-    const byUtilaj = Object.fromEntries((existing || []).map((r: any) => [r.utilaj, r]));
+    const byUtilaj = Object.fromEntries((existing || []).map(r => [r.utilaj, r]));
     for (const utilaj of utilaje) {
       const rec = byUtilaj[utilaj];
       if (rec) {

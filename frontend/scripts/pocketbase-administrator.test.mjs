@@ -6,10 +6,10 @@ import * as crypto from 'node:crypto';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import ts from 'typescript';
 
-const module = { exports: {} };
+const testModule = { exports: {} };
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/server/pocketbaseAdministrator.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-  { module, exports: module.exports, require: name => { assert.equal(name, 'node:crypto'); return crypto; }, Buffer, structuredClone, Headers });
-const { createPocketBaseAdministrator } = module.exports;
+  { module: testModule, exports: testModule.exports, require: name => { assert.equal(name, 'node:crypto'); return crypto; }, Buffer, structuredClone, Headers });
+const { createPocketBaseAdministrator } = testModule.exports;
 const deferred = () => { let resolve; const promise = new Promise(done => resolve = done); return { promise, resolve }; };
 function fixture() {
   let now = Date.now(), config = { url: 'https://fixture.invalid', email: 'technical@example.invalid', password: 'fixture-only' };
@@ -126,7 +126,7 @@ test('the shared server entry point still verifies every actor session and isola
     }
   }
   class WorkflowIssueError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
-  const imports = { pocketbase: { default: Client, BaseAuthStore }, 'node:crypto': crypto, './appFeaturesService': {}, './workflowIssuesService': { WorkflowIssueError }, './pocketbaseAdministrator': module.exports };
+  const imports = { pocketbase: { default: Client, BaseAuthStore }, 'node:crypto': crypto, './appFeaturesService': {}, './workflowIssuesService': { WorkflowIssueError }, './pocketbaseAdministrator': testModule.exports };
   const http = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/server/workflowIssuesHttp.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
     { module: http, exports: http.exports, require: name => { assert(name in imports, name); return imports[name]; }, process: { env: { POCKETBASE_URL: 'https://fixture.invalid', POCKETBASE_ADMIN_EMAIL: 'fixture@example.invalid', POCKETBASE_ADMIN_PASSWORD: 'fixture-only' } }, AbortSignal, Buffer, Response, URL });

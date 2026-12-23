@@ -43,15 +43,21 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
   const [editId, setEditId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const load = async () => {
+  const version = React.useRef(0);
+  const changed = React.useRef(onChanged);
+  useEffect(() => { changed.current = onChanged; }, [onChanged]);
+  const invalidate = React.useCallback(() => { version.current++; }, []);
+  const load = React.useCallback(async () => {
+    const request = ++version.current;
     setLoading(true);
     setError("");
     try {
-      const items = await pb.collection("furnizori").getFullList({
+      const items = await pb.collection("furnizori").getFullList<Furnizor>({
         sort: "nume",
         requestKey: null,
       });
-      const mapped = (items as any[]).map((r) => ({
+      if (request !== version.current) return;
+      const mapped = items.map((r) => ({
         id: r.id,
         nume: r.nume || "",
         persoana_contact: r.persoana_contact || "",
@@ -60,27 +66,28 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
         note: r.note || "",
       }));
       setList(mapped);
-      onChanged?.(mapped);
-    } catch (e: any) {
+      changed.current?.(mapped);
+    } catch (e) {
+      if (request !== version.current) return;
       setError(
-        e?.message?.includes("Missing collection") || e?.status === 404
+        (e instanceof Error && e.message.includes("Missing collection")) || (typeof e === "object" && e !== null && "status" in e && e.status === 404)
           ? 'Colecția PocketBase „furnizori” lipsește. Rulează migrarea pe server.'
-          : e?.message || "Eroare la încărcarea furnizorilor"
+          : (e instanceof Error && e.message) || "Eroare la încărcarea furnizorilor"
       );
       setList([]);
     } finally {
-      setLoading(false);
+      if (request === version.current) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (open) {
       setForm(emptyForm);
       setEditId(null);
-      load();
+      void load();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    return invalidate;
+  }, [open, load, invalidate]);
 
   if (!open) return null;
 
@@ -123,8 +130,8 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
       }
       cancelEdit();
       await load();
-    } catch (err: any) {
-      alert(err?.message || "Eroare la salvare");
+    } catch (err) {
+      alert((err instanceof Error && err.message) || "Eroare la salvare");
     } finally {
       setSaving(false);
     }
@@ -136,8 +143,8 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
       await pb.collection("furnizori").delete(id);
       if (editId === id) cancelEdit();
       await load();
-    } catch (err: any) {
-      alert(err?.message || "Eroare la ștergere");
+    } catch (err) {
+      alert((err instanceof Error && err.message) || "Eroare la ștergere");
     }
   };
 
@@ -302,12 +309,12 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
 /** Încarcă furnizorii pentru autocomplete. */
 export async function loadFurnizoriOptions(): Promise<{ id: string; label: string }[]> {
   try {
-    const items = await pb.collection("furnizori").getFullList({
+    const items = await pb.collection("furnizori").getFullList<Furnizor>({
       sort: "nume",
       fields: "id,nume",
       requestKey: null,
     });
-    return (items as any[]).map((r) => ({ id: r.id, label: String(r.nume || "") })).filter((o) => o.label);
+    return items.map((r) => ({ id: r.id, label: String(r.nume || "") })).filter((o) => o.label);
   } catch {
     return [];
   }

@@ -1,12 +1,17 @@
 "use client";
-import { loadProcessCurrency } from '@/lib/processPricing';
+import PreviewImage from 'next/image';
+import { normalizeGrid, normalizeFormulaConfig, offerRowPrice } from '@/lib/offerData';
 import React, { useState, useEffect, useImperativeHandle, forwardRef, useRef } from 'react';
 import pb from '@/lib/pocketbase';
 import { evaluate } from 'mathjs';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { OfferPDF } from '@/components/pdf/OfferPDF';
-import { RefreshCw, Info, Edit3, X, Plus, Save, Trash2, FileText, Image as ImageIcon, ArrowLeft, ArrowRight, Delete, Truck, Calculator, Settings, Coins, ListPlus, Check, Eye } from 'lucide-react';
-import { TableSection } from './TabProiectare'; 
+import { Info, X, Plus, Save, Trash2, FileText, Image as ImageIcon, ArrowLeft, ArrowRight, Delete, Truck, Calculator, Settings, Coins, ListPlus, Check, Eye } from 'lucide-react';
+import type {
+    ArticolData, DeliveryData, EstimateClient, EstimateRecord,
+    FormulaPart, FormulaPreset, FormulaToken, MaterialEstimare, OfferCard, OfferConfig,
+    PriceGridRow,
+} from '@/lib/estimateTypes';
 
 export type TabOfertareHandle = {
     saveOfferData: () => Promise<void>;
@@ -14,48 +19,20 @@ export type TabOfertareHandle = {
 
 type Props = {
     comandaId: string;
-    clientInfo?: any;
+    onEditArticle: (id: string) => void;
+    clientInfo?: EstimateClient | null;
     cursGlobal: number; 
 };
 
-type FormulaToken = { id: string; type: 'var'|'op'|'num'; label: string; value: string|number; color?: string; raw_key?: string; };
-type DeliveryData = { hasSample: boolean; sampleDays: number; productionDays: number; isStaggered: boolean; firstDeliveryDays: number; notes: string; };
-type PriceGridRow = { id: string; qty: number; label: string; adjustmentPercent: number; finalPrice: number; isSample?: boolean; };
-type OfferConfig = { currency: 'EUR'|'RON'; includeVAT: boolean; activePresetId?: string; };
 
-// --- HELPER NORMALIZARE ---
-const normalizeGrid = (val: any): PriceGridRow[] => {
-    if (!val) return [];
-    if (Array.isArray(val)) return val;
-    if (typeof val === 'string') {
-        try {
-            const parsed = JSON.parse(val);
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (e) { return []; }
-    }
-    if (typeof val === 'object' && Array.isArray(val.rows)) return val.rows;
-    return [];
-};
-
-const normalizeFormulaConfig = (val: any) => {
-    let config = val;
-    if (typeof val === 'string') {
-        try { config = JSON.parse(val); } catch { config = {}; }
-    }
-    return config || {};
-};
-
-const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInfo, cursGlobal }, ref) => {
+const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInfo, cursGlobal, onEditArticle }, ref) => {
     const [loading, setLoading] = useState(true);
     
     // --- SURSA UNICĂ DE ADEVĂR (Main List) ---
-    const [articoleOferta, setArticoleOferta] = useState<any[]>([]);
+    const [articoleOferta, setArticoleOferta] = useState<OfferCard[]>([]);
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
     
     // Nomenclatoare
-    const [stocMateriale, setStocMateriale] = useState<any[]>([]);
-    const [stocFormate, setStocFormate] = useState<any[]>([]);
-    const [proceseDefinite, setProceseDefinite] = useState<any[]>([]);
 
     // Formula & Calcule (State Local Editor)
     const [formula, setFormula] = useState<FormulaToken[]>([]);
@@ -67,18 +44,16 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     const [deliveryData, setDeliveryData] = useState<DeliveryData>({ hasSample: false, sampleDays: 2, productionDays: 5, isStaggered: false, firstDeliveryDays: 3, notes: "" });
     const [multiplicator, setMultiplicator] = useState(1.0);
     const [rebate, setRebate] = useState(0);
-    const [customPills, setCustomPills] = useState<any[]>([]);
+    const [customPills, setCustomPills] = useState<FormulaToken[]>([]);
     const [priceGrid, setPriceGrid] = useState<PriceGridRow[]>([]);
 
     // Presets (State Local)
-    const [presets, setPresets] = useState<any[]>([
+    const [presets, setPresets] = useState<FormulaPreset[]>([
         { id: 'p1', name: "Standard (Cost Direct)", tokens: [{ type: 'var', label: 'Materiale', raw_key: 'materiale' }, { type: 'op', label: '+', value: '+' }, { type: 'var', label: 'Procese', raw_key: 'procese' }, { type: 'op', label: '+', value: '+' }, { type: 'var', label: 'Ambalare', raw_key: 'ambalare' }] },
         { id: 'p2', name: "Adaos Comercial x1.5", tokens: [{ type: 'op', label: '(', value: '(' }, { type: 'var', label: 'Materiale', raw_key: 'materiale' }, { type: 'op', label: '+', value: '+' }, { type: 'var', label: 'Procese', raw_key: 'procese' }, { type: 'op', label: ')', value: ')' }, { type: 'op', label: '*', value: '*' }, { type: 'var', label: 'Multiplicator', value: 1.5 }] }
     ]);
 
     // Modals
-    const [showEditModal, setShowEditModal] = useState<string | null>(null);
-    const [editRows, setEditRows] = useState<any[]>([]); 
     const [activeModal, setActiveModal] = useState<'delivery' | 'presets' | 'pricing' | null>(null);
     const [showClientPeek, setShowClientPeek] = useState(false);
 
@@ -91,7 +66,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
 
     // --- SYNC MAIN LIST ---
     // Orice modificare in editor se propaga AICI in lista principala
-    const syncToMainState = (patch: Partial<any>) => {
+    const syncToMainState = (patch: Partial<OfferCard>) => {
         if (!selectedCardId) return;
         setArticoleOferta(prev => prev.map(item => 
             item.id === selectedCardId ? { ...item, ...patch } : item
@@ -139,15 +114,16 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                 
                 // Refresh complet
                 await loadData(); 
-            } catch (e: any) {
+            } catch (e) {
                 console.error(e);
-                alert("Eroare la salvare: " + e.message);
+                alert("Eroare la salvare: " + (e instanceof Error ? e.message : String(e)));
             }
         }
     }));
 
-    useEffect(() => { 
-        loadData(); 
+    const loadForOrder = React.useEffectEvent(() => loadData());
+    useEffect(() => {
+        void loadForOrder();
         const savedPresets = localStorage.getItem('user_presets');
         if(savedPresets) setPresets(JSON.parse(savedPresets));
     }, [comandaId]);
@@ -155,23 +131,16 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     const loadData = async () => {
         setLoading(true);
         try {
-            const [matRes, formRes, procRes, cmdRes] = await Promise.all([
-                pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }),
-                pb.collection('formate').getFullList({ sort: 'nume' }),
-                Promise.all([pb.collection('procese_definitii').getFullList({ sort: 'nume' }), loadProcessCurrency(pb)]).then(([processes, currency]) => processes.map(process => ({ ...process, moneda: currency }))),
-                pb.collection('comenzi').getOne(comandaId)
-            ]);
-            setStocMateriale(matRes); setStocFormate(formRes); setProceseDefinite(procRes);
 
-            const articoleDB = await pb.collection('estimari_articole').getFullList({ filter: `comanda_id="${comandaId}"`, sort: 'created' });
-            const itemsProcesate = [];
+            const articoleDB = await pb.collection('estimari_articole').getFullList<ArticolData>({ filter: `comanda_id="${comandaId}"`, sort: 'created' });
+            const itemsProcesate: OfferCard[] = [];
 
             for (const art of articoleDB) {
-                const estimari = await pb.collection('estimari').getFullList({ filter: `articol_id="${art.id}"`, sort: '-created' });
+                const estimari = await pb.collection('estimari').getFullList<EstimateRecord>({ filter: `articol_id="${art.id}"`, sort: '-created' });
                 
                 if (estimari.length > 0) {
                     for (const est of estimari) {
-                        const calcTotal = (list: any[]) => list ? list.reduce((acc, row) => acc + (row.total_cost || 0), 0) : 0;
+                        const calcTotal = (list?: MaterialEstimare[]) => list ? list.reduce((acc, row) => acc + (row.total_cost || 0), 0) : 0;
                         const imgUrl = est.imagine_referinta ? pb.files.getUrl(est, est.imagine_referinta) : null;
 
                         const safeGrid = normalizeGrid(est.price_grid);
@@ -220,7 +189,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
         } catch(e) { console.error(e); } finally { setLoading(false); }
     };
 
-    const handleSelectCard = (item: any) => {
+    const handleSelectCard = (item: OfferCard) => {
         setSelectedCardId(item.id);
         
         if(item.detalii_livrare) setDeliveryData(item.detalii_livrare);
@@ -245,7 +214,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     };
     
     // --- FORMULA ENGINE ---
-    const activePills = activeItem ? [
+    const activePills: (FormulaToken & { value: number })[] = activeItem ? [
         { id: 'p_mat', type: 'var', label: 'Materiale', value: activeItem.cost_mat, raw_key: 'materiale', color: 'bg-blue-100 text-blue-800 border-blue-200' },
         { id: 'p_proc', type: 'var', label: 'Procese', value: activeItem.cost_proc, raw_key: 'procese', color: 'bg-orange-100 text-orange-800 border-orange-200' },
         { id: 'p_amb', type: 'var', label: 'Ambalare', value: activeItem.cost_amb, raw_key: 'ambalare', color: 'bg-slate-100 text-slate-700 border-slate-200' },
@@ -253,7 +222,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
 
     const operators = [ { label: '+', value: '+' }, { label: '-', value: '-' }, { label: '*', value: '*' }, { label: '/', value: '/' }, { label: '(', value: '(' }, { label: ')', value: ')' } ];
 
-    const addToFormula = (token: any) => {
+    const addToFormula = (token: FormulaPart) => {
         const newFormula = [...formula];
         newFormula.splice(cursorIndex, 0, { ...token, id: Math.random().toString(), value: token.value !== undefined ? token.value : 0 });
         setFormula(newFormula);
@@ -263,20 +232,20 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     const applyPreset = (presetId: string) => {
         const preset = presets.find(p => p.id === presetId);
         if (!preset) return;
-        const newTokens = preset.tokens.map((t: any) => {
+        const newTokens = preset.tokens.map((t): FormulaToken => {
             if (t.type === 'var' && t.raw_key) {
                 const activeVal = activePills.find(p => p.raw_key === t.raw_key);
                 return { ...t, id: Math.random().toString(), value: activeVal ? activeVal.value : 0, color: activeVal ? activeVal.color : undefined };
             }
             if (t.label === 'Multiplicator') return { ...t, id: Math.random().toString(), value: multiplicator, color: 'bg-purple-100 text-purple-800' };
-            return { ...t, id: Math.random().toString() };
+            return { ...t, id: Math.random().toString(), value: t.value ?? 0 };
         });
-        setFormula(newTokens as any);
+        setFormula(newTokens);
         setCursorIndex(newTokens.length);
     };
 
     // --- CORE CALCULATOR & SNAPSHOT UPDATE ---
-    useEffect(() => {
+    const computeSnapshot = React.useEffectEvent(() => {
         if (!activeItem) return;
         let base = 0;
         if (formula.length === 0) {
@@ -289,7 +258,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                     return t.type === 'var' ? (t.value || 0) : t.value;
                 }).join(' ');
                 base = evaluate(expression);
-            } catch (e) { base = 0; }
+            } catch { base = 0; }
         }
         
         if (!isNaN(rebate) && rebate > 0) base = base * (1 - rebate/100);
@@ -310,19 +279,15 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
             formula_config: { formula, multiplicator, rebate, customPills, currency: offerConfig.currency, vat: offerConfig.includeVAT }
         });
 
-    }, [formula, selectedCardId, multiplicator, rebate, customPills, offerConfig, cursGlobal]);
+    });
+    useEffect(() => { computeSnapshot(); }, [formula, selectedCardId, multiplicator, rebate, customPills, offerConfig, cursGlobal, activeItem?.cost_mat, activeItem?.cost_proc, activeItem?.cost_amb, activeItem?.tiraj_calcul, activeItem?.tiraj_dorit]);
 
     // --- GRID CALCULATE ---
     const calculateRowPrice = (row: PriceGridRow, unitCostTotal: number) => {
-        const unitCost = unitCostTotal / (activeItem?.tiraj_calcul || 1);
-        const qtyBase = row.isSample || row.id === 'base_unit' ? 1 : row.qty;
-        const basePriceTotal = unitCost * qtyBase;
-        let price = basePriceTotal * (1 + row.adjustmentPercent / 100);
-        const finalRate = (offerConfig.currency === 'RON' ? cursGlobal : 1) * (offerConfig.includeVAT ? 1.19 : 1);
-        return price * finalRate;
+        return offerRowPrice(row, unitCostTotal, activeItem?.tiraj_calcul, offerConfig, cursGlobal);
     };
 
-    const updateGridRow = (idx: number, field: string, value: any) => {
+    const updateGridRow = (idx: number, field: keyof PriceGridRow, value: number | string) => {
         const newGrid = [...priceGrid];
         newGrid[idx] = { ...newGrid[idx], [field]: value };
         if (field === 'qty' || field === 'adjustmentPercent') {
@@ -368,7 +333,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     };
 
     // Auto-generare initiala
-    useEffect(() => {
+    const computeGrid = React.useEffectEvent(() => {
         if (!activeItem || costProductieTotal <= 0) return;
         
         const currentItemInList = articoleOferta.find(a => a.id === selectedCardId);
@@ -384,13 +349,14 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
             setPriceGrid(calcGrid);
             syncToMainState({ price_grid: calcGrid });
         } else {
-            const updated = existingGrid.map((r:any) => ({...r, finalPrice: calculateRowPrice(r, costProductieTotal)}));
+            const updated = existingGrid.map((r) => ({...r, finalPrice: calculateRowPrice(r, costProductieTotal)}));
             if (JSON.stringify(updated) !== JSON.stringify(priceGrid)) {
                 setPriceGrid(updated);
                 syncToMainState({ price_grid: updated });
             }
         }
-    }, [activeModal, costProductieTotal, offerConfig, cursGlobal, deliveryData.hasSample]);
+    });
+    useEffect(() => { computeGrid(); }, [activeModal, selectedCardId, costProductieTotal, offerConfig, cursGlobal, deliveryData.hasSample, activeItem?.tiraj_dorit]);
 
     // Save instant din modal
     const savePricingNow = async () => {
@@ -410,19 +376,11 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     const moveCursor = (dir: 'left' | 'right') => { if (dir === 'left') setCursorIndex(Math.max(0, cursorIndex - 1)); if (dir === 'right') setCursorIndex(Math.min(formula.length, cursorIndex + 1)); };
     const backspaceFormula = () => { const nf = [...formula]; nf.splice(cursorIndex - 1, 1); setFormula(nf); setCursorIndex(cursorIndex - 1); };
     const addCustomPill = () => setCustomPills([...customPills, { id: `c_${Date.now()}`, type: 'var', label: 'Extra', value: 0, color: 'bg-pink-100 text-pink-800' }]);
-    const updateCustomPill = (id: string, field: 'label'|'value', val: any) => { setCustomPills(prev => prev.map(p => p.id === id ? { ...p, [field]: val } : p)); };
+    const updateCustomPill = (id: string, field: 'label'|'value', val: string | number) => { setCustomPills(prev => prev.map(p => p.id === id ? { ...p, [field]: val } : p)); };
     const removeCustomPill = (id: string, e: React.MouseEvent) => { e.stopPropagation(); setCustomPills(prev => prev.filter(p => p.id !== id)); setFormula(prev => prev.filter(t => t.id !== id)); };
-    const handlePillClick = (e: React.MouseEvent, pill: any) => { if (e.ctrlKey || e.metaKey) { if (pill.raw_key) handleOpenEdit(pill.raw_key); } else { addToFormula(pill); } };
+    const handlePillClick = (e: React.MouseEvent, pill: FormulaToken) => { if (e.ctrlKey || e.metaKey) { if (pill.raw_key && activeItem?.artikkel_id && window.confirm('Deschizi articolul în Proiectare? Modificările nesalvate din ofertă se vor pierde.')) onEditArticle(activeItem.artikkel_id); } else { addToFormula(pill); } };
     const saveNewPreset = () => { const name = prompt("Nume Preset Nou:"); if(name) { const newPresets = [...presets, { id: Date.now().toString(), name, tokens: formula }]; setPresets(newPresets); localStorage.setItem('user_presets', JSON.stringify(newPresets)); } };
     const deletePreset = (id: string) => { const newPresets = presets.filter(p => p.id !== id); setPresets(newPresets); localStorage.setItem('user_presets', JSON.stringify(newPresets)); };
-    const handleOpenEdit = (key: string) => { if(!activeItem) return; setEditRows([...activeItem.raw_data[key]]); setShowEditModal(key); };
-    const handleSaveEdit = async () => { if(!activeItem || !showEditModal) return; await pb.collection('estimari').update(activeItem.id, { [`json_${showEditModal}`]: editRows }); setShowEditModal(null); loadData(); };
-    const getFormateDisponibile = (row: any) => { const m = stocMateriale.find(x => x.nume === row.nume); return m?.expand?.formate_suportate ? m.expand.formate_suportate.map((f:any) => ({ id: f.id, label: f.nume, extra: f })) : stocFormate.map(f => ({ id: f.id, label: f.nume, extra: f })); };
-    const optiuniMateriale = stocMateriale.map(m => ({ id: m.id, label: m.nume, extra: m }));
-    const optiuniProcese = proceseDefinite.map(p => ({ id: p.id, label: p.nume, extra: p }));
-    const onUpdateRowModal = (idx: number, type: string, field: string, val: any, extra?: any) => { const list = [...editRows]; let item = { ...list[idx], [field]: val }; if (field === 'nume' && extra) { if (type === 'procese') { item.um = extra.um || 'op'; item.pret_unitar = extra.pret_implicit || 0; item.moneda = extra.moneda || 'RON'; } else { item.pret_magazie = extra.pret_unitar; item.moneda = extra.moneda || 'EUR'; item.um = extra.unitate_masura || 'buc'; } } if (field === 'cantitate_necesara' || field === 'pret_unitar') { item.total_cost = item.cantitate_necesara == null || item.pret_unitar == null ? null : item.cantitate_necesara * item.pret_unitar; } list[idx] = item; setEditRows(list); };
-    const onAddRowModal = () => setEditRows([...editRows, { id: Date.now().toString(), nume: '', cantitate_necesara: 1, um: 'buc', pret_unitar: 0, moneda: 'EUR', total_cost: 0 }]);
-    const onRemoveRowModal = (idx: number) => { const list = [...editRows]; list.splice(idx, 1); setEditRows(list); };
 
     if(loading) return <div className="p-10 text-center">Se încarcă oferta...</div>;
 
@@ -445,7 +403,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
 
             {/* CARDS LIST */}
             <div className="flex gap-4 overflow-x-auto pb-4 mb-2 shrink-0 custom-scrollbar">
-                {articoleOferta.map((item, idx) => {
+                {articoleOferta.map(item => {
                     const isSelected = selectedCardId === item.id;
                     const priceUnit = item.snapshot_price_unit || 0;
                     const priceTotal = item.snapshot_price_total || 0;
@@ -453,7 +411,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                     return (
                     <div key={item.id} onClick={() => handleSelectCard(item)} className={`min-w-[200px] w-[200px] p-0 rounded-xl border-2 transition-all cursor-pointer flex flex-col gap-1 relative bg-white group hover:shadow-lg overflow-hidden ${isSelected ? 'border-blue-500 shadow-md ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-300'}`}>
                         <div className="w-full h-24 bg-white border-b flex items-center justify-center relative overflow-hidden p-2">
-                            {item.img ? <img src={item.img} className="w-full h-full object-contain" /> : <ImageIcon size={32} className="text-slate-300"/>}
+                            {item.img ? <PreviewImage unoptimized width={1024} height={768} alt={item.articol} src={item.img} className="w-full h-full object-contain" /> : <ImageIcon size={32} className="text-slate-300"/>}
                             <div className="absolute top-0 left-0 w-full h-full bg-transparent z-10" title={item.descriere}></div>
                         </div>
                         <div className="p-2 flex flex-col gap-1">
@@ -494,7 +452,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                             <button onClick={() => setActiveModal('presets')} className="p-1 hover:bg-slate-200 rounded text-slate-500"><Settings size={14}/></button>
                         </div>
                         <div className="mb-6 flex flex-row flex-wrap items-center gap-3 justify-start">
-                            {activePills.map(pill => <div key={pill.id} onClick={(e) => handlePillClick(e, pill)} className={`px-4 py-2 rounded-full border ${pill.color} shadow-sm cursor-pointer hover:shadow-md transition-all select-none flex flex-col items-center min-w-[100px] relative group active:scale-95`} title="Click = Adaugă, Ctrl+Click = Editează"><span className="text-[10px] font-bold uppercase opacity-70 mb-0.5">{pill.label}</span><span className="font-mono font-bold text-sm">{pill.value?.toFixed(2)}</span></div>)}
+                            {activePills.map(pill => <div key={pill.id} onClick={(e) => handlePillClick(e, pill)} className={`px-4 py-2 rounded-full border ${pill.color} shadow-sm cursor-pointer hover:shadow-md transition-all select-none flex flex-col items-center min-w-[100px] relative group active:scale-95`} title="Click = Adaugă, Ctrl+Click = Deschide articolul în Proiectare"><span className="text-[10px] font-bold uppercase opacity-70 mb-0.5">{pill.label}</span><span className="font-mono font-bold text-sm">{pill.value?.toFixed(2)}</span></div>)}
                             <div className="flex gap-2">
                                 <div className="px-3 py-2 rounded-full border bg-purple-50 text-purple-800 border-purple-200 shadow-sm flex flex-col items-center min-w-[90px] cursor-pointer hover:shadow-md active:scale-95" onClick={() => addToFormula({ type: 'var', label: 'Multiplicator', value: multiplicator, color: 'bg-purple-100 text-purple-800' })}><span className="text-[10px] font-bold uppercase opacity-70 mb-0.5">Multiplicator</span><input type="number" step="0.1" className="font-mono font-bold text-sm bg-transparent text-center w-16 border-b border-purple-300 focus:border-purple-600 outline-none" value={multiplicator} onClick={e => e.stopPropagation()} onChange={e => setMultiplicator(parseFloat(e.target.value) || 1)} /></div>
                                 <div className="px-3 py-2 rounded-full border bg-teal-50 text-teal-800 border-teal-200 shadow-sm flex flex-col items-center min-w-[90px] cursor-pointer hover:shadow-md active:scale-95" onClick={() => addToFormula({ type: 'var', label: 'Discount %', value: rebate, color: 'bg-teal-100 text-teal-800' })}><span className="text-[10px] font-bold uppercase opacity-70 mb-0.5">Discount %</span><input type="number" className="font-mono font-bold text-sm bg-transparent text-center w-16 border-b border-teal-300 focus:border-teal-600 outline-none" value={rebate} onClick={e => e.stopPropagation()} onChange={e => setRebate(parseFloat(e.target.value) || 0)} /></div>

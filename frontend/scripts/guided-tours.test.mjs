@@ -8,6 +8,42 @@ import * as crypto from 'node:crypto';
 import ts from 'typescript';
 import PocketBase from 'pocketbase';
 const root=path.resolve(import.meta.dirname,'../..');
+
+test('every field tour uses registered, page-scoped anchors and independent progress',()=>{
+  const load=loader(),model=load('lib/guidedTours.ts'),{fieldTours}=load('lib/fieldTours.ts');
+  const pages={
+    hall:['app/hala/page','components/SurveyLauncher'],
+    hallProjects:['app/hala/proiecte/page','components/HalaDepartmentActions'],
+    hallOrder:['app/hala/proiecte/[id]/page','components/HalaShell','components/HalaComandaDetaliiExpand'],
+    hallClock:['app/hala/pontaj/page','components/PontajClockCard'],
+    surveys:['components/SurveyJobsWorkspace'],surveyJob:['components/SurveyJobsWorkspace','components/SurveyJobOverview'],
+    surveyForm:['components/SurveyJobForm','components/SurveyAddress','components/SurveyReferencesInput'],
+    surveyPhoto:['components/SurveyPhotoMode'],surveyArchive:['app/relevee/arhiva/page'],
+  };
+  const keys=new Set();
+  for(const [id,files] of Object.entries(pages)){
+    const source=files.map(file=>fs.readFileSync(path.join(root,'frontend',file+'.tsx'),'utf8')).join('\n');
+    const tour=fieldTours[id];
+    assert.equal(model.tutorialId(tour.id),id);
+    assert.equal(tour.version,model.TUTORIAL_VERSIONS[id]);
+    keys.add(model.tutorialStorageKey('alice',id));
+    assert.ok(tour.steps.length>=5);
+    assert.equal(tour.steps.length,new Set(tour.steps.map(step=>step.id)).size);
+    for(const step of tour.steps){
+      assert.ok(step.description.length>30);
+      assert.equal(step.selectors[0],'[data-guide="'+id+'"] [data-tour="'+step.id+'"]');
+      assert.ok(source.includes('data-tour="'+step.id+'"')||source.includes('data-tour={canEdit ? "'+step.id+'"')||source.includes("anchor:'"+step.id+"'"),id+'/'+step.id);
+    }
+  }
+  assert.equal(keys.size,Object.keys(pages).length);
+});
+test('calendar explains delivery and native drag only to editors',()=>{
+  const model=loader()('lib/guidedTours.ts');
+  const steps=readOnly=>model.calendarTour({readOnly,searchShortcut:''}).steps;
+  assert.ok(steps(false).find(s=>s.id==='transfer').description.includes('Alt'));
+  assert.ok(steps(false).find(s=>s.id==='delivery').description.includes('Livrate'));
+  assert.ok(!steps(true).some(s=>['transfer','delivery'].includes(s.id)));
+});
 function loader(overrides={},globals={}){
   const cache=new Map();
   function load(relative){
@@ -201,6 +237,12 @@ test('tutorial state is immutable, cross-device, private per user and respects g
     await service.save(alice,{tour:'warehouse',action:'complete'});
     assert.equal((await service.read(alice,'warehouse')).completed,true);
     assert.equal((await service.read(bob,'warehouse')).completed,false);
+    for(const tour of Object.keys(loader()('lib/fieldTours.ts').fieldTours)){
+      assert.equal((await service.read(alice,tour)).completed,false);
+      await service.save(alice,{tour,action:'complete'});
+      assert.equal((await service.read(alice,tour)).completed,true);
+      assert.equal((await service.read(bob,tour)).completed,false);
+    }
     await service.save(alice,{tour:'operator',action:'complete'});
     assert.equal((await service.read(alice,'operator')).completed,true);
     assert.equal((await service.read(bob,'operator')).completed,false);

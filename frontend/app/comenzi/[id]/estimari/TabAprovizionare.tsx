@@ -11,7 +11,7 @@ import { persistNecesarAprovizionare, fingerprintNecesar, formatNecesarModificat
 import { parseAprovizionareExtra, saveAprovizionareExtra, getAprovScreenshots } from '@/lib/aprovizionareExtras';
 import AprovizionareScreenshotPaste from '@/components/AprovizionareScreenshotPaste';
 import { Banknote } from 'lucide-react';
-import { Package, Truck, CheckCircle, AlertCircle, Plus, Trash2, Calendar, Download, Box, Save, ChevronDown, CheckSquare, Square, Info, Link2, Database } from 'lucide-react';
+import { Package, Truck, CheckCircle, AlertCircle, Plus, Trash2, Download, Box, Save, ChevronDown, CheckSquare, Square, Link2, Database } from 'lucide-react';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import AddMaterialToMagazieModal from '@/components/AddMaterialToMagazieModal';
 import LinkAchizitieModal from '@/components/LinkAchizitieModal';
@@ -33,12 +33,37 @@ import { procurementSummary, formatProcurementQuantity } from '@/lib/procurement
 import { useStockReservations } from '@/hooks/useStockReservations';
 import StockReservationDialog from '@/components/StockReservationDialog';
 import ProcurementImportButton from '@/components/ProcurementImportButton';
-import { appendProcurementImport } from '@/lib/procurementImport';
+import { appendProcurementImport, mergeEstimateMaterials } from '@/lib/procurementImport';
 import { reservedForRow, displayStockQuantity } from '@/lib/stockReservations';
 
-type Props = {
-    data: any;
-    updateData: any;
+import type { EstimateRecord, MaterialEstimare, StockFormat } from '@/lib/estimateTypes';
+import type { AprovMaterial, AprovFormatOption } from '@/lib/aprovizionareFormatPrice';
+
+type VersionOption = { id: string; nume_articol: string; nume_varianta: string; tiraj_x: number };
+type Direction = 'next' | 'prev' | 'key';
+type TableProps = {
+    title: string;
+    rows: AprovRow[];
+    optionsMain: AprovFormatOption[];
+    optionsSecondary: (row: AprovRow) => AprovFormatOption[];
+    optionsFurnizori?: AprovFormatOption[];
+    onAddRow: () => void;
+    onRemoveRow: (index: number) => void;
+    onUpdateRow: <K extends keyof AprovRow>(index: number, field: K, value: AprovRow[K]) => void;
+    onImportRows?: (rows: AprovRow[]) => void;
+    importDisabled?: boolean;
+    onToggleStatus: (index: number) => void;
+    onNavigate: (index: number, col: string, direction: Direction, count: number, numeric?: boolean, event?: React.KeyboardEvent) => void;
+    rowIdPrefix?: string;
+    onMaterialAdded?: () => void;
+    showPreturi?: boolean;
+    monedaPreturi?: AprovMoneda;
+    onMonedaPreturiChange?: (currency: AprovMoneda) => void;
+    onPatchRow?: (index: number, patch: Partial<AprovRow>) => void;
+    stocMateriale?: AprovMaterial[];
+    stocFormate?: StockFormat[];
+    headerAnchorId?: string;
+    orderId?: string;
 };
 
 export type AprovRow = {
@@ -57,7 +82,7 @@ export type AprovRow = {
     pret_unitate?: number;
 };
 
-export const normalizeNecesarAprovizionare = (val: any): any[] => {
+export const normalizeNecesarAprovizionare = <T = AprovRow,>(val: unknown): T[] => {
     if (!val) return [];
     if (Array.isArray(val)) return val;
     if (typeof val === 'string') {
@@ -85,7 +110,7 @@ export const TableAprovizionare = ({
     optionsFurnizori = [],
     headerAnchorId,
     orderId,
-}: any) => {
+}: TableProps) => {
     const prefix = rowIdPrefix ?? 'aprov-row';
     const [addToMagazieRow, setAddToMagazieRow] = useState<{ nume: string; cod_produs?: string } | null>(null);
     const [linkModalRowIndex, setLinkModalRowIndex] = useState<number | null>(null);
@@ -99,7 +124,7 @@ export const TableAprovizionare = ({
     const [reservationRow,setReservationRow]=useState<AprovRow|null>(null);
 
     const existsInMagazie = (rowNume: string) =>
-        Array.isArray(optionsMain) && optionsMain.some((o: any) => (o.label || '').trim().toLowerCase() === (rowNume || '').trim().toLowerCase());
+        Array.isArray(optionsMain) && optionsMain.some((o) => (o.label || '').trim().toLowerCase() === (rowNume || '').trim().toLowerCase());
 
     const patchOrUpdate = (idx: number, patch: Partial<AprovRow>) => {
         if (onPatchRow) onPatchRow(idx, patch);
@@ -125,7 +150,7 @@ export const TableAprovizionare = ({
         patchOrUpdate(idx, patch);
     };
 
-    const handleFormatChange = (idx: number, val: string, extra?: any) => {
+    const handleFormatChange = (idx: number, val: string, extra?: AprovFormatOption['extra']) => {
         const patch: Partial<AprovRow> = { format: val };
         if (showPreturi && stocMateriale?.length && stocFormate?.length) {
             const fromExtra =
@@ -245,7 +270,7 @@ export const TableAprovizionare = ({
                                         value={row.nume}
                                         onChange={(val: string) => handleMaterialChange(i, val)}
                                         placeholder="Caută material..."
-                                        onNavigate={(dir: any) => onNavigate(i, 'nume', dir, rows.length)}
+                                        onNavigate={(dir) => onNavigate(i, 'nume', dir, rows.length)}
                                     />
                                     <div className="mt-1 flex justify-end"><ProcurementInvoiceBadge invoices={invoiceFiles.invoices[row.id] || []} /></div>
                                     {row.sursa_articol && <div className="text-[9px] text-slate-400 mt-0.5 ml-1">Sursă: {row.sursa_articol}</div>}
@@ -259,10 +284,10 @@ export const TableAprovizionare = ({
                                         id={`${prefix}-${i}-format`}
                                         options={optionsSecondary(row)}
                                         value={row.format || ''}
-                                        onChange={(val: string, extra?: any) => handleFormatChange(i, val, extra)}
+                                        onChange={(val: string, extra?: AprovFormatOption['extra']) => handleFormatChange(i, val, extra)}
                                         placeholder="-"
                                         highlightPricedOptions
-                                        onNavigate={(dir: any) => onNavigate(i, 'format', dir, rows.length)}
+                                        onNavigate={(dir) => onNavigate(i, 'format', dir, rows.length)}
                                     />
                                 </td>
 
@@ -344,7 +369,7 @@ export const TableAprovizionare = ({
                                         value={row.furnizor || ''}
                                         onChange={(val: string) => onUpdateRow(i, 'furnizor', val)}
                                         placeholder="Furnizor..."
-                                        onNavigate={(dir: any) => onNavigate(i, 'furnizor', dir, rows.length)}
+                                        onNavigate={(dir) => onNavigate(i, 'furnizor', dir, rows.length)}
                                     />
                                 </td>
 
@@ -410,7 +435,7 @@ export const TableAprovizionare = ({
 };
 
 // --- MULTI-SELECT DROPDOWN ---
-const MultiSelectDropdown = ({ options, selectedIds, onChange, label }: any) => {
+const MultiSelectDropdown = ({ options, selectedIds, onChange, label }: { options: VersionOption[]; selectedIds: string[]; onChange: (ids: string[]) => void; label: string }) => {
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -446,7 +471,7 @@ const MultiSelectDropdown = ({ options, selectedIds, onChange, label }: any) => 
 
             {isOpen && (
                 <div className="absolute top-full left-0 mt-1 w-80 bg-white border border-slate-200 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto p-1">
-                    {options.map((opt: any) => {
+                    {options.map((opt) => {
                         const isSelected = selectedIds.includes(opt.id);
                         return (
                             <div
@@ -474,14 +499,14 @@ const MultiSelectDropdown = ({ options, selectedIds, onChange, label }: any) => 
     );
 };
 
-export default function TabAprovizionare({ data, updateData }: Props) {
+export default function TabAprovizionare() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [comandaId, setComandaId] = useState<string>("");
     const [orderTitlu, setOrderTitlu] = useState<string>("");
     const [orderClient, setOrderClient] = useState<string>("");
 
-    const [versiuniDisponibile, setVersiuniDisponibile] = useState<any[]>([]);
+    const [versiuniDisponibile, setVersiuniDisponibile] = useState<VersionOption[]>([]);
     const [selectedVersionIds, setSelectedVersionIds] = useState<string[]>([]);
 
     const draft = useAprovizionareDraft([], false);
@@ -492,28 +517,29 @@ export default function TabAprovizionare({ data, updateData }: Props) {
     const importing = useRef(false);
     useUnsavedChanges(() => draft.hasUnsaved() || extrasSave.hasUnsaved() || importing.current);
     const [necesarMeta, setNecesarMeta] = useState<NecesarAprovizionareMeta | null>(null);
-    const [stocMateriale, setStocMateriale] = useState<any[]>([]);
-    const [stocFormate, setStocFormate] = useState<any[]>([]);
+    const [stocMateriale, setStocMateriale] = useState<AprovMaterial[]>([]);
+    const [stocFormate, setStocFormate] = useState<StockFormat[]>([]);
     const [showPreturi, setShowPreturi] = useState(false);
     const [monedaPreturi, setMonedaPreturi] = useState<AprovMoneda>('EUR');
     const [screenshots, setScreenshots] = useState<string[]>([]);
     const [optionsFurnizori, setOptionsFurnizori] = useState<{ id: string; label: string }[]>([]);
     const [furnizoriModalOpen, setFurnizoriModalOpen] = useState(false);
+    const loadOrderData = React.useEffectEvent((id: string) => loadInitialData(id));
     const lastPersistedFpRef = useRef<string>('');
 
     useEffect(() => {
         const urlParts = window.location.pathname.split('/');
         const cid = urlParts[2];
         setComandaId(cid);
-        loadInitialData(cid);
+        void loadOrderData(cid);
         loadFurnizoriOptions().then(setOptionsFurnizori);
     }, []);
 
     const refetchMateriale = async () => {
         try {
             const [matRes, fmtRes] = await Promise.all([
-                pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }),
-                pb.collection('formate').getFullList({ sort: 'nume' }),
+                pb.collection('materiale').getFullList<AprovMaterial>({ sort: 'nume', expand: 'formate_suportate' }),
+                pb.collection('formate').getFullList<StockFormat>({ sort: 'nume' }),
             ]);
             setStocMateriale(matRes);
             setStocFormate(fmtRes);
@@ -525,9 +551,9 @@ export default function TabAprovizionare({ data, updateData }: Props) {
         try {
             setLoading(true);
             const [matRes, fmtRes, estRes, cmdRes] = await Promise.all([
-                pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }),
-                pb.collection('formate').getFullList({ sort: 'nume' }),
-                pb.collection('estimari').getFullList({
+                pb.collection('materiale').getFullList<AprovMaterial>({ sort: 'nume', expand: 'formate_suportate' }),
+                pb.collection('formate').getFullList<StockFormat>({ sort: 'nume' }),
+                pb.collection('estimari').getFullList<EstimateRecord>({
                     filter: `comanda_id="${cid}"`,
                     sort: '-created',
                     expand: 'articol_id'
@@ -535,32 +561,24 @@ export default function TabAprovizionare({ data, updateData }: Props) {
                 pb.collection('comenzi').getOne(cid)
             ]);
 
-            setOrderTitlu((cmdRes as any).titlu || '');
-            setOrderClient((cmdRes as any).client || '');
+            setOrderTitlu(cmdRes.titlu || '');
+            setOrderClient(cmdRes.client || '');
             setStocMateriale(matRes);
             setStocFormate(fmtRes);
 
             const versiuni = estRes
-                .filter((est: any) =>
-                    est.expand?.articol_id &&
-                    est.expand.articol_id.id &&
-                    est.expand.articol_id.nume
-                )
-                .map((est: any) => ({
-                    id: est.id,
-                    nume_varianta: est.nume_varianta || 'Standard',
-                    nume_articol: est.expand.articol_id.nume,
-                    tiraj_x: est.expand.articol_id.tiraj || 1,
-                    tiraj_y: est.setari_financiare?.tiraj || 1,
-                    json_materiale: est.json_materiale,
-                    json_ambalare: est.json_ambalare
-                }))
+                .flatMap((est) => {
+                    const article = est.expand?.articol_id;
+                    if (!article?.id || !article.nume) return [];
+                    return [{ id: est.id, nume_varianta: est.nume_varianta || 'Standard',
+                        nume_articol: article.nume, tiraj_x: article.tiraj || 1 }];
+                })
                 .sort((a, b) => a.nume_articol.localeCompare(b.nume_articol));
 
             setVersiuniDisponibile(versiuni);
-            const savedNecesar = normalizeNecesarAprovizionare((cmdRes as any).necesar_aprovizionare);
-            setNecesarMeta(parseNecesarAprovizionareMeta((cmdRes as any).necesar_aprovizionare_meta));
-            const extra = parseAprovizionareExtra((cmdRes as any).aprovizionare_extra);
+            const savedNecesar = normalizeNecesarAprovizionare(cmdRes.necesar_aprovizionare);
+            setNecesarMeta(parseNecesarAprovizionareMeta(cmdRes.necesar_aprovizionare_meta));
+            const extra = parseAprovizionareExtra(cmdRes.aprovizionare_extra);
             const show = !!extra.show_preturi;
             setShowPreturi(show);
             setMonedaPreturi(extra.moneda_preturi ?? 'EUR');
@@ -574,7 +592,7 @@ export default function TabAprovizionare({ data, updateData }: Props) {
 
     const saveNecesar = async (newNecesar?: AprovRow[], sendNotification?: boolean) => {
         return draft.save(async (snapshot, baseRows) => {
-            const user = pb.authStore.model as any;
+            const user = pb.authStore.record;
             const { meta, fingerprint } = await persistNecesarAprovizionare({
                 comandaId, payload: snapshot, baseRows, previousFingerprint: lastPersistedFpRef.current,
                 orderTitlu, orderClient, notify: sendNotification ? true : 'if_changed', markSeenForUserId: user?.id,
@@ -591,46 +609,20 @@ export default function TabAprovizionare({ data, updateData }: Props) {
         setImportError(''); setImportMessage('');
 
         const importStart = JSON.stringify(draft.rowsRef.current);
-        let currentList = structuredClone(draft.rowsRef.current);
+        const currentList = structuredClone(draft.rowsRef.current);
         let addedCount = 0;
 
         try {
             for (const vid of selectedVersionIds) {
-                const est = await pb.collection('estimari').getOne(vid, { expand: 'articol_id' });
+                const est = await pb.collection('estimari').getOne<EstimateRecord>(vid, { expand: 'articol_id' });
 
                 const tirajClientX = est.expand?.articol_id?.tiraj || 1;
                 const tirajCalculY = est.setari_financiare?.tiraj || 1;
                 const numeSursa = `${est.expand?.articol_id?.nume} (${est.nume_varianta})`;
 
-                const matArray = normalizeNecesarAprovizionare(est.json_materiale);
-                const ambArray = normalizeNecesarAprovizionare(est.json_ambalare);
-                const sursa = [...matArray, ...ambArray];
-
-                sursa.forEach((mat: any) => {
-                    const qtyPerUnit = (mat.cantitate_necesara || 0) / tirajCalculY;
-                    const qtyTotal = qtyPerUnit * tirajClientX;
-
-                    const existingIdx = currentList.findIndex(
-                        item => item.nume.toLowerCase() === mat.nume.toLowerCase() &&
-                            (item.format || '').toLowerCase() === (mat.format || mat.um || '').toLowerCase()
-                    );
-
-                    if (existingIdx >= 0) {
-                        currentList[existingIdx].cantitate += qtyTotal;
-                    } else {
-                        currentList.push({
-                            id: Math.random().toString(),
-                            nume: mat.nume,
-                            format: mat.format || mat.um || 'buc',
-                            cantitate: parseFloat(qtyTotal.toFixed(2)),
-                            status: 'necomandat',
-                            eta: '',
-                            furnizor: '',
-                            sursa_articol: numeSursa
-                        });
-                    }
-                    addedCount++;
-                });
+                const matArray = normalizeNecesarAprovizionare<MaterialEstimare>(est.json_materiale);
+                const ambArray = normalizeNecesarAprovizionare<MaterialEstimare>(est.json_ambalare);
+                addedCount += mergeEstimateMaterials(currentList, [...matArray, ...ambArray], tirajCalculY, tirajClientX, numeSursa);
             }
 
             if (JSON.stringify(draft.rowsRef.current) !== importStart) throw new Error("Lista a fost editată în timpul importului. Modificările sunt păstrate; reîncearcă importul.");
@@ -643,8 +635,10 @@ export default function TabAprovizionare({ data, updateData }: Props) {
     };
 
     const COLOANE = showPreturi ? ['nume', 'format', 'cantitate', 'pret_unitate'] : ['nume', 'format', 'cantitate'];
-    const handleGridNavigation = (rowIdx: number, colName: string, directionOrKey: any, totalRows: number, isInputNumber = false, e?: React.KeyboardEvent) => {
-        if (directionOrKey === 'key' && e) {
+    const handleGridNavigation = (rowIdx: number, colName: string, directionOrKey: Direction, totalRows: number, ...navigation: [numeric?: boolean, event?: React.KeyboardEvent]) => {
+    const [, e] = navigation;
+        if (directionOrKey === 'key') {
+            if (!e) return;
             if (e.key === 'ArrowRight' && (e.target as HTMLInputElement).selectionStart === (e.target as HTMLInputElement).value.length) { e.preventDefault(); focusCell(rowIdx, colName, 'next', totalRows); return; }
             if (e.key === 'ArrowLeft' && (e.target as HTMLInputElement).selectionStart === 0) { e.preventDefault(); focusCell(rowIdx, colName, 'prev', totalRows); return; }
             if (e.key === 'Enter') { e.preventDefault(); addRow(); return; }
@@ -667,7 +661,7 @@ export default function TabAprovizionare({ data, updateData }: Props) {
         }
         const nextId = `aprov-row-${nextRow}-${COLOANE[nextCol]}`;
         const el = document.getElementById(nextId);
-        if (el) { el.focus(); (el as any).select?.(); }
+        if (el) { el.focus(); if (el instanceof HTMLInputElement) el.select(); }
     };
 
     const addRow = () => {
@@ -679,7 +673,7 @@ export default function TabAprovizionare({ data, updateData }: Props) {
         }, 50);
     };
 
-    const updateRow = (idx: number, field: keyof AprovRow, val: any) => {
+    const updateRow: TableProps["onUpdateRow"] = (idx, field, val) => {
         setNecesar((current) => current.map((row, index) => index === idx ? { ...row, [field]: val } : row));
     };
     const patchRow = (idx: number, patch: Partial<AprovRow>) => {

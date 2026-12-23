@@ -1,4 +1,29 @@
 import type { AprovRow } from '@/app/comenzi/[id]/estimari/TabAprovizionare';
+import type { MaterialEstimare } from './estimateTypes';
+
+/** Mutates only the caller's isolated import draft. */
+export function mergeEstimateMaterials(
+  draft: AprovRow[], materials: MaterialEstimare[], calculationQty: number, orderQty: number, source: string
+) {
+  for (const mat of materials) {
+    const quantity = ((mat.cantitate_necesara || 0) / calculationQty) * orderQty;
+    const format = mat.format || mat.um || 'buc';
+    const existing = draft.find(row =>
+      row.nume.toLowerCase() === mat.nume.toLowerCase() &&
+      ((row.format || '').toLowerCase() === format.toLowerCase() || (!row.format && !mat.format && !mat.um))
+    );
+    if (existing) {
+      existing.cantitate += quantity;
+    } else {
+      draft.push({
+        id: Math.random().toString(), nume: mat.nume, format,
+        cantitate: Number(quantity.toFixed(2)), status: 'necomandat',
+        eta: '', furnizor: '', sursa_articol: source
+      });
+    }
+  }
+  return materials.length;
+}
 
 export const MAX_PROCUREMENT_ROWS = 2000;
 export type ProcurementImportCurrency = 'EUR' | 'RON';

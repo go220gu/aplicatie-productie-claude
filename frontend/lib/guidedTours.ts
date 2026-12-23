@@ -1,4 +1,6 @@
-export const TUTORIAL_VERSIONS = {calendar:1,orders:1,orderSheet:1,procurement:1,orderedMaterials:1,warehouse:1,operator:1} as const;
+export const TUTORIAL_VERSIONS = {calendar:1,orders:1,orderSheet:1,procurement:1,orderedMaterials:1,warehouse:1,operator:1,
+  hall:1,hallProjects:1,hallOrder:1,hallClock:1,surveys:1,surveyJob:1,surveyForm:1,surveyPhoto:1,surveyArchive:1,
+} as const;
 export type TutorialId = keyof typeof TUTORIAL_VERSIONS;
 export type TutorialProgress = {dismissed:boolean;completed:boolean};
 export type TutorialAction = 'dismiss'|'complete';
@@ -20,6 +22,10 @@ export function calendarTour({readOnly,searchShortcut}:{readOnly:boolean;searchS
     {id:'create',title:'Comandă sau releveu nou',description:'De aici creezi o comandă sau o lucrare de releveu. Opțiunile disponibile depind de drepturile contului tău.',selectors:['[data-calendar-main-header] [data-order-create-actions]']},
     {id:'grid',title:'Zilele și lucrările programate',description:readOnly?'Fiecare coloană reprezintă o zi. Cartonașele arată lucrările și operațiile lor. Contul tău are acces de consultare.':'Trage o comandă pe un slot sau pe numele zilei, pentru primul slot liber. Apasă un slot pentru detalii și culoare.',selectors:['[data-calendar-grid-scroll]'],tip:readOnly?undefined:'Pe telefon, ține apăsat pentru mutare; poți folosi și cursorul virtual.'},
     {id:'entry',title:'Detalii și acțiuni rapide',description:readOnly?'Cartonașul reunește clientul, titlul și starea lucrării.':'Apasă o lucrare pentru editarea slotului. Click dreapta deschide meniul contextual; pe telefon folosește apăsarea lungă.',selectors:['[data-calendar-entry]'],tip:searchShortcut?`Căutarea universală este disponibilă și prin ${searchShortcut}.`:undefined},
+    ...readOnly ? [] : [
+      {id:'transfer',title:'Un mâner pentru mutare și copiere',description:'Trage de mânerul din colț pentru a muta lucrarea. Pe calculator, ține Alt înainte de tragere ca să o muți în fereastra separată. Pentru o copie între ferestre, ține Alt și Shift.',selectors:['[data-calendar-entry] [data-calendar-work-drag-handle]']},
+      {id:'delivery',title:'Livrarea se aplică întregii comenzi',description:'Bifa mută comanda în Livrate și colorează în verde toate cartonașele ei. Debifarea o readuce în producție, cu galben. Schimbările din lista de comenzi se văd și aici.',selectors:['[data-tour="order-delivery"]']},
+    ],
     {id:'progress',title:'Ceasurile operațiilor',description:'Inițialele identifică utilajul sau etapa. Inelul arată progresul; trecerea cu mouse-ul dezvăluie denumirea, progresul și instrucțiunile.',selectors:['[data-machine-progress-dial]'],tip:'Stările și culorile se sincronizează cu activitatea operatorilor.'},
     {id:'edit-progress',title:'Reglează operațiile din calendar',description:'Butonul cu slidere deschide controalele pentru progres, Gata / Redeschide și Problemă. Nu trebuie să intri separat în modul operator.',selectors:['[aria-label="Editează starea operațiilor"]'],tip:'Această opțiune este afișată doar conturilor care au dreptul să o folosească.'},
     {id:'machines',title:'Programele utilajelor',description:readOnly?'Treci peste un utilaj pentru a consulta programul lui; pe telefon apasă denumirea.':'Treci peste un utilaj pentru a vedea programul. Poți trage lucrarea și direct pe denumire. Pe telefon, apasă utilajul pentru deschidere.',selectors:['[data-machine-bar-density]'],tip:'În fereastra utilajului ai căutare, zile suplimentare, taskuri fără comandă și acces la calendarul dedicat.'},

@@ -7,7 +7,7 @@ import {spawn,spawnSync} from 'node:child_process';
 import ts from 'typescript';
 import PocketBase from 'pocketbase';
 const root=path.resolve(import.meta.dirname,'../..');
-function load(file){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'frontend',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{module,exports:module.exports,window:{},URL,FormData,Date,console,require:name=>load(path.relative(path.join(root,'frontend'),path.resolve(path.dirname(path.join(root,'frontend',file)),name))+'.ts')});return module.exports;}
+function load(file){const testModule={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'frontend',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{module: testModule,exports:testModule.exports,window:{},URL,FormData,Date,console,require:name=>load(path.relative(path.join(root,'frontend'),path.resolve(path.dirname(path.join(root,'frontend',file)),name))+'.ts')});return testModule.exports;}
 const archive=load('lib/orderArchive.ts'),delivery=load('lib/orderDeliveryTracking.ts');
 test('history tabs are added without replacing saved tabs; custom mixed histories use server filters',()=>{
   const views=archive.ensureOrderHistoryViews([{id:'toate',name:'Toate'},{id:'delivered',rules:{status_is:['livrat']}}],[]);

@@ -13,12 +13,12 @@ function TutorialInvitation({anchor,title,message,onStart,onLater,onRetry,allowP
     let frame=0;const measure=()=>{frame=0;const rect=anchor.current?.getBoundingClientRect(),parent=allowParentDialog?anchor.current?.closest<HTMLElement>('[aria-modal="true"]'):null;if(!rect||hasOtherTourDialog(null,parent)){setPosition(null);return;}const width=Math.min(300,innerWidth-24),value={left:Math.max(12,Math.min(innerWidth-width-12,rect.right-width)),top:Math.max(12,Math.min(innerHeight-190,rect.bottom+10)),width};setPosition(previous=>JSON.stringify(previous)===JSON.stringify(value)?previous:value);};
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};schedule();
     const observer=new MutationObserver(records=>{if(records.some(record=>!(record.target as Element).closest?.('[data-tour-invitation]')))schedule();});
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-modal','hidden']});
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-modal','hidden','open']});
     window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,true);
     return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',schedule);window.removeEventListener('scroll',schedule,true);};
   },[anchor,allowParentDialog]);
   if(!position)return null;
-  return createPortal(<aside data-tour-invitation role="region" aria-label={title} className="fixed z-[10030] rounded-xl border border-indigo-200 bg-white p-4 text-slate-800 shadow-xl" style={position}>
+  return createPortal(<aside data-tour-invitation role="region" aria-label={title} className="fixed z-[10055] rounded-xl border border-indigo-200 bg-white p-4 text-slate-800 shadow-xl" style={position}>
     <button type="button" aria-label="Ascunde invitația la ghid" onClick={onLater} className="absolute right-2 top-2 rounded p-1 text-slate-400 hover:bg-slate-100"><X size={15}/></button>
     <h2 className="pr-4 text-sm font-semibold">{message?'Ghidul rămâne disponibil':title}</h2>
     <p role={message?'status':undefined} className="mt-2 text-xs leading-relaxed text-slate-600">{message||'Vrei un tur rapid? Îți arătăm zonele principale, fără să modificăm datele. Poți relua ghidul oricând din ?.'}</p>

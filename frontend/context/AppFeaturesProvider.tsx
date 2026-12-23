@@ -28,6 +28,7 @@ export default function AppFeaturesProvider({ children }: { children: ReactNode 
   const { user } = useAuth(), userId = String(user?.id || '');
   const [state, setState] = useState({ owner: userId, snapshot: initial, runtime: null as RuntimeUiSettings | null, loaded: false, error: '' });
   const generation = useRef(0);
+  const invalidate = useCallback(() => { generation.current++; }, []);
   const applied = useRef({ owner: '', flags: '' });
   const refreshRef = useRef<() => Promise<void>>(async () => {});
   const publishFlags = useCallback((snapshot: AppFeatureSnapshot) => {
@@ -87,15 +88,15 @@ export default function AppFeaturesProvider({ children }: { children: ReactNode 
     document.addEventListener('visibilitychange', check); window.addEventListener('storage', storage);
     window.addEventListener(TYPOGRAPHY_EVENT, invalidated); window.addEventListener(QUICK_ACCESS_EVENT, invalidated);
     return () => {
-      generation.current++; work.stop(); controller.abort(); clearInterval(interval); refreshRef.current = async () => {};
+      invalidate(); work.stop(); controller.abort(); clearInterval(interval); refreshRef.current = async () => {};
       window.removeEventListener('focus', check); window.removeEventListener('online', check);
       document.removeEventListener('visibilitychange', check); window.removeEventListener('storage', storage);
       window.removeEventListener(TYPOGRAPHY_EVENT, invalidated); window.removeEventListener(QUICK_ACCESS_EVENT, invalidated);
     };
-  }, [userId, publishFlags]);
+  }, [userId, publishFlags, invalidate]);
   const refresh = useCallback(() => refreshRef.current(), []);
-  const current = state.owner === userId ? state : { snapshot: initial, runtime: null, loaded: false, error: '' };
-  const contextValue = useMemo(() => ({ ...current, accept, refresh }), [state, userId, accept, refresh]);
+  const current = useMemo(() => state.owner === userId ? state : { snapshot: initial, runtime: null, loaded: false, error: '' }, [state, userId]);
+  const contextValue = useMemo(() => ({ ...current, accept, refresh }), [current, accept, refresh]);
   return <FeaturesContext.Provider value={contextValue}>
     {children}
     {current.error && <div role="status" className="fixed bottom-3 left-3 z-[90] max-w-sm rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 shadow-sm">{current.loaded ? 'Setările funcțiilor nu au putut fi actualizate. Se păstrează ultima configurare încărcată.' : 'Funcțiile opționale așteaptă încărcarea configurării firmei.'} <button type="button" onClick={() => void refresh()} className="font-semibold underline">Reîncearcă</button><details className="mt-1"><summary className="cursor-pointer text-[11px] underline">Detalii eroare</summary><p className="mt-1 break-words text-[11px]">{current.error.slice(0, 500)}</p></details></div>}

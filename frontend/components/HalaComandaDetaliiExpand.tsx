@@ -28,7 +28,7 @@ export default function HalaComandaDetaliiExpand({ articole, observatii }: Props
 
   return (
     <div className="mb-4">
-      <button
+      <button data-tour="details"
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3 text-left active:bg-slate-50 transition"

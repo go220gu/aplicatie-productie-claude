@@ -5,9 +5,9 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const source = readFileSync(new URL('../lib/productionReadiness.ts', import.meta.url), 'utf8');
-const module = { exports: {} };
-vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, { exports: module.exports, module, require: () => { throw Error('Read-only model must not import runtime services'); } });
-const { supplyEvidence, estimateEvidence, machineProblemKeys, loadReadinessEvidence } = module.exports;
+const testModule = { exports: {} };
+vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, { exports: testModule.exports, module: testModule, require: () => { throw Error('Read-only model must not import runtime services'); } });
+const { supplyEvidence, estimateEvidence, machineProblemKeys, loadReadinessEvidence } = testModule.exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('Procurement distinguishes ordered, declared stock and incomplete requirements', () => {

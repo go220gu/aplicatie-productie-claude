@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Font, Image as PdfImage } from '@react-pdf/renderer';
 
 // Înregistrare fonturi
 Font.register({
@@ -48,14 +48,23 @@ const styles = StyleSheet.create({
   footer: { position: 'absolute', bottom: 20, left: 30, right: 30, flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 8, fontSize: 7, color: '#94a3b8' }
 });
 
-export const OfferPDF = ({ data, clientInfo, offerConfig, cursValutar, dataOferta }: any) => {
+import type { EstimateClient, OfferCard, OfferConfig, DeliveryData } from '@/lib/estimateTypes';
+
+export const OfferPDF = ({ data, clientInfo, offerConfig, cursValutar, dataOferta }: {
+  data: OfferCard[];
+  clientInfo?: EstimateClient | null;
+  offerConfig: OfferConfig;
+  cursValutar: number;
+  dataOferta: string;
+  deliveryData?: DeliveryData;
+}) => {
   const dataAfis = dataOferta ? new Date(dataOferta).toLocaleDateString('ro-RO') : new Date().toLocaleDateString('ro-RO');
   return (
   <Document>
     <Page size="A4" style={styles.page}>
       {/* HEADER */}
       <View style={styles.header}>
-        <View><Image src="/icon-512x512.png" style={styles.logo} /></View>
+        <View><PdfImage src="/icon-512x512.png" style={styles.logo} /></View>
         <View style={styles.titleData}>
             <Text style={styles.title}>Ofertă Comercială</Text>
             <Text style={styles.subtitle}>Data: {dataAfis}</Text>
@@ -68,7 +77,7 @@ export const OfferPDF = ({ data, clientInfo, offerConfig, cursValutar, dataOfert
         </View>
       </View>
 
-      {data.map((item: any, idx: number) => {
+      {data.map((item, idx) => {
         // Fallback daca nu are grila salvata: generam o linie standard
         const gridToRender = (item.price_grid && item.price_grid.length > 0) 
             ? item.price_grid 
@@ -83,7 +92,7 @@ export const OfferPDF = ({ data, clientInfo, offerConfig, cursValutar, dataOfert
                     <Text style={{fontSize: 8, color: '#64748b', fontWeight: 700, marginBottom: 2}}>SPECIFICAȚII:</Text>
                     <Text style={{fontSize: 8, lineHeight: 1.3}}>{item.descriere}</Text>
                 </View>
-                {item.img && <View style={styles.imgCol}><View style={styles.imageContainer}><Image src={item.img} style={styles.image} /></View></View>}
+                {item.img && <View style={styles.imgCol}><View style={styles.imageContainer}><PdfImage src={item.img} style={styles.image} /></View></View>}
             </View>
 
             {/* LIVRARE */}
@@ -105,7 +114,7 @@ export const OfferPDF = ({ data, clientInfo, offerConfig, cursValutar, dataOfert
                     <Text style={styles.colDesc}>Descriere & Cantitate</Text>
                     <Text style={styles.colVal}>Total ({offerConfig?.currency || 'EUR'})</Text>
                 </View>
-                {gridToRender.map((row: any, rIdx: number) => (
+                {gridToRender.map((row, rIdx) => (
                     <View key={rIdx} style={styles.priceRow}>
                         <Text style={styles.colDesc}>{row.label} {row.id !== 'one' && row.qty > 1 ? `(${row.qty} buc)` : ''}</Text>
                         <Text style={styles.colVal}>{Number(row.finalPrice).toFixed(2)}</Text>

@@ -5,9 +5,11 @@ import Sidebar from "@/components/Sidebar";
 import SmartTagInput from "@/components/SmartTagInput";
 import { useLanguage } from "@/context/LanguageContext";
 
+type ProductionPreset = { id: string; nume: string; tags_utilaje?: string[]; tags_persoane?: string[] };
+
 export default function ConfiguratorWorkflow() {
     const { t } = useLanguage();
-    const [presets, setPresets] = useState<any[]>([]);
+    const [presets, setPresets] = useState<ProductionPreset[]>([]);
     const [isEditing, setIsEditing] = useState(false);
     const [editId, setEditId] = useState<string | null>(null);
 
@@ -16,18 +18,16 @@ export default function ConfiguratorWorkflow() {
     const [tagsUtilaje, setTagsUtilaje] = useState<string[]>([]);
     const [tagsPersoane, setTagsPersoane] = useState<string[]>([]);
 
+    const loadPresets = () => {
+        pb.collection('configuratii_productie').getFullList<ProductionPreset>({ sort: 'nume' })
+            .then(setPresets).catch(console.error);
+    };
+
     useEffect(() => {
         loadPresets();
     }, []);
 
-    const loadPresets = async () => {
-        try {
-            const res = await pb.collection('configuratii_productie').getFullList({ sort: 'nume' });
-            setPresets(res);
-        } catch (e) { console.error(e); }
-    };
-
-    const handleEdit = (p: any) => {
+    const handleEdit = (p: ProductionPreset) => {
         setEditId(p.id);
         setNume(p.nume);
         setTagsUtilaje(p.tags_utilaje || []);

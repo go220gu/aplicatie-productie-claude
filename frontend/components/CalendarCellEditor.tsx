@@ -6,14 +6,9 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, X, Trash2, ExternalLink } from "lucide-react";
 import pb from "@/lib/pocketbase";
-import { CALENDAR_COLORS, CALENDAR_COLOR_LEGEND, escapePbFilter, type CalendarEntry } from "@/lib/calendarWeek";
+import { CALENDAR_COLORS, CALENDAR_COLOR_LEGEND, escapePbFilter, type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
 
-type OrderHit = {
-  id: string;
-  ibee_id?: string;
-  client?: string;
-  titlu?: string;
-};
+type OrderHit = Pick<OrderPreview, "id" | "ibee_id" | "client" | "titlu">;
 
 type Props = {
   open: boolean;
@@ -95,6 +90,12 @@ export default function CalendarCellEditor({
   const milestonesEnabled=useAppFeature('progressMilestones');
   const [ctrlDown, setCtrlDown] = useState(false);
   const [tip, setTip] = useState<TipState>(emptyTip);
+  const hoveredOrder = useRef<string | null>(null);
+  const pendingTips = useRef(new Map<string, Promise<OrderPreview>>());
+  const hideOrderTip = () => {
+    hoveredOrder.current = null;
+    setTip(emptyTip);
+  };
   const tipCacheRef = useRef<
     Record<string, { articole: string[]; observatii: string; ibee?: string; client?: string; titlu?: string }>
   >({});
@@ -106,7 +107,7 @@ export default function CalendarCellEditor({
     setNotes(entry?.notes || "");
     setColor(entry?.color || "");
     setDone(!!entry?.done);
-    setTip(emptyTip);
+    hideOrderTip();
     setSelected(
       entry?.expand?.comanda
         ? {
@@ -117,8 +118,14 @@ export default function CalendarCellEditor({
           }
         : null
     );
+    const requests = pendingTips.current;
     const t = window.setTimeout(() => inputRef.current?.focus(), 50);
-    return () => window.clearTimeout(t);
+    return () => {
+      hoveredOrder.current = null;
+      requests.clear();
+      tipCacheRef.current = {};
+      window.clearTimeout(t);
+    };
   }, [open, entry]);
 
   useEffect(() => {
@@ -129,12 +136,12 @@ export default function CalendarCellEditor({
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === "Control" || e.key === "Meta") {
         setCtrlDown(false);
-        setTip(emptyTip);
+        hideOrderTip();
       }
     };
     const onBlur = () => {
       setCtrlDown(false);
-      setTip(emptyTip);
+      hideOrderTip();
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -149,7 +156,9 @@ export default function CalendarCellEditor({
   useEffect(() => {
     if (!open) return;
     const term = query.trim();
+    hideOrderTip();
     if (term.length < 2) {
+      setLoading(false);
       setResults([]);
       return;
     }
@@ -158,13 +167,13 @@ export default function CalendarCellEditor({
       setLoading(true);
       try {
         const esc = escapePbFilter(term);
-        const res = await pb.collection("comenzi").getList(1, 12, {
+        const res = await pb.collection("comenzi").getList<OrderHit>(1, 12, {
           filter: `status != "anulata" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}")`,
           sort: "-updated",
           fields: "id,client,titlu,ibee_id",
           requestKey: null,
         });
-        if (!cancelled) setResults(res.items as OrderHit[]);
+        if (!cancelled) setResults(res.items);
       } catch {
         if (!cancelled) setResults([]);
       } finally {
@@ -179,18 +188,29 @@ export default function CalendarCellEditor({
 
   const showOrderTip = async (e: React.MouseEvent, orderId: string) => {
     if (!articlePreviewEnabled || !e.ctrlKey && !e.metaKey && !ctrlDown) {
-      setTip(emptyTip);
+      hideOrderTip();
       return;
     }
+    if (hoveredOrder.current !== orderId) setTip(emptyTip);
+    hoveredOrder.current = orderId;
     let data = tipCacheRef.current[orderId];
     if (!data) {
+      const requests = pendingTips.current;
+      let request = requests.get(orderId);
       try {
-        const cmd = await pb.collection("comenzi").getOne(orderId, {
-          fields: "id,ibee_id,client,titlu,descriere,elemente_oferta",
-          requestKey: null,
-        });
-        const articole = Array.isArray((cmd as any).elemente_oferta)
-          ? (cmd as any).elemente_oferta.map((l: any, idx: number) => {
+        if (!request) {
+          request = pb.collection("comenzi").getOne<OrderPreview>(orderId, {
+            fields: "id,ibee_id,client,titlu,descriere,elemente_oferta",
+            requestKey: null,
+          });
+          requests.set(orderId, request);
+        }
+        const cmd = await request;
+        if (requests.get(orderId) !== request) return;
+        requests.delete(orderId);
+        if (hoveredOrder.current !== orderId) return;
+        const articole = Array.isArray(cmd.elemente_oferta)
+          ? cmd.elemente_oferta.map((l, idx) => {
               const den = l?.denumire || "—";
               const qty = l?.cantitate != null ? `${l.cantitate} ${l.um || "buc"}` : "";
               const description = String(l?.descriere || "").trim();
@@ -199,14 +219,16 @@ export default function CalendarCellEditor({
           : [];
         data = {
           articole,
-          observatii: String((cmd as any).descriere || "").trim(),
-          ibee: (cmd as any).ibee_id,
-          client: (cmd as any).client,
-          titlu: (cmd as any).titlu,
+          observatii: String(cmd.descriere || "").trim(),
+          ibee: cmd.ibee_id,
+          client: cmd.client,
+          titlu: cmd.titlu,
         };
         tipCacheRef.current[orderId] = data;
       } catch {
-        setTip(emptyTip);
+        if (requests.get(orderId) !== request) return;
+        requests.delete(orderId);
+        if (hoveredOrder.current === orderId) hideOrderTip();
         return;
       }
     }
@@ -240,8 +262,8 @@ export default function CalendarCellEditor({
       if (progressEditor.current && !await progressEditor.current.save()) { setCloseError('Progresul nu a putut fi salvat. Poți reîncerca.'); return; }
       await onSave({ ...payload, done: payload.done ?? done });
       onClose();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la salvare");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la salvare");
     } finally {
       submitting.current = false;
       setSaving(false);
@@ -313,12 +335,12 @@ export default function CalendarCellEditor({
               {linked ? (
                 <div>
                   <p data-ui-type="calendarWindowNumber" className="font-mono text-sm font-bold text-slate-800">
-                    #{(linked as any).ibee_id || "—"}
+                    #{linked.ibee_id || "—"}
                   </p>
-                  <p data-ui-type="calendarWindowClient" className="text-base font-bold text-slate-900">{(linked as any).client || "—"}</p>
-                  <p data-ui-type="calendarWindowTitle" className="text-sm text-slate-600">{(linked as any).titlu || "—"}</p>
+                  <p data-ui-type="calendarWindowClient" className="text-base font-bold text-slate-900">{linked.client || "—"}</p>
+                  <p data-ui-type="calendarWindowTitle" className="text-sm text-slate-600">{linked.titlu || "—"}</p>
                   <Link
-                    href={`/comenzi/${(linked as any).id}`}
+                    href={`/comenzi/${linked.id}`}
                     className="inline-flex items-center gap-1 mt-2 text-xs font-bold text-blue-600 hover:underline"
                   >
                     <ExternalLink size={12} /> Deschide comanda
@@ -389,7 +411,7 @@ export default function CalendarCellEditor({
                       type="button"
                       onClick={() => pickOrder(o)}
                       onMouseMove={(e) => showOrderTip(e, o.id)}
-                      onMouseLeave={() => setTip(emptyTip)}
+                      onMouseLeave={hideOrderTip}
                       className="w-full text-left px-3 py-2.5 hover:bg-blue-50 transition"
                       disabled={saving}
                     >
@@ -444,8 +466,8 @@ export default function CalendarCellEditor({
                   if (progressEditor.current && !await progressEditor.current.save()) { setCloseError('Progresul nu a putut fi salvat. Poți reîncerca.'); return; }
                   await onDelete();
                   onClose();
-                } catch (e: any) {
-                  alert(e?.message || "Eroare la ștergere");
+                } catch (e) {
+                  alert((e instanceof Error && e.message) || "Eroare la ștergere");
                 } finally {
                   submitting.current = false;
                   setSaving(false);

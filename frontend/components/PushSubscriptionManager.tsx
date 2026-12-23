@@ -21,7 +21,7 @@ export default function PushSubscriptionManager() {
     let cancelled = false;
     (async () => {
       if (Notification.permission === "default") return;
-      const ok = await subscribeAndSavePush();
+      await subscribeAndSavePush();
       if (!cancelled) doneRef.current = true;
     })();
     return () => {

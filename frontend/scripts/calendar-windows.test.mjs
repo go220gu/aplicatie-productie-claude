@@ -8,6 +8,28 @@ function load(file,imports={}){
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{module:compiledModule,exports:compiledModule.exports,require:n=>{assert(n in imports,n);return imports[n];},Date,URLSearchParams,Uint8Array,crypto:globalThis.crypto});return compiledModule.exports;
 }
 const week=load('lib/calendarWeek.ts'), windows=load('lib/calendarWindows.ts',{'@/lib/calendarWeek':week});
+test('interrupted pins and swaps never allocate thousands of empty rows', () => {
+  const rows = week.calendarVisibleSlots([{slot:0},{slot:9200},{slot:9999},{slot:9200}],8);
+  assert.ok(rows.length < 30);
+  assert.deepEqual([...rows.slice(-2)], [9200,9999]);
+  assert.deepEqual([...week.calendarVisibleSlots([{slot:2}], 6)], [0,1,2,3,4,5]);
+});
+
+test('pin moves the occupant first and keeps existing pins and grouped days aligned', () => {
+  const a = {id:'a', day:'mon', slot:4, group_id:'group'};
+  const b = {...a, id:'b', day:'tue', slot:1};
+  const rows = [a,b,{id:'fixed',day:'mon',slot:0,pinned:true},{id:'other',day:'mon',slot:1}];
+  const moves = week.calendarPinMoves(a,rows);
+  assert.deepEqual(JSON.parse(JSON.stringify(moves)), [
+    {id:'other',slot:2},{id:'a',slot:1,pinned:true},{id:'b',slot:1,pinned:true},
+  ]);
+  for (const move of moves) {
+    const row = rows.find(r => r.id === move.id);
+    assert.ok(!rows.some(r => r !== row && r.day === row.day && r.slot === move.slot));
+    Object.assign(row,move);
+  }
+  assert.throws(() => week.calendarPinMoves(a,[a,{...b,day:a.day}]));
+});
 const base={id:'source',day:'2026-10-19',slot:1,comanda:'order-a',text:'Text',notes:'Multiline\nnotes',color:'montaj',pinned:true,done:true,group_id:'linked-group'};
 const payload=()=>({version:1,origin:'https://app.example',userId:'user',transferId:'abcdefghijklmno',entryId:'source',sourceDay:base.day,sourceSlot:1,clone:false,startedAt:Date.now()});
 function fixture(extra=[],options={}){
@@ -96,6 +118,7 @@ function pageLoaderFactory(){
   const code=`exports.factory=(rangeKeys)=>{${declarations.join('\n')}return{loadEntries,reloadEntriesSilent};}`;
   vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{
     exports:compiledModule.exports,useCallback:fn=>fn,loadVersion,user:{id:'user'},calendarPerm:'edit',calendarEntriesLoadFilter:week.calendarEntriesLoadFilter,
+    mapPbCalendarRows:week.mapPbCalendarRows,
     pb:{collection:()=>({getFullList:()=>new Promise((resolve,reject)=>calls.push({resolve,reject}))})},
     setEntries:rows=>state.entries=rows,setLoading:value=>state.loading=value,setLoadError:value=>state.error=value,notifyCalendarRef:{current:()=>state.notifications++},console:{error(){}},
   });

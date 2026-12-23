@@ -3,12 +3,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 
-type Option = { id: string, label: string, extra?: any };
+type Option<T> = { id: string, label: string, extra?: T };
 
-interface Props {
-    options: Option[];
+interface Props<T> {
+    options: Option<T>[];
     value: string;
-    onChange: (val: string, extra?: any) => void;
+    onChange: (val: string, extra?: T) => void;
     placeholder?: string;
     className?: string;
     id?: string;
@@ -21,7 +21,7 @@ interface Props {
     commitOnType?: boolean;
 }
 
-export default function SearchableSelect({ options, value, onChange, placeholder, className, id, onKeyDown, onNavigate, autoFocus, highlightPricedOptions = false, commitOnType = false }: Props) {
+export default function SearchableSelect<T extends { hasPretInDb?: boolean; pret_unitar?: number | string; moneda?: string } | undefined = undefined>({ options, value, onChange, placeholder, className, id, onKeyDown, onNavigate, autoFocus, highlightPricedOptions = false, commitOnType = false }: Props<T>) {
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState(value);
     const [highlightedIndex, setHighlightedIndex] = useState(0);

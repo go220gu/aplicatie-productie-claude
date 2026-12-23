@@ -18,9 +18,9 @@ assert.equal(spawnSync(binary, ['superuser', 'upsert', email, password, ...args]
 const child = spawn(binary, ['serve', '--http=127.0.0.1:8205', ...args], { windowsHide: true, stdio: 'ignore' });
 const admin = new PocketBase('http://127.0.0.1:8205'); admin.autoCancellation(false);
 function load(file, imports = {}) {
-  const module = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root, 'frontend/lib', file), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, { module, exports: module.exports, require: key => { if (key === './appFeaturesService') return load('server/appFeaturesService.ts', {'node:crypto':crypto,'../appFeatures':load('appFeatures.ts'),'./workflowIssuesService':base}); if (!(key in imports)) throw Error('Unexpected import '+key); return imports[key]; }, process, console, Buffer, structuredClone, Headers, Response, Request, AbortSignal, URL, fetch });
-  return module.exports;
+  const testModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root, 'frontend/lib', file), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, { module: testModule, exports: testModule.exports, require: key => { if (key === './appFeaturesService') return load('server/appFeaturesService.ts', {'node:crypto':crypto,'../appFeatures':load('appFeatures.ts'),'./workflowIssuesService':base}); if (!(key in imports)) throw Error('Unexpected import '+key); return imports[key]; }, process, console, Buffer, structuredClone, Headers, Response, Request, AbortSignal, URL, fetch });
+  return testModule.exports;
 }
 const common = load('productionConfirmations.ts');
 const base = load('server/workflowIssuesService.ts', { pocketbase: PocketBase, 'node:crypto': crypto });
@@ -35,10 +35,10 @@ const stockTransferModule=load('server/procurementStockTransfer.ts',{'node:crypt
 const receiptsModule=load('server/procurementReceiptsService.ts',{'./procurementStockTransfer':stockTransferModule,'node:crypto':crypto,'../procurementReceipts':load('procurementReceipts.ts'),'./workflowIssuesService':base});
 const receiptsHttp=load('server/procurementReceiptsHttp.ts',{'./workflowIssuesHttp':baseHttp,'./workflowIssuesService':base,'./procurementReceiptsService':receiptsModule});
 const receiptsModel=load('procurementReceipts.ts');
-const http = load('server/productionConfirmationsHttp.ts', { './workflowIssuesHttp': baseHttp, './workflowIssuesService': base, './productionConfirmationsService': serviceModule });
+load('server/productionConfirmationsHttp.ts', { './workflowIssuesHttp': baseHttp, './workflowIssuesService': base, './productionConfirmationsService': serviceModule });
 const stockModel=load('stockReservations.ts',{'./magazieFormate':load('magazieFormate.ts')});
 const stockService=load('server/stockReservationsService.ts',{'node:crypto':crypto,'./workflowIssuesService':base,'../procurementReceipts':receiptsModel,'../stockReservations':stockModel});
-const stockHttp=load('server/stockReservationsHttp.ts',{'./workflowIssuesHttp':baseHttp,'./workflowIssuesService':base,'./stockReservationsService':stockService});
+load('server/stockReservationsHttp.ts',{'./workflowIssuesHttp':baseHttp,'./workflowIssuesService':base,'./stockReservationsService':stockService});
 try {
   for (let i = 0; i < 50; i++) { try { await admin.health.check(); break; } catch { await new Promise(resolve => setTimeout(resolve, 100)); } }
   await admin.collection('_superusers').authWithPassword(email, password);
@@ -64,7 +64,7 @@ try {
   await admin.collections.update(orders.id,{fields:[...orders.fields,{name:'status',type:'text'},{name:'ibee_id',type:'text'}]});
   const materials=await create('materiale',[{name:'nume',type:'text'},{name:'unitate_masura',type:'text'},{name:'stoc_curent',type:'number'}]);
   await create('formate',[{name:'nume',type:'text'},{name:'material_id',type:'relation',collectionId:materials.id,maxSelect:1},{name:'stoc',type:'number'},{name:'factor_conversie',type:'number'}]);
-  const moves=await create('stoc_miscari',[{name:'tip',type:'select',values:['intrare','iesire'],maxSelect:1},{name:'material_id',type:'relation',collectionId:materials.id,maxSelect:1},{name:'format_id',type:'relation',collectionId:(await admin.collections.getOne('formate')).id,maxSelect:1},{name:'comanda_id',type:'relation',collectionId:orders.id,maxSelect:1},{name:'user_id',type:'relation',collectionId:users.id,maxSelect:1},{name:'cantitate',type:'number'},{name:'created',type:'autodate',onCreate:true}]);
+  await create('stoc_miscari',[{name:'tip',type:'select',values:['intrare','iesire'],maxSelect:1},{name:'material_id',type:'relation',collectionId:materials.id,maxSelect:1},{name:'format_id',type:'relation',collectionId:(await admin.collections.getOne('formate')).id,maxSelect:1},{name:'comanda_id',type:'relation',collectionId:orders.id,maxSelect:1},{name:'user_id',type:'relation',collectionId:users.id,maxSelect:1},{name:'cantitate',type:'number'},{name:'created',type:'autodate',onCreate:true}]);
   const mat=await admin.collection('materiale').create({nume:'Forex 5mm',unitate_masura:'mp',stoc_curent:10}),other=await admin.collection('materiale').create({nume:'PVC',unitate_masura:'mp',stoc_curent:5});
   const format=await admin.collection('formate').create({nume:'2050 x 3050',material_id:mat.id,factor_conversie:6.2525,stoc:3}),foreignFormat=await admin.collection('formate').create({nume:'2050 x 3050',material_id:other.id,factor_conversie:6.2525,stoc:100});
   const row={id:'r1',nume:'Forex 5mm',format:'2050 x 3050',cantitate:20,status:'comandat'},order=await admin.collection('comenzi').create({titlu:'Incoming stock',necesar_aprovizionare:[row]});

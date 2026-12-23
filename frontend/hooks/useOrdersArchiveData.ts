@@ -1,7 +1,7 @@
 "use client";
 
 import {useCallback,useEffect,useState} from 'react';
-import type {RecordModel} from 'pocketbase';
+import type {ListOrder} from '@/lib/orderListModel';
 import pb from '@/lib/pocketbase';
 import {loadOrdersForList} from '@/lib/ordersListLoading';
 import {applyRules} from '@/lib/viewHelpers';
@@ -12,7 +12,7 @@ type Options={
   ready:boolean; views:OrderListView[]; activeViewId:string; statuses:DeliveryStatus[];
   user:{id?:string}|null; page:number; search:string; deep:boolean;
   sort:{key:string;dir:'asc'|'desc'}; includeArchive:boolean;
-  setOrders:(rows:RecordModel[])=>void; setPage:(page:number)=>void; setLoading:(loading:boolean)=>void;
+  setOrders:(rows:ListOrder[])=>void; setPage:(page:number)=>void; setLoading:(loading:boolean)=>void;
 };
 
 /** Ordinary screens fetch active records only; delivered/history views use server pagination. */
@@ -58,7 +58,7 @@ export function useOrdersArchiveData({ready,views,activeViewId,statuses,user,pag
       try{
         if(serverMode){
           const filter=orderHistoryFilter(view,statuses,{includeArchive,archiveReady:!!archiveReady,search:historySearch,deep,user:user||undefined});
-          const result=await pb.collection('comenzi').getList(historyPage,50,{filter,sort:historySort,expand:'agent_vanzari_ref,tags_utilaje,tags_persoane',signal:abort.signal,requestKey:null});
+          const result=await pb.collection('comenzi').getList<ListOrder>(historyPage,50,{filter,sort:historySort,expand:'agent_vanzari_ref,tags_utilaje,tags_persoane',signal:abort.signal,requestKey:null});
           if(abort.signal.aborted||pb.authStore.record?.id!==userId)return;
           setTotals({totalItems:result.totalItems,totalPages:result.totalPages});
           if(historyPage>Math.max(1,result.totalPages)){setPage(Math.max(1,result.totalPages));return;}

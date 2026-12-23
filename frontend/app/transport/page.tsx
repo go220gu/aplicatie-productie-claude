@@ -1,6 +1,8 @@
 "use client";
 import React, { Suspense, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
+import type { DragEndEvent } from "@dnd-kit/core";
+import { entriesForDay, expandDeliveryOrders, type DeliveryEntry, type DeliveryOrder, type Vehicle, type LibraryAddress } from "@/lib/transportProgram";
 import Sidebar from "@/components/Sidebar";
 import pb from "@/lib/pocketbase";
 import { CalendarDays, BookMarked, Plus, Trash2, GripVertical, Truck, Download, Calendar, Bookmark, Save, ChevronDown, Settings, Map, RotateCcw } from "lucide-react";
@@ -11,6 +13,16 @@ import QRCode from "qrcode";
 import jsPDF from "jspdf";
 import { MapAddress, MapRoute, type RouteResult } from "@/components/TransportMap";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
+
+function loadDeliveryOrder(id: string) {
+  return pb.collection("comenzi").getOne<DeliveryOrder>(id, {
+    fields: "id,ibee_id,client,titlu", requestKey: null,
+  });
+}
+
+function errorStatus(error: unknown) {
+  return error && typeof error === "object" && "status" in error ? error.status : undefined;
+}
 
 const TABS = [
   { id: "program", label: "Programul zilei", icon: CalendarDays },
@@ -58,12 +70,12 @@ export default function TransportPage() {
 
 function TransportWorkspace() {
   const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["id"]>("program");
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    if (tab && TABS.some((x) => x.id === tab)) setActiveTab(tab as (typeof TABS)[number]["id"]);
-    else setActiveTab("program");
-  }, [searchParams]);
+  const tab = searchParams.get("tab");
+  const initialTab = TABS.find(item => item.id === tab)?.id ?? "program";
+  const query = searchParams.toString();
+  const [selection, setSelection] = useState({ query, tab: initialTab });
+  if (selection.query !== query) setSelection({ query, tab: initialTab });
+  const activeTab = selection.tab;
   useEffect(() => {
     saveTransportState({ tab: activeTab });
   }, [activeTab]);
@@ -84,7 +96,7 @@ function TransportWorkspace() {
               key={tab.id}
               type="button"
               aria-pressed={activeTab === tab.id}
-              onClick={() => { setActiveTab(tab.id); saveTransportState({ tab: tab.id }); }}
+              onClick={() => { setSelection({ query, tab: tab.id }); }}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
                 activeTab === tab.id
                   ? "bg-indigo-600 text-white"
@@ -109,16 +121,16 @@ function TransportWorkspace() {
 
 function TabProgramLivrari() {
   const searchParams = useSearchParams();
-  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState(() => loadTransportState().vehicleId || "");
   const [currentDate, setCurrentDate] = useState(() => { const d = loadTransportState().date; return d ? new Date(d) : new Date(); });
-  const [entries, setEntries] = useState<any[]>([]);
+  const [entries, setEntries] = useState<DeliveryEntry[]>([]);
   const [showVehiclesModal, setShowVehiclesModal] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [showAddOrderModal, setShowAddOrderModal] = useState(false);
   const [showMiscModal, setShowMiscModal] = useState(false);
   const [showWeekPreview, setShowWeekPreview] = useState(false);
-  const [saveToLibraryEntry, setSaveToLibraryEntry] = useState<any>(null);
+  const [saveToLibraryEntry, setSaveToLibraryEntry] = useState<DeliveryEntry | null>(null);
   const [punctPlecare, setPunctPlecare] = useState(() => loadTransportState().punctPlecare || "");
   const [programRouteStats, setProgramRouteStats] = useState<RouteResult>({ distanceText: "—", durationText: "—", legs: [] });
   const [savingProgram, setSavingProgram] = useState(false);
@@ -137,14 +149,22 @@ function TabProgramLivrari() {
   const dateStr = toLocalDateStr(currentDate);
 
   const loadVehicles = useCallback(() => {
-    pb.collection("transport_vehicles").getFullList({ sort: "alias", requestKey: null }).then((list) => setVehicles(Array.isArray(list) ? list : [])).catch(() => setVehicles([]));
+    pb.collection("transport_vehicles").getFullList<Vehicle>({ sort: "alias", requestKey: null }).then((list) => setVehicles(Array.isArray(list) ? list : [])).catch(() => setVehicles([]));
   }, []);
+  const currentLoad = React.useRef(0);
+  const activeSchedule = React.useRef("");
+  const schedule = selectedVehicleId + ":" + dateStr;
   const loadEntries = useCallback(async () => {
-    if (!selectedVehicleId) { setEntries([]); return; }
+    if (activeSchedule.current !== schedule) return;
+    const request = ++currentLoad.current;
+    const publish = (next: DeliveryEntry[]) => {
+      if (activeSchedule.current === schedule && request === currentLoad.current) setEntries(next);
+    };
+    if (!selectedVehicleId) { publish([]); return; }
     const filterByVehicle = `vehicle_id="${selectedVehicleId}"`;
     const filterFull = `${filterByVehicle} && data="${dateStr}"`;
     try {
-      let list = await pb.collection("transport_program_entries").getFullList({
+      let list = await pb.collection("transport_program_entries").getFullList<DeliveryEntry>({
         filter: filterFull,
         sort: "ordine",
         requestKey: null,
@@ -152,70 +172,54 @@ function TabProgramLivrari() {
       });
       if (!Array.isArray(list)) list = [];
       if (list.length === 0) {
-        const allForVehicle = await pb.collection("transport_program_entries").getFullList({ filter: filterByVehicle, sort: "ordine", requestKey: null }).catch(() => []);
-        const filtered = (Array.isArray(allForVehicle) ? allForVehicle : []).filter(
-          (e: any) => e.data === dateStr || (e.data && String(e.data).startsWith(dateStr))
-        );
-        filtered.sort((a: any, b: any) => (a.ordine ?? 0) - (b.ordine ?? 0));
-        const ids = [...new Set(filtered.map((e: any) => e.comanda_id).filter(Boolean))];
-        if (ids.length > 0) {
-          const comenzi = await Promise.all(ids.map((id: string) => pb.collection("comenzi").getOne(id, { fields: "id,ibee_id,client,titlu" }).catch(() => null)));
-          const comandaMap = Object.fromEntries(comenzi.filter(Boolean).map((c: any) => [c.id, c]));
-          filtered.forEach((e: any) => { if (e.comanda_id && comandaMap[e.comanda_id]) (e as any).expand = { comanda_id: comandaMap[e.comanda_id] }; });
-        }
-        setEntries(filtered);
+        const allForVehicle = await pb.collection("transport_program_entries").getFullList<DeliveryEntry>({ filter: filterByVehicle, sort: "ordine", requestKey: null }).catch(() => []);
+        const filtered = entriesForDay(allForVehicle, dateStr);
+        publish(await expandDeliveryOrders(filtered, loadDeliveryOrder));
       } else {
-        setEntries(list);
+        publish(list);
       }
-    } catch (e: any) {
-      if (e?.status === 400) {
+    } catch (e) {
+      if (errorStatus(e) === 400) {
         try {
-          const list = await pb.collection("transport_program_entries").getFullList({ filter: filterFull, sort: "ordine", requestKey: null });
-          const arr = Array.isArray(list) ? list : [];
-          const ids = [...new Set(arr.map((e: any) => e.comanda_id).filter(Boolean))];
-          if (ids.length > 0) {
-            const comenzi = await Promise.all(ids.map((id: string) => pb.collection("comenzi").getOne(id, { fields: "id,ibee_id,client,titlu" }).catch(() => null)));
-            const comandaMap = Object.fromEntries(comenzi.filter(Boolean).map((c: any) => [c.id, c]));
-            arr.forEach((e: any) => { if (e.comanda_id && comandaMap[e.comanda_id]) (e as any).expand = { comanda_id: comandaMap[e.comanda_id] }; });
-          }
-          setEntries(arr);
-        } catch (_) {
-          setEntries([]);
+          const list = await pb.collection("transport_program_entries").getFullList<DeliveryEntry>({ filter: filterFull, sort: "ordine", requestKey: null });
+          publish(await expandDeliveryOrders(list, loadDeliveryOrder));
+        } catch {
+          publish([]);
         }
       } else {
-        console.error("[Program livrari] Eroare la încărcare:", e?.status, e?.message, "filter:", filterFull);
-        setEntries([]);
+        console.error("[Program livrari] Eroare la încărcare:", errorStatus(e), e instanceof Error ? e.message : String(e), "filter:", filterFull);
+        publish([]);
       }
     }
-  }, [selectedVehicleId, dateStr]);
+  }, [selectedVehicleId, dateStr, schedule]);
 
   useEffect(() => { loadVehicles(); }, [loadVehicles]);
-  useEffect(() => { loadEntries(); }, [loadEntries]);
-  const addedFromUrl = React.useRef(false);
   useEffect(() => {
-    const c = searchParams.get("comanda");
+    activeSchedule.current = schedule;
+    void loadEntries();
+    return () => {
+      activeSchedule.current = "";
+    };
+  }, [loadEntries, schedule]);
+  const addedFromUrl = React.useRef(false);
+  const orderFromUrl = searchParams.get("comanda");
+  useEffect(() => {
+    const c = orderFromUrl;
     if (!c || !selectedVehicleId || addedFromUrl.current) return;
     addedFromUrl.current = true;
-    pb.collection("transport_program_entries").getFullList({ filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}" && comanda_id="${c}"` }).then((existing) => {
+    pb.collection("transport_program_entries").getFullList<DeliveryEntry>({ filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}" && comanda_id="${c}"` }).then((existing) => {
       if (existing.length > 0) return loadEntries();
-      return pb.collection("transport_program_entries").getFullList({ filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}"` }).then((list) => {
-        const maxOrd = list.length ? Math.max(...list.map((e: any) => e.ordine ?? 0)) : -1;
+      return pb.collection("transport_program_entries").getFullList<DeliveryEntry>({ filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}"` }).then((list) => {
+        const maxOrd = list.length ? Math.max(...list.map(e => e.ordine ?? 0)) : -1;
         return pb.collection("transport_program_entries").create({ vehicle_id: selectedVehicleId, data: dateStr, ordine: maxOrd + 1, comanda_id: c, adresa: "" }).then(loadEntries);
       });
     }).catch(() => {});
-  }, [searchParams.get("comanda"), selectedVehicleId, dateStr, loadEntries]);
+  }, [orderFromUrl, selectedVehicleId, dateStr, loadEntries]);
 
   const changeDate = (delta: number) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + delta);
     setCurrentDate(d);
-  };
-
-  const updateEntryOrdine = async (entryId: string, newOrdine: number) => {
-    try {
-      await pb.collection("transport_program_entries").update(entryId, { ordine: newOrdine });
-      loadEntries();
-    } catch (e) { console.error(e); }
   };
 
   const updateEntryAdresa = async (entryId: string, adresa: string) => {
@@ -238,43 +242,50 @@ function TabProgramLivrari() {
     try {
       let adresa = "";
       try {
-        const comanda = await pb.collection("comenzi").getOne(comandaId, { fields: "info_livrare,info_montaj,montaj,livrare_curier" });
+        const comanda = await pb.collection("comenzi").getOne<{ montaj?: boolean; info_montaj?: string; info_livrare?: string }>(comandaId, { fields: "info_livrare,info_montaj,montaj,livrare_curier" });
         if (comanda.montaj && comanda.info_montaj) adresa = String(comanda.info_montaj).trim();
         else if (comanda.info_livrare && String(comanda.info_livrare).trim() !== "RIDICARE") adresa = String(comanda.info_livrare).trim();
         else adresa = "";
-      } catch (_) {}
+      } catch {}
       const opts = { filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}"` };
-      const list = await pb.collection("transport_program_entries").getFullList(opts).catch(() => []);
-      const maxOrd = list.length ? Math.max(...list.map((e: any) => e.ordine ?? 0)) : -1;
+      const list = await pb.collection("transport_program_entries").getFullList<DeliveryEntry>(opts).catch(() => []);
+      const maxOrd = list.length ? Math.max(...list.map(e => e.ordine ?? 0)) : -1;
       await pb.collection("transport_program_entries").create({ vehicle_id: selectedVehicleId, data: dateStr, ordine: maxOrd + 1, comanda_id: comandaId, adresa });
       setShowAddOrderModal(false);
       await loadEntries();
-    } catch (e: any) {
+    } catch (e) {
       console.error("Adaugare comandă în program:", e);
-      const msg = e?.message || e?.data?.message || String(e);
+      const msg = e instanceof Error ? e.message : String(e);
       alert("Nu s-a putut adăuga comanda în program.\n\n" + (msg || "Verifică în PocketBase: colecția transport_program_entries și relația comanda_id → comenzi."));
     }
   };
 
   const handleAddMisc = async (titlu: string, adresa: string) => {
     if (!selectedVehicleId || !titlu.trim() || !adresa.trim()) return;
-    const list = await pb.collection("transport_program_entries").getFullList({ filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}"` }).catch(() => []);
-    const maxOrd = list.length ? Math.max(...list.map((e: any) => e.ordine ?? 0)) : -1;
+    const list = await pb.collection("transport_program_entries").getFullList<DeliveryEntry>({ filter: `vehicle_id="${selectedVehicleId}" && data="${dateStr}"` }).catch(() => []);
+    const maxOrd = list.length ? Math.max(...list.map(e => e.ordine ?? 0)) : -1;
     await pb.collection("transport_program_entries").create({ vehicle_id: selectedVehicleId, data: dateStr, ordine: maxOrd + 1, titlu: titlu.trim(), adresa: adresa.trim() });
     loadEntries();
     setShowMiscModal(false);
   };
 
-  const handleDragEnd = (event: any) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const safeEntries = Array.isArray(entries) ? entries : [];
     const oldIndex = safeEntries.findIndex((e) => e.id === active.id);
     const newIndex = safeEntries.findIndex((e) => e.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
-    const reordered = arrayMove(safeEntries, oldIndex, newIndex);
+    const reordered = arrayMove(safeEntries, oldIndex, newIndex).map((entry, ordine) => ({ ...entry, ordine }));
     setEntries(reordered);
-    reordered.forEach((entry, i) => updateEntryOrdine(entry.id, i));
+    void Promise.allSettled(reordered.map((entry, ordine) =>
+      pb.collection("transport_program_entries").update(entry.id, { ordine })
+    )).then(results => {
+      for (const result of results) {
+        if (result.status === "rejected") console.error(result.reason);
+      }
+      return loadEntries();
+    });
   };
 
   const saveProgram = async () => {
@@ -320,7 +331,8 @@ function TabProgramLivrari() {
 
   const selectedVehicle = Array.isArray(vehicles) ? vehicles.find((v) => v.id === selectedVehicleId) : null;
   const safeEntries = Array.isArray(entries) ? entries : [];
-  const sortedEntries = [...safeEntries].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
+  const sortedEntries = React.useMemo(() => [...entries].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0)), [entries]);
+  const routeAddresses = [punctPlecare, ...sortedEntries.map(e => e.adresa || "")];
   const dndSensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
   return (
@@ -387,7 +399,7 @@ function TabProgramLivrari() {
               </div>
               <div style={{ height: mapHeight }} className="w-full rounded-xl border border-slate-200 overflow-hidden">
                 <MapRoute
-                  addresses={[punctPlecare, ...sortedEntries.map((e) => e.adresa || "")].map((a) => a.trim()).filter(Boolean)}
+                  addresses={routeAddresses}
                   className="w-full h-full min-h-[150px]"
                   onRouteResult={setProgramRouteStats}
                 />
@@ -433,7 +445,7 @@ function TransportTools({ onVehicles }: { onVehicles: () => void }) {
   </details>;
 }
 
-function SaveToLibraryModal({ entry, onClose }: { entry: any; onClose: () => void }) {
+function SaveToLibraryModal({ entry, onClose }: { entry: DeliveryEntry; onClose: () => void }) {
   const [alias, setAlias] = useState("");
   const [adresa, setAdresa] = useState(entry?.adresa || "");
   const [saving, setSaving] = useState(false);
@@ -470,9 +482,10 @@ function SaveToLibraryModal({ entry, onClose }: { entry: any; onClose: () => voi
   );
 }
 
-function ProgramEntryRow({ entry, onUpdateAdresa, onDelete, onSaveToLibrary }: { entry: any; onUpdateAdresa: (id: string, adresa: string) => void; onDelete: (id: string) => void; onSaveToLibrary: () => void }) {
-  const [localAdresa, setLocalAdresa] = useState(entry.adresa || "");
-  useEffect(() => { setLocalAdresa(entry.adresa || ""); }, [entry.id, entry.adresa]);
+function ProgramEntryRow({ entry, onUpdateAdresa, onDelete, onSaveToLibrary }: { entry: DeliveryEntry; onUpdateAdresa: (id: string, adresa: string) => void; onDelete: (id: string) => void; onSaveToLibrary: () => void }) {
+  const address = entry.adresa || "";
+  const [draft, setDraft] = useState({ original: address, value: address });
+  if (draft.original !== address) setDraft({ original: address, value: address });
   const isMisc = !!entry.titlu;
   const comanda = entry.expand?.comanda_id;
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: entry.id });
@@ -490,9 +503,9 @@ function ProgramEntryRow({ entry, onUpdateAdresa, onDelete, onSaveToLibrary }: {
         )}
         <div className="mt-1">
           <AddressAutocomplete
-            value={localAdresa}
+            value={draft.value}
             onChange={(addr) => {
-              setLocalAdresa(addr);
+              setDraft({ original: address, value: addr });
               onUpdateAdresa(entry.id, addr);
             }}
             placeholder="Adresă livrare – librărie sau Google"
@@ -508,7 +521,7 @@ function ProgramEntryRow({ entry, onUpdateAdresa, onDelete, onSaveToLibrary }: {
   );
 }
 
-function VehiclesModal({ vehicles, onClose, onSave }: { vehicles: any[]; onClose: () => void; onSave: () => void }) {
+function VehiclesModal({ vehicles, onClose, onSave }: { vehicles: Vehicle[]; onClose: () => void; onSave: () => void }) {
   const [alias, setAlias] = useState("");
   const [tipMasina, setTipMasina] = useState("");
   const [sofer, setSofer] = useState("");
@@ -556,10 +569,10 @@ function VehiclesModal({ vehicles, onClose, onSave }: { vehicles: any[]; onClose
 }
 
 function AddOrderModal({ onClose, onSelect }: { onClose: () => void; onSelect: (comandaId: string) => void }) {
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [q, setQ] = useState("");
   useEffect(() => {
-    pb.collection("comenzi").getFullList({ filter: 'in_productie = true && status != "livrat"', sort: "-created", fields: "id,ibee_id,client,titlu" }).then(setOrders).catch(() => setOrders([]));
+    pb.collection("comenzi").getFullList<DeliveryOrder>({ filter: 'in_productie = true && status != "livrat"', sort: "-created", fields: "id,ibee_id,client,titlu" }).then(setOrders).catch(() => setOrders([]));
   }, []);
   const filtered = q.trim() ? orders.filter((o) => (o.client || "").toLowerCase().includes(q.toLowerCase()) || (o.titlu || "").toLowerCase().includes(q.toLowerCase()) || (o.ibee_id || "").toString().includes(q)) : orders.slice(0, 30);
   return (
@@ -609,8 +622,8 @@ function MiscTaskModal({ onClose, onSave }: { onClose: () => void; onSave: (titl
   );
 }
 
-function WeekPreviewModal({ vehicleId, vehicle, onClose }: { vehicleId: string; vehicle: any; onClose: () => void }) {
-  const [days, setDays] = useState<{ date: string; entries: any[] }[]>([]);
+function WeekPreviewModal({ vehicleId, vehicle, onClose }: { vehicleId: string; vehicle: Vehicle | null | undefined; onClose: () => void }) {
+  const [days, setDays] = useState<{ date: string; entries: DeliveryEntry[] }[]>([]);
   useEffect(() => {
     const today = new Date();
     const dayOfWeek = today.getDay();
@@ -622,48 +635,25 @@ function WeekPreviewModal({ vehicleId, vehicle, onClose }: { vehicleId: string; 
       d.setDate(monday.getDate() + i);
       dates.push(toLocalDateStr(d));
     }
-    const attachComenzi = (allEntries: any[]) => {
-        const ids = [...new Set((allEntries || []).map((e: any) => e.comanda_id).filter(Boolean))];
-        if (ids.length === 0) return Promise.resolve(allEntries);
-        return Promise.all(ids.map((id: string) => pb.collection("comenzi").getOne(id, { fields: "id,ibee_id,client,titlu" }).catch(() => null))).then((comenzi) => {
-          const map = Object.fromEntries(comenzi.filter(Boolean).map((c: any) => [c.id, c]));
-          return (allEntries || []).map((e: any) => {
-            if (e.comanda_id && map[e.comanda_id] && !e.expand?.comanda_id) {
-              return { ...e, expand: { ...e.expand, comanda_id: map[e.comanda_id] } };
-            }
-            return e;
-          });
-        });
-      };
-    pb.collection("transport_program_entries")
-      .getFullList({ filter: `vehicle_id="${vehicleId}"`, sort: "data,ordine", requestKey: null, expand: "comanda_id" })
-      .then((allEntries: any[]) => attachComenzi(allEntries || []))
-      .then((allEntries: any[]) => {
-        const byDate = dates.map((date) => ({
-          date,
-          entries: (allEntries || []).filter(
-            (e: any) => e.data === date || (e.data && String(e.data).startsWith(date))
-          ).sort((a: any, b: any) => (a.ordine ?? 0) - (b.ordine ?? 0)),
-        }));
-        setDays(byDate);
+    let active = true;
+    const fetchWeek = (expand?: string) =>
+      pb.collection("transport_program_entries").getFullList<DeliveryEntry>({
+        filter: `vehicle_id="${vehicleId}"`, sort: "data,ordine", requestKey: null, expand,
+      });
+    fetchWeek("comanda_id")
+      .catch(() => fetchWeek())
+      .then(async entries => {
+        if (!active) return;
+        const visible = entries.filter(entry => dates.includes(entry.data?.slice(0, 10)));
+        const resolved = await expandDeliveryOrders(visible, loadDeliveryOrder);
+        if (active) setDays(dates.map(date => ({ date, entries: entriesForDay(resolved, date) })));
       })
       .catch(() => {
-        pb.collection("transport_program_entries")
-          .getFullList({ filter: `vehicle_id="${vehicleId}"`, sort: "data,ordine", requestKey: null })
-          .then((allEntries: any[]) => attachComenzi(allEntries || []))
-          .then((allEntries: any[]) => {
-            const byDate = dates.map((date) => ({
-              date,
-              entries: (allEntries || []).filter(
-                (e: any) => e.data === date || (e.data && String(e.data).startsWith(date))
-              ).sort((a: any, b: any) => (a.ordine ?? 0) - (b.ordine ?? 0)),
-            }));
-            setDays(byDate);
-          })
-          .catch(() => setDays(dates.map((date) => ({ date, entries: [] }))));
+        if (active) setDays(dates.map(date => ({ date, entries: [] })));
       });
+    return () => { active = false; };
   }, [vehicleId]);
-  const entryLabel = (e: any) => {
+  const entryLabel = (e: DeliveryEntry) => {
     if (e.titlu) return `Misc: ${e.titlu}`;
     const c = e.expand?.comanda_id;
     if (c) return `#${c.ibee_id ?? "?"} ${c.client ?? ""} – ${c.titlu ?? ""}`;
@@ -678,7 +668,7 @@ function WeekPreviewModal({ vehicleId, vehicle, onClose }: { vehicleId: string; 
             <div key={date} className="border rounded-lg p-3 bg-slate-50">
               <div className="font-bold text-slate-700 mb-2">{new Date(date + "T12:00:00").toLocaleDateString("ro-RO", { weekday: "short", day: "numeric", month: "short" })}</div>
               <ul className="space-y-1 text-sm">
-                {entries.length === 0 ? <li className="text-slate-400">—</li> : entries.map((e: any) => (
+                {entries.length === 0 ? <li className="text-slate-400">—</li> : entries.map(e => (
                   <li key={e.id}>{entryLabel(e)}</li>
                 ))}
               </ul>
@@ -702,7 +692,7 @@ function pdfText(s: string): string {
     .replace(/ț/g, "t").replace(/Ț/g, "T");
 }
 
-function ExportPdfButton({ vehicle, date, entries }: { vehicle: any; date: Date; entries: any[] }) {
+function ExportPdfButton({ vehicle, date, entries }: { vehicle: Vehicle | undefined; date: Date; entries: DeliveryEntry[] }) {
   const [loading, setLoading] = useState(false);
   const exportPdf = async () => {
     if (!vehicle) return;
@@ -764,7 +754,7 @@ function ExportPdfButton({ vehicle, date, entries }: { vehicle: any; date: Date;
           try {
             const dataUrl = await QRCode.toDataURL(url, { width: 120, margin: 0 });
             doc.addImage(dataUrl, "PNG", rowLeft, y - 2, qrSize, qrSize);
-          } catch (_) {}
+          } catch {}
           y += qrSize + 4;
         }
         y += padBottom;
@@ -789,13 +779,13 @@ function ExportPdfButton({ vehicle, date, entries }: { vehicle: any; date: Date;
 }
 
 function TabLibrarieAdrese() {
-  const [list, setList] = useState<any[]>([]);
+  const [list, setList] = useState<LibraryAddress[]>([]);
   const [alias, setAlias] = useState("");
   const [adresa, setAdresa] = useState("");
   const [adresaForMap, setAdresaForMap] = useState("");
   const [saving, setSaving] = useState(false);
   const load = useCallback(() => {
-    pb.collection("transport_address_library").getFullList({ sort: "alias" }).then(setList).catch(() => setList([]));
+    pb.collection("transport_address_library").getFullList<LibraryAddress>({ sort: "alias" }).then(setList).catch(() => setList([]));
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {

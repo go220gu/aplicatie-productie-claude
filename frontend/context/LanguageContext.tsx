@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { Locale, getTranslation } from "@/lib/translations";
 
 const STORAGE_KEY = "app_locale";
@@ -18,18 +19,17 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("ro");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Locale | null;
-    if (stored === "ro" || stored === "en") setLocaleState(stored);
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
+  const [preference, setLocaleState] = useState<Locale>(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "ro";
+    } catch { return "ro"; }
+  });
+  const locale = mounted ? preference : "ro";
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);
-    if (typeof window !== "undefined") localStorage.setItem(STORAGE_KEY, next);
+    try { localStorage.setItem(STORAGE_KEY, next); } catch { /* Session only. */ }
     document.documentElement.lang = next === "ro" ? "ro" : "en";
   };
 

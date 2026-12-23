@@ -8,7 +8,7 @@ import SaveFeedback from '@/components/ui/SaveFeedback';
 import { saveFingerprint } from '@/lib/saveFeedback';
 import { createWarehouseRecord, saveWarehouseMaterialDraft, warehouseNumber, type WarehouseCreationProgress } from '@/lib/warehouseSaving';
 
-import { Suspense, useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
+import { Suspense, useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect, useEffectEvent } from "react";
 import { createPortal } from 'react-dom';
 import { WarehouseMaterialRouteSelection, type WarehouseMaterialRequest } from '@/components/WarehouseMaterialNavigation';
 import { usePathname, useRouter } from "next/navigation";
@@ -21,7 +21,8 @@ import PageSkeleton from "@/components/ui/PageSkeleton";
 import { useLanguage } from "@/context/LanguageContext";
 import { FileDown } from 'lucide-react';
 import { inferFactorFromFormatName } from "@/lib/magazieFormate";
-import MagazieMaterialCard, { type MagazieMaterial } from "@/components/MagazieMaterialCard";
+import { alertMaterialId, type StockAlert, type StockUser, type StockMovement, type StockLog } from '@/lib/warehouseRecords';
+import MagazieMaterialCard from "@/components/MagazieMaterialCard";
 import { MATERIAL_UNITS } from '@/lib/materialCreation';
 import {STOCK_RESERVATIONS_EVENT} from '@/lib/stockReservations';
 import { adjustWarehouseStock, parseWarehouseStock, type StockAdjustment } from '@/lib/warehouseStockAdjustments';
@@ -119,8 +120,8 @@ export default function PaginaMagazie() {
   const [factorFormat, setFactorFormat] = useState("");
   const [stocFormatNou, setStocFormatNou] = useState("");
 
-  const [stockAlerts, setStockAlerts] = useState<any[]>([]);
-  const [usersList, setUsersList] = useState<any[]>([]);
+  const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
+  const [usersList, setUsersList] = useState<StockUser[]>([]);
   const [alarmPragByMat, setAlarmPragByMat] = useState<Record<string, string>>({});
   const [alarmUserIdsByMat, setAlarmUserIdsByMat] = useState<Record<string, string[]>>({});
   const [savingAlarmId, setSavingAlarmId] = useState<string | null>(null);
@@ -151,7 +152,7 @@ export default function PaginaMagazie() {
     const current = latestEditor.current;
     if (current.materialEditat && (current.numeFormat || current.factorFormat || current.stocFormatNou)) return true;
     if (Array.from(inlineDrafts.current.values()).some(check => check())) return true;
-    return Object.entries(current.alarmPragByMat).some(([id, value]) => value !== String(current.stockAlerts.find(a => (a.material_id?.id ?? a.material_id) === id)?.prag_min ?? '')) || Object.entries(current.alarmUserIdsByMat).some(([id, value]) => saveFingerprint([...value].sort()) !== saveFingerprint([...(current.stockAlerts.find(a => (a.material_id?.id ?? a.material_id) === id)?.notify_user_ids ?? [])].sort()));
+    return Object.entries(current.alarmPragByMat).some(([id, value]) => value !== String(current.stockAlerts.find(a => alertMaterialId(a) === id)?.prag_min ?? '')) || Object.entries(current.alarmUserIdsByMat).some(([id, value]) => saveFingerprint([...value].sort()) !== saveFingerprint([...(current.stockAlerts.find(a => alertMaterialId(a) === id)?.notify_user_ids ?? [])].sort()));
   };
   useUnsavedChanges(() => !isReadOnly && (bulkLock.current || Object.keys(copyProgress.current).length > 0 || editSave.hasChanges() || editSave.isSaving() || creationSave.hasChanges() || creationSave.isSaving() || actions.hasUnsaved() || hasExtraDrafts()));
   const canChangeEditor = () => {
@@ -176,8 +177,8 @@ export default function PaginaMagazie() {
   const changeSearch = (value: string) => { if (canChangeEditor()) setSearchTerm(value); };
   const notifyStock = async (id: string) => {
     try {
-      const fresh = await pb.collection('materiale').getOne(id, { expand: 'formate_via_material_id', requestKey: null });
-      const total = Number(fresh.stoc_curent ?? 0) + ((fresh.expand as any)?.formate_via_material_id?.reduce((sum: number, f: Format) => sum + f.stoc * f.factor_conversie, 0) || 0);
+      const fresh = await pb.collection('materiale').getOne<Material>(id, { expand: 'formate_via_material_id', requestKey: null });
+      const total = Number(fresh.stoc_curent ?? 0) + (fresh.expand?.formate_via_material_id?.reduce((sum: number, f: Format) => sum + f.stoc * f.factor_conversie, 0) || 0);
       await checkMaterialStockAlerts(id, total, fresh.nume, fresh.unitate_masura);
     } catch { setOperationWarning('Datele au fost salvate, dar verificarea alertelor de stoc nu a putut fi finalizată.'); }
   };
@@ -186,19 +187,17 @@ export default function PaginaMagazie() {
     const request = ++requests.current;
     try {
       const [mat, cat] = await Promise.all([
-        pb.collection('materiale').getFullList({
+        pb.collection('materiale').getFullList<Material>({
           expand: 'formate_via_material_id,formate_suportate',
           sort: 'nume',
           requestKey: null,
         }),
-        pb.collection('categorii_materiale').getFullList({ sort: 'nume', requestKey: null })
+        pb.collection('categorii_materiale').getFullList<Categorie>({ sort: 'nume', requestKey: null })
       ]);
       
       if (request !== requests.current) return false;
       setLoadError('');
-      // @ts-ignore
       setMateriale(mat);
-      // @ts-ignore
       setCategorii(cat);
 
       // TOATE CATEGORIILE INCHISE BY DEFAULT (pentru usurinta navigarii)
@@ -214,19 +213,27 @@ export default function PaginaMagazie() {
     }
   };
 
-  const fetchAlertsAndUsers = async () => {
+  const [alarmState, setAlarmState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const alarmVersion = useRef(0);
+  const fetchAlertsAndUsers = useCallback(async () => {
+    const version = ++alarmVersion.current;
     if (isReadOnly) return;
+    setAlarmState('loading');
     try {
       const [alerts, users] = await Promise.all([
-        pb.collection("material_stock_alerts").getFullList().catch((e) => { console.error("[material_stock_alerts] load", e); return []; }),
-        pb.collection("users").getFullList({ sort: "nume_complet", fields: "id,nume_complet,email" }).catch(() => []),
+        pb.collection("material_stock_alerts").getFullList<StockAlert>({ requestKey: null }),
+        pb.collection("users").getFullList<StockUser>({ sort: "nume_complet", fields: "id,nume_complet,email", requestKey: null }).catch(() => []),
       ]);
-      setStockAlerts((alerts as any)?.length ? (alerts as any) : []);
-      setUsersList((users as any)?.length ? (users as any) : []);
-    } catch (e) {
-      console.error(e);
+      if (version !== alarmVersion.current) return;
+      setStockAlerts(alerts);
+      setUsersList(users);
+      setAlarmState('ready');
+    } catch (error) {
+      if (version !== alarmVersion.current) return;
+      console.error(error);
+      setAlarmState('error');
     }
-  };
+  }, [isReadOnly]);
 
   const loadPersistedState = useCallback(() => {
     if (typeof window === 'undefined' || persistLoadedRef.current) return;
@@ -239,7 +246,7 @@ export default function PaginaMagazie() {
       if (data.page !== undefined) setPage(Math.max(1, Number(data.page)));
       if (data.categoriiDeschise && typeof data.categoriiDeschise === 'object') setCategoriiDeschise(data.categoriiDeschise);
       persistLoadedRef.current = true;
-    } catch (_) {}
+    } catch {}
   }, []);
 
   const savePersistedState = useCallback((scrollTop?: number) => {
@@ -253,11 +260,11 @@ export default function PaginaMagazie() {
         categoriiDeschise,
         scrollTop: top,
       }));
-    } catch (_) {}
+    } catch {}
   }, [categorieSelectata, searchTerm, page, categoriiDeschise]);
 
   useEffect(() => { fetchData(); }, []);
-  useEffect(() => { fetchAlertsAndUsers(); }, [isReadOnly]);
+  useEffect(() => { void fetchAlertsAndUsers(); }, [fetchAlertsAndUsers]);
 
   useEffect(() => {
     loadPersistedState();
@@ -289,7 +296,7 @@ export default function PaginaMagazie() {
       requestAnimationFrame(() => {
         if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = top;
       });
-    } catch (_) {}
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -302,10 +309,10 @@ export default function PaginaMagazie() {
     if (modAdaugare !== 'material' || isReadOnly) return;
     let cancelled = false;
     setLoadingFormatGroups(true);
-    pb.collection('formate').getFullList({ sort: 'nume' }).then((resFormate: any[]) => {
+    pb.collection('formate').getFullList<Format>({ sort: 'nume' }).then((resFormate) => {
       if (cancelled) return;
       const groupsMap = new Map<string, FormatGroup>();
-      resFormate.forEach((f: any) => {
+      resFormate.forEach((f) => {
         const factor = f.factor_conversie || 1;
         const uniqueKey = `${(f.nume || '').trim().toLowerCase()}-${factor}`;
         if (!groupsMap.has(uniqueKey)) {
@@ -345,14 +352,14 @@ export default function PaginaMagazie() {
   }, []);
 
   const saveAlarm = async (materialId: string, pragMin: number, userIds: string[]) => {
-    if (isReadOnly || savingAlarmId) return;
+    if (isReadOnly || savingAlarmId || alarmState !== 'ready') return;
     setSavingAlarmId(materialId);
     await actions.run(`alarm:${materialId}`, 'Alerta de stoc', async () => {
       try {
-        const existing = stockAlerts.find(a => (a.material_id?.id ?? a.material_id) === materialId);
+        const existing = stockAlerts.find(a => alertMaterialId(a) === materialId);
         const payload = { material_id: materialId, prag_min: pragMin, notify_user_ids: userIds, active: true };
         const progress = formatProgress.current[`alarm:${materialId}`] ||= {};
-        const record = existing ? await pb.collection('material_stock_alerts').update(existing.id, payload) : { ...payload, id: await createWarehouseRecord(pb, 'material_stock_alerts', 'alarm', payload, progress) };
+        const record = existing ? await pb.collection('material_stock_alerts').update<StockAlert>(existing.id, payload) : { ...payload, id: await createWarehouseRecord(pb, 'material_stock_alerts', 'alarm', payload, progress) };
         delete formatProgress.current[`alarm:${materialId}`];
         setStockAlerts(previous => [...previous.filter(a => a.id !== record.id), record]);
         setAlarmPragByMat(previous => { if (previous[materialId] !== String(pragMin)) return previous; const next = { ...previous }; delete next[materialId]; return next; });
@@ -362,9 +369,10 @@ export default function PaginaMagazie() {
     });
   };
   const deactivateAlarm = async (materialId: string) => {
-    const existing = stockAlerts.find(a => (a.material_id?.id ?? a.material_id) === materialId);
+    if (isReadOnly || savingAlarmId || alarmState !== 'ready') return;
+    const existing = stockAlerts.find(a => alertMaterialId(a) === materialId);
     if (isReadOnly || !existing || !confirm(t('stock_alarm_deactivate_confirm'))) return;
-    await actions.run(`alarm:${materialId}`, 'Dezactivarea alertei', async () => { const record = await pb.collection('material_stock_alerts').update(existing.id, { active: false }); setStockAlerts(previous => previous.map(a => a.id === record.id ? record : a)); });
+    await actions.run(`alarm:${materialId}`, 'Dezactivarea alertei', async () => { const record = await pb.collection('material_stock_alerts').update<StockAlert>(existing.id, { active: false }); setStockAlerts(previous => previous.map(a => a.id === record.id ? record : a)); });
   };
 
   const filteredData = useMemo(() => {
@@ -491,6 +499,7 @@ export default function PaginaMagazie() {
     requestAnimationFrame(() => document.getElementById('warehouse-active-editor')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   };
 
+  const editLinkedMaterial = useEffectEvent(startEditare);
   useEffect(() => {
     if (!linkedMaterial) { handledMaterialLink.current = ''; return; }
     if (permLoading || loading || magaziePerm === 'none') return;
@@ -505,7 +514,7 @@ export default function PaginaMagazie() {
       if (isReadOnly) {
         setMaterialEditat(material.id); setEditingSnapshot(material);
         setMaterialeDeschise(previous => ({ ...previous, [material.id]: true }));
-      } else startEditare(material);
+      } else editLinkedMaterial(material);
     });
     return () => { cancelled = true; };
   }, [linkedMaterial, permLoading, loading, magaziePerm, materiale, isReadOnly]);
@@ -628,7 +637,7 @@ export default function PaginaMagazie() {
   };
 
   const [generatingPdfId, setGeneratingPdfId] = useState<string | null>(null);
-  const [logMiscari, setLogMiscari] = useState<Record<string, { intrari: any[]; iesiri: any[]; error?: boolean }>>({});
+  const [logMiscari, setLogMiscari] = useState<Record<string, StockLog>>({});
   const [logRefresh,setLogRefresh]=useState(0),logGeneration=useRef(0);
 
   const genereazaPdfQr = async (m: Material) => {
@@ -696,13 +705,13 @@ export default function PaginaMagazie() {
     if (logMiscari[materialId]) return;
     const generation=logGeneration.current;
     try {
-      const list = await pb.collection("stoc_miscari").getFullList({
+      const list = await pb.collection("stoc_miscari").getFullList<StockMovement>({
         filter: `material_id="${materialId}"`,
         sort: "-created",
         expand: "comanda_id,format_id,user_id",
       });
-      const intrari = (list as any[]).filter((x) => x.tip === "intrare");
-      const iesiri = (list as any[]).filter((x) => x.tip === "iesire");
+      const intrari = list.filter((x) => x.tip === "intrare");
+      const iesiri = list.filter((x) => x.tip === "iesire");
       if(generation!==logGeneration.current)return;
       setLogMiscari((prev) => ({ ...prev, [materialId]: { intrari, iesiri } }));
     } catch {
@@ -711,16 +720,17 @@ export default function PaginaMagazie() {
     }
   };
 
+  const loadOpenLog = useEffectEvent(loadLogMiscari);
   useEffect(() => {
     Object.entries(materialeDeschise).forEach(([id, open]) => {
-      if (open) loadLogMiscari(id);
+      if (open) void loadOpenLog(id);
     });
   }, [materialeDeschise,logRefresh]);
 
   useEffect(() => {
     if (permLoading) return;
     if (magaziePerm === 'none') router.replace(homePage);
-  }, [permLoading, homePage, magaziePerm]);
+  }, [permLoading, homePage, magaziePerm, router]);
 
   const exportInventory = async (category: Categorie, includeChildren = false) => {
     if (magaziePerm === 'none' || inventoryLock.current) return;
@@ -740,8 +750,8 @@ export default function PaginaMagazie() {
     const isEditing = materialEditat === m.id;
     if (isEditing && !activeEditor) return null;
     const isMatOpen = materialeDeschise[m.id];
-    const alertForMat = (stockAlerts as any[]).find(
-      (a: any) => (a.material_id?.id ?? a.material_id) === m.id
+    const alertForMat = stockAlerts.find(
+      (a) => alertMaterialId(a) === m.id
     );
     const pragVal = alarmPragByMat[m.id] ?? (alertForMat != null ? String(alertForMat.prag_min ?? "") : "");
     const userIdsVal = alarmUserIdsByMat[m.id] ?? (alertForMat?.notify_user_ids ?? []);
@@ -749,7 +759,7 @@ export default function PaginaMagazie() {
     return (
       <MagazieMaterialCard
         key={`${m.id}:${editorEpoch}`} 
-        material={m as MagazieMaterial}
+        material={m}
         alternate={stripeIndex % 2 === 1}
         selected={selectedMaterials.has(m.id)} selectionDisabled={bulkBusy || !!copyProgress.current[m.id]} onSelect={() => setSelectedMaterials(previous => { const next = new Set(previous); if (next.has(m.id)) next.delete(m.id); else next.add(m.id); return next; })}
         editProductCode={editProductCode} onEditProductCode={setEditProductCode}
@@ -775,6 +785,8 @@ export default function PaginaMagazie() {
         savingFormatPriceId={savingFormatPriceId}
         logMiscari={logMiscari[m.id]}
         onReloadHistory={() => { logGeneration.current++; setLogMiscari(previous => { const next = { ...previous }; delete next[m.id]; return next; }); setLogRefresh(version => version + 1); }}
+        alarmState={alarmState}
+        onRetryAlarms={fetchAlertsAndUsers}
         stockAlerts={stockAlerts}
         usersList={usersList}
         alarmPrag={pragVal}

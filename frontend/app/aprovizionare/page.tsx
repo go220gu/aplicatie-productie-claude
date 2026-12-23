@@ -1,4 +1,5 @@
 "use client";
+import type { AprovMaterial } from '@/lib/aprovizionareFormatPrice';
 import dynamic from 'next/dynamic';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 const OrderedMaterialsDialog = dynamic(() => import('@/components/OrderedMaterialsDialog'), { ssr: false });
@@ -13,7 +14,7 @@ import AprovizionareDraftStatus from '@/components/AprovizionareDraftStatus';
 import { appendProcurementImport } from '@/lib/procurementImport';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import pb, { safeUnsubscribe } from '@/lib/pocketbase';
+import pb from '@/lib/pocketbase';
 import {
   fingerprintNecesar,
   formatNecesarModificat,
@@ -73,7 +74,7 @@ type ComandaAprov = {
   titlu: string;
   termen_limita: string;
   status_flux?: Record<string, string>;
-  necesar_aprovizionare?: any;
+  necesar_aprovizionare?: unknown;
   necesar_aprovizionare_meta?: NecesarAprovizionareMeta | null;
   aprovizionare_extra?: AprovizionareExtra;
 };
@@ -116,43 +117,28 @@ function loadLedFilter(): Record<string, boolean> {
         return parsed;
       }
     }
-  } catch (_) {}
+  } catch {}
   return { oprit: true, in_curs: true, terminat: true };
 }
 function hasAprovizionareActive(flux?: Record<string, string>): boolean {
   const v = flux?.aprovizionare;
-  return !!v && APROV_LED_VALUES.includes(v);
+  return !!v && APROV_LED_VALUES.some(value => value === v);
 }
 
-function getLedColor(val?: string): string {
-  switch (val) {
-    case 'terminat':
-      return 'bg-green-500 border-green-600';
-    case 'in_curs':
-      return 'bg-yellow-400 border-yellow-500';
-    case 'oprit':
-      return 'bg-red-500 border-red-600';
-    default:
-      return 'bg-slate-200 border-slate-300';
-  }
-}
 
 function AprovOrderExpand({ open, children }: { open: boolean; children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(open);
-  const [visible, setVisible] = useState(open);
-
+  const [expanded, setExpanded] = useState(open);
+  const visible = open && expanded;
   useEffect(() => {
     if (open) {
-      setMounted(true);
-      const raf = requestAnimationFrame(() => setVisible(true));
-      return () => cancelAnimationFrame(raf);
+      const frame = requestAnimationFrame(() => setExpanded(true));
+      return () => cancelAnimationFrame(frame);
     }
-    setVisible(false);
-    const timer = window.setTimeout(() => setMounted(false), 320);
+    const timer = window.setTimeout(() => setExpanded(false), 320);
     return () => window.clearTimeout(timer);
   }, [open]);
 
-  if (!mounted) return null;
+  if (!open && !expanded) return null;
 
   return (
     <div
@@ -222,14 +208,14 @@ function CentralizatorEmbed({
   const [showPreturi, setShowPreturi] = useState(!!initialExtra?.show_preturi);
   const [monedaPreturi, setMonedaPreturi] = useState<AprovMoneda>(initialExtra?.moneda_preturi ?? 'EUR');
   const [screenshots, setScreenshots] = useState<string[]>(() => getAprovScreenshots(initialExtra));
-  const [materiale, setMateriale] = useState<{ id: string; nume: string; expand?: any }[]>([]);
+  const [materiale, setMateriale] = useState<AprovMaterial[]>([]);
   const [formate, setFormate] = useState<{ id: string; nume: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const lastPersistedFpRef = useRef<string>(fingerprintNecesar(initialNecesar));
 
-  useEffect(() => {
+  const applyInitial = React.useEffectEvent(() => {
     if (draft.acceptRemote(initialNecesar)) lastPersistedFpRef.current = fingerprintNecesar(initialNecesar);
     setNecesarMeta(initialMeta ?? null);
     if (extrasSave.hasUnsaved()) return;
@@ -237,7 +223,9 @@ function CentralizatorEmbed({
     setShowPreturi(!!extra.show_preturi);
     setMonedaPreturi(extra.moneda_preturi ?? 'EUR');
     setScreenshots(getAprovScreenshots(extra));
-  }, [comandaId, initialNecesar, initialMeta, initialExtra]);
+  });
+  useEffect(() => { applyInitial(); }, [comandaId, initialNecesar, initialMeta, initialExtra]);
+  const currentHandlers = React.useEffectEvent(() => ({draft, onExtraChange, onNecesarSaved}));
 
   useEffect(() => {
     let cancelled = false;
@@ -245,8 +233,8 @@ function CentralizatorEmbed({
     (async () => {
       try {
         const [matRes, fmtRes, cmdRes] = await Promise.all([
-          pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }),
-          pb.collection('formate').getFullList({ sort: 'nume' }),
+          pb.collection('materiale').getFullList<(typeof materiale)[number]>({ sort: 'nume', expand: 'formate_suportate' }),
+          pb.collection('formate').getFullList<(typeof formate)[number]>({ sort: 'nume' }),
           pb.collection('comenzi').getOne(comandaId, {
             fields: 'necesar_aprovizionare,necesar_aprovizionare_meta,aprovizionare_extra',
           }),
@@ -254,13 +242,14 @@ function CentralizatorEmbed({
         if (cancelled) return;
         setMateriale(matRes);
         setFormate(fmtRes);
-        const raw = (cmdRes as any).necesar_aprovizionare;
+        const raw = cmdRes.necesar_aprovizionare;
         const rows = normalizeNecesarAprovizionare(raw);
-        const extra = parseAprovizionareExtra((cmdRes as any).aprovizionare_extra);
+        const extra = parseAprovizionareExtra(cmdRes.aprovizionare_extra);
         const show = !!extra.show_preturi;
         const rowsWithPrices = show ? fillAprovPricesFromDb(rows, matRes, fmtRes, true) : rows;
+        const {draft, onExtraChange, onNecesarSaved} = currentHandlers();
         if (draft.acceptRemote(rowsWithPrices, rows)) lastPersistedFpRef.current = fingerprintNecesar(rowsWithPrices);
-        setNecesarMeta(parseNecesarAprovizionareMeta((cmdRes as any).necesar_aprovizionare_meta));
+        setNecesarMeta(parseNecesarAprovizionareMeta(cmdRes.necesar_aprovizionare_meta));
         setShowPreturi(show);
         setMonedaPreturi(extra.moneda_preturi ?? 'EUR');
         setScreenshots(getAprovScreenshots(extra));
@@ -290,8 +279,8 @@ function CentralizatorEmbed({
   const refetchMateriale = async () => {
     try {
       const [matRes, fmtRes] = await Promise.all([
-        pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }),
-        pb.collection('formate').getFullList({ sort: 'nume' }),
+        pb.collection('materiale').getFullList<(typeof materiale)[number]>({ sort: 'nume', expand: 'formate_suportate' }),
+        pb.collection('formate').getFullList<(typeof formate)[number]>({ sort: 'nume' }),
       ]);
       setMateriale(matRes);
       setFormate(fmtRes);
@@ -302,7 +291,7 @@ function CentralizatorEmbed({
 
   const saveNecesar = async (payload = draft.rowsRef.current, sendNotification?: boolean) => {
     return draft.save(async (snapshot, baseRows) => {
-      const user = pb.authStore.model as any;
+      const user = pb.authStore.record;
       const { fingerprint, meta } = await persistNecesarAprovizionare({
         comandaId, payload: snapshot, baseRows, previousFingerprint: lastPersistedFpRef.current,
         orderTitlu, orderClient, notify: sendNotification ? true : 'if_changed', markSeenForUserId: user?.id,
@@ -344,12 +333,13 @@ function CentralizatorEmbed({
   const handleGridNavigation = (
     rowIdx: number,
     colName: string,
-    directionOrKey: any,
+    directionOrKey: 'prev' | 'next' | 'key',
     totalRows: number,
-    _isInputNumber = false,
-    e?: React.KeyboardEvent
+    ...navigation: [numeric?: boolean, event?: React.KeyboardEvent]
   ) => {
-    if (directionOrKey === 'key' && e) {
+    const [, e] = navigation;
+    if (directionOrKey === 'key') {
+      if (!e) return;
       if (
         e.key === 'ArrowRight' &&
         (e.target as HTMLInputElement).selectionStart === (e.target as HTMLInputElement).value.length
@@ -390,7 +380,7 @@ function CentralizatorEmbed({
     }, 50);
   };
 
-  const updateRow = (idx: number, field: keyof AprovRow, val: any) => {
+  const updateRow = <K extends keyof AprovRow>(idx: number, field: K, val: AprovRow[K]) => {
     setNecesar((current) => current.map((row, index) => index === idx ? { ...row, [field]: val } : row));
   };
   const patchRow = (idx: number, patch: Partial<AprovRow>) => {
@@ -563,12 +553,12 @@ export default function AprovizionareDashboardPage() {
     const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
     if (!isPortrait && !isNarrow) return;
     const doc = typeof document !== 'undefined' ? document.documentElement : null;
-    const orient = typeof screen !== 'undefined' ? (screen as any).orientation : null;
+    const orient = typeof screen !== 'undefined' ? (screen.orientation as ScreenOrientation & { lock?: (mode: 'landscape') => Promise<void> }) : null;
     if (!doc?.requestFullscreen || !orient?.lock) return;
     doc.requestFullscreen()
       .then(() => {
         fullscreenForLandscapeRef.current = true;
-        orient.lock('landscape').catch(() => {});
+        orient.lock?.('landscape').catch(() => {});
       })
       .catch(() => {});
   };
@@ -576,7 +566,7 @@ export default function AprovizionareDashboardPage() {
   const releaseLandscapeOnCollapse = () => {
     if (!fullscreenForLandscapeRef.current) return;
     fullscreenForLandscapeRef.current = false;
-    const orient = typeof screen !== 'undefined' ? (screen as any).orientation : null;
+    const orient = typeof screen !== 'undefined' ? screen.orientation : null;
     orient?.unlock?.();
     if (typeof document !== 'undefined' && document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
@@ -603,7 +593,7 @@ export default function AprovizionareDashboardPage() {
   useEffect(() => {
     try {
       localStorage.setItem(APROV_ONLY_UNSEEN_KEY, onlyUnseen ? '1' : '0');
-    } catch (_) {}
+    } catch {}
   }, [onlyUnseen]);
 
   useEffect(() => {
@@ -620,7 +610,7 @@ export default function AprovizionareDashboardPage() {
     setSeenMap(loadSeenFingerprints(userId));
     try {
       window.localStorage.setItem(key, '1');
-    } catch (_) {}
+    } catch {}
     unseenMigratedRef.current = true;
   }, [userId, orders]);
 
@@ -646,7 +636,7 @@ export default function AprovizionareDashboardPage() {
   useEffect(() => {
     try {
       localStorage.setItem(APROV_LED_STORAGE_KEY, JSON.stringify(ledFilter));
-    } catch (_) {}
+    } catch {}
   }, [ledFilter]);
 
   const unseenCount = useMemo(() => {
@@ -677,12 +667,12 @@ export default function AprovizionareDashboardPage() {
   const fetchOrders = async () => {
     const request = ++ordersRequest.current;
     try {
-      const list = await pb.collection('comenzi').getFullList({
+      const list = await pb.collection('comenzi').getFullList<ComandaAprov>({
         sort: '-termen_limita',
         fields: 'id,ibee_id,client,titlu,termen_limita,status_flux,necesar_aprovizionare,necesar_aprovizionare_meta,aprovizionare_extra',
       });
       if (request !== ordersRequest.current) return;
-      const filtered = (list as ComandaAprov[]).filter((c) => hasAprovizionareActive(c.status_flux));
+      const filtered = list.filter((c) => hasAprovizionareActive(c.status_flux));
       setOrders((previous) => {
         const fresh = filtered.map((c) => ({
           ...c,
@@ -784,7 +774,7 @@ export default function AprovizionareDashboardPage() {
   useEffect(() => {
     if (permLoading) return;
     if (aprovPerm === 'none') router.replace(homePage);
-  }, [permLoading, homePage, aprovPerm]);
+  }, [permLoading, homePage, aprovPerm, router]);
 
   if (permLoading) return <div className="p-10 text-slate-500">Se încarcă...</div>;
   if (aprovPerm === 'none') return null;

@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
         if (res.ok) return NextResponse.json({ success: true });
         return NextResponse.json({ error: 'Eroare la comunicarea cu serverul' }, { status: 500 });
-    } catch (error) {
+    } catch {
         return NextResponse.json({ error: 'Eroare server' }, { status: 500 });
     }
 }

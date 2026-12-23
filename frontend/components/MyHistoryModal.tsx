@@ -2,43 +2,43 @@ import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import { X, Clock } from 'lucide-react';
 
+function readTaskMetadata(items: { id: string }[]) {
+    const map: Record<string, { label?: string }> = {};
+    for (const log of items) {
+        const sessionId = log?.id;
+        if (!sessionId) continue;
+        try {
+            const raw =
+                window.localStorage.getItem(`work_session_custom_task_${sessionId}`) ??
+                window.localStorage.getItem(`work_session_custom_task_label_${sessionId}`);
+            if (!raw) continue;
+            if (typeof raw === 'string' && raw.startsWith('{')) {
+                const parsed = JSON.parse(raw);
+                map[sessionId] = parsed;
+            } else {
+                map[sessionId] = { label: raw };
+            }
+        } catch {
+            // ignore localStorage errors
+        }
+    }
+    return map;
+}
+
 export default function MyHistoryModal({ onClose }: { onClose: () => void }) {
-    const [logs, setLogs] = useState<any[]>([]);
-    const [taskMetaBySessionId, setTaskMetaBySessionId] = useState<Record<string, any>>({});
+    const [logs, setLogs] = useState<import("pocketbase").RecordModel[]>([]);
+    const [taskMetaBySessionId, setTaskMetaBySessionId] = useState<Record<string, { label?: string }>>({});
 
     useEffect(() => {
         pb.collection('work_sessions').getList(1, 50, {
             filter: `user="${pb.authStore.model?.id}" && end!=""`,
             sort: '-start',
             expand: 'comanda'
-        }).then(res => setLogs(res.items));
+        }).then(res => {
+            setLogs(res.items);
+            setTaskMetaBySessionId(readTaskMetadata(res.items));
+        });
     }, []);
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-        if (!logs?.length) return;
-
-        const map: Record<string, any> = {};
-        for (const log of logs) {
-            const sessionId = log?.id;
-            if (!sessionId) continue;
-            try {
-                const raw =
-                    window.localStorage.getItem(`work_session_custom_task_${sessionId}`) ??
-                    window.localStorage.getItem(`work_session_custom_task_label_${sessionId}`);
-                if (!raw) continue;
-                if (typeof raw === 'string' && raw.startsWith('{')) {
-                    const parsed = JSON.parse(raw);
-                    map[sessionId] = parsed;
-                } else {
-                    map[sessionId] = { label: raw };
-                }
-            } catch {
-                // ignore localStorage errors
-            }
-        }
-        setTaskMetaBySessionId(map);
-    }, [logs]);
 
     const formatDuration = (seconds: number) => {
         const h = Math.floor(seconds / 3600);

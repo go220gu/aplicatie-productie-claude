@@ -1,124 +1,55 @@
-import { NextResponse } from 'next/server';
-import PocketBase from 'pocketbase';
+import { diagnosticRoute, findTag, linkedTags, plannedMachine, type DiagnosticOrder, type DiagnosticTag, type DiagnosticUser } from '@/lib/server/diagnosticRoute';
 
-export async function POST(request: Request) {
-  try {
-    const { comandaId, operatorEmail } = await request.json();
-    
-    const pb = new PocketBase(process.env.NEXT_PUBLIC_POCKETBASE_URL);
-    await pb.admins.authWithPassword(
-      process.env.POCKETBASE_ADMIN_EMAIL!,
-      process.env.POCKETBASE_ADMIN_PASSWORD!
-    );
+export const POST = diagnosticRoute('operator-link', async (pb, { comandaId, operatorEmail }) => {
+  const { items } = await pb.collection('users').getList<DiagnosticUser>(1, 1, {
+    filter: pb.filter('email={:email}', { email: operatorEmail }),
+    fields: 'id,email,name,nume_complet,assigned_machines',
+  });
+  const operator = items[0];
+  if (!operator) return { ok: false, error: 'Operatorul nu a fost găsit.' };
 
-    // 1. Găsește user-ul operator
-    const operator = await pb.collection('users').getFirstListItem(`email="${operatorEmail}"`).catch(() => null);
-    if (!operator) {
-      return NextResponse.json({ ok: false, error: `User ${operatorEmail} nu există!` });
+  const order = await pb.collection('comenzi').getOne<DiagnosticOrder>(comandaId);
+  const tags = await pb.collection('global_tags').getFullList<DiagnosticTag>({
+    fields: 'id,nume,tip,user_associated,linked_operators',
+  });
+  const machineKeys = Object.keys(order.planificare_resurse || {});
+  const machineNames = machineKeys.map(key => plannedMachine(key, tags));
+  const people = order.tags_persoane || [];
+
+  function describe(tag: DiagnosticTag | undefined, machine: boolean) {
+    if (!tag) return { tagExists: false, linkedOperators: [], operatorLinked: false };
+    const accounts = new Map<string, string>();
+    const refs = machine ? linkedTags(tag) : [tag.id];
+    for (const ref of refs) {
+      const person = tags.find(item => item.id === ref);
+      if (person?.user_associated) accounts.set(person.user_associated, person.nume);
     }
-
-    // 2. Citește comanda
-    const comanda = await pb.collection('comenzi').getOne(comandaId);
-    const planificare = (comanda as any).planificare_resurse || {};
-    const tagsPersoane = (comanda as any).tags_persoane || [];
-    const machineKeys = Object.keys(planificare);
-
-    // 3. Extrage numele utilajelor
-    const machineNames = machineKeys.map(key => key.split('_')[0]);
-
-    // 4. Citește toate tag-urile relevante
-    const allTags = await pb.collection('global_tags').getFullList({ expand: 'linked_operators' });
-
-    // 5. Verifică fiecare utilaj
-    const machineTagsInfo = [];
-    for (const machineName of machineNames) {
-      const tagObj = allTags.find((t: any) => t.nume === machineName);
-      
-      if (!tagObj) {
-        machineTagsInfo.push({
-          utilaj: machineName,
-          tagExists: false,
-          linkedOperators: [],
-          operatorLinked: false
-        });
-        continue;
-      }
-
-      const linkedOps = tagObj.expand?.linked_operators;
-      const opsArray = linkedOps ? (Array.isArray(linkedOps) ? linkedOps : [linkedOps]) : [];
-      const operatorIds = opsArray.map((op: any) => op.id);
-      const operatorNames = opsArray.map((op: any) => (op as any).nume_complet || (op as any).name || (op as any).email);
-
-      machineTagsInfo.push({
-        utilaj: machineName,
-        tagExists: true,
-        tagId: (tagObj as any).id,
-        linkedOperatorIds: operatorIds,
-        linkedOperatorNames: operatorNames,
-        operatorLinked: operatorIds.includes(operator.id)
-      });
-    }
-
-    // 6. Verifică tags_persoane
-    const tagsPersoaneInfo = [];
-    for (const tagName of tagsPersoane) {
-      const tagObj = allTags.find((t: any) => t.nume === tagName);
-      
-      if (!tagObj) {
-        tagsPersoaneInfo.push({
-          tag: tagName,
-          tagExists: false,
-          linkedOperators: [],
-          operatorLinked: false
-        });
-        continue;
-      }
-
-      const linkedOps = tagObj.expand?.linked_operators;
-      const opsArray = linkedOps ? (Array.isArray(linkedOps) ? linkedOps : [linkedOps]) : [];
-      const operatorIds = opsArray.map((op: any) => op.id);
-      const operatorNames = opsArray.map((op: any) => (op as any).nume_complet || (op as any).name || (op as any).email);
-
-      tagsPersoaneInfo.push({
-        tag: tagName,
-        tagExists: true,
-        tagId: (tagObj as any).id,
-        linkedOperatorIds: operatorIds,
-        linkedOperatorNames: operatorNames,
-        operatorLinked: operatorIds.includes(operator.id)
-      });
-    }
-
-    return NextResponse.json({
-      ok: true,
-      operator: {
-        id: operator.id,
-        email: operator.email,
-        nume: (operator as any).nume_complet || (operator as any).name || operator.email
-      },
-      comanda: {
-        id: comandaId,
-        titlu: (comanda as any).titlu,
-        machineKeys: machineKeys,
-        machineNames: machineNames,
-        tags_persoane: tagsPersoane
-      },
-      machineTagsInfo,
-      tagsPersoaneInfo,
-      summary: {
-        totalUtilaje: machineNames.length,
-        utilizeLegateCorect: machineTagsInfo.filter(m => m.operatorLinked).length,
-        totalTagsPersoane: tagsPersoane.length,
-        tagsPersoaneLegateCorrct: tagsPersoaneInfo.filter(t => t.operatorLinked).length,
-        operatorArPrimeaNotificari: machineTagsInfo.some(m => m.operatorLinked) || tagsPersoaneInfo.some(t => t.operatorLinked)
-      }
-    });
-
-  } catch (error: any) {
-    return NextResponse.json({
-      ok: false,
-      error: error.message,
-      stack: error.stack
-    }, { status: 500 });
+    const assigned = machine && !!operator.assigned_machines?.includes(tag.id);
+    return {
+      tagExists: true, tagId: tag.id,
+      linkedOperatorIds: [...accounts.keys()],
+      linkedOperatorNames: [...accounts.values()],
+      operatorLinked: assigned || accounts.has(operator.id),
+    };
   }
-}
+
+  const machineTagsInfo = machineNames.map(utilaj => ({
+    utilaj, ...describe(tags.find(tag => tag.nume === utilaj && (!tag.tip || tag.tip === 'utilaj')), true),
+  }));
+  const tagsPersoaneInfo = people.map(tag => ({ tag, ...describe(findTag(tags, tag), false) }));
+
+  return {
+    ok: true,
+    operator: { id: operator.id, email: operator.email, nume: operator.nume_complet || operator.name || operator.email },
+    comanda: { id: comandaId, titlu: order.titlu, machineKeys, machineNames, tags_persoane: people },
+    machineTagsInfo,
+    tagsPersoaneInfo,
+    summary: {
+      totalUtilaje: machineNames.length,
+      utilizeLegateCorect: machineTagsInfo.filter(m => m.operatorLinked).length,
+      totalTagsPersoane: people.length,
+      tagsPersoaneLegateCorrct: tagsPersoaneInfo.filter(t => t.operatorLinked).length,
+      operatorArPrimeaNotificari: machineTagsInfo.some(m => m.operatorLinked) || tagsPersoaneInfo.some(t => t.operatorLinked),
+    },
+  };
+});

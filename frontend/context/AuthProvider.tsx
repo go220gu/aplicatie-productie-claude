@@ -3,8 +3,10 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import pb from "@/lib/pocketbase";
 
+type AuthUser = typeof pb.authStore.record;
+
 interface AuthContextType {
-  user: any;
+  user: AuthUser;
   isAdmin: boolean;
   isLoading: boolean;
   refreshAuth: () => void;
@@ -18,12 +20,12 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Funcție care procesează userul și determină dacă e admin
-  const processUser = (model: any) => {
+  const processUser = (model: AuthUser) => {
       if (!model) {
           setUser(null);
           setIsAdmin(false);
@@ -32,14 +34,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       setUser(model);
       
-      const roles = model.roluri || [];
-      // Verificăm toate posibilitățile pentru Admin
-      const isAdm = 
-        roles.includes('admin') || 
-        model.username === 'admin' || 
-        (model.email && model.email.includes('admin')); // Fallback
-      
-      setIsAdmin(!!isAdm);
+      const roles: unknown = model.roluri;
+      setIsAdmin(Array.isArray(roles) ? roles.includes('admin') : roles === 'admin');
   };
 
   useEffect(() => {
@@ -51,6 +47,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         // 2. Verificăm dacă avem ceva în memorie
         if (pb.authStore.isValid && pb.authStore.model) {
+            const initialToken = pb.authStore.token;
             try {
                 // --- FIXUL SUPREM: AUTH REFRESH ---
                 // Nu avem încredere doar în localStorage. Cerem date proaspete de la server.
@@ -63,8 +60,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             } catch (error) {
                 console.error("Sesiune expirată sau invalidă:", error);
                 // Dacă token-ul nu mai e bun, curățăm tot
-                const status = Number((error as { status?: number }).status);
-                if (status === 401 || status === 403) pb.authStore.clear();
+                const status = error && typeof error === "object" && "status" in error ? Number(error.status) : 0;
+                if (isMounted && initialToken === pb.authStore.token && (status === 401 || status === 403)) pb.authStore.clear();
                 if (isMounted) {
                     processUser(pb.authStore.isValid ? pb.authStore.record : null);
                     if (status !== 401 && status !== 403) window.dispatchEvent(new CustomEvent('app-recovery-error', { detail: 'Conexiunea pentru verificarea sesiunii nu a răspuns. Sesiunea locală a fost păstrată; încearcă reîncărcarea când conexiunea revine.' }));

@@ -7,7 +7,8 @@ import { Send } from "lucide-react";
 const COLLECTION = "operator_chat";
 const LIMIT = 50;
 
-function senderLabel(record: any): string {
+type OperatorMessage = { id: string; text: string; created: string; expand?: { user_id?: { nume_complet?: string; email?: string } } };
+function senderLabel(record: OperatorMessage): string {
   const u = record.expand?.user_id;
   if (u?.nume_complet) return String(u.nume_complet).trim();
   if (u?.email) return String(u.email);
@@ -24,18 +25,20 @@ function formatTime(str: string): string {
 }
 
 export default function OperatorChatWidget({ utilaj }: { utilaj: string }) {
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<OperatorMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const load = () => {
+  const version = useRef(0);
+  const load = React.useCallback(() => {
+    const request = ++version.current;
     if (!utilaj) return;
     pb.collection(COLLECTION)
-      .getList(1, LIMIT, { filter: `utilaj="${utilaj}"`, sort: "-created", expand: "user_id", requestKey: null })
-      .then((res) => setMessages(res.items || []))
-      .catch(() => setMessages([]));
-  };
+      .getList<OperatorMessage>(1, LIMIT, { filter: `utilaj="${utilaj}"`, sort: "-created", expand: "user_id", requestKey: null })
+      .then((res) => { if (request === version.current) setMessages(res.items); })
+      .catch(() => { if (request === version.current) setMessages([]); });
+  }, [utilaj]);
 
   useEffect(() => {
     if (!utilaj) return;
@@ -48,7 +51,7 @@ export default function OperatorChatWidget({ utilaj }: { utilaj: string }) {
       .then((u) => { unsub = u; })
       .catch(() => {});
     return () => { unsub?.(); };
-  }, [utilaj]);
+  }, [utilaj, load]);
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
@@ -66,9 +69,9 @@ export default function OperatorChatWidget({ utilaj }: { utilaj: string }) {
       });
       setInput("");
       load();
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      alert(e?.message || "Nu s-a putut trimite mesajul.");
+      alert((e instanceof Error && e.message) || "Nu s-a putut trimite mesajul.");
     } finally {
       setSending(false);
     }

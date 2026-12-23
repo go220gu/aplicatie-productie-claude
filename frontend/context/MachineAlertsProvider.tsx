@@ -31,18 +31,19 @@ export default function MachineAlertsProvider({ children }: { children: ReactNod
   const audio = useRef<AudioContext | null>(null);
   const sounded = useRef(new Set<string>());
   const refreshVersion = useRef(0);
+  const invalidateRefresh = useCallback(() => { refreshVersion.current++; }, []);
   const refresh = useCallback(async (isCurrent: () => boolean = () => true) => {
     if (!userId) return;
     const version = ++refreshVersion.current;
     const [notices, pending, problems] = await Promise.allSettled([
-      pb.collection("notificari").getFullList({ filter: pb.filter('citit = false && link ~ "machine_alert=" && (user_id = {:user} || link ~ {:sender})', { user: userId, sender: `machine_sender=${encodeURIComponent(userId)}&` }), sort: "created", requestKey: null }),
+      pb.collection("notificari").getFullList<MachineAlert>({ filter: pb.filter('citit = false && link ~ "machine_alert=" && (user_id = {:user} || link ~ {:sender})', { user: userId, sender: `machine_sender=${encodeURIComponent(userId)}&` }), sort: "created", requestKey: null }),
       issuesEnabled && reviewEnabled ? workflowIssueRequest<MachineAlert[]>('/pending-reviews') : Promise.resolve([]),
       issuesEnabled ? pb.collection('workflow_issues').getFullList({ filter: 'state!="resolved" && order_ref!=""', fields: 'id,order_ref', requestKey: null }) : Promise.resolve([]),
     ]);
     if (version !== refreshVersion.current || !isCurrent()) return;
     if (pending.status === 'fulfilled') setReviews(pending.value);
     if (problems.status === 'fulfilled') setProblemOrderIds([...new Set(problems.value.map(record => String(record.order_ref)).filter(Boolean))]);
-    if (notices.status === 'fulfilled') setAlerts((notices.value as unknown as MachineAlert[]).filter((row) => {
+    if (notices.status === 'fulfilled') setAlerts(notices.value.filter((row) => {
       const info = machineAlertInfo(row.link);
       return info && (row.user_id === userId || info.senderId === userId);
     }));
@@ -58,8 +59,8 @@ export default function MachineAlertsProvider({ children }: { children: ReactNod
     pb.collection("notificari").subscribe("*", event => { if (notificationRefreshRelevant(event.record, 'machine')) reload(); }).then(stop => { if (disposed) stop(); else unsubscribe = stop; }).catch(() => {});
     if (issuesEnabled) pb.collection('workflow_issues').subscribe('*', reload).then(stop => { if (disposed) stop(); else stopIssues = stop; }).catch(() => {});
     void work.refresh();
-    return () => { disposed = true; work.stop(); refreshVersion.current++; unsubscribe?.(); stopIssues?.(); };
-  }, [userId, refresh]);
+    return () => { disposed = true; work.stop(); invalidateRefresh(); unsubscribe?.(); stopIssues?.(); };
+  }, [userId, refresh, issuesEnabled, invalidateRefresh]);
 
   // Reconciliation while the app is open; an external scheduler can call the same
   // server worker when all browsers are closed. PocketBase hooks are not required.
@@ -152,7 +153,7 @@ export default function MachineAlertsProvider({ children }: { children: ReactNod
     if (info?.kind === "schedule" && info.senderId === userId && !alert.citit) pendingByMachine[info.machineId] = (pendingByMachine[info.machineId] || 0) + 1;
   }
   const sendScheduleAlert = async (machine: MachineTag) => {
-    if (!userId || sending.current) return;
+    if (!user || !userId || sending.current) return;
     if (pendingByMachine[machine.id] && !retries.current[machine.id]) return;
     sending.current = true; setSendingMachine(machine.id);
     try {

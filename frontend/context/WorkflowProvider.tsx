@@ -1,5 +1,5 @@
 "use client";
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { mapBatches, mergeViewBatch } from '@/lib/refreshWork';
 import { useAuth } from '@/context/AuthProvider';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
@@ -24,7 +24,8 @@ export default function WorkflowProvider({ children }: { children: ReactNode }) 
   const generation = useRef(0);
   const refs = useRef(new Map<string, number>()), [visible, setVisible] = useState<string[]>([]);
   const [result, setResult] = useState<{ actor: string; views: Record<string, WorkflowView> }>({ actor: '', views: {} });
-  const resultRef = useRef(result); resultRef.current = result;
+  const resultRef = useRef(result);
+  useLayoutEffect(() => { resultRef.current = result; }, [result]);
   const [selection, setSelection] = useState({ actor: '', target: '', templates: false });
   const register = useCallback((target: string) => {
     if (!workflowTargetValid(target)) return () => {};

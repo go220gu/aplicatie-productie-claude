@@ -16,6 +16,7 @@ export const useScrollRestoration = () => {
   });
 
   useEffect(() => {
+    const scrollState = state.current;
     // Configurare cheie
     const key = `scrollPos:${pathname}`;
     state.current.key = key;
@@ -70,14 +71,13 @@ export const useScrollRestoration = () => {
         // Polling rapid (50ms) pentru a prinde momentul când datele se încarcă
         intervalId = setInterval(() => {
           let currentHeight = 0;
-          let currentScroll = 0;
+
 
           if (target instanceof Window) {
             currentHeight = document.documentElement.scrollHeight;
-            currentScroll = window.scrollY;
           } else {
             currentHeight = (target as HTMLElement).scrollHeight;
-            currentScroll = (target as HTMLElement).scrollTop;
+
           }
 
           // Dacă containerul a crescut suficient
@@ -146,7 +146,7 @@ export const useScrollRestoration = () => {
     // Cleanup final la unmount-ul paginii
     return () => {
       observer.disconnect();
-      if (state.current.cleanupListener) state.current.cleanupListener();
+      scrollState.cleanupListener?.();
     };
 
   }, [pathname, searchParams]);

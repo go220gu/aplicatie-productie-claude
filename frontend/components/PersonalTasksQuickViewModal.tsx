@@ -1,11 +1,17 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import type { OrderPreview } from "@/lib/calendarWeek";
 import pb from "@/lib/pocketbase";
 import { useAuth } from "@/context/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useActivity } from "@/context/ActivityContext";
 import { X, Play, PauseCircle, CheckSquare, Square } from "lucide-react";
+
+type QuickTask = {
+  id: string; titlu?: string; deadline?: string; progress?: number; prioritate?: string;
+  done?: boolean; comanda?: string | OrderPreview | null;
+};
 
 const COLLECTION_TASKS = "personal_tasks";
 
@@ -39,45 +45,48 @@ export default function PersonalTasksQuickViewModal() {
   const { currentSession, startActivity, stopActivity } = useActivity();
 
   const [open, setOpen] = useState(false);
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<QuickTask[]>([]);
   const [loading, setLoading] = useState(false);
-  const [comenziMetaById, setComenziMetaById] = useState<Record<string, any>>({});
+  const [comenziMetaById, setComenziMetaById] = useState<Record<string, OrderPreview>>({});
   const [taskContextMenu, setTaskContextMenu] = useState<{ taskId: string; x: number; y: number } | null>(null);
 
-  const reloadTasks = async () => {
+  const version = React.useRef(0);
+  const reloadTasks = React.useCallback(async () => {
+    const current = ++version.current;
     if (!userId) return;
     setLoading(true);
     try {
-      const res: any = await pb.collection(COLLECTION_TASKS).getFullList({
+      const res = await pb.collection(COLLECTION_TASKS).getFullList<QuickTask>({
         filter: `user="${userId}"`,
         sort: "-created",
         expand: "comanda",
         requestKey: null,
       });
-      setTasks((res as any)?.items || res || []);
+      if (current === version.current) setTasks(res);
     } catch {
-      setTasks([]);
+      if (current === version.current) setTasks([]);
     } finally {
-      setLoading(false);
+      if (current === version.current) setLoading(false);
     }
-  };
+  }, [userId]);
 
+  const invalidateTasks = React.useCallback(() => { version.current++; }, []);
   useEffect(() => {
     const onOpen = () => {
       if (isLoading) return;
       if (!userId) return;
-      setOpen(true);
-      // Dacă e deschis deja, tot reîncărcăm ca să vedem task-urile noi.
-      reloadTasks();
+      if (open) void reloadTasks();
+      else setOpen(true);
     };
     window.addEventListener("personal-task-quick-view", onOpen);
     return () => window.removeEventListener("personal-task-quick-view", onOpen);
-  }, [isLoading, userId]);
+  }, [isLoading, userId, open, reloadTasks]);
 
   useEffect(() => {
     if (!open || !userId) return;
-    reloadTasks();
-  }, [open, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+    void reloadTasks();
+    return invalidateTasks;
+  }, [open, userId, reloadTasks, invalidateTasks]);
 
   // Rezolvă ID-urile de comenzi (dacă expand nu a întors obiectul complet)
   useEffect(() => {
@@ -103,21 +112,18 @@ export default function PersonalTasksQuickViewModal() {
 
     const filter = comandaIds.map((id) => `id="${sanitizeFilterTerm(id)}"`).join(" || ");
 
+    let cancelled = false;
     pb.collection("comenzi")
-      .getFullList({
+      .getFullList<OrderPreview>({
         filter,
         fields: "id,client,titlu,termen_limita,ibee_id",
         requestKey: null,
       })
-      .then((res: any) => {
-        const items = res?.items || res || [];
-        const map: Record<string, any> = {};
-        (items as any[]).forEach((c: any) => {
-          if (c?.id) map[c.id] = c;
-        });
-        setComenziMetaById(map);
+      .then(items => {
+        if (!cancelled) setComenziMetaById(Object.fromEntries(items.map(c => [c.id, c])));
       })
-      .catch(() => setComenziMetaById({}));
+      .catch(() => { if (!cancelled) setComenziMetaById({}); });
+    return () => { cancelled = true; };
   }, [open, tasks]);
 
   useEffect(() => {
@@ -125,7 +131,7 @@ export default function PersonalTasksQuickViewModal() {
     const onRefresh = () => reloadTasks();
     window.addEventListener("personal-tasks-refresh", onRefresh);
     return () => window.removeEventListener("personal-tasks-refresh", onRefresh);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, reloadTasks]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,7 +150,7 @@ export default function PersonalTasksQuickViewModal() {
 
   if (!open) return null;
 
-  const resolveTaskComandaId = (task: any) => {
+  const resolveTaskComandaId = (task: QuickTask) => {
     const c = task?.comanda;
     if (!c) return null;
     if (typeof c === "string") return c;
@@ -302,7 +308,7 @@ export default function PersonalTasksQuickViewModal() {
         </div>
       </div>
 
-      {taskContextMenu && (
+      {taskContextMenu && tasks.some(task => task.id === taskContextMenu.taskId) && (
         <div
           className="fixed inset-0 z-[260] bg-black/20 backdrop-blur-[1px]"
           onClick={(e) => {
@@ -311,17 +317,8 @@ export default function PersonalTasksQuickViewModal() {
         >
           {(() => {
             const ctxTask = tasks.find((x) => x.id === taskContextMenu.taskId);
+            if (!ctxTask) return null;
             const comandaId = resolveTaskComandaId(ctxTask);
-            const activeComandaId =
-              currentSession?.expand?.comanda?.id ||
-              currentSession?.comanda?.id ||
-              currentSession?.comanda;
-            const activeTaskId = currentSession?.task_id || currentSession?.taskId;
-            const isActive = activeTaskId
-              ? ctxTask?.id
-                ? String(activeTaskId) === String(ctxTask.id)
-                : false
-              : !!comandaId && !!activeComandaId && String(activeComandaId) === String(comandaId);
             const canStop = !!currentSession;
 
             return (

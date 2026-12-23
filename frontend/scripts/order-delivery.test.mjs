@@ -8,7 +8,7 @@ import ts from 'typescript';
 import PocketBase from 'pocketbase';
 const root=path.resolve(import.meta.dirname,'../..');
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-function load(file,overrides={}){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'frontend',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,{module,exports:module.exports,window:{},URL,FormData,Date,console,require:name=>{if(name in overrides)return overrides[name];const filename=name.startsWith('@/')?name.slice(2):path.relative(path.join(root,'frontend'),path.resolve(path.dirname(path.join(root,'frontend',file)),name));return load(filename+'.ts',overrides);}});return module.exports;}
+function load(file,overrides={}){const testModule={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'frontend',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,{module: testModule,exports:testModule.exports,window:{},URL,FormData,Date,console,require:name=>{if(name in overrides)return overrides[name];const filename=name.startsWith('@/')?name.slice(2):path.relative(path.join(root,'frontend'),path.resolve(path.dirname(path.join(root,'frontend',file)),name));return load(filename+'.ts',overrides);}});return testModule.exports;}
 const delivery=load('lib/orderDelivery.ts');
 test('delivered deadlines stop being late; partial delivery remains active; delivery-only tabs are detected',()=>{
   const past={status:'livrata',termen_limita:'2000-01-01'};assert(!delivery.orderDeadlineLate(past));assert(delivery.orderDeadlineLate({...past,status:'noua'}));assert(delivery.orderDeadlineLate({...past,status:'livrat_partial'}));
@@ -45,6 +45,27 @@ test('delivery dates are stamped with the status write, preserved on edits and r
     const legacy=await admin.collection('comenzi').create({status:'noua'});await admin.collection('comenzi').update(order.id,{status:'noua'});await new Promise(r=>setTimeout(r,10));const redelivered=await admin.collection('comenzi').update(order.id,{status:'livrat'});assert(Date.parse(redelivered.livrata_la)>Date.parse(saved.livrata_la));
     const partial=await admin.collection('comenzi').update(legacy.id,{status:'livrat_partial'});assert.equal(partial.livrata_la,'');
     const direct=await admin.collection('comenzi').create({status:'livrat'});assert(direct.livrata_la);
+    await admin.collections.create({name:'calendar_entries',type:'base',fields:[
+      {name:'comanda',type:'relation',collectionId:schema.id,maxSelect:1},
+      {name:'done',type:'bool'},{name:'group_id',type:'text'},
+    ]});
+    const calendar=admin.collection('calendar_entries');
+    const first=await calendar.create({comanda:direct.id});
+    const second=await calendar.create({comanda:direct.id,group_id:'group'});
+    const machine=await calendar.create({comanda:direct.id,group_id:'machine-task:1'});
+    const unrelated=await calendar.create({comanda:legacy.id});
+    const {syncCalendarChecks,calendarDeliveryRows}=load('lib/calendarDelivery.ts');
+    for (const [status,done] of [['livrat',true],['in_productie',false]]) {
+      await admin.collection('comenzi').update(direct.id,{status});
+      await syncCalendarChecks(admin,direct.id,status,[]);
+      const entries=await calendar.getFullList({expand:'comanda'});
+      for (const id of [first.id,second.id]) {
+        const row=entries.find(r=>r.id===id);
+        assert.equal(row.done,done);
+        assert.equal(calendarDeliveryRows([row],[])[0].orderInProduction,!done);
+      }
+      for (const id of [machine.id,unrelated.id]) assert.equal(entries.find(r=>r.id===id).done,false);
+    }
     // Simulate an existing delivered record from before this feature, bypassing only the test hook.
     const raw=new PocketBase(admin.baseURL);raw.authStore.save(admin.authStore.token,admin.authStore.record);const historical=await raw.collection('comenzi').create({status:'livrat'});assert.equal((await admin.collection('comenzi').update(historical.id,{status:'livrat',titlu:'Old delivery'})).livrata_la,'');
   }finally{child.kill();}

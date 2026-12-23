@@ -1,4 +1,6 @@
 import pb from '@/lib/pocketbase';
+import { syncCalendarChecks } from './calendarDelivery';
+import { isOrderDelivered, isProductionStatus } from './orderDelivery';
 
 /** Valori IBEE pentru care nu se verifică duplicatul (ex. N/A pe mai multe comenzi). */
 export function isIbeeDuplicateCheckSkipped(ibeeId: string): boolean {
@@ -11,58 +13,27 @@ export function escapePbFilterValue(s: string) {
 }
 
 export function getLivratStatusSlug(statusesList: { slug?: string; nume?: string }[]): string {
-  // Preferă „livrata” dacă există în workflow
-  const livrata = statusesList.find((s) => s.slug === 'livrata');
-  if (livrata?.slug) return livrata.slug;
-  const found = statusesList.find(
-    (s) =>
-      s.slug === 'livrat' ||
-      String(s.nume ?? '').toLowerCase().includes('livrat')
-  );
-  return found?.slug || 'livrata';
+  return statusesList.find(s => s.slug === 'livrata')?.slug
+    || statusesList.find(s => s.slug && isOrderDelivered(s.slug, statusesList))?.slug || 'livrata';
 }
 
-export function isLivratStatus(slug: string, statusesList: { slug?: string; nume?: string }[]): boolean {
-  const s = String(slug ?? '').toLowerCase();
-  if (s === 'livrat' || s === 'livrata' || s === 'livrat_partial') return true;
-  const def = statusesList.find((st) => st.slug === slug);
-  return !!def && String(def.nume ?? '').toLowerCase().includes('livrat');
-}
-
-/**
- * Setează statusul comenzii pe livrată / livrat și scoate din Gantt (in_productie=false).
- * Returnează slug-ul folosit, sau null dacă nu s-a schimbat (deja livrată / fără id).
- */
-export async function markOrderAsLivrata(orderId: string | null | undefined): Promise<string | null> {
-  if (!orderId) return null;
-  const statuses = await pb.collection('workflow_statuses').getFullList({
+export async function setCalendarOrderDelivery(orderId: string, done: boolean): Promise<string | null> {
+  const statuses = await pb.collection('workflow_statuses').getFullList<{ slug?: string; nume?: string }>({
     sort: 'ordine',
     requestKey: null,
   });
-  const slug = getLivratStatusSlug(statuses);
-
-  let prevStatus = '';
-  let titlu = '';
-  let client = '';
-  try {
-    const order = await pb.collection('comenzi').getOne(orderId, {
-      fields: 'id,status,titlu,client',
-      requestKey: null,
-    });
-    prevStatus = String(order.status || '');
-    titlu = String(order.titlu || '');
-    client = String(order.client || '');
-    if (isLivratStatus(prevStatus, statuses)) return null;
-  } catch {
-    // continuăm cu update; dacă id-ul e invalid, update-ul va eșua
-  }
-
-  await pb.collection('comenzi').update(orderId, {
-    status: slug,
-    in_productie: false,
+  const slug = done ? getLivratStatusSlug(statuses)
+    : statuses.find(s => s.slug && isProductionStatus(s.slug, statuses))?.slug;
+  if (!slug) throw new Error('Lipsește statusul „În producție” din configurare.');
+  const order = await pb.collection('comenzi').getOne(orderId, {
+    fields: 'id,status,titlu,client', requestKey: null,
   });
-
-  const statusNume = statuses.find((s: any) => s.slug === slug)?.nume || slug;
+  if (done ? isOrderDelivered(order.status, statuses) : isProductionStatus(order.status, statuses)) return null;
+  const titlu = String(order.titlu || '');
+  const client = String(order.client || '');
+  await pb.collection('comenzi').update(orderId, done ? { status: slug, in_productie: false } : { status: slug });
+  await syncCalendarChecks(pb, orderId, slug, statuses);
+  const statusNume = statuses.find(s => s.slug === slug)?.nume || slug;
   try {
     const { sendFromRule, sendStatusNotificationRules } = await import('@/lib/notifications');
     await sendFromRule(
@@ -118,6 +89,6 @@ export async function findIbeeDuplicate(
     : `ibee_id="${esc}"`;
   const existing = await pb.collection('comenzi').getList(1, 1, { filter });
   if (existing.totalItems === 0) return null;
-  const conflict = existing.items[0] as any;
+  const conflict = existing.items[0];
   return { id: conflict.id, client: conflict.client, titlu: conflict.titlu };
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import PreviewImage from 'next/image';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { getReferintaDisplayName, downloadReferintaFile } from '@/lib/referinteVizualeFiles';
-import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, Download, FileText, Presentation } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, Download, Presentation } from 'lucide-react';
 
 type Simulare = { id: string; imagine: string; nume_original?: string; [key: string]: unknown };
 
@@ -38,8 +39,8 @@ export default function ReferinteVizualeViewer({ items, initialIndex, getFileUrl
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft') hasPrev && goPrev();
-      if (e.key === 'ArrowRight') hasNext && goNext();
+      if (e.key === 'ArrowLeft' && hasPrev) goPrev();
+      if (e.key === 'ArrowRight' && hasNext) goNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -114,10 +115,10 @@ export default function ReferinteVizualeViewer({ items, initialIndex, getFileUrl
       <div ref={containerRef} className="flex-1 overflow-hidden flex items-center justify-center p-4 min-h-0" onWheel={handleWheel} style={{ cursor: image && zoom > 1 && isPanning ? 'grabbing' : image && zoom > 1 ? 'grab' : 'default' }}>
         {image && (
           <div className="w-full h-full flex items-center justify-center overflow-hidden" onMouseDown={handleMouseDown}>
-            <img
+            <PreviewImage unoptimized width={1024} height={768}
               src={url}
               alt={displayName}
-              className="max-w-full max-h-full object-contain select-none"
+              className="w-auto h-auto max-w-full max-h-full object-contain select-none"
               style={{ transform: `scale(${zoom}) translate(${pan.x}px, ${pan.y}px)`, pointerEvents: 'none' }}
               draggable={false}
             />

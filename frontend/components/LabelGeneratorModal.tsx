@@ -48,20 +48,19 @@ const KIND_OPTIONS: { id: LabelKind; label: string; icon: React.ReactNode; needs
 const qrUrlCache = new Map<string, string>();
 
 function QrPreviewImage({ text, sizePx }: { text: string; sizePx: number }) {
-  const [src, setSrc] = useState<string | null>(null);
   const key = text.trim() || " ";
+  return <QrImage key={key} content={key} sizePx={sizePx} />;
+}
 
+function QrImage({ content, sizePx }: { content: string; sizePx: number }) {
+  const [src, setSrc] = useState(() => qrUrlCache.get(content) ?? null);
   useEffect(() => {
+    if (src) return;
     let cancelled = false;
-    const cached = qrUrlCache.get(key);
-    if (cached) {
-      setSrc(cached);
-      return;
-    }
-    getQrDataUrl(key)
+    getQrDataUrl(content)
       .then((url) => {
         if (cancelled) return;
-        qrUrlCache.set(key, url);
+        qrUrlCache.set(content, url);
         setSrc(url);
       })
       .catch(() => {
@@ -70,7 +69,7 @@ function QrPreviewImage({ text, sizePx }: { text: string; sizePx: number }) {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [content, src]);
 
   if (!src) {
     return (

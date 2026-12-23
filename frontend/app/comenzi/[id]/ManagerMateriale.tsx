@@ -1,13 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import pb from "@/lib/pocketbase";
 
+type MaterialFormat = { id: string; nume: string; stoc: number };
+type Material = {
+  id: string; nume: string; pret_unitar: number; moneda: string; unitate_masura: string;
+  expand?: { formate_via_material_id?: MaterialFormat[] };
+};
+type MaterialLine = {
+  id: string; cantitate: number;
+  expand?: { material_id?: Material; format_id?: MaterialFormat };
+};
+type Requirement = MaterialLine & { cost_estimat: number };
+
 export default function ManagerMateriale({ comandaId }: { comandaId: string }) {
+  return <OrderMaterials key={comandaId} comandaId={comandaId} />;
+}
+
+function OrderMaterials({ comandaId }: { comandaId: string }) {
   // Date incarcate
-  const [necesar, setNecesar] = useState<any[]>([]);
-  const [consum, setConsum] = useState<any[]>([]);
-  const [materiale, setMateriale] = useState<any[]>([]);
+  const [necesar, setNecesar] = useState<Requirement[]>([]);
+  const [consum, setConsum] = useState<MaterialLine[]>([]);
+  const [materiale, setMateriale] = useState<Material[]>([]);
   
   // State pentru Formulare
   const [selectedMat, setSelectedMat] = useState("");
@@ -16,23 +31,26 @@ export default function ManagerMateriale({ comandaId }: { comandaId: string }) {
   // State pentru Consum (Format vs Vrac)
   const [selectedFormat, setSelectedFormat] = useState(""); // Daca alege un format specific
 
-  const loadData = async () => {
-    try {
-      // Incarcam listele existente
-      const [nec, con, mat] = await Promise.all([
-        pb.collection('necesar_materiale').getList(1, 100, { filter: `comanda_id="${comandaId}"`, expand: 'material_id' }),
-        pb.collection('consum_materiale').getList(1, 100, { filter: `comanda_id="${comandaId}"`, expand: 'material_id,format_id' }),
-        pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_via_material_id' })
-      ]);
+  const request = useRef(0);
+  const invalidate = useCallback(() => { request.current++; }, []);
+  const loadData = useCallback(() => {
+    const id = ++request.current;
+    return Promise.all([
+      pb.collection('necesar_materiale').getList<Requirement>(1, 100, { filter: `comanda_id="${comandaId}"`, expand: 'material_id' }),
+      pb.collection('consum_materiale').getList<MaterialLine>(1, 100, { filter: `comanda_id="${comandaId}"`, expand: 'material_id,format_id' }),
+      pb.collection('materiale').getFullList<Material>({ sort: 'nume', expand: 'formate_via_material_id' })
+    ]).then(([nec, con, mat]) => {
+      if (id !== request.current) return;
       setNecesar(nec.items);
       setConsum(con.items);
       setMateriale(mat);
-    } catch (e) {
-      console.error(e);
-    }
-  };
+    }).catch(console.error);
+  }, [comandaId]);
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    loadData();
+    return invalidate;
+  }, [loadData, invalidate]);
 
   // --- LOGICA ADAUGARE NECESAR (Planificare) ---
   const adaugaNecesar = async () => {
@@ -200,7 +218,7 @@ export default function ManagerMateriale({ comandaId }: { comandaId: string }) {
                  onChange={e => setSelectedFormat(e.target.value)}
                >
                  <option value="">-- Din Vrac / Resturi --</option>
-                 {getFormateMaterial().map((f: any) => (
+                 {getFormateMaterial().map(f => (
                    <option key={f.id} value={f.id}>{f.nume} (Stoc: {f.stoc} buc)</option>
                  ))}
                </select>

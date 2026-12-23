@@ -14,6 +14,12 @@ function load(path, imports = {}, globals = {}) {
 const helper = load('../lib/requestTimeout.ts');
 const features = load('../lib/appFeatures.ts');
 const imports = { react: React, 'react/jsx-runtime': jsxRuntime, '@/lib/pocketbase': { default: { authStore: { token: 'fixture-only' } } }, '@/context/AuthProvider': {}, '@/lib/appFeatures': features, '@/lib/appFeatureRuntime': {}, '@/lib/requestTimeout': helper };
+// The provider imports these for React effects outside requestAppFeatures.
+Object.assign(imports, {
+  '@/lib/settingsRefresh': {},
+  '@/lib/runtimeUiSettings': {},
+  '@/lib/uiTypography': {},
+});
 const caller = () => new AbortController();
 
 test('reproduces the old pre-fetch failure when AbortSignal.any is absent, while the patched request succeeds', async () => {

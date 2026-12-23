@@ -216,6 +216,26 @@ test("status appearance and progress agree with operator states", () => {
   assert.equal(helpers.machineProgress({ progress: 130 }), 100); assert.equal(helpers.machineProgress({ progress: -5 }), 0);
 });
 
+test("Gantt ignores cancelled drops and preserves hidden orders after a valid move", () => {
+  const saved = [];
+  const { handleDragEnd } = extracted("app/productie/page.tsx", ["handleDragEnd"], {
+    filteredTasks: ["a", "b"].map(id => ({ id, originalId: id, isCustomParent: true })),
+    customOrder: ["a", "b", "hidden"], sortBy: "custom",
+    arrayMove: (items, from, to) => {
+      const next = [...items];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    },
+    setCustomOrder: order => saved.push([...order]),
+    saveGanttPrefs: prefs => saved.push([...prefs.ganttCustomOrder]),
+  });
+  const active = { id: "a" };
+  for (const over of [null, active, { id: "missing" }]) handleDragEnd({ active, over });
+  assert.deepEqual(saved, []);
+  handleDragEnd({ active, over: { id: "b" } });
+  assert.deepEqual(saved, [["b", "a", "hidden"], ["b", "a", "hidden"]]);
+});
+
 function extracted(file, names, context) {
   context.dependenciesEnabled ??= false;
   const source = read(file);
@@ -272,6 +292,20 @@ test('machine-name drop exposes the selected date and accepts orders and standal
   assert.equal(calls.length,2,'Read-only views cannot schedule via a machine name');
   Chip(props);
   assert.deepEqual(plain(destination.data),{machineBarId:'cnc'},'Without an editable date only bar reordering remains available');
+});
+
+test('Alt activates window transfer without starting local drag on the same handle', () => {
+  const {default:Handle}=load('components/CalendarWorkDragHandle.tsx',{'@dnd-kit/core':{},'react/jsx-runtime':jsxRuntime,'lucide-react':{GripVertical:()=>null}});
+  const calls = [];
+  const handle = Handle({listeners:{onMouseDown:()=>calls.push('local')},onWindowDrag:()=>calls.push('window')});
+  const event = {button:0,altKey:true,currentTarget:{},stopPropagation(){}};
+  handle.props.onMouseDown(event);
+  assert.equal(event.currentTarget.draggable,true);
+  handle.props.onDragStart(event);
+  handle.props.onDragEnd(event);
+  assert.equal(event.currentTarget.draggable,false);
+  handle.props.onMouseDown({...event,altKey:false});
+  assert.deepEqual(calls,['window','local']);
 });
 
 test('work drag handle forwards mouse, touch and pointer sensors without opening the card editor', () => {
@@ -438,7 +472,9 @@ test("editing and moving a free task retain the latest operator progress, detail
 test("main-calendar queries and pin operations isolate free machine tasks", () => {
   assert.match(week.calendarEntriesLoadFilter("2026-10-19", "2026-10-25"), /group_id !~ "machine-task:"/);
   const source = read("app/calendar/page.tsx");
-  assert(source.includes('slot=${targetSlot} && group_id !~ "machine-task:"'));
+  const pin = source.slice(source.indexOf('const togglePin ='), source.indexOf('const handleDragEnd ='));
+  assert.match(pin, /filter: calendarEntriesLoadFilter\(/);
+  assert.match(pin, /calendarPinMoves\(source, current\)/);
   assert.deepEqual(plain(standalone.standaloneTasksAsOrders([{ id: "regular", group_id: "g_normal", notes: "Not metadata" }], machines)), []);
   assert.throws(() => standalone.standaloneTaskPayload({ ...freeInput, title: " " }));
   assert.throws(() => standalone.standaloneTaskPayload({ ...freeInput, end: "2026-10-18" }));
@@ -447,7 +483,10 @@ test("main-calendar queries and pin operations isolate free machine tasks", () =
 test("main-card background preserves the manually selected color for every operator state", () => {
   const dnd = { useDraggable: () => ({ attributes: {}, listeners: {}, setNodeRef: () => {}, isDragging: false, transform: null }), useDroppable: () => ({ setNodeRef: () => {}, isOver: false }) };
   const common = { react: { ...React, default: React }, "react-dom": { createPortal: (children) => children }, "react/jsx-runtime": jsxRuntime, "@dnd-kit/core": dnd, "lucide-react": {}, "@/lib/calendarWeek": week, "@/lib/machineCalendar": helpers, "@/lib/machineStandaloneTasks": standalone, "@/lib/serverPaths": serverPaths, "@/components/OpenExplorerButton": { default: () => null }, "@/components/ServerFolderBrowser": { default: () => null }, "@/components/MachineOrderSearch": { default: () => null }, "@/components/MachineHoverDrawer": { default: () => null }, "@/components/MachineBarChip": { default: () => null }, "@/hooks/useCalendarToday": {}, "@/hooks/useMachineDrawerLayout": {} };
-  common['@/components/CalendarProgressButton'] = { default: () => null };
+  let editing = false;
+  common['@/context/AppFeaturesProvider'] = {useAppFeature:()=>editing};
+  common['lucide-react'] = { SlidersHorizontal:()=>null };
+  common['@/components/CalendarProgressButton'] = { default: ({target}) => target ? 'quick-editor' : null };
   common['./SurveyJobDeleteButton'] = { default: () => null };
   common['@/lib/surveyJobs'] = load('lib/surveyJobs.ts');
   common['next/link'] = {default:({children,...props})=>React.createElement('a',props,children)};
@@ -455,6 +494,24 @@ test("main-card background preserves the manually selected color for every opera
   common['@/components/MachineProgressDial'] = load('components/MachineProgressDial.tsx', common);
   const bar = load("components/CalendarMachineBar.tsx", common);
   const { default: Slot } = load("components/CalendarSlotCell.tsx", { ...common, "@/context/MachineAlertsProvider": { useMachineAlerts: () => ({ problemOrderIds: [] }) }, "@/lib/calendarWindows": calendarWindows, "@/components/CalendarMachineBar": bar, "@dnd-kit/utilities": { CSS: { Translate: { toString: () => undefined } } } });
+  common['lucide-react'].Check = function Check() { return null; };
+  for (const [done, background] of [[true,'bg-emerald-50'],[false,'bg-amber-100']]) {
+    const card = renderToStaticMarkup(React.createElement(Slot, {
+      dayKey: freeInput.start, dayLabel:'Luni', slot:0, onToggleDone:()=>{},
+      entry:{id:'card',comanda:'order',slot:0,day:freeInput.start,done,orderInProduction:!done,color:'blue'},
+      onOpen:()=>{}, onMouseMove:()=>{}, onMouseLeave:()=>{},
+    }));
+    assert.ok(card.split('>')[0].includes(background));
+    assert.ok(card.includes('aria-pressed="'+done+'"'));
+  }
+  for (editing of [true,false]) {
+    const card = renderToStaticMarkup(React.createElement(Slot, {
+      dayKey: freeInput.start, dayLabel:'Luni', slot:0, entry:{id:'card',comanda:'order',slot:0,day:freeInput.start},
+      onEditProduction:()=>{}, onOpen:()=>{}, onMouseMove:()=>{}, onMouseLeave:()=>{},
+    }));
+    assert.equal(card.includes('quick-editor'), !editing);
+    assert.equal(card.includes('Editează starea operațiilor'), editing);
+  }
   for (const status of ["idle", "running", "paused", "problem", "finished"]) {
     const html = renderToStaticMarkup(React.createElement(Slot, { dayKey: freeInput.start, dayLabel: "Luni", slot: 0,
       entry: { id: "calendar", day: freeInput.start, slot: 0, color: "amber", text: "Comanda" }, isReadOnly: true,
@@ -628,7 +685,7 @@ test("saving order defaults keeps the freshly configured print root", async () =
   const context = {
     settingsId: "settings", orderDefaults: {status: "montaj", prioritate: "normal", tip_deadline: "fix", tip_livrare: "curier"},
     setSavingOrderDefaults: () => {}, alert: () => {}, t: value => value,
-    pb: {collection: name => ({getOne: async id => ({comenzi_defaults: {server_paths: {print: "P:/LatestPrint"}, unknown: "keep"}}),
+    pb: {collection: () => ({getOne: async () => ({comenzi_defaults: {server_paths: {print: "P:/LatestPrint"}, unknown: "keep"}}),
       update: async (id, data) => {written = plain(data);}})},
   };
   await extracted("app/admin/users/page.tsx", ["saveOrderDefaults"], context).saveOrderDefaults();

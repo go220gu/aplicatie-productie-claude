@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import pb from "@/lib/pocketbase";
 import { useGoogleMaps } from "@/components/TransportMap";
 
-type PlacePredictionNew = { text: { toString(): string }; toPlace(): Promise<{ fetchFields(opts: { fields: string[] }): Promise<void>; formattedAddress?: string }> };
+import type { LibraryAddress } from "@/lib/transportProgram";
 
 export function AddressAutocomplete({
   value,
@@ -22,12 +22,11 @@ export function AddressAutocomplete({
 }) {
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
-  const [library, setLibrary] = useState<{ id: string; alias: string; adresa: string }[]>([]);
-  const [googleSuggestions, setGoogleSuggestions] = useState<PlacePredictionNew[]>([]);
+  const [library, setLibrary] = useState<LibraryAddress[]>([]);
+  const [googleSuggestions, setGoogleSuggestions] = useState<google.maps.places.PlacePrediction[]>([]);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
-  const lastRequestRef = useRef<string>("");
-  const sessionTokenRef = useRef<any>(null);
+  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { loaded: mapsLoaded, hasKey: hasMapsKey } = useGoogleMaps();
 
@@ -35,7 +34,7 @@ export function AddressAutocomplete({
 
   useEffect(() => {
     if (!open) return;
-    pb.collection("transport_address_library").getFullList({ sort: "alias" }).then((list) => setLibrary(list)).catch(() => setLibrary([]));
+    pb.collection("transport_address_library").getFullList<(typeof library)[number]>({ sort: "alias" }).then((list) => setLibrary(list)).catch(() => setLibrary([]));
   }, [open]);
 
   const q = query.trim().toLowerCase();
@@ -44,16 +43,18 @@ export function AddressAutocomplete({
   useEffect(() => {
     if (!mapsLoaded || !hasMapsKey || !query.trim() || query.trim().length < 3) {
       setGoogleSuggestions([]);
+      setLoadingGoogle(false);
       setGoogleError(null);
       return;
     }
     const requestQuery = query.trim();
-    lastRequestRef.current = requestQuery;
+    let active = true;
     setLoadingGoogle(true);
     setGoogleError(null);
     (async () => {
       try {
-        const placesLib = await (window as any).google?.maps?.importLibrary("places");
+        const placesLib = await window.google?.maps?.importLibrary("places");
+        if (!active) return;
         if (!placesLib?.AutocompleteSuggestion) {
           setGoogleError("Places API (New) nu e disponibil.");
           setGoogleSuggestions([]);
@@ -61,18 +62,18 @@ export function AddressAutocomplete({
           return;
         }
         if (!sessionTokenRef.current) sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
-        const request: any = {
+        const request: google.maps.places.AutocompleteRequest = {
           input: requestQuery,
           sessionToken: sessionTokenRef.current,
         };
         const { suggestions } = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
-        if (lastRequestRef.current !== requestQuery) return;
+        if (!active) return;
         setGoogleError(null);
-        setGoogleSuggestions((suggestions || []).map((s: any) => s.placePrediction).filter(Boolean));
-      } catch (err: any) {
-        if (lastRequestRef.current !== requestQuery) return;
-        const msg = err?.message || String(err);
-        const is403 = msg.includes("403") || (err?.status === 403);
+        setGoogleSuggestions((suggestions || []).map(s => s.placePrediction).filter(p => p != null));
+      } catch (err) {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        const is403 = msg.includes("403") || (typeof err === "object" && err !== null && "status" in err && err.status === 403);
         const hint = is403
           ? "Acces interzis (403). În Google Cloud: Places API (New) activat, domeniul tău (*.vercel.app sau domeniul exact) la restricții referrer pentru cheie, facturare activată."
           : msg.includes("not enabled") || msg.includes("Legacy")
@@ -81,9 +82,10 @@ export function AddressAutocomplete({
         setGoogleError(hint);
         setGoogleSuggestions([]);
       } finally {
-        if (lastRequestRef.current === requestQuery) setLoadingGoogle(false);
+        if (active) setLoadingGoogle(false);
       }
     })();
+    return () => { active = false; };
   }, [query, mapsLoaded, hasMapsKey]);
 
   useEffect(() => {
@@ -100,17 +102,17 @@ export function AddressAutocomplete({
     setOpen(false);
   };
 
-  const selectGoogle = async (placePrediction: PlacePredictionNew) => {
+  const selectGoogle = async (placePrediction: google.maps.places.PlacePrediction) => {
     try {
-      const place = await placePrediction.toPlace();
+      const place = placePrediction.toPlace();
       await place.fetchFields({ fields: ["formattedAddress"] });
-      const addr = (place as any).formattedAddress || placePrediction.text?.toString?.() || "";
+      const addr = place.formattedAddress || placePrediction.text?.toString?.() || "";
       if (addr) {
         onChange(addr);
         setQuery(addr);
       }
       sessionTokenRef.current = null;
-    } catch (_) {}
+    } catch {}
     setOpen(false);
   };
 

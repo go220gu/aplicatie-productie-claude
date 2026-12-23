@@ -56,6 +56,41 @@ export function slotsForDay(maxSlotIndex: number, minSlots = CALENDAR_MIN_SLOTS)
   return Math.max(minSlots, withSpare);
 }
 
+// Keep actual slot IDs for drops and edits, without mounting thousands of empty rows.
+export function calendarVisibleSlots(entries: Pick<CalendarEntry, "slot">[], minimum: number) {
+  const occupied = new Set(entries.map(e => e.slot));
+  let last = -1;
+  for (const slot of occupied) last = Math.max(last, slot);
+  const count = Math.min(slotsForDay(last, minimum), Math.max(minimum, occupied.size + 16));
+  const rows = Array.from({ length: count }, (_, i) => i);
+  for (const slot of occupied) if (slot >= count) rows.push(slot);
+  return rows.sort((a, b) => a - b);
+}
+
+export function calendarPinMoves(entry: CalendarEntry, entries: CalendarEntry[]) {
+  const group = entry.group_id ? entries.filter(e => e.group_id === entry.group_id) : [entry];
+  const members = new Set(group.map(e => e.id));
+  const reserved = new Set(entries.filter(e => e.pinned && !members.has(e.id)).map(e => e.slot));
+  const moves: { id: string; slot: number; pinned?: boolean }[] = [];
+  const days = new Set<string>();
+  for (const member of group) {
+    if (days.has(member.day)) throw new Error("Grupul are mai multe poziții pe aceeași zi. Separă-le înainte de fixare.");
+    days.add(member.day);
+    let target = 0;
+    while (reserved.has(target)) target++;
+    const rows = entries.filter(e => e.day === member.day);
+    const occupant = rows.find(e => e.slot === target && e.id !== member.id);
+    if (occupant) {
+      const used = new Set(rows.map(e => e.slot));
+      let free = 0;
+      while (used.has(free) || reserved.has(free)) free++;
+      moves.push({ id: occupant.id, slot: free });
+    }
+    moves.push({ id: member.id, slot: target, pinned: true });
+  }
+  return moves;
+}
+
 /** Cel puțin o celulă din rândul `slot` are observații (pe oricare zi). */
 export function slotRowHasNotes(
   dayKeys: string[],
@@ -185,6 +220,12 @@ export function formatWeekRange(weekStart: Date): string {
   return `${a} – ${b}`;
 }
 
+export type OrderPreview = {
+  status?: string;
+  id: string; ibee_id?: string; client?: string; titlu?: string; descriere?: string; termen_limita?: string;
+  elemente_oferta?: { denumire?: string; articol?: string; cantitate?: number; um?: string; descriere?: string }[];
+};
+
 export type CalendarEntry = {
   id: string;
   day: string;
@@ -195,18 +236,27 @@ export type CalendarEntry = {
   color?: string;
   pinned?: boolean;
   done?: boolean;
+  orderInProduction?: boolean;
   group_id?: string;
   expand?: {
-    comanda?: {
-      id: string;
-      ibee_id?: string;
-      client?: string;
-      titlu?: string;
-      descriere?: string;
-      elemente_oferta?: any[];
-    };
+    comanda?: OrderPreview;
   };
 };
+
+export const mapPbCalendarRows = (list: CalendarEntry[]): CalendarEntry[] =>
+  list.map((r) => ({
+    id: r.id,
+    day: r.day,
+    slot: Number(r.slot) || 0,
+    comanda: typeof r.comanda === "string" ? r.comanda : r.comanda || undefined,
+    text: r.text || "",
+    notes: r.notes || "",
+    color: r.color || "",
+    pinned: !!r.pinned,
+    done: !!r.done,
+    group_id: r.group_id || "",
+    expand: r.expand,
+  }));
 
 export function newCalendarGroupId() {
   return `g_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;

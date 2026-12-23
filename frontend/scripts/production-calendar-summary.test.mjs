@@ -11,16 +11,16 @@ const root = path.resolve(import.meta.dirname, '..'), modules = new Map();
 class WorkflowIssueError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 function load(file, source) {
   if (!source && modules.has(file)) return modules.get(file);
-  const module = { exports: {} };
+  const testModule = { exports: {} };
   const code = ts.transpileModule(source || fs.readFileSync(path.join(root, 'lib', file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(code, { module, exports: module.exports, Buffer, require: name => {
+  vm.runInNewContext(code, { module: testModule, exports: testModule.exports, Buffer, require: name => {
     if (name === 'node:crypto') return crypto;
     if (name === './workflowIssuesService') return { WorkflowIssueError };
     assert(name.startsWith('.'), name);
     return load(path.posix.normalize(path.posix.join(path.posix.dirname(file), name + '.ts')));
   } });
-  if (!source) modules.set(file, module.exports);
-  return module.exports;
+  if (!source) modules.set(file, testModule.exports);
+  return testModule.exports;
 }
 const filename = 'server/productionRevisionsService.ts', source = fs.readFileSync(path.join(root, 'lib', filename), 'utf8');
 const ast = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true), cls = ast.statements.find(ts.isClassDeclaration);

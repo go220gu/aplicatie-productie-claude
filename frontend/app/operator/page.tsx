@@ -17,9 +17,9 @@ import { sendFromRule } from '@/lib/notifications';
 import { Calendar as CalendarIcon, MessageSquare, AlertCircle, Download } from 'lucide-react';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import { useLanguage } from '@/context/LanguageContext';
-import Sidebar from "@/components/Sidebar";
+
 import OperatorChatWidget from "@/components/OperatorChatWidget";
-import { machineCarryoverInfo, machineHasProblem, operatorCompletionHistory, machinesForOperator, tasksForMachineOperator, type MachineTag } from "@/lib/machineCalendar";
+import { machineCarryoverInfo, machineHasProblem, operatorCompletionHistory, machinesForOperator, tasksForMachineOperator, type MachineOrder, type MachinePlan, type MachineTag } from "@/lib/machineCalendar";
 import { useCalendarToday } from "@/hooks/useCalendarToday";
 import { postponeOperatorTask, reportOperatorProblem, resolvedProblemChange } from "@/lib/machineOperatorActions";
 import OperatorProgressControl from "@/components/OperatorProgressControl";
@@ -28,20 +28,28 @@ import { OperatorTaskShell, OperatorTaskText } from "@/components/OperatorTaskPr
 import { toLocalDateStr } from "@/lib/calendarWeek";
 import { MACHINE_TASK_FILTER, standaloneMetadata, standalonePlanPayload, standaloneTasksAsOrders, type StandaloneTaskRecord } from "@/lib/machineStandaloneTasks";
 
+type OperatorTask = MachineOrder & {
+    _machineKey?: string; _fromHistory?: boolean; comanda_id?: string;
+    este_ferma?: boolean; path_nas?: string;
+};
+type Completion = Pick<MachineOrder, 'id' | 'titlu' | 'client' | 'ibee_id'> & {
+    comanda_id: string; machine_key?: string; data_finalizare: string;
+};
+
 const operatorTaskId = (task: { id: string; _machineKey?: string }) => `${task.id}:${task._machineKey || "history"}`;
 
-function safeText(input: any): string { if (input === null || input === undefined) return ""; return String(input).replace(/[^a-z0-9]/gi, '_'); }
+function safeText(input: unknown): string { if (input === null || input === undefined) return ""; return String(input).replace(/[^a-z0-9]/gi, '_'); }
 function stripDiacritics(s: string): string {
   const map: Record<string, string> = { ă: 'a', â: 'a', î: 'i', ș: 's', ț: 't', Ă: 'A', Â: 'A', Î: 'I', Ș: 'S', Ț: 'T' };
-  return String(s).replace(/[\u0103\u00e2\u00ee\u0219\u021b\u0102\u00c2\u00ce\u0218\u021a]/g, (c) => (map as any)[c] ?? c);
+  return String(s).replace(/[\u0103\u00e2\u00ee\u0219\u021b\u0102\u00c2\u00ce\u0218\u021a]/g, (c) => map[c] ?? c);
 }
 const PDF_PAGE_BOTTOM = 275;
 const PDF_CONTENT_START = 20;
 
 async function exportOperatorPdfMulti(
-  sections: { utilaj: string; tasks: any[] }[],
+  sections: { utilaj: string; tasks: OperatorTask[] }[],
   date: Date,
-  getDisplayPath: (t: any) => string
+  getDisplayPath: (t: OperatorTask) => string
 ) {
   const { default: jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -53,9 +61,9 @@ async function exportOperatorPdfMulti(
   const infoLabelH = 6;
   const wrap = (text: string, w: number) => doc.splitTextToSize(stripDiacritics(text || '-'), w);
 
-  function getTaskBlockHeight(task: any): number {
+  function getTaskBlockHeight(task: OperatorTask): number {
     const infoH = 4 * lineH + boxPad * 2;
-    const mentiuni = (task as any).mentiuni_operator;
+    const mentiuni = task.mentiuni_operator;
     const mentLines = mentiuni ? wrap(mentiuni, contentW - boxPad * 2) : ['-'];
     const mentH = Math.min(mentLines.length, 6) * lineH + boxPad * 2;
     const path = getDisplayPath(task);
@@ -71,7 +79,7 @@ async function exportOperatorPdfMulti(
     doc.rect(x, y, w, h, 'S');
   };
 
-  const drawTaskBlock = (task: any, idx: number, startY: number) => {
+  const drawTaskBlock = (task: OperatorTask, idx: number, startY: number) => {
     let y = startY;
     const pad = 3;
 
@@ -93,7 +101,7 @@ async function exportOperatorPdfMulti(
     infoContent.forEach((line, i) => { doc.text(line, margin + boxPad, y + boxPad + (i + 1) * lineH - 1); });
     y += infoH + 4;
 
-    const mentiuni = (task as any).mentiuni_operator;
+    const mentiuni = task.mentiuni_operator;
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(180, 83, 9);
     doc.text('Mentiuni', margin + pad, y + 4);
@@ -179,7 +187,7 @@ async function exportOperatorPdfMulti(
   doc.save(fileName);
 }
 
-const CollapsibleSection = ({ title, count, children, defaultOpen = true, color = "bg-slate-50", tour }: any) => {
+const CollapsibleSection = ({ title, count, children, defaultOpen = true, color = "bg-slate-50", tour }: { title: React.ReactNode; count: number; children: React.ReactNode; defaultOpen?: boolean; color?: string; tour?: string }) => {
     const [isOpen, setIsOpen] = useState(defaultOpen);
     return (
         <div data-tour={tour} className="mb-6">
@@ -193,16 +201,16 @@ const CollapsibleSection = ({ title, count, children, defaultOpen = true, color 
 
 const WEEK_DAY_KEYS = ['day_mon', 'day_tue', 'day_wed', 'day_thu', 'day_fri', 'day_sat', 'day_sun'] as const;
 const WeeklyScheduleModal = ({ utilaj, machineNames, machineTags, onClose, t }: { utilaj: string, machineNames: string[], machineTags: MachineTag[], onClose: () => void, t: (k: string) => string }) => {
-    const [schedule, setSchedule] = useState<any[]>([]);
+    const [schedule, setSchedule] = useState<OperatorTask[]>([]);
     const weekDays = WEEK_DAY_KEYS.map(k => t(k));
     
     useEffect(() => {
         const load = async () => {
             const [res, standalone] = await Promise.all([
-                pb.collection('comenzi').getFullList({ filter: 'in_productie=true && status!="livrat"', sort: 'termen_limita' }),
-                pb.collection('calendar_entries').getFullList({ filter: MACHINE_TASK_FILTER, requestKey: null }),
+                pb.collection('comenzi').getFullList<OperatorTask>({ filter: 'in_productie=true && status!="livrat"', sort: 'termen_limita' }),
+                pb.collection('calendar_entries').getFullList<StandaloneTaskRecord>({ filter: MACHINE_TASK_FILTER, requestKey: null }),
             ]);
-            setSchedule([...res, ...standaloneTasksAsOrders(standalone as unknown as StandaloneTaskRecord[], machineTags)]);
+            setSchedule([...res, ...standaloneTasksAsOrders(standalone, machineTags)]);
         };
         load();
     }, [utilaj, machineTags]);
@@ -249,8 +257,8 @@ export default function OperatorInterface() {
     const [selectedUtilaj, setSelectedUtilaj] = useState<string>("");
     const [isMachineLocked, setIsMachineLocked] = useState(false); 
     const [loadingInit, setLoadingInit] = useState(true);
-    const [tasksInCurs, setTasksInCurs] = useState<any[]>([]);
-    const [tasksFinalizate, setTasksFinalizate] = useState<any[]>([]);
+    const [tasksInCurs, setTasksInCurs] = useState<OperatorTask[]>([]);
+    const [tasksFinalizate, setTasksFinalizate] = useState<OperatorTask[]>([]);
     const [currentDate, setCurrentDate] = useState(new Date());
     const today = useCalendarToday();
     const previousToday = React.useRef(today);
@@ -260,7 +268,7 @@ export default function OperatorInterface() {
         if (previous !== today) setCurrentDate((date) => toLocalDateStr(date) === previous ? new Date(`${today}T12:00:00`) : date);
     }, [today]);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
-    const [selectedOrderForFiles, setSelectedOrderForFiles] = useState<any>(null);
+    const [selectedOrderForFiles, setSelectedOrderForFiles] = useState<OperatorTask | null>(null);
     const [showProblemModal, setShowProblemModal] = useState<string | null>(null);
     const [problemText, setProblemText] = useState("");
     const [postponingTask, setPostponingTask] = useState<string | null>(null);
@@ -269,7 +277,7 @@ export default function OperatorInterface() {
     const [showExportPdfModal, setShowExportPdfModal] = useState(false);
     const [exportPdfUtilaje, setExportPdfUtilaje] = useState<Set<string>>(new Set());
     const [nasRoot, setNasRoot] = useState("");
-    const [mentiuniModalTask, setMentiuniModalTask] = useState<any>(null);
+    const [mentiuniModalTask, setMentiuniModalTask] = useState<OperatorTask | null>(null);
     const [mentiuniText, setMentiuniText] = useState("");
 
     const showToast = (msg: string) => { setToastMsg(msg); setTimeout(() => setToastMsg(null), 3000); }
@@ -312,22 +320,22 @@ export default function OperatorInterface() {
         markReadDoneRef.current = true;
         const markRead = async () => {
             try {
-                const res = await pb.collection('operator_chat').getList(1, 500, { sort: '-created', requestKey: null });
+                const res = await pb.collection('operator_chat').getList<{ utilaj: string }>(1, 500, { sort: '-created', requestKey: null });
                 const items = res?.items || [];
-                const utilajeWithChat = [...new Set(items.map((m: any) => m.utilaj).filter(Boolean))];
+                const utilajeWithChat = [...new Set(items.map((m) => m.utilaj).filter(Boolean))];
                 if (utilajeWithChat.length > 0) await markOperatorChatReadForAll(utilajeWithChat);
-            } catch (_) {}
+            } catch {}
         };
         markRead();
     }, [loadingInit]);
 
     useEffect(() => {
-        pb.collection('app_settings').getFirstListItem('').then((res: any) => { if (res?.nas_path) setNasRoot(res.nas_path); }).catch(() => {});
+        pb.collection('app_settings').getFirstListItem('').then((res) => { if (res?.nas_path) setNasRoot(res.nas_path); }).catch(() => {});
     }, []);
 
-    const handleUtilajChange = (e: any) => { const val = e.target.value; setSelectedUtilaj(val); localStorage.setItem("operator_last_utilaj", val); };
+    const handleUtilajChange = (e: React.ChangeEvent<HTMLSelectElement>) => { const val = e.target.value; setSelectedUtilaj(val); localStorage.setItem("operator_last_utilaj", val); };
 
-    const getTasksForUtilajAndDate = useCallback((records: any[], utilaj: string, viewDate: Date): { inCurs: any[]; finalizate: any[] } => {
+    const getTasksForUtilajAndDate = useCallback((records: OperatorTask[], utilaj: string, viewDate: Date): { inCurs: OperatorTask[]; finalizate: OperatorTask[] } => {
         const tasks = tasksForMachineOperator(records, utilaj, viewDate, machineNames.length ? machineNames : [utilaj], new Date(`${today}T12:00:00`));
         return {
             inCurs: tasks.filter((task) => task.planificare_resurse?.[task._machineKey]?.status !== 'finished'),
@@ -342,20 +350,20 @@ export default function OperatorInterface() {
             const viewEnd = new Date(currentDate); viewEnd.setHours(23, 59, 59, 999);
             const esc = (s: string) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
             const [records, completariRes, standalone] = await Promise.all([
-                pb.collection('comenzi').getFullList({ filter: 'in_productie = true && status != "livrat"', sort: 'prioritate,termen_limita', requestKey: null }),
-                pb.collection('operator_completari').getList(1, 500, {
+                pb.collection('comenzi').getFullList<OperatorTask>({ filter: 'in_productie = true && status != "livrat"', sort: 'prioritate,termen_limita', requestKey: null }),
+                pb.collection('operator_completari').getList<Completion>(1, 500, {
                     filter: `utilaj = "${esc(selectedUtilaj)}" && data_finalizare >= "${viewStart.toISOString()}" && data_finalizare <= "${viewEnd.toISOString()}"`,
                     sort: '-data_finalizare',
                     requestKey: null,
-                }).catch(() => ({ items: [] as any[] })),
-                pb.collection('calendar_entries').getFullList({ filter: MACHINE_TASK_FILTER, requestKey: null }),
+                }).catch(() => ({ items: [] })),
+                pb.collection('calendar_entries').getFullList<StandaloneTaskRecord>({ filter: MACHINE_TASK_FILTER, requestKey: null }),
             ]);
             const { inCurs, finalizate } = getTasksForUtilajAndDate([
-                ...records, ...standaloneTasksAsOrders(standalone as unknown as StandaloneTaskRecord[], machineTags),
+                ...records, ...standaloneTasksAsOrders(standalone, machineTags),
             ], selectedUtilaj, currentDate);
             const finalizateIds = new Set(finalizate.map((task) => `${task.id}:${task._machineKey}`));
             const historyOnly = operatorCompletionHistory(completariRes?.items || [], records, finalizateIds);
-            const historyAsTasks = historyOnly.map((c: any) => ({
+            const historyAsTasks = historyOnly.map((c) => ({
                 id: c.id,
                 comanda_id: c.comanda_id,
                 titlu: c.titlu || '',
@@ -382,7 +390,7 @@ export default function OperatorInterface() {
     }, [selectedUtilaj, fetchTasks]);
     useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
-    const updateTaskStatus = async (task: any, newStatus: string, extraData: any = {}, logMessage: string = "") => {
+    const updateTaskStatus = async (task: OperatorTask, newStatus: MachinePlan["status"], extraData: MachinePlan = {}, logMessage: string = "") => {
         if (postponeLock.current) return false;
         postponeLock.current = true;
         const toastMessage = logMessage;
@@ -412,13 +420,13 @@ export default function OperatorInterface() {
         finally { postponeLock.current = false; }
     };
 
-    const updateOrderInDb = async (task: any, machineKey: string, status: string, extraData: any, logMsg: string) => {
+    const updateOrderInDb = async (task: OperatorTask, machineKey: string, status: MachinePlan["status"], extraData: MachinePlan, logMsg: string) => {
         if (task._standaloneTaskId) {
             const record = await pb.collection('calendar_entries').getOne(task._standaloneTaskId) as unknown as StandaloneTaskRecord;
             await pb.collection('calendar_entries').update(record.id, standalonePlanPayload(record, { status, ...extraData }));
             return;
         }
-        const fresh = await pb.collection('comenzi').getOne(task.id);
+        const fresh = await pb.collection('comenzi').getOne<OperatorTask>(task.id);
         const currentPlan = { ...(fresh.planificare_resurse || {}) };
         if (!currentPlan[machineKey]) throw new Error('Operația nu mai există în planificare. Reîncarcă lista.');
         const machinePlan = currentPlan[machineKey] || { start: task.data_start, end: task.termen_limita };
@@ -430,7 +438,7 @@ export default function OperatorInterface() {
     };
 
     /** Istoric persistent: la "Task finalizat" salvăm în operator_completari ca să rămână în "Completate Azi" și după ce comanda e scoasă din Gantt. */
-    const saveCompletionToHistory = async (task: any, machineKey: string) => {
+    const saveCompletionToHistory = async (task: OperatorTask, machineKey: string) => {
         if (task._standaloneTaskId) return;
         try {
             await pb.collection('operator_completari').create({
@@ -448,12 +456,12 @@ export default function OperatorInterface() {
     };
 
     const dependenciesEnabled=useAppFeature('operationDependencies');
-    const handleStart = (task: any) => updateTaskStatus(task, 'running', {}, `▶️ Start lucru`);
-    const handlePause = (task: any) => updateTaskStatus(task, 'paused', {}, `⏸️ Pauză`);
-    const handleFinish = (task: any) => updateTaskStatus(task, 'finished', { progress: 100 }, `✅ Finalizat`);
-    const handleReopen = (task: any) => { if(confirm("Redeschizi?")) updateTaskStatus(task, 'paused', { progress: 90 }, `↩️ Redeschis`); }
-    const handleProgress = (task: any, delta: number) => { const plan = task.planificare_resurse || {}; const key = task._machineKey || Object.keys(plan).find(k => k === selectedUtilaj || k.startsWith(`${selectedUtilaj}_`)) || selectedUtilaj; const currentProg = Number(plan[key]?.progress) || 0; const newProg = Math.min(100, Math.max(0, currentProg + delta)); return updateTaskStatus(task, plan[key]?.status, { progress: newProg }, `Progres: ${newProg}%`); };
-    const handleProblemReport = async (task: any, description: string) => {
+    const handleStart = (task: OperatorTask) => updateTaskStatus(task, 'running', {}, `▶️ Start lucru`);
+    const handlePause = (task: OperatorTask) => updateTaskStatus(task, 'paused', {}, `⏸️ Pauză`);
+    const handleFinish = (task: OperatorTask) => updateTaskStatus(task, 'finished', { progress: 100 }, `✅ Finalizat`);
+    const handleReopen = (task: OperatorTask) => { if(confirm("Redeschizi?")) updateTaskStatus(task, 'paused', { progress: 90 }, `↩️ Redeschis`); }
+    const handleProgress = (task: OperatorTask, delta: number) => { const plan = task.planificare_resurse || {}; const key = task._machineKey || Object.keys(plan).find(k => k === selectedUtilaj || k.startsWith(`${selectedUtilaj}_`)) || selectedUtilaj; const currentProg = Number(plan[key]?.progress) || 0; const newProg = Math.min(100, Math.max(0, currentProg + delta)); return updateTaskStatus(task, plan[key]?.status, { progress: newProg }, `Progres: ${newProg}%`); };
+    const handleProblemReport = async (task: OperatorTask, description: string) => {
         if (postponeLock.current) return false;
         const machine = machineTags.find((item) => item.nume.trim() === selectedUtilaj), actor = pb.authStore.record;
         if (!machine || !actor) return false;
@@ -468,13 +476,13 @@ export default function OperatorInterface() {
         if (!task) return;
         if (await handleProblemReport(task, problemText.trim())) { setShowProblemModal(null); setProblemText(""); }
     };
-    const toggleProblem = async (task: any) => {
+    const toggleProblem = async (task: OperatorTask) => {
         const plan = task.planificare_resurse?.[task._machineKey || selectedUtilaj] || {};
         if (!machineHasProblem(plan)) { setProblemText(""); setShowProblemModal(operatorTaskId(task)); return; }
         const change = resolvedProblemChange(plan);
         await updateTaskStatus(task, String(change.status), change, "Problema a fost rezolvată");
     };
-    const handlePostpone = async (task: any) => {
+    const handlePostpone = async (task: OperatorTask) => {
         if (postponeLock.current) return;
         const machine = machineTags.find((item) => item.nume.trim() === selectedUtilaj);
         const actor = pb.authStore.record;
@@ -484,12 +492,12 @@ export default function OperatorInterface() {
         catch (error) { alert(error instanceof Error ? error.message : "Mutarea nu a putut fi salvată."); }
         finally { postponeLock.current = false; setPostponingTask(null); await fetchTasks(); }
     };
-    const getFolderActiv = (cmd: any) => { const prefix = cmd.este_ferma ? (safeText(cmd.ibee_id) || 'IBEE') : 'Cotatie'; return `${prefix}_${safeText(cmd.client)}_${safeText(cmd.titlu)}`; };
-    const getDisplayPath = (task: any) => { if (task._standaloneTaskId) return task.manual_path || ''; if (task.manual_path) return task.manual_path; if (task.path_nas) return task.path_nas; if (!nasRoot || !task.client) return ''; return `${nasRoot}\\${task.client}\\${getFolderActiv(task)}`; };
-    const getDisplayPathPrint = (task: any) => (task.path_nas_print || '').trim();
+    const getFolderActiv = (cmd: OperatorTask) => { const prefix = cmd.este_ferma ? (safeText(cmd.ibee_id) || 'IBEE') : 'Cotatie'; return `${prefix}_${safeText(cmd.client)}_${safeText(cmd.titlu)}`; };
+    const getDisplayPath = (task: OperatorTask) => { if (task._standaloneTaskId) return task.manual_path || ''; if (task.manual_path) return task.manual_path; if (task.path_nas) return task.path_nas; if (!nasRoot || !task.client) return ''; return `${nasRoot}\\${task.client}\\${getFolderActiv(task)}`; };
+    const getDisplayPathPrint = (task: OperatorTask) => (task.path_nas_print || '').trim();
     const changeDate = (d: number) => { const n = new Date(currentDate); n.setDate(n.getDate() + d); setCurrentDate(n); }
     const getStatusColor = (s?: string) => { if(s==='running') return 'border-l-green-500 bg-green-50'; if(s==='paused') return 'border-l-yellow-400 bg-yellow-50'; if(s==='problem') return 'border-l-red-600 bg-red-50'; if(s==='finished') return 'border-l-blue-500 bg-blue-50 opacity-60'; return 'border-l-slate-300'; };
-    const getTaskInfo = (task: any) => {
+    const getTaskInfo = (task: OperatorTask) => {
         if (task._fromHistory) return { status: 'finished' as const, progress: 100, activeKey: selectedUtilaj, isRestanta: false };
         const plan = task.planificare_resurse || {};
         const key = task._machineKey || Object.keys(plan).find(k => k === selectedUtilaj || k.startsWith(`${selectedUtilaj}_`)) || selectedUtilaj;
@@ -498,7 +506,7 @@ export default function OperatorInterface() {
         return { status: data.status || 'idle', progress: data.progress || 0, activeKey: key, isRestanta: !!carryover, carryover };
     };
 
-    const renderTaskCard = (task: any, position?: number) => {
+    const renderTaskCard = (task: OperatorTask, position?: number) => {
         const isHistory = !!task._fromHistory;
         const { status, progress, activeKey, isRestanta, carryover } = getTaskInfo(task);
         const problemActive = machineHasProblem(task.planificare_resurse?.[activeKey] || {});
@@ -569,11 +577,11 @@ export default function OperatorInterface() {
                     <div className="flex items-center gap-2 mb-2">
                         <button
                             type="button"
-                            onClick={() => { setMentiuniModalTask(task); setMentiuniText((task as any).mentiuni_operator || ""); }}
+                            onClick={() => { setMentiuniModalTask(task); setMentiuniText(task.mentiuni_operator || ""); }}
                             title="Mențiuni pentru operator"
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition shrink-0 ${(task as any).mentiuni_operator ? 'bg-amber-100 border-amber-300 text-amber-800 hover:bg-amber-200' : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'}`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition shrink-0 ${task.mentiuni_operator ? 'bg-amber-100 border-amber-300 text-amber-800 hover:bg-amber-200' : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'}`}
                         >
-                            {(task as any).mentiuni_operator ? <AlertCircle size={14} className="shrink-0" /> : <MessageSquare size={14} className="shrink-0" />}
+                            {task.mentiuni_operator ? <AlertCircle size={14} className="shrink-0" /> : <MessageSquare size={14} className="shrink-0" />}
                             Editează mențiunile
                         </button>
                     </div>
@@ -589,7 +597,7 @@ export default function OperatorInterface() {
                                 </div>
                             </details>
                             {pendingPostpone && <button data-tour="operator-alert-retry" type="button" onClick={() => { void handlePostpone(task); }} className="col-span-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900 disabled:opacity-50">{postponingTask === operatorTaskId(task) ? "Se actualizează…" : pendingPostpone ? "Retrimite alerta către destinatari" : "Împinge în ziua următoare →"}</button>}
-                            {!!task.planificare_resurse?.[activeKey]?.pending_problem_alert && <button data-tour="operator-alert-retry" type="button" onClick={() => { void handleProblemReport(task, task.planificare_resurse[activeKey].problem_desc || "Problemă raportată"); }} className="col-span-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">Retrimite alerta despre problemă</button>}
+                            {!!task.planificare_resurse?.[activeKey]?.pending_problem_alert && <button data-tour="operator-alert-retry" type="button" onClick={() => { void handleProblemReport(task, task.planificare_resurse?.[activeKey]?.problem_desc || "Problemă raportată"); }} className="col-span-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">Retrimite alerta despre problemă</button>}
                             {status === 'finished' && problemActive && <button type="button" aria-pressed="true" onClick={() => { void toggleProblem(task); }} className="col-span-4 rounded-lg bg-red-600 py-2 font-bold text-white">Rezolvă problema</button>}
 
 
@@ -692,8 +700,8 @@ export default function OperatorInterface() {
                                         showToast('Mențiuni salvate.');
                                         fetchTasks();
                                         setMentiuniModalTask(null);
-                                    } catch (err: any) {
-                                        alert('Eroare la salvare: ' + (err?.message || String(err)));
+                                    } catch (err) {
+                                        alert('Eroare la salvare: ' + (err instanceof Error ? err.message : String(err)));
                                     }
                                 }}
                                 className="px-4 py-2 rounded-lg bg-amber-600 text-white font-semibold text-sm hover:bg-amber-700"
@@ -725,7 +733,7 @@ export default function OperatorInterface() {
                             <button type="button" onClick={async () => {
                                 if (exportPdfUtilaje.size === 0) return;
                                 try {
-                                    const records = await pb.collection('comenzi').getFullList({ filter: 'in_productie = true && status != "livrat"', sort: 'prioritate,termen_limita', requestKey: null });
+                                    const records = await pb.collection('comenzi').getFullList<OperatorTask>({ filter: 'in_productie = true && status != "livrat"', sort: 'prioritate,termen_limita', requestKey: null });
                                     const sections = utilaje.filter(u => exportPdfUtilaje.has(u)).map(u => {
                                         const { inCurs, finalizate } = getTasksForUtilajAndDate(records, u, currentDate);
                                         return { utilaj: u, tasks: [...inCurs, ...finalizate] };

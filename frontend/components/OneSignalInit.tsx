@@ -5,10 +5,16 @@ import pb from "@/lib/pocketbase";
 
 const APP_ID = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID as string)?.trim() : "";
 
+interface PushSdk {
+  initialized?: boolean;
+  init(options: { appId: string; allowLocalhostAsSecureOrigin: boolean; serviceWorkerParam: { scope: string } }): Promise<void>;
+  User?: { login?: (id: string) => Promise<void> };
+}
+
 declare global {
   interface Window {
-    OneSignalDeferred?: Array<(OneSignal: any) => void | Promise<void>>;
-    OneSignal?: any;
+    OneSignalDeferred?: Array<(OneSignal: PushSdk) => void | Promise<void>>;
+    OneSignal?: PushSdk;
   }
 }
 
@@ -19,8 +25,8 @@ export default function OneSignalInit() {
   useEffect(() => {
     if (!APP_ID || typeof window === "undefined") return;
 
-    const user = pb.authStore.model as { id?: string } | null;
-    const userId = user?.id;
+    let active = true;
+    const userId = pb.authStore.model?.id;
 
     const initAndLogin = async () => {
       if (initedRef.current && userId) {
@@ -28,7 +34,7 @@ export default function OneSignalInit() {
           if (window.OneSignal?.User?.login) {
             await window.OneSignal.User.login(userId);
           }
-        } catch (_) {}
+        } catch {}
         return;
       }
 
@@ -40,24 +46,26 @@ export default function OneSignalInit() {
         return;
       }
 
-      const runInit = async (OneSignal: any) => {
+      const runInit = async (OneSignal: PushSdk) => {
+        if (!active) return;
         await OneSignal.init({
           appId: APP_ID,
           allowLocalhostAsSecureOrigin: window.location?.hostname === "localhost" || window.location?.hostname === "127.0.0.1",
           serviceWorkerParam: { scope: "/" },
         });
-        if (userId && OneSignal.User?.login) {
-          await OneSignal.User.login(userId);
-          if (Notification.permission === "granted") {
+        const currentId = pb.authStore.model?.id;
+        if (active && currentId && OneSignal.User?.login) {
+          await OneSignal.User.login(currentId);
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
             await new Promise((r) => setTimeout(r, 500));
-            await OneSignal.User.login(userId);
+            if (active && currentId === pb.authStore.model?.id) await OneSignal.User.login(currentId);
           }
         }
         initedRef.current = true;
       };
 
       window.OneSignalDeferred = window.OneSignalDeferred || [];
-      window.OneSignalDeferred.push(runInit);
+      window.OneSignalDeferred.push(sdk => runInit(sdk).catch(() => { initedRef.current = false; }));
       const alreadyHasScript = typeof document !== "undefined" && document.querySelector('script[src*="OneSignalSDK.page"]');
       if (!alreadyHasScript) {
         const script = document.createElement("script");
@@ -67,14 +75,15 @@ export default function OneSignalInit() {
       }
     };
 
-    initAndLogin();
-  }, [pb.authStore.model?.id]);
+    void initAndLogin().catch(() => { initedRef.current = false; });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
-    if (!APP_ID || !pb.authStore.model?.id) return;
+    if (!APP_ID) return;
     const unsubscribe = pb.authStore.onChange(() => {
       initedRef.current = false;
-      const uid = (pb.authStore.model as { id?: string } | null)?.id;
+      const uid = pb.authStore.model?.id;
       if (uid && window.OneSignal?.User?.login) {
         window.OneSignal.User.login(uid).catch(() => {});
       }

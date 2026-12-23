@@ -39,6 +39,10 @@ try{
  await admin.collection('notification_rules').create({slug:'comanda_status',label:'Legacy status',template:'{client}: {status}',recipients_config:{admins:true}});
  const imported=await service.importLegacy(actor);assert.equal(imported.rules.length,1);assert.equal(imported.rules[0].enabled,false,'Legacy imports require explicit activation');assert(imported.rules[0].recipients.includes('admins'));assert.equal(imported.warnings.length,0);
  const order=await admin.collection('comenzi').create({titlu:'Display',client:'Client',ibee_id:'19124',status:'in_productie',agent_vanzari_ref:agent.id,tags_utilaje:[machine.id],tags_persoane:[person.id],termen_limita:'2026-11-26T22:00:00Z',planificare_resurse:{CNC:{progress:50}}});
+ const legacyRecipients=load('notifications.ts',{'./pocketbase':{default:admin},'./notificationClient':{},'./notificationEvents':{NOTIFICATION_SLUGS:{}}});
+ assert.deepEqual([...await legacyRecipients.getRecipientIdsForOrder(order.id,'admins')],[manager.id]);
+ assert.deepEqual([...await legacyRecipients.getLinkedUserIdsForTags(['CNC'])],[operator.id]);
+ assert.deepEqual([...await legacyRecipients.getRecipientIdsForOrder(order.id,'operators')],[operator.id]);
  const context=await service.context(order);assert.equal(context.deadline_days,0,'Deadline is interpreted in Bucharest, not UTC day');assert.equal(context.progres,50);
  assert.deepEqual(Array.from(await service.recipients(change,order,manager.id)).sort(),[manager.id,operator.id].sort(),'Machine operators resolve through personnel tags; multi-role admins are retained');
  const selfOnly={...change,recipients:['self'],users:[],includeActor:false};assert.deepEqual(Array.from(await service.recipients(selfOnly,order,manager.id)),[manager.id],'Explicit self recipient overrides exclusion from other groups');assert(!(await service.recipients({...change,includeActor:false},order,manager.id)).includes(manager.id),'Author excluded from other groups unless opted in');
@@ -46,7 +50,16 @@ try{
  const event={event:'comanda_status',orderId:order.id,eventId:id(),payload:{status:'FAKE',titlu:'FAKE'}};await service.event(actor,event);await service.event(actor,event);assert.equal((await admin.collection('notification_outbox').getFullList({filter:'kind="job"'})).length,3,'Retries do not duplicate inbox or push jobs');
  fail=1;await Promise.all([service.drain(),service.drain()]);assert.equal((await admin.collection('notificari').getFullList()).length,2,'Concurrent workers create one inbox message per recipient');let pending=await admin.collection('notification_outbox').getFullList({filter:'kind="job" && state="pending"'});if(pending.length!==1)console.log('Fixture queue states', (await admin.collection('notification_outbox').getFullList({filter:'kind="job"'})).map(j=>({state:j.state,data:j.data,attempts:j.attempts})),pushes.length);assert.equal(pending.length,1,'A transient push failure remains durable for retry');
  now=new Date(now.getTime()+61000);await service.drain();assert.equal(pushes.length,1);assert(pushes[0].payload.body.includes('in_productie'));assert(!pushes[0].payload.body.includes('FAKE'),'Order state comes from the source record');
- const payload=pushes[0].payload;await assert.rejects(service.receipt({...payload,action:'opened',token:'bad'}),e=>e.status===403);await Promise.all([service.receipt({...payload,action:'displayed'}),service.receipt({...payload,action:'opened'})]);const received=await admin.collection('notification_outbox').getOne(payload.id);assert(received.displayed_at&&received.opened_at,'Concurrent device confirmations do not overwrite each other');assert((await admin.collection('notificari').getOne(payload.messageId)).citit);
+ const payload = pushes[0].payload;
+ await assert.rejects(service.receipt({...payload,action:'opened',token:'bad'}), e => e.status === 403);
+ for (let attempt = 0; attempt < 8; attempt++) {
+   if (attempt) await admin.collection('notification_outbox').update(payload.id, { displayed_at: '', opened_at: '' });
+   const actions = attempt % 2 ? ['opened', 'displayed'] : ['displayed', 'opened'];
+   await Promise.all(actions.map(action => service.receipt({ ...payload, action })));
+   const received = await admin.collection('notification_outbox').getOne(payload.id);
+   assert(received.displayed_at && received.opened_at, 'Concurrent device confirmations do not overwrite each other');
+ }
+ assert((await admin.collection('notificari').getOne(payload.messageId)).citit);
  await assert.rejects(service.markRead({id:viewer.id,client},{id:payload.messageId}),e=>e.status===403);
  const notesBefore=(await admin.collection('notificari').getFullList()).length;await service.scheduled();await service.scheduled();await service.drain();assert.equal((await admin.collection('notificari').getFullList()).length,notesBefore+1,'Scheduled alert is once per local day/order/rule');
  assert((await service.inbox({id:operator.id,client:recipientClient})).every(n=>n.user_id===operator.id));
@@ -72,6 +85,10 @@ try{
  // Clearing does not depend on Batch API availability and isolates legacy validation failures.
  const directNote=await admin.collection('notificari').create({user_id:manager.id,text:'Direct clear fixture',link:'/calendar'});
  await admin.settings.update({batch:{enabled:false,maxRequests:10,timeout:5,maxBodySize:3e6}});
+ await admin.collection('notification_outbox').update(payload.id, { displayed_at: '' });
+ await service.receipt({ ...payload, action: 'displayed' });
+ const fallbackReceipt = await admin.collection('notification_outbox').getOne(payload.id);
+ assert(fallbackReceipt.displayed_at && fallbackReceipt.opened_at, 'A receipt still works with Batch API disabled');
  assert((await service.clearInbox(actor,{ids:[directNote.id]})).ids.includes(directNote.id),'Clear still works when Batch API is disabled');
  await admin.settings.update({batch:{enabled:true,maxRequests:10,timeout:5,maxBodySize:3e6}});
  const fallbackNote=await admin.collection('notificari').create({user_id:manager.id,text:'Rejected batch fixture',link:'/calendar'});
@@ -104,7 +121,9 @@ try{
  await fresh().save(actor,{revision:(await fresh().settings()).revision,settings:quietSettings});
  assert.throws(()=>model.validateCenterSettings({...quietSettings,rules:[{...quietRule,delayMinutes:-1}]}));
  assert.throws(()=>model.validateCenterSettings({...quietSettings,rules:[{...quietRule,delayMinutes:1.5}]}));
- const {delayMinutes:removedDelay,...oldRule}=quietRule;assert.equal(model.validateCenterSettings({...quietSettings,rules:[oldRule]}).rules[0].delayMinutes,0,'Old saved rules retain immediate behavior');
+ const oldRule={...quietRule};
+ delete oldRule.delayMinutes;
+ assert.equal(model.validateCenterSettings({...quietSettings,rules:[oldRule]}).rules[0].delayMinutes,0,'Old saved rules retain immediate behavior');
  const quietOrder=await admin.collection('comenzi').create({titlu:'First draft',client:'Quiet client',ibee_id:'QUIET',agent_vanzari_ref:agent.id});
  const otherOrder=await admin.collection('comenzi').create({titlu:'Independent order',client:'Quiet client',ibee_id:'OTHER',agent_vanzari_ref:agent.id});
  const emit=(target=quietOrder.id,as=actor,eventId=id())=>fresh().event(as,{event:'aprovizionare_modificata',orderId:target,eventId});

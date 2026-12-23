@@ -1,4 +1,5 @@
 "use client";
+import PreviewImage from 'next/image';
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import ServerPathBrowseButton from "@/components/ServerPathBrowseButton";
@@ -30,7 +31,7 @@ export default function AdminSettingsPage() {
                         setPreviewUrl(pb.files.getUrl(item, item.logo));
                     }
                 }
-            } catch (e) {}
+            } catch {}
         }
         load();
     }, []);
@@ -56,8 +57,8 @@ export default function AdminSettingsPage() {
             }
             alert("✅ " + t('admin_settings_saved'));
             window.location.reload(); 
-        } catch (err: any) {
-            alert(t('error_prefix') + ": " + err.message);
+        } catch (err) {
+            alert(t('error_prefix') + ": " + (err instanceof Error ? err.message : String(err)));
         } finally { setLoading(false); }
     };
 
@@ -75,7 +76,7 @@ export default function AdminSettingsPage() {
                             <div className="flex items-center gap-4">
                                 {previewUrl && (
                                     <div className="p-2 border rounded bg-slate-50">
-                                        <img src={previewUrl} alt="Logo" className="h-16 w-auto object-contain" />
+                                        <PreviewImage unoptimized width={1024} height={768} src={previewUrl} alt="Logo" className="h-16 w-auto object-contain" />
                                     </div>
                                 )}
                                 <input 

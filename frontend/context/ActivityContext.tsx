@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import pb, { safeUnsubscribe } from '@/lib/pocketbase';
 
 type ActivityContextType = {
-  currentSession: any;
+  currentSession: import("pocketbase").RecordModel | null;
   loading: boolean;
   startActivity: (
     comandaId?: string | null,
@@ -21,7 +21,7 @@ const ActivityContext = createContext<ActivityContextType>({
 });
 
 export function ActivityProvider({ children }: { children: React.ReactNode }) {
-  const [currentSession, setCurrentSession] = useState<any>(null);
+  const [currentSession, setCurrentSession] = useState<import("pocketbase").RecordModel | null>(null);
   const [loading, setLoading] = useState(true);
   const getStoredTaskMeta = (
     sessionId: string | undefined | null
@@ -99,7 +99,7 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
 
-    const data: any = {
+    const data: {user:string; start:string; comanda?:string} = {
       user: user.id,
       start: new Date().toISOString(),
     };

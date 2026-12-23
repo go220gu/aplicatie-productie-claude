@@ -1,7 +1,8 @@
 "use client";
+import PreviewImage from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+
 import pb from '@/lib/pocketbase';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -55,7 +56,7 @@ export default function PaginaNecesar() {
   const params = useParams();
   const comandaId = params.id as string;
   
-  const [comanda, setComanda] = useState<any>(null);
+  const [comanda, setComanda] = useState<{client: string; titlu: string; ibee_id?: string} | null>(null);
   
   // State-uri pentru Curs si Moneda
   const [cursValutar, setCursValutar] = useState<number>(0); 
@@ -66,7 +67,7 @@ export default function PaginaNecesar() {
   const [loading, setLoading] = useState(false);
   
   const [listaMateriale, setListaMateriale] = useState<MaterialDB[]>([]);
-  const [listaFormate, setListaFormate] = useState<FormatDB[]>([]);
+  const [, setListaFormate] = useState<FormatDB[]>([]);
 
   // ZONA 3 STATE
   const [simulari, setSimulari] = useState<Simulare[]>([]);
@@ -91,12 +92,15 @@ export default function PaginaNecesar() {
         }
   };
 
+  const closeFromKey = React.useEffectEvent(() => handleCloseOrBack());
+  const loadOrder = React.useEffectEvent(() => { void loadData(); void incarcaNomenclatoare(); void loadSimulari(); });
+  const onPaste = React.useEffectEvent((event: ClipboardEvent) => handlePasteGlobal(event));
   // Ascultăm tasta ESC
   useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
           if (e.key === 'Escape') {
               e.preventDefault();
-              handleCloseOrBack();
+              closeFromKey();
           }
       };
       window.addEventListener('keydown', handleKeyDown);
@@ -105,30 +109,29 @@ export default function PaginaNecesar() {
 
   // 1. INCARCARE DATE
   useEffect(() => {
-    loadData();
-    incarcaNomenclatoare();
-    loadSimulari();
+    loadOrder();
+    const paste = (event: ClipboardEvent) => onPaste(event);
 
-    window.addEventListener('paste', handlePasteGlobal);
+    window.addEventListener('paste', paste);
     return () => {
-        window.removeEventListener('paste', handlePasteGlobal);
+        window.removeEventListener('paste', paste);
     }
   }, [comandaId]);
 
   async function incarcaNomenclatoare() {
       try {
-          const resMat = await pb.collection('materiale').getFullList({ 
+          const resMat = await pb.collection('materiale').getFullList<MaterialDB>({
               sort: 'nume',
               expand: 'formate_suportate' 
           });
           
-          const matMap: MaterialDB[] = resMat.map((m: any) => ({
+          const matMap: MaterialDB[] = resMat.map((m) => ({
               id: m.id,
               nume: m.nume, 
               pret_unitar: m.pret_unitar || 0, 
               moneda: m.moneda || 'RON',
               expand: {
-                  formate_suportate: m.expand?.formate_suportate?.map((f: any) => ({
+                  formate_suportate: m.expand?.formate_suportate?.map((f) => ({
                       id: f.id,
                       nume: f.nume,
                       factor_conversie: f.factor_conversie || 1 
@@ -137,8 +140,8 @@ export default function PaginaNecesar() {
           }));
           setListaMateriale(matMap);
 
-          const resForm = await pb.collection('formate').getFullList({ sort: 'nume' });
-          setListaFormate(resForm.map((f: any) => ({ 
+          const resForm = await pb.collection('formate').getFullList<FormatDB>({ sort: 'nume' });
+          setListaFormate(resForm.map((f) => ({
               id: f.id, 
               nume: f.nume,
               factor_conversie: f.factor_conversie || 1
@@ -151,7 +154,7 @@ export default function PaginaNecesar() {
 
   async function loadData() {
     try {
-      const cmd = await pb.collection('comenzi').getOne(comandaId);
+      const cmd = await pb.collection('comenzi').getOne<{client: string; titlu: string; ibee_id?: string; curs_la_data_comenzii?: number}>(comandaId);
       setComanda(cmd);
       
       // LOGICA CURS: Daca avem salvat, il luam. Daca nu, tragem de la BNR.
@@ -304,6 +307,7 @@ export default function PaginaNecesar() {
 
   // --- GENERARE PDF ---
   const genereazaPDF = () => {
+    if (!comanda) return;
     const doc = new jsPDF();
     doc.setFontSize(20);
     doc.text(`OFERTA DE PREȚ (${monedaOfertare})`, 14, 20);
@@ -337,7 +341,7 @@ export default function PaginaNecesar() {
         });
 
         const totalItem = item.materiale_necesar.reduce((acc, curr) => acc + (curr.pret_unitar || 0), 0);
-        finalY = (doc as any).lastAutoTable.finalY + 10;
+        finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
         doc.text(`Subtotal Item: ${totalItem.toFixed(2)} ${monedaOfertare}`, 14, finalY - 3);
         finalY += 10;
     });
@@ -351,13 +355,16 @@ export default function PaginaNecesar() {
   // --- CRUD SI STATE ---
   const adaugaItem = () => setItems([...items, { nume: '', tiraj: 0, info: '', materiale_necesar: [], materiale_consum: [] }]);
   const stergeItem = (index: number) => { const newItems = [...items]; newItems.splice(index, 1); setItems(newItems); }
-  const updateItem = (index: number, field: keyof ItemLucrare, value: any) => { const newItems = [...items]; (newItems[index] as any)[field] = value; setItems(newItems); };
+  const updateItem = <K extends keyof ItemLucrare>(index: number, field: K, value: ItemLucrare[K]) => {
+    setItems(current => current.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  };
   
-  const updateMaterial = (itemIndex: number, matIndex: number, tip: 'necesar' | 'consum', field: keyof Material, value: any) => {
-    const newItems = [...items];
-    const lista = tip === 'necesar' ? newItems[itemIndex].materiale_necesar : newItems[itemIndex].materiale_consum;
-    (lista[matIndex] as any)[field] = value;
-    setItems(newItems);
+  const updateMaterial = <K extends keyof Material>(itemIndex: number, matIndex: number, tip: 'necesar' | 'consum', field: K, value: Material[K]) => {
+    const key = tip === 'necesar' ? 'materiale_necesar' : 'materiale_consum';
+    setItems(current => current.map((item, i) => i !== itemIndex ? item : {
+      ...item,
+      [key]: item[key].map((mat, j) => j === matIndex ? { ...mat, [field]: value } : mat),
+    }));
   };
 
   const adaugaMaterial = (itemIndex: number, tip: 'necesar' | 'consum') => {
@@ -434,23 +441,23 @@ export default function PaginaNecesar() {
               filter: `comanda = "${comandaId}"`,
               sort: '-created'
           });
-          const urls = res.map((r: any) => ({
+          const urls = res.map((r) => ({
               id: r.id,
               url: pb.files.getUrl(r, r.imagine),
               created: r.created
           }));
           setSimulari(urls);
           if (urls.length > 0) setCurrentSimIndex(0);
-      } catch (e) { console.log("Nu sunt simulari"); }
+      } catch { console.log("Nu sunt simulari"); }
   }
 
-  const handlePasteGlobal = async (e: any) => {
+  const handlePasteGlobal = async (e: ClipboardEvent) => {
       if (e.clipboardData && e.clipboardData.items) {
           const items = e.clipboardData.items;
           for (let i = 0; i < items.length; i++) {
               if (items[i].type.indexOf('image') !== -1) {
                   const blob = items[i].getAsFile();
-                  await uploadSimulare(blob);
+                  if (blob) await uploadSimulare(blob);
               }
           }
       }
@@ -478,7 +485,7 @@ export default function PaginaNecesar() {
           const newSims = simulari.filter(s => s.id !== sim.id);
           setSimulari(newSims);
           if (currentSimIndex >= newSims.length) setCurrentSimIndex(Math.max(0, newSims.length - 1));
-      } catch (e) { alert("Eroare stergere"); }
+      } catch { alert("Eroare stergere"); }
   };
 
   if (!comanda) return <div className="p-10">Se încarcă...</div>;
@@ -653,7 +660,7 @@ export default function PaginaNecesar() {
             <div className="flex-1 flex items-center justify-center relative bg-black/50">
                 {simulari.length > 0 ? (
                     <>
-                        <img src={simulari[currentSimIndex].url} alt="Simulare" className="max-w-full max-h-full object-contain" />
+                        <PreviewImage unoptimized width={1024} height={768} src={simulari[currentSimIndex].url} alt="Simulare" className="w-auto h-auto max-w-full max-h-full object-contain" />
                         {simulari.length > 1 && (
                             <>
                                 <button onClick={prevSim} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/30 text-white p-3 rounded-full text-2xl font-bold">‹</button>

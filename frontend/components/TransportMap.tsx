@@ -6,10 +6,10 @@ const API_KEY = typeof process !== "undefined" ? process.env.NEXT_PUBLIC_GOOGLE_
 let scriptLoadPromise: Promise<void> | null = null;
 function loadGoogleMapsScript(key: string): Promise<void> {
   if (typeof window === "undefined" || !key) return Promise.reject(new Error("No API key"));
-  if ((window as any).google?.maps?.Map) return Promise.resolve();
+  if (window.google?.maps?.Map) return Promise.resolve();
   if (scriptLoadPromise) return scriptLoadPromise;
   scriptLoadPromise = (async () => {
-    const g = (window as any).google;
+    const g = window.google;
     if (g?.maps?.importLibrary) {
       await g.maps.importLibrary("maps");
       return;
@@ -18,7 +18,7 @@ function loadGoogleMapsScript(key: string): Promise<void> {
     const script = document.createElement("script");
     script.textContent = bootstrap;
     document.head.appendChild(script);
-    await (window as any).google.maps.importLibrary("maps");
+    await window.google.maps.importLibrary("maps");
   })();
   return scriptLoadPromise;
 }
@@ -27,15 +27,12 @@ export function useGoogleMaps() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!API_KEY) {
-      setError("Lipsește NEXT_PUBLIC_GOOGLE_MAPS_API_KEY în .env.local");
-      return;
-    }
+    if (!API_KEY) return;
     loadGoogleMapsScript(API_KEY)
       .then(() => setLoaded(true))
       .catch((e) => setError(e?.message || "Eroare încărcare Google Maps"));
   }, []);
-  return { loaded, error, hasKey: !!API_KEY };
+  return { loaded, error: API_KEY ? error : "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY nu este configurat", hasKey: !!API_KEY };
 }
 
 export function MapAddress({ address, className = "w-full h-64 rounded-xl" }: { address: string; className?: string }) {
@@ -46,7 +43,7 @@ export function MapAddress({ address, className = "w-full h-64 rounded-xl" }: { 
 
   useEffect(() => {
     if (!loaded || !ref.current || !address.trim()) return;
-    const g = (window as any).google;
+    const g = window.google;
     if (!g?.maps) return;
 
     if (!mapRef.current) {
@@ -58,15 +55,17 @@ export function MapAddress({ address, className = "w-full h-64 rounded-xl" }: { 
       });
     }
 
+    let active = true;
     const geocoder = new g.maps.Geocoder();
-    geocoder.geocode({ address: address.trim() }, (results: any[], status: string) => {
-      if (status !== "OK" || !results?.[0] || !mapRef.current) return;
+    geocoder.geocode({ address: address.trim() }, (results, status) => {
+      if (!active || status !== "OK" || !results?.[0] || !mapRef.current) return;
       const loc = results[0].geometry.location;
       mapRef.current.setCenter(loc);
       mapRef.current.setZoom(15);
       if (markerRef.current) markerRef.current.setMap(null);
       markerRef.current = new g.maps.Marker({ map: mapRef.current, position: loc });
     });
+    return () => { active = false; };
   }, [loaded, address]);
 
   if (!hasKey) return <div className={`bg-slate-100 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 text-sm ${className}`}>Adaugă NEXT_PUBLIC_GOOGLE_MAPS_API_KEY în .env.local pentru hartă.</div>;
@@ -91,10 +90,12 @@ export function MapRoute({
   const mapRef = useRef<google.maps.Map | null>(null);
   const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
   const { loaded, error, hasKey } = useGoogleMaps();
+  // Reloading the schedule can replace the array without changing the route.
+  const routeKey = JSON.stringify(addresses.map(address => address.trim()).filter(Boolean));
 
   useEffect(() => {
     if (!loaded || !ref.current) return;
-    const g = (window as any).google;
+    const g = window.google;
     if (!g?.maps) return;
 
     if (!mapRef.current) {
@@ -106,7 +107,7 @@ export function MapRoute({
       });
     }
 
-    const valid = addresses.map((a) => a.trim()).filter(Boolean);
+    const valid: string[] = JSON.parse(routeKey);
     const emptyResult: RouteResult = { distanceText: "—", durationText: "—", legs: [] };
     if (valid.length < 2) {
       if (directionsRendererRef.current) {
@@ -125,9 +126,11 @@ export function MapRoute({
     const renderer = directionsRendererRef.current || new g.maps.DirectionsRenderer({ map: mapRef.current, suppressMarkers: false });
     directionsRendererRef.current = renderer;
 
+    let active = true;
     service.route(
       { origin, destination, waypoints, travelMode: g.maps.TravelMode.DRIVING },
-      (result: any, status: string) => {
+      (result, status) => {
+        if (!active) return;
         if (status !== "OK" || !result?.routes?.[0]) {
           if (onRouteResult) onRouteResult(emptyResult);
           return;
@@ -137,7 +140,7 @@ export function MapRoute({
         let totalDistance = 0;
         let totalDuration = 0;
         const legs: RouteLeg[] = [];
-        route.legs?.forEach((leg: any, idx: number) => {
+        route.legs?.forEach((leg, idx) => {
           const distM = leg.distance?.value ?? 0;
           const durV = leg.duration?.value ?? 0;
           totalDistance += distM;
@@ -157,7 +160,8 @@ export function MapRoute({
         if (onRouteResult) onRouteResult({ distanceText, durationText, legs });
       }
     );
-  }, [loaded, addresses.join("|"), onRouteResult]);
+    return () => { active = false; };
+  }, [loaded, routeKey, onRouteResult]);
 
   if (!hasKey) return <div className={`bg-slate-100 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 text-sm ${className}`}>Adaugă NEXT_PUBLIC_GOOGLE_MAPS_API_KEY pentru traseu și statistici.</div>;
   if (error) return <div className={`bg-red-50 rounded-xl border border-red-200 flex items-center justify-center text-red-600 text-sm ${className}`}>{error}</div>;

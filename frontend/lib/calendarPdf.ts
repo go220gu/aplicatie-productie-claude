@@ -52,7 +52,7 @@ function buildCellLines(entry: CalendarEntry): string[] {
   if (entry.done) lines.push("[LIVRAT]");
   const legend = entry.done
     ? "Livrat"
-    : CALENDAR_COLOR_LEGEND.find((i) => i.id === entry.color)?.label;
+    : CALENDAR_COLOR_LEGEND.find((i) => i.id === (entry.orderInProduction ? 'amber' : entry.color))?.label;
   if (legend && !entry.done) lines.push(legend.toUpperCase());
   if (cmd) {
     if (cmd.ibee_id) lines.push(`#${cmd.ibee_id}`);
@@ -173,7 +173,7 @@ function drawWeekGrid(
       const x = margin + di * (colW + colGap);
       const entry = entryAtSlot(day.entries, r);
       const isDone = !!entry?.done;
-      const color = isDone ? "#d1fae5" : getCalendarColor(entry?.color).pdf;
+      const color = isDone ? "#d1fae5" : getCalendarColor(entry?.orderInProduction ? 'amber' : entry?.color).pdf;
       const [rr, gg, bb] = hexToRgb(color);
 
       doc.setFillColor(rr, gg, bb);

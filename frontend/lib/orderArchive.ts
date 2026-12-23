@@ -1,6 +1,6 @@
 import type PocketBase from 'pocketbase';
 import {isOrderDelivered,type DeliveryStatus} from './orderDelivery';
-export type OrderViewRules={status_is?:string[];status_not?:string[];priority_is?:string[];agent_is?:string[];logistics_is?:string[];tags_has?:string[];deadline_type_is?:string[];scheduled_is?:string;type_is?:string;only_mine?:boolean;date_mode?:string;custom_interval?:{start?:string|Date;end?:string|Date};archive_only?:boolean};
+export type OrderViewRules={status_is?:string[];status_not?:string[];priority_is?:string[];agent_is?:string[];logistics_is?:string[];tags_has?:string[];deadline_type_is?:string[];scheduled_is?:string;type_is?:string;only_mine?:boolean;date_mode?:string;custom_interval?:{start?:string|Date|null;end?:string|Date|null};archive_only?:boolean};
 export type OrderListView={id:string;name?:string;static?:boolean;rules?:OrderViewRules};
 const quote=(value:unknown)=>JSON.stringify(String(value??''));
 const any=(values:string[])=>values.length?'('+values.join(' || ')+')':'';

@@ -15,7 +15,7 @@ function pbBaseUrl(): string {
     process.env.NEXT_PUBLIC_POCKETBASE_URL ||
     "https://tough-scallop.pikapod.net"
   ).trim();
-  let url = raw.startsWith("http") ? raw : `https://${raw.replace(/^\/+/, "")}`;
+  const url = raw.startsWith("http") ? raw : `https://${raw.replace(/^\/+/, "")}`;
   return url.replace(/\/$/, "");
 }
 
@@ -48,7 +48,7 @@ async function getLastPontajEventTodayBucharest(pb: PocketBase, userId: string) 
     sort: "-created",
     requestKey: null,
   });
-  for (const it of res.items as any[]) {
+  for (const it of res.items) {
     const created = it?.created;
     if (!created) continue;
     if (bucharestDayKeyFromRecordCreated(String(created)) === todayKey) {

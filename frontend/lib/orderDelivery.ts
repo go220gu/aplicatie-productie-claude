@@ -1,4 +1,8 @@
 export type DeliveryStatus={slug?:string;nume?:string};
+export function isProductionStatus(status: unknown, definitions: DeliveryStatus[] = []) {
+  return normalized(status) === 'in_productie' ||
+    normalized(definitions.find(s => s.slug === status)?.nume) === 'in_productie';
+}
 const normalized=(value:unknown)=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[\s-]+/g,'_');
 export function isOrderDelivered(status:unknown,definitions:DeliveryStatus[]=[]){
   const slug=normalized(status),label=normalized(definitions.find(s=>s.slug===status)?.nume);

@@ -39,15 +39,13 @@ if (typeof document !== 'undefined') {
 
 /** Apelează unsubscribe fără a arunca 403 când auth-ul s-a schimbat (ex. după login). */
 export function safeUnsubscribe(collection: string, topic?: string) {
+  const report = (error: unknown) => {
+    if (error && typeof error === "object" && "status" in error && error.status === 403) return;
+    console.error("unsubscribe", error);
+  };
   try {
-    const result = topic !== undefined
-      ? (pb.collection(collection as any).unsubscribe as (t: string) => void | Promise<void>)(topic)
-      : (pb.collection(collection as any).unsubscribe as () => void | Promise<void>)();
-    if (result && typeof (result as Promise<void>).then === "function")
-      (result as Promise<void>).catch((e: any) => { if (e?.status !== 403) console.error("unsubscribe", e); });
-  } catch (e: any) {
-    if (e?.status !== 403) console.error("unsubscribe", e);
-  }
+    void Promise.resolve(pb.collection(collection).unsubscribe(topic)).catch(report);
+  } catch (error) { report(error); }
 }
 
 installProductionRevisionTracking(pb);

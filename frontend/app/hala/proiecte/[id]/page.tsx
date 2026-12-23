@@ -21,7 +21,21 @@ function ReferintaFileIcon({ name }: { name: string }) {
   return <FileText className="w-6 h-6 text-slate-500 shrink-0" />;
 }
 
-type Simulare = { id: string; imagine: string; nume_original?: string; [key: string]: any };
+type Simulare = { id: string; imagine: string; nume_original?: string; [key: string]: unknown };
+
+type HalaOrder = {
+  id: string; ibee_id?: string; titlu?: string; client?: string; descriere?: string;
+  termen_limita?: string; referinte_ordine?: unknown[]; elemente_oferta?: HalaLinieOferta[];
+};
+type PersonalTask = { id: string; done?: boolean };
+
+function rejectedDoneAt(error: unknown) {
+  if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 400) return false;
+  const response = 'response' in error ? error.response : null;
+  if (!response || typeof response !== 'object' || !('data' in response)) return false;
+  const fields = response.data;
+  return !!fields && typeof fields === 'object' && 'done_at' in fields && Object.keys(fields).length === 1;
+}
 
 export default function HalaProiectDetaliuPage() {
   const params = useParams();
@@ -32,7 +46,7 @@ export default function HalaProiectDetaliuPage() {
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
-  const [order, setOrder] = useState<any>(null);
+  const [order, setOrder] = useState<HalaOrder | null>(null);
   const [simulari, setSimulari] = useState<Simulare[]>([]);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
@@ -67,10 +81,10 @@ export default function HalaProiectDetaliuPage() {
       setLoading(true);
       try {
         const [cmd, sims] = await Promise.all([
-          pb.collection("comenzi").getOne(comandaId, {
+          pb.collection("comenzi").getOne<HalaOrder>(comandaId, {
             fields: "id,ibee_id,client,titlu,termen_limita,status,referinte_ordine,elemente_oferta,descriere",
           }),
-          pb.collection("comenzi_simulari").getFullList({
+          pb.collection("comenzi_simulari").getFullList<Simulare>({
             filter: `comanda="${comandaId}"`,
             sort: "-created",
           }),
@@ -79,10 +93,10 @@ export default function HalaProiectDetaliuPage() {
         setOrder(cmd);
         if (user?.id) trackHalaRecentOrder(user.id, comandaId);
 
-        const rawOrder = (cmd as any).referinte_ordine;
-        let ordered: Simulare[] = sims as Simulare[];
+        const rawOrder = cmd.referinte_ordine;
+        let ordered: Simulare[] = sims;
         if (Array.isArray(rawOrder) && rawOrder.length > 0) {
-          const byId = new Map(sims.map((s: any) => [s.id, s]));
+          const byId = new Map(sims.map((s) => [s.id, s]));
           const fromOrder: Simulare[] = [];
           for (const entry of rawOrder) {
             if (typeof entry === "string" && byId.has(entry)) {
@@ -106,40 +120,42 @@ export default function HalaProiectDetaliuPage() {
     };
   }, [comandaId, canHala, user?.id]);
 
-  const reloadPersonalTaskForComanda = async () => {
+  const taskVersion = useRef(0);
+  const reloadPersonalTaskForComanda = React.useCallback(async () => {
+    const version = ++taskVersion.current;
     if (!user?.id || !comandaId) return;
     try {
-      const ptList = await pb.collection("personal_tasks").getFullList({
+      const ptList = await pb.collection("personal_tasks").getFullList<PersonalTask>({
         filter: `user="${user.id}" && comanda="${comandaId}"`,
         sort: "-created",
         fields: "id,done",
         requestKey: null,
       });
 
-      const items = (ptList as any)?.items || ptList || [];
-      const first = items[0] as any | undefined;
-      setPersonalTaskDone(!!first?.done);
+      if (version === taskVersion.current) setPersonalTaskDone(!!ptList[0]?.done);
     } catch {
-      setPersonalTaskDone(false);
+      if (version === taskVersion.current) setPersonalTaskDone(false);
     }
-  };
+  }, [user?.id, comandaId]);
 
   useEffect(() => {
+    taskVersion.current++;
+    setPersonalTaskDone(false);
     if (!canHala) return;
-    reloadPersonalTaskForComanda();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, comandaId, canHala]);
+    void reloadPersonalTaskForComanda();
+  }, [reloadPersonalTaskForComanda, canHala]);
 
   const toggleComandaDone = async (nextDone: boolean) => {
     if (!user?.id) return alert("Nu ești logat.");
+    if (personalTaskBusy || order?.id !== comandaId) return;
+    const version = ++taskVersion.current;
     setPersonalTaskBusy(true);
     try {
-      const existing = await pb.collection("personal_tasks").getFullList({
+      const items = await pb.collection("personal_tasks").getFullList<PersonalTask>({
         filter: `user="${user.id}" && comanda="${comandaId}"`,
         sort: "-created",
         requestKey: null,
       });
-      const items = (existing as any)?.items || existing || [];
 
       if (!items.length) {
         const deadlineIso = order?.termen_limita ? new Date(order.termen_limita).toISOString() : undefined;
@@ -154,14 +170,15 @@ export default function HalaProiectDetaliuPage() {
         });
       } else {
         const doneAtIso = nextDone ? new Date().toISOString() : null;
-        for (const t of items as any[]) {
+        for (const t of items) {
           try {
             await pb.collection("personal_tasks").update(t.id, {
               done: nextDone,
               done_at: doneAtIso,
               progress: nextDone ? 100 : 0,
             });
-          } catch {
+          } catch (error) {
+            if (!rejectedDoneAt(error)) throw error;
             await pb.collection("personal_tasks").update(t.id, {
               done: nextDone,
               progress: nextDone ? 100 : 0,
@@ -170,9 +187,9 @@ export default function HalaProiectDetaliuPage() {
         }
       }
 
-      await reloadPersonalTaskForComanda();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la actualizarea statusului.");
+      if (version === taskVersion.current) await reloadPersonalTaskForComanda();
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la actualizarea statusului.");
     } finally {
       setPersonalTaskBusy(false);
     }
@@ -189,7 +206,7 @@ export default function HalaProiectDetaliuPage() {
   }
   if (!canHala) return null;
 
-  if (!order) {
+  if (!order || order.id !== comandaId) {
     return (
       <HalaShell title="Comandă" backHref="/hala/proiecte" showHome>
         <div className="bg-white rounded-2xl p-8 text-center text-slate-500 text-lg">
@@ -207,7 +224,7 @@ export default function HalaProiectDetaliuPage() {
     : [];
 
   return (
-    <HalaShell
+    <HalaShell guide="hallOrder"
       title={`#${order.ibee_id || "—"}`}
       backHref="/hala/proiecte"
       showHome
@@ -215,7 +232,7 @@ export default function HalaProiectDetaliuPage() {
       contentClassName={tab === "chat" ? "py-3 pb-8" : undefined}
     >
       <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6">
-      <aside className="min-w-0">
+      <aside data-tour="summary" className="min-w-0">
       {/* Header comandă: compact pe Chat ca să rămână spațiu pentru mesaje */}
       {tab === "chat" ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm px-3 py-2.5 mb-2">
@@ -240,7 +257,7 @@ export default function HalaProiectDetaliuPage() {
                   ? "bg-white border border-amber-200 text-amber-800"
                   : "bg-green-600 text-white"
               } ${personalTaskBusy ? "opacity-70 cursor-not-allowed" : ""}`}
-              onClick={() => toggleComandaDone(!personalTaskDone)}
+              data-tour="task" onClick={() => toggleComandaDone(!personalTaskDone)}
               title={personalTaskDone ? "Redeschide" : "Terminat"}
             >
               {personalTaskDone ? <RotateCcw size={16} /> : <CheckSquare size={16} />}
@@ -266,7 +283,7 @@ export default function HalaProiectDetaliuPage() {
                   ? "bg-white border border-amber-200 text-amber-800 hover:bg-amber-50"
                   : "bg-green-600 text-white hover:bg-green-700"
               } ${personalTaskBusy ? "opacity-70 cursor-not-allowed" : ""}`}
-              onClick={() => toggleComandaDone(!personalTaskDone)}
+              data-tour="task" onClick={() => toggleComandaDone(!personalTaskDone)}
             >
               {personalTaskDone ? <RotateCcw size={18} /> : <CheckSquare size={18} />}
               {personalTaskDone ? "Redeschide" : "Terminat"}
@@ -292,7 +309,7 @@ export default function HalaProiectDetaliuPage() {
       >
         <button
           type="button"
-          onClick={() => setTab("referinte")}
+          data-tour="references" onClick={() => setTab("referinte")}
           className={`flex items-center justify-center gap-2 rounded-xl font-bold transition ${
             tab === "chat" ? "py-2.5 text-sm" : "py-3.5 text-base"
           } ${tab === "referinte" ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}
@@ -301,7 +318,7 @@ export default function HalaProiectDetaliuPage() {
         </button>
         <button
           type="button"
-          onClick={() => setTab("chat")}
+          data-tour="chat" onClick={() => setTab("chat")}
           className={`flex items-center justify-center gap-2 rounded-xl font-bold transition ${
             tab === "chat" ? "py-2.5 text-sm" : "py-3.5 text-base"
           } ${tab === "chat" ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}

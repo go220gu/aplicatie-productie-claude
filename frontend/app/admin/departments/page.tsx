@@ -6,6 +6,7 @@ import pb from "@/lib/pocketbase";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/context/AuthProvider";
 import { useLanguage } from "@/context/LanguageContext";
+import type { Department, DepartmentMember, DepartmentSchedule, OvertimeRule, PontajUser } from "@/lib/pontaj";
 import { COL_DEPARTMENTS, COL_DEPARTMENT_MEMBERS, COL_DEPARTMENT_SCHEDULES } from "@/lib/pontaj";
 import { Plus, Save, Trash2 } from "lucide-react";
 
@@ -19,14 +20,8 @@ const WD = [
   { v: 7, key: "dept_day_sun" as const },
 ];
 
-type ScheduleRow = { weekday: number; time_start: string; time_end: string; id?: string };
-type OvertimeRuleRow = {
-  id?: string;
-  label: string;
-  applies_to: "weekday" | "weekend";
-  multiplier: number;
-  threshold_minutes_after_schedule: number;
-};
+type ScheduleRow = Omit<DepartmentSchedule, "id" | "department"> & { id?: string };
+type OvertimeRuleRow = Omit<OvertimeRule, "id" | "department"> & { id?: string };
 
 export default function AdminDepartmentsPage() {
   const { t } = useLanguage();
@@ -35,8 +30,8 @@ export default function AdminDepartmentsPage() {
   const canEdit =
     (isAdmin && can("zona_admin") !== "none") || can("pontaj_admin") !== "none";
 
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [users, setUsers] = useState<PontajUser[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -50,18 +45,18 @@ export default function AdminDepartmentsPage() {
   const [saving, setSaving] = useState(false);
 
   const loadDepartments = useCallback(async () => {
-    const list = await pb.collection(COL_DEPARTMENTS).getFullList({ sort: "name", requestKey: null });
-    setDepartments(list as any[]);
-    return list as any[];
+    const list = await pb.collection(COL_DEPARTMENTS).getFullList<Department>({ sort: "name", requestKey: null });
+    setDepartments(list);
+    return list;
   }, []);
 
   const loadUsers = useCallback(async () => {
-    const list = await pb.collection("users").getFullList({
+    const list = await pb.collection("users").getFullList<PontajUser>({
       sort: "email",
       fields: "id,email,name",
       requestKey: null,
     });
-    setUsers(list as any[]);
+    setUsers(list);
   }, []);
 
   useEffect(() => {
@@ -78,56 +73,70 @@ export default function AdminDepartmentsPage() {
     })();
   }, [canEdit, loadDepartments, loadUsers]);
 
+  const detailVersion = React.useRef(0);
+  const [detailState, setDetailState] = useState<"loading" | "ready" | "error">("ready");
+
   const loadDepartmentDetail = async (deptId: string) => {
-    const members = await pb.collection(COL_DEPARTMENT_MEMBERS).getFullList({
-      filter: `department="${deptId}" && active=true`,
-      requestKey: null,
-    });
-    const ids = new Set<string>();
-    (members as any[]).forEach((m) => {
-      if (m.user) ids.add(m.user);
-    });
-    setMemberIds(ids);
+    const version = ++detailVersion.current;
+    setDetailState("loading");
+    try {
+      const [members, rules, otRules] = await Promise.all([
+        pb.collection(COL_DEPARTMENT_MEMBERS).getFullList<DepartmentMember>({
+          filter: pb.filter("department={:id} && active=true", { id: deptId }), requestKey: null,
+        }),
+        pb.collection(COL_DEPARTMENT_SCHEDULES).getFullList<DepartmentSchedule>({
+          filter: pb.filter("department={:id}", { id: deptId }), requestKey: null,
+        }),
+        pb.collection("pontaj_overtime_rules").getFullList<OvertimeRule>({
+          filter: pb.filter("department={:id}", { id: deptId }),
+          sort: "applies_to,threshold_minutes_after_schedule", requestKey: null,
+        }),
+      ]);
+      if (version !== detailVersion.current) return;
+      const ids = new Set<string>();
+      members.forEach((m) => {
+        if (m.user) ids.add(m.user);
+      });
+      setMemberIds(ids);
 
-    const rules = await pb.collection(COL_DEPARTMENT_SCHEDULES).getFullList({
-      filter: `department="${deptId}"`,
-      requestKey: null,
-    });
-    const byWd = new Map<number, { time_start: string; time_end: string; id?: string }>();
-    (rules as any[]).forEach((r) => {
-      byWd.set(r.weekday, { time_start: r.time_start || "09:00", time_end: r.time_end || "17:00", id: r.id });
-    });
-    setSchedule(
-      WD.map((d) => {
-        const ex = byWd.get(d.v);
-        return {
-          weekday: d.v,
-          time_start: ex?.time_start || "09:00",
-          time_end: ex?.time_end || "17:00",
-          id: ex?.id,
-        };
-      })
-    );
+      const byWd = new Map<number, { time_start: string; time_end: string; id?: string }>();
+      rules.forEach((r) => {
+        byWd.set(r.weekday, { time_start: r.time_start || "09:00", time_end: r.time_end || "17:00", id: r.id });
+      });
+      setSchedule(
+        WD.map((d) => {
+          const ex = byWd.get(d.v);
+          return {
+            weekday: d.v,
+            time_start: ex?.time_start || "09:00",
+            time_end: ex?.time_end || "17:00",
+            id: ex?.id,
+          };
+        })
+      );
 
-    const otRules = await pb.collection("pontaj_overtime_rules").getFullList({
-      filter: `department="${deptId}"`,
-      sort: "applies_to,threshold_minutes_after_schedule",
-      requestKey: null,
-    });
-    const mapped = (otRules as any[]).map((r) => ({
-      id: r.id,
-      label: r.label || "Overtime",
-      applies_to: r.applies_to === "weekend" ? "weekend" : "weekday",
-      multiplier: Number(r.multiplier ?? 1),
-      threshold_minutes_after_schedule: Number(r.threshold_minutes_after_schedule ?? 0),
-    })) as OvertimeRuleRow[];
-    setOvertimeRules(mapped);
-    setOvertimeRuleIdsLoaded(mapped.map((r) => r.id!).filter(Boolean));
+      const mapped: OvertimeRule[] = otRules.map((r) => ({
+        id: r.id,
+        label: r.label || "Overtime",
+        applies_to: r.applies_to === "weekend" ? "weekend" : "weekday",
+        multiplier: Number(r.multiplier ?? 1),
+        threshold_minutes_after_schedule: Number(r.threshold_minutes_after_schedule ?? 0),
+      }));
+      setOvertimeRules(mapped);
+      setOvertimeRuleIdsLoaded(mapped.map((r) => r.id).filter(Boolean));
+      setDetailState("ready");
+    } catch (error) {
+      if (version !== detailVersion.current) return;
+      setDetailState("error");
+      throw error;
+    }
   };
 
   const selectDepartment = async (id: string | null) => {
     setSelectedId(id);
     if (!id) {
+      detailVersion.current++;
+      setDetailState("ready");
       setName("");
       setCode("");
       setMemberIds(new Set());
@@ -139,7 +148,7 @@ export default function AdminDepartmentsPage() {
     const d = departments.find((x) => x.id === id);
     setName(d?.name || "");
     setCode(d?.code || "");
-    await loadDepartmentDetail(id);
+    await loadDepartmentDetail(id).catch(error => console.error(error));
   };
 
   const createDepartment = async () => {
@@ -148,7 +157,7 @@ export default function AdminDepartmentsPage() {
     try {
       const rec = await pb.collection(COL_DEPARTMENTS).create({ name: t("dept_new_name"), code: "", active: true });
       const list = await loadDepartments();
-      const d = (list as any[]).find((x) => x.id === rec.id);
+      const d = list.find((x) => x.id === rec.id);
       setSelectedId(rec.id);
       setName(d?.name || t("dept_new_name"));
       setCode("");
@@ -178,16 +187,16 @@ export default function AdminDepartmentsPage() {
   };
 
   const saveDepartment = async () => {
-    if (!selectedId || !canEdit) return;
+    if (!selectedId || !canEdit || detailState !== "ready" || saving) return;
     setSaving(true);
     try {
       await pb.collection(COL_DEPARTMENTS).update(selectedId, { name, code, active: true });
 
-      const existing = await pb.collection(COL_DEPARTMENT_MEMBERS).getFullList({
+      const existing = await pb.collection(COL_DEPARTMENT_MEMBERS).getFullList<DepartmentMember>({
         filter: `department="${selectedId}"`,
         requestKey: null,
       });
-      const existingByUser = new Map((existing as any[]).map((m) => [m.user as string, m]));
+      const existingByUser = new Map(existing.map((m) => [m.user, m]));
 
       for (const u of users) {
         const want = memberIds.has(u.id);
@@ -238,7 +247,7 @@ export default function AdminDepartmentsPage() {
           currentIds.add(r.id);
         } else {
           const created = await pb.collection("pontaj_overtime_rules").create(payload);
-          if ((created as any)?.id) currentIds.add((created as any).id);
+          if (created?.id) currentIds.add(created.id);
         }
       }
       for (const oldId of overtimeRuleIdsLoaded) {
@@ -257,22 +266,22 @@ export default function AdminDepartmentsPage() {
   };
 
   const deleteDepartment = async () => {
-    if (!selectedId || !canEdit) return;
+    if (!selectedId || !canEdit || detailState !== "ready" || saving) return;
     if (!confirm(t("dept_confirm_delete"))) return;
     setSaving(true);
     try {
-      const members = await pb.collection(COL_DEPARTMENT_MEMBERS).getFullList({
+      const members = await pb.collection(COL_DEPARTMENT_MEMBERS).getFullList<DepartmentMember>({
         filter: `department="${selectedId}"`,
         requestKey: null,
       });
-      for (const m of members as any[]) {
+      for (const m of members) {
         await pb.collection(COL_DEPARTMENT_MEMBERS).delete(m.id);
       }
-      const rules = await pb.collection(COL_DEPARTMENT_SCHEDULES).getFullList({
+      const rules = await pb.collection(COL_DEPARTMENT_SCHEDULES).getFullList<DepartmentSchedule>({
         filter: `department="${selectedId}"`,
         requestKey: null,
       });
-      for (const r of rules as any[]) {
+      for (const r of rules) {
         await pb.collection(COL_DEPARTMENT_SCHEDULES).delete(r.id);
       }
       await pb.collection(COL_DEPARTMENTS).delete(selectedId);
@@ -312,7 +321,7 @@ export default function AdminDepartmentsPage() {
           <button
             type="button"
             onClick={createDepartment}
-            disabled={saving}
+            disabled={saving || detailState === "loading"}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
           >
             <Plus size={18} /> {t("dept_new")}
@@ -328,6 +337,7 @@ export default function AdminDepartmentsPage() {
                 <button
                   key={d.id}
                   type="button"
+                  disabled={saving}
                   onClick={() => selectDepartment(d.id)}
                   className={`w-full text-left px-3 py-2 rounded-lg text-sm ${
                     selectedId === d.id ? "bg-indigo-100 text-indigo-900 font-semibold" : "hover:bg-slate-50 text-slate-700"
@@ -342,6 +352,10 @@ export default function AdminDepartmentsPage() {
             <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
               {!selectedId ? (
                 <p className="text-slate-500">{t("dept_select_hint")}</p>
+              ) : detailState === "loading" ? (
+                <p role="status">{t("loading")}</p>
+              ) : detailState === "error" ? (
+                <p role="alert">Datele departamentului nu au putut fi citite. <button type="button" className="underline" onClick={() => selectDepartment(selectedId)}>Reîncearcă</button></p>
               ) : (
                 <>
                   <div className="grid sm:grid-cols-2 gap-4">

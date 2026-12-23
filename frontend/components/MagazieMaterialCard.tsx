@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React, { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import WarehouseMaterialNavigation, { type WarehouseMaterialSection } from "@/components/WarehouseMaterialNavigation";
@@ -21,6 +22,8 @@ import {
   type FormatLike,
 } from "@/lib/magazieFormate";
 
+import { alertMaterialId, type StockAlert, type StockUser, type StockLog } from '@/lib/warehouseRecords';
+
 export type MagazieMaterial = {
   cod_produs?: string;
   id: string;
@@ -39,7 +42,6 @@ export type MagazieMaterial = {
 
 export type MagazieCategorie = { id: string; nume: string };
 
-type LogMiscari = { intrari: any[]; iesiri: any[]; error?: boolean };
 
 type Props = {
   initialSection?: WarehouseMaterialSection;
@@ -69,10 +71,12 @@ type Props = {
   generatingPdf: boolean;
   uploadingThumbnail: boolean;
   savingFormatPriceId: string | null;
-  logMiscari?: LogMiscari;
+  logMiscari?: StockLog;
   onReloadHistory?: () => void;
-  stockAlerts: any[];
-  usersList: any[];
+  alarmState: 'loading' | 'ready' | 'error';
+  onRetryAlarms: () => void;
+  stockAlerts: StockAlert[];
+  usersList: StockUser[];
   alarmPrag: string;
   alarmUserIds: string[];
   savingAlarm: boolean;
@@ -192,6 +196,8 @@ export default function MagazieMaterialCard({
   savingFormatPriceId,
   logMiscari,
   onReloadHistory,
+  alarmState,
+  onRetryAlarms,
   stockAlerts,
   usersList,
   alarmPrag,
@@ -233,7 +239,7 @@ export default function MagazieMaterialCard({
   );
   const stockFormatIds = new Set((m.expand?.formate_via_material_id || []).map((x) => x.id));
   const alertForMat = stockAlerts.find(
-    (a: any) => (a.material_id?.id ?? a.material_id) === m.id
+    (a) => alertMaterialId(a) === m.id
   );
 
   const outerClass =
@@ -293,7 +299,7 @@ export default function MagazieMaterialCard({
               {uploadingThumbnail ? (
                 <span className="text-[9px] text-slate-400">…</span>
               ) : m.imagine ? (
-                <img src={pb.files.getUrl(m as any, m.imagine)} alt="" className="w-full h-full object-cover" />
+                <Image unoptimized width={96} height={96} src={pb.files.getUrl(m, m.imagine)} alt="" className="w-full h-full object-cover" />
               ) : (
                 <span className="text-[8px] text-slate-300">📷</span>
               )}
@@ -530,9 +536,28 @@ export default function MagazieMaterialCard({
 }
                 {!isReadOnly && <Link href={`/magazie/adauga?id=${encodeURIComponent(m.id)}`} className="mt-2 inline-block rounded border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-700">Adaugă stoc / recepție</Link>}
               </div>
-              {isEditing && !isReadOnly && <>
+              {isEditing && !isReadOnly && (alarmState === "loading" ? (
+                <p role="status">{t("loading")}</p>
+              ) : alarmState === "error" ? (
+                <p role="alert" className="text-xs text-red-700">Alertele de stoc nu au putut fi citite. <button type="button" className="underline" onClick={onRetryAlarms}>Reîncearcă</button></p>
+              ) : (
                 <div className="mt-2 pt-2 border-t border-slate-200">
                   <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">{t("stock_alarm_title")}</p>
+                  <details className="mb-2 text-xs">
+                    <summary className="cursor-pointer">Destinatari ({alarmUserIds.length})</summary>
+                    <div className="mt-1 max-h-36 overflow-y-auto">
+                      {!usersList.length && <p>Lista utilizatorilor nu este disponibilă.</p>}
+                      {usersList.map(user => (
+                        <label key={user.id} className="flex items-center gap-2 py-1">
+                          <input type="checkbox" checked={alarmUserIds.includes(user.id)} disabled={savingAlarm}
+                            onChange={event => onAlarmUserIds(event.target.checked
+                              ? [...alarmUserIds, user.id]
+                              : alarmUserIds.filter(id => id !== user.id))} />
+                          {user.nume_complet || user.email || user.id}
+                        </label>
+                      ))}
+                    </div>
+                  </details>
                   <div className="flex flex-wrap gap-2 items-end text-[10px]">
                     <input
                       type="number"
@@ -556,7 +581,7 @@ export default function MagazieMaterialCard({
                     )}
                   </div>
                 </div>
-</>}
+              ))}
             </section>
             <section {...sectionProps('history')}>
                 {logMiscari && !logMiscari.error && (
@@ -564,12 +589,12 @@ export default function MagazieMaterialCard({
                     <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">Log mișcări</p>
                     <div className="grid grid-cols-2 gap-2 text-[10px] max-h-24 overflow-y-auto">
                       <div>
-                        {logMiscari.intrari.slice(0, 8).map((x: any) => (
+                        {logMiscari.intrari.slice(0, 8).map((x) => (
                           <div key={x.id} className="mb-1 text-green-700"><span className="font-semibold">+{x.cantitate} {x.format_id ? getFormatStockUnitLabel(x.expand?.format_id?.nume || '') : um}</span><span className="block text-[9px] text-slate-500">{x.format_id ? x.expand?.format_id?.nume || 'Format' : 'Vrac'} · {new Date(x.created).toLocaleString('ro-RO')} {x.expand?.user_id?.nume_complet || x.expand?.user_id?.name || ''}</span>{x.expand?.comanda_id && <span className="block break-words text-[10px]">#{x.expand.comanda_id.ibee_id || '—'} · {x.expand.comanda_id.client} · {x.expand.comanda_id.titlu}</span>}{x.lucrare && <span className="block whitespace-pre-wrap break-words text-[10px] text-slate-600">{x.lucrare}</span>}</div>
                         ))}
                       </div>
                       <div>
-                        {logMiscari.iesiri.slice(0, 8).map((x: any) => (
+                        {logMiscari.iesiri.slice(0, 8).map((x) => (
                           <div key={x.id} className="mb-1 text-orange-700"><span className="font-semibold">-{x.cantitate} {x.format_id ? getFormatStockUnitLabel(x.expand?.format_id?.nume || '') : um}</span><span className="block text-[9px] text-slate-500">{x.format_id ? x.expand?.format_id?.nume || 'Format' : 'Vrac'} · {new Date(x.created).toLocaleString('ro-RO')} {x.expand?.user_id?.nume_complet || x.expand?.user_id?.name || ''}</span>{x.expand?.comanda_id && <span className="block break-words text-[10px]">#{x.expand.comanda_id.ibee_id || '—'} · {x.expand.comanda_id.client} · {x.expand.comanda_id.titlu}</span>}{x.lucrare && <span className="block whitespace-pre-wrap break-words text-[10px] text-slate-600">{x.lucrare}</span>}</div>
                         ))}
                       </div>

@@ -10,6 +10,7 @@ import {
   COL_DEPARTMENT_MEMBERS,
   COL_DEPARTMENT_SCHEDULES,
   COL_DEPARTMENTS,
+  type PontajEntry, type PontajAlert, type Department, type DepartmentMember, type DepartmentSchedule, type OvertimeRule,
   COL_PONTAJ_ALERTS,
   COL_PONTAJ_ENTRIES,
   COL_PONTAJ_OVERTIME_RULES,
@@ -73,8 +74,8 @@ export default function AdminPontajPage() {
     return toLocalDateStr(d);
   });
   const [to, setTo] = useState(() => toLocalDateStr(new Date()));
-  const [rows, setRows] = useState<any[]>([]);
-  const [alerts, setAlerts] = useState<any[]>([]);
+  const [rows, setRows] = useState<PontajEntry[]>([]);
+  const [alerts, setAlerts] = useState<PontajAlert[]>([]);
   const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>("all");
   const [selectedUserId, setSelectedUserId] = useState<string>("all");
   const [departmentsById, setDepartmentsById] = useState<Record<string, string>>({});
@@ -90,7 +91,9 @@ export default function AdminPontajPage() {
   const canView =
     (isAdmin && can("zona_admin") !== "none") || can("pontaj_admin") !== "none";
 
+  const reportVersion = React.useRef(0);
   const load = useCallback(async () => {
+    const version = ++reportVersion.current;
     if (!canView) return;
     setLoading(true);
     setError(null);
@@ -98,44 +101,46 @@ export default function AdminPontajPage() {
       const start = startOfDayIso(from);
       const end = endOfDayIso(to);
       const filter = `created >= "${start}" && created <= "${end}"`;
-      const list = await pb.collection(COL_PONTAJ_ENTRIES).getFullList({
+      const list = await pb.collection(COL_PONTAJ_ENTRIES).getFullList<PontajEntry>({
         filter,
         sort: "-created",
         expand: "user",
         requestKey: null,
       });
-      setRows(list as any[]);
+      if (version !== reportVersion.current) return;
 
       const [deps, members, schedules, otRules] = await Promise.all([
-        pb.collection(COL_DEPARTMENTS).getFullList({ fields: "id,name", requestKey: null }).catch(() => []),
+        pb.collection(COL_DEPARTMENTS).getFullList<Department>({ fields: "id,name", requestKey: null }).catch(() => []),
         pb
           .collection(COL_DEPARTMENT_MEMBERS)
-          .getFullList({ filter: "active=true", fields: "id,user,department", requestKey: null })
+          .getFullList<DepartmentMember>({ filter: "active=true", fields: "id,user,department", requestKey: null })
           .catch(() => []),
         pb
           .collection(COL_DEPARTMENT_SCHEDULES)
-          .getFullList({ fields: "id,department,weekday,time_start,time_end", requestKey: null })
+          .getFullList<DepartmentSchedule>({ fields: "id,department,weekday,time_start,time_end", requestKey: null })
           .catch(() => []),
         pb
           .collection(COL_PONTAJ_OVERTIME_RULES)
-          .getFullList({ fields: "id,department,label,applies_to,multiplier,threshold_minutes_after_schedule", requestKey: null })
+          .getFullList<OvertimeRule>({ fields: "id,department,label,applies_to,multiplier,threshold_minutes_after_schedule", requestKey: null })
           .catch(() => []),
       ]);
 
+      if (version !== reportVersion.current) return;
+      setRows(list);
       const depMap: Record<string, string> = {};
-      (deps as any[]).forEach((d) => {
+      deps.forEach((d) => {
         if (d?.id) depMap[d.id] = d?.name || d.id;
       });
       setDepartmentsById(depMap);
 
       const memberMap: Record<string, string> = {};
-      (members as any[]).forEach((m) => {
+      members.forEach((m) => {
         if (m?.user && m?.department) memberMap[String(m.user)] = String(m.department);
       });
       setDepartmentByUserId(memberMap);
 
       const schedMap: Record<string, Record<number, { start: string; end: string }>> = {};
-      (schedules as any[]).forEach((s) => {
+      schedules.forEach((s) => {
         const dep = String(s.department || "");
         if (!dep) return;
         if (!schedMap[dep]) schedMap[dep] = {};
@@ -145,7 +150,7 @@ export default function AdminPontajPage() {
       setScheduleByDepartment(schedMap);
 
       const rulesMap: Record<string, Array<{ label: string; applies_to: "weekday" | "weekend"; multiplier: number; threshold: number }>> = {};
-      (otRules as any[]).forEach((r) => {
+      otRules.forEach((r) => {
         const dep = String(r.department || "");
         if (!dep) return;
         if (!rulesMap[dep]) rulesMap[dep] = [];
@@ -161,18 +166,20 @@ export default function AdminPontajPage() {
       });
       setOtRulesByDepartment(rulesMap);
 
-      const al = await pb.collection(COL_PONTAJ_ALERTS).getFullList({
+      const al = await pb.collection(COL_PONTAJ_ALERTS).getFullList<PontajAlert>({
         filter: "resolved=false",
         sort: "-created",
         expand: "user,other_user",
         requestKey: null,
       });
-      setAlerts(al as any[]);
+      if (version === reportVersion.current) setAlerts(al);
     } catch (e: unknown) {
-      setError((e as Error).message || String(e));
+      if (version !== reportVersion.current) return;
+      setError(e instanceof Error ? e.message : String(e));
       setRows([]);
+      setAlerts([]);
     } finally {
-      setLoading(false);
+      if (version === reportVersion.current) setLoading(false);
     }
   }, [canView, from, to]);
 
@@ -201,7 +208,7 @@ export default function AdminPontajPage() {
       overtimeByType: Record<string, number>;
     };
 
-    const grouped = new Map<string, any[]>();
+    const grouped = new Map<string, PontajEntry[]>();
     for (const r of rows) {
       const d = new Date(r.created);
       const dateKey = toLocalDateStr(d);
@@ -220,7 +227,7 @@ export default function AdminPontajPage() {
       // Construim explicit perechile sosire-plecare ca să fie vizibile în raport.
       const pairSegments: string[] = [];
       const pairRows: Array<{ in: string; out: string }> = [];
-      let pendingIn: any | null = null;
+      let pendingIn: PontajEntry | null = null;
       for (const ev of sorted) {
         const tm = new Date(ev.created).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
         if (ev.event_type === "sosire") {
@@ -369,7 +376,7 @@ export default function AdminPontajPage() {
   const overtimeTotals = useMemo(() => {
     const totals: Record<string, number> = {};
     for (const day of byDay) {
-      for (const item of day.items as any[]) {
+      for (const item of day.items) {
         const ot = item.overtimeByType || {};
         Object.entries(ot).forEach(([label, mins]) => {
           const m = Number(mins || 0);
@@ -402,7 +409,7 @@ export default function AdminPontajPage() {
 
     const body: string[][] = [];
     for (const d of byDay) {
-      for (const r of d.items as any[]) {
+      for (const r of d.items) {
         body.push([
           d.date,
           r.userName || "—",
@@ -433,7 +440,7 @@ export default function AdminPontajPage() {
       headStyles: { fillColor: [37, 99, 235] },
     });
 
-    const finalY = (doc as any).lastAutoTable?.finalY || (filterParts.length > 0 ? 35 : 30);
+    const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || (filterParts.length > 0 ? 35 : 30);
     doc.setFontSize(10);
     doc.text("Total overtime pe interval:", 14, finalY + 8);
     if (overtimeTotals.length === 0) {
@@ -484,7 +491,7 @@ export default function AdminPontajPage() {
             <button
               type="button"
               onClick={exportPdf}
-              disabled={!rows.length}
+              disabled={loading || !rows.length}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-40"
             >
               <FileDown size={16} /> {t("pontaj_admin_export_pdf")}
@@ -673,7 +680,7 @@ export default function AdminPontajPage() {
                               <td className="px-3 py-2" colSpan={8}>
                                 <div className="text-[11px] text-slate-500 mb-2">Perechi individuale</div>
                                 <div className="space-y-1">
-                                  {r.pairs.map((p: any, idx: number) => (
+                                  {r.pairs.map((p, idx) => (
                                     <div
                                       key={`${rowKey}-pair-${idx}`}
                                       className="grid grid-cols-[40px_1fr_1fr] gap-2 text-xs font-mono bg-white border border-slate-200 rounded px-2 py-1"

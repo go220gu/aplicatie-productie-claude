@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import type { AprovRow } from "@/app/comenzi/[id]/estimari/TabAprovizionare";
-import { aprovGrandTotal, aprovRowPretTotal, formatAprovPret, formatPretLei, getAprovScreenshots, type AprovMoneda } from "@/lib/aprovizionareExtras";
+import { aprovGrandTotal, aprovRowPretTotal, formatAprovPret, formatPretLei, type AprovMoneda } from "@/lib/aprovizionareExtras";
 
 function stripDiacritics(s: string): string {
   const map: Record<string, string> = {
@@ -175,7 +175,7 @@ export function exportAprovizionarePdf(
       cx += colW[5];
     }
     const status = row.status || "necomandat";
-    const statusStart = showPreturi ? 6 : 4;
+
     for (let si = 0; si < 3; si++) {
       const s = ["necomandat", "comandat", "stoc"][si];
       const checked = status === s;

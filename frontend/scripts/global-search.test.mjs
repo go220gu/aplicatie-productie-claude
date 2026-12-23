@@ -6,9 +6,9 @@ import ts from 'typescript';
 import PocketBase from 'pocketbase';
 
 function load(file, imports = {}) {
-  const module = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module, exports: module.exports, require: name => { assert(name in imports, name); return imports[name]; } });
-  return module.exports;
+  const testModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: testModule, exports: testModule.exports, require: name => { assert(name in imports, name); return imports[name]; } });
+  return testModule.exports;
 }
 const ui = load('lib/uiCustomization.ts'), search = load('lib/globalSearch.ts', { './uiCustomization': ui });
 const plain = value => JSON.parse(JSON.stringify(value));

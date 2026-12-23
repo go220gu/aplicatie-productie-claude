@@ -22,6 +22,23 @@ export const COL_PONTAJ_OVERTIME_RULES = "pontaj_overtime_rules";
 
 export type PontajEventType = "sosire" | "plecare";
 
+export type Department = { id: string; name: string; code?: string; active?: boolean };
+export type DepartmentMember = { id: string; department: string; user: string; active?: boolean };
+export type DepartmentSchedule = {
+  id: string; department: string; weekday: number; time_start: string; time_end: string;
+};
+export type OvertimeRule = {
+  id: string; department?: string; label: string; applies_to: "weekday" | "weekend";
+  multiplier: number; threshold_minutes_after_schedule: number;
+};
+export type PontajUser = { id: string; name?: string; email: string };
+export type PontajEntry = {
+  id: string; user: string; created: string; event_type: PontajEventType;
+  device_id?: string; exception_note?: string; lat?: number | null; lng?: number | null;
+  expand?: { user?: PontajUser };
+};
+export type PontajAlert = { id: string; message: string; device_id?: string };
+
 /** Fus folosit pentru „ziua de pontaj” (început/sfârșit calendaristic), indiferent de fusul serverului. */
 export const PONTAJ_TIMEZONE = "Europe/Bucharest";
 

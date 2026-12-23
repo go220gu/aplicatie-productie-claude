@@ -25,8 +25,9 @@ export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: 
     // Calea finala folosita pentru afisare si deschidere
     const finalLocalPath = useCustomPath ? customPathInput : defaultLocalPath;
 
+    const loadFolder = React.useEffectEvent(() => fetchFiles());
     useEffect(() => {
-        if (mode === 'web' && currentSubfolder) fetchFiles();
+        if (mode === 'web' && currentSubfolder) void loadFolder();
     }, [folderName, mode, currentSubfolder]);
 
     // Initializam campul custom cu calea default cand userul da click prima data
@@ -34,7 +35,7 @@ export default function ListaFisiereNAS({ folderName, nasIp = "192.168.0.41" }: 
         if (!useCustomPath && !customPathInput) {
             setCustomPathInput(defaultLocalPath);
         }
-    }, [defaultLocalPath, useCustomPath]);
+    }, [defaultLocalPath, useCustomPath, customPathInput]);
 
     const fetchFiles = async () => {
         setLoading(true);

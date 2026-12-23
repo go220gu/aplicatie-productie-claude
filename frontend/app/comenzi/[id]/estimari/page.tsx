@@ -8,7 +8,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
-import { Save, Plus, Layers, RefreshCw, Box, Trash2, ChevronRight, Link as LinkIcon, X, Check, Calculator } from 'lucide-react';
+import { Save, Plus, Layers, RefreshCw, Trash2, Link as LinkIcon, X, Calculator } from 'lucide-react';
 import TabProiectare from './TabProiectare';
 import TabOfertare, { TabOfertareHandle } from './TabOfertare';
 import TabAprovizionare from './TabAprovizionare';
@@ -18,49 +18,8 @@ import { sendFromRule } from '@/lib/notifications';
 import Link from 'next/link';
 import EstimateWorkspaceTabs, { type EstimateWorkspaceView } from '@/components/EstimateWorkspaceTabs';
 
-export type MaterialEstimare = {
-    id: string; 
-    tip: 'material' | 'proces' | 'ambalare';
-    nume: string;
-    format?: string;
-    cantitate_necesara: number | null;
-    um: string;
-    pret_unitar: number | null;
-    pret_magazie?: number;
-    moneda: 'RON' | 'EUR';
-    total_cost: number | null;
-    status_aprov?: 'necomandat' | 'comandat' | 'stoc';
-    eta?: string;
-    link_achizitie?: string[];
-};
-
-export type EstimareData = {
-    id?: string;
-    articol_id?: string;
-    nume_varianta: string;
-    curs_folosit: number;
-    descriere_tehnica?: string;
-    imagine_referinta?: string | null;
-    fisier_nou?: File | null;
-    materiale: MaterialEstimare[];
-    procese: MaterialEstimare[];
-    ambalare: MaterialEstimare[];
-    marja_globala: number;
-    tva_inclus: boolean;
-    tiraj_calcul: number;
-    selectata?: boolean;
-    detalii_livrare?: any;
-    price_grid?: any[];
-    formula_config?: any;
-};
-
-export type ArticolData = {
-    id: string;
-    nume: string;
-    tiraj: number; 
-    descriere: string;
-    tiraj_calcul_activ?: number;
-};
+export type { MaterialEstimare, EstimareData, ArticolData } from '@/lib/estimateTypes';
+import type { MaterialEstimare, EstimareData, ArticolData, EstimateRecord, EstimateClient, StockMaterial, StockFormat, ProcessDefinition } from '@/lib/estimateTypes';
 
 export default function PaginaEstimari() {
     const params = useParams();
@@ -74,18 +33,18 @@ export default function PaginaEstimari() {
     
     // Curs Global
     const [cursGlobal, setCursGlobal] = useState(4.97);
-    const [clientInfo, setClientInfo] = useState<any>(null);
+    const [clientInfo, setClientInfo] = useState<EstimateClient | null>(null);
     const [comandaDetalii, setComandaDetalii] = useState<{ client: string, titlu: string, ibee_id: string }>({ client: '', titlu: '', ibee_id: '' });
 
     const [articole, setArticole] = useState<ArticolData[]>([]);
     const [activeArticolId, setActiveArticolId] = useState<string | null>(null);
-    const [variante, setVariante] = useState<any[]>([]); 
+    const [variante, setVariante] = useState<EstimateRecord[]>([]);
     const [currentVariantaId, setCurrentVariantaId] = useState<string | null>(null);
 
     const [estimareCurenta, setEstimareCurenta] = useState<EstimareData>({ nume_varianta: "Standard", curs_folosit: 4.97, materiale: [], procese: [], ambalare: [], marja_globala: 30, tva_inclus: false, tiraj_calcul: 1, descriere_tehnica: "", imagine_referinta: null, fisier_nou: null });
-    const [stocMateriale, setStocMateriale] = useState<any[]>([]);
-    const [stocFormate, setStocFormate] = useState<any[]>([]);
-    const [proceseDefinite, setProceseDefinite] = useState<any[]>([]);
+    const [stocMateriale, setStocMateriale] = useState<StockMaterial[]>([]);
+    const [stocFormate, setStocFormate] = useState<StockFormat[]>([]);
+    const [proceseDefinite, setProceseDefinite] = useState<ProcessDefinition[]>([]);
 
     // Image selections already change imagine_referinta (the preview); the pending File is transport state.
     const save = useManualSave({ ...estimareCurenta, fisier_nou: undefined }, `estimate:${comandaId}:${estimareCurenta.id || ''}`, viewMode === 'item' && !!estimareCurenta.id && !loading && !loadingZona);
@@ -96,7 +55,8 @@ export default function PaginaEstimari() {
     const tabOfertareRef = useRef<TabOfertareHandle>(null);
 
     useEffect(() => { const blockShortcuts = (e: KeyboardEvent) => { const target = e.target as HTMLElement; if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return; if (['1','2','3','4','5','6','7'].includes(e.key)) e.stopPropagation(); }; window.addEventListener('keydown', blockShortcuts, true); return () => window.removeEventListener('keydown', blockShortcuts, true); }, []);
-    useEffect(() => { loadBaseData(); }, [comandaId]);
+    const loadForOrder = React.useEffectEvent(() => loadBaseData());
+    useEffect(() => { void loadForOrder(); }, [comandaId]);
     useEffect(() => {
         const tab = searchParams.get('tab');
         if (tab === 'aprovizionare' || tab === 'oferta') {
@@ -105,13 +65,13 @@ export default function PaginaEstimari() {
             setLoadingZona(true);
             (async () => {
                 try {
-                    const allItems = await pb.collection('estimari_articole').getFullList({ filter: `comanda_id="${comandaId}"` });
+                    const allItems = await pb.collection('estimari_articole').getFullList<ArticolData>({ filter: `comanda_id="${comandaId}"` });
                     const superMateriale: MaterialEstimare[] = [];
                     const superProcese: MaterialEstimare[] = [];
                     const superAmbalare: MaterialEstimare[] = [];
                     let totalTiraj = 0;
                     for (const item of allItems) {
-                        const estimates = await pb.collection('estimari').getList(1, 1, { filter: `articol_id="${item.id}" && selectata=true` });
+                        const estimates = await pb.collection('estimari').getList<EstimateRecord>(1, 1, { filter: `articol_id="${item.id}" && selectata=true` });
                         if (estimates.items.length > 0) {
                             const rec = estimates.items[0];
                             if (rec.json_materiale) superMateriale.push(...rec.json_materiale);
@@ -130,8 +90,8 @@ export default function PaginaEstimari() {
     const refetchMateriale = async () => {
         try {
             const [matRes, formRes] = await Promise.all([
-                pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }),
-                pb.collection('formate').getFullList({ sort: 'nume' }),
+                pb.collection('materiale').getFullList<StockMaterial>({ sort: 'nume', expand: 'formate_suportate' }),
+                pb.collection('formate').getFullList<StockFormat>({ sort: 'nume' }),
             ]);
             setStocMateriale(matRes);
             setStocFormate(formRes);
@@ -141,16 +101,15 @@ export default function PaginaEstimari() {
     const loadBaseData = async () => {
         setLoading(true);
         try {
-            const [matRes, formRes, procRes, cmdRes] = await Promise.all([ pb.collection('materiale').getFullList({ sort: 'nume', expand: 'formate_suportate' }), pb.collection('formate').getFullList({ sort: 'nume' }), Promise.all([pb.collection('procese_definitii').getFullList({ sort: 'nume' }), loadProcessCurrency(pb)]).then(([processes, currency]) => processes.map(process => ({ ...process, moneda: currency }))), pb.collection('comenzi').getOne(comandaId) ]);
+            const [matRes, formRes, procRes, cmdRes] = await Promise.all([ pb.collection('materiale').getFullList<StockMaterial>({ sort: 'nume', expand: 'formate_suportate' }), pb.collection('formate').getFullList<StockFormat>({ sort: 'nume' }), Promise.all([pb.collection('procese_definitii').getFullList<ProcessDefinition>({ sort: 'nume' }), loadProcessCurrency(pb)]).then(([processes, currency]) => processes.map(process => ({ ...process, moneda: currency }))), pb.collection('comenzi').getOne(comandaId) ]);
             setStocMateriale(matRes); setStocFormate(formRes); setProceseDefinite(procRes); 
             setComandaDetalii({ client: cmdRes.client || '', titlu: cmdRes.titlu || '', ibee_id: cmdRes.ibee_id || '' });
             
-            // @ts-ignore
             if ((cmdRes.curs_preferential || cmdRes.curs_la_data_comenzii) > 0) {
                 setCursGlobal(cmdRes.curs_preferential || cmdRes.curs_la_data_comenzii);
             }
 
-            if (cmdRes.client_ref) { try { const cData = await pb.collection('clienti').getOne(cmdRes.client_ref); setClientInfo(cData); } catch(e) {} }
+            if (cmdRes.client_ref) { try { const cData = await pb.collection('clienti').getOne<EstimateClient>(cmdRes.client_ref); setClientInfo(cData); } catch {} }
             await refreshArticole();
         } catch (e) { console.error(e); } finally { setLoading(false); }
     };
@@ -178,7 +137,7 @@ export default function PaginaEstimari() {
     };
 
     const handleCursChange = (val: number) => { setCursGlobal(val); };
-    const saveCursDB = async () => { try { await pb.collection('comenzi').update(comandaId, { curs_preferential: cursGlobal }); } catch(e) {} };
+    const saveCursDB = async () => { try { await pb.collection('comenzi').update(comandaId, { curs_preferential: cursGlobal }); } catch {} };
 
     // Persistare curs la schimbare (debounce) ca să se salveze și fără blur
     useEffect(() => {
@@ -196,22 +155,22 @@ export default function PaginaEstimari() {
 
     const refreshArticole = async () => {
         try {
-            const items = await pb.collection('estimari_articole').getFullList({ filter: `comanda_id="${comandaId}"`, sort: 'created' });
-            const mapped: ArticolData[] = await Promise.all(items.map(async (rec: any) => {
+            const items = await pb.collection('estimari_articole').getFullList<ArticolData>({ filter: `comanda_id="${comandaId}"`, sort: 'created' });
+            const mapped: ArticolData[] = await Promise.all(items.map(async (rec) => {
                 let tirajCalc = 0;
                 try { 
                     // Luam varianta selectata sau ultima creata
-                    const estList = await pb.collection('estimari').getList(1, 1, { filter: `articol_id="${rec.id}"`, sort: '-selectata,-created' });
+                    const estList = await pb.collection('estimari').getList<EstimateRecord>(1, 1, { filter: `articol_id="${rec.id}"`, sort: '-selectata,-created' });
                     if(estList.items.length > 0 && estList.items[0].setari_financiare) {
-                        tirajCalc = estList.items[0].setari_financiare.tiraj;
+                        tirajCalc = estList.items[0].setari_financiare.tiraj ?? 0;
                     }
-                } catch(e) {}
+                } catch {}
                 return { id: rec.id, nume: rec.nume, tiraj: Number(rec.tiraj)||0, descriere: rec.descriere||"", tiraj_calcul_activ: tirajCalc || (Number(rec.tiraj)||1) };
             }));
             setArticole(mapped);
             if (viewMode === 'item' && mapped.length > 0 && !activeArticolId) { selecteazaArticol(mapped[0].id, false); } 
             else if (mapped.length === 0) { setActiveArticolId(null); setVariante([]); }
-        } catch(e) {}
+        } catch {}
     };
 
     // ✅ FIX: Salvare Robusta Tiraj Calculat (Y)
@@ -221,12 +180,12 @@ export default function PaginaEstimari() {
             setArticole(prev => prev.map(a => a.id === artId ? { ...a, tiraj_calcul_activ: val } : a));
 
             // Cautam estimarea activa
-            const estList = await pb.collection('estimari').getList(1, 1, { filter: `articol_id="${artId}"`, sort: '-selectata,-created' });
+            const estList = await pb.collection('estimari').getList<EstimateRecord>(1, 1, { filter: `articol_id="${artId}"`, sort: '-selectata,-created' });
             
             if (estList.items.length > 0) {
                 const est = estList.items[0];
                 const newSetari = { ...est.setari_financiare, tiraj: val };
-                await pb.collection('estimari').update(est.id, { setari_financiare: newSetari });
+                await pb.collection('estimari').update<EstimateRecord>(est.id, { setari_financiare: newSetari });
                 
                 // Daca e incarcata in editor, actualizam si acolo
                 if (estimareCurenta.id === est.id) setEstimareCurenta(prev => ({...prev, tiraj_calcul: val}));
@@ -248,7 +207,7 @@ export default function PaginaEstimari() {
         formData.append('json_ambalare', JSON.stringify(estimareCurenta.ambalare));
         if (estimareCurenta.fisier_nou) formData.append('imagine_referinta', estimareCurenta.fisier_nou);
         try {
-            const record = await pb.collection('estimari').update(estimareCurenta.id, formData);
+            const record = await pb.collection('estimari').update<EstimateRecord>(estimareCurenta.id, formData);
             setVariante(previous => previous.map(variant => variant.id === record.id ? record : variant));
             setArticole(previous => previous.map(article => article.id === estimareCurenta.articol_id ? { ...article, tiraj_calcul_activ: estimareCurenta.tiraj_calcul } : article));
             setEstimareCurenta(previous => previous.id === estimareCurenta.id && previous.fisier_nou === estimareCurenta.fisier_nou ? { ...previous, fisier_nou: null } : previous);
@@ -272,17 +231,17 @@ export default function PaginaEstimari() {
         if (shouldSave && viewMode === 'item' && activeArticolId && estimareCurenta.id && !await salveazaEstimareCurenta(true)) { isSelectingRef.current = false; return; }
         lastArticolRef.current = articolId;
         setViewMode('item'); setActiveArticolId(articolId); setLoadingZona(true);
-        try { const versions = await pb.collection('estimari').getFullList({ filter: `articol_id="${articolId}"`, sort: 'created' }); setVariante(versions); if (versions.length > 0) { const selected = versions.find(v => v.selectata) || versions[0]; incarcaVariantaInEditor(selected); } else { await creeazaVariantaDefault(articolId); } } catch(e) { console.error(e); } finally { setLoadingZona(false); isSelectingRef.current = false; }
+        try { const versions = await pb.collection('estimari').getFullList<EstimateRecord>({ filter: `articol_id="${articolId}"`, sort: 'created' }); setVariante(versions); if (versions.length > 0) { const selected = versions.find(v => v.selectata) || versions[0]; incarcaVariantaInEditor(selected); } else { await creeazaVariantaDefault(articolId); } } catch(e) { console.error(e); } finally { setLoadingZona(false); isSelectingRef.current = false; }
     };
 
     const creeazaVariantaDefault = async (artId: string) => {
         const art = articole.find(a => a.id === artId);
         const tirajInitial = art ? art.tiraj : 1;
         const payload = { comanda_id: comandaId, articol_id: artId, nume_varianta: "Standard", selectata: true, json_materiale: [], descriere_tehnica: "", setari_financiare: { curs: 4.97, marja: 30, tiraj: tirajInitial } };
-        try { const rec = await pb.collection('estimari').create(payload); setVariante([rec]); incarcaVariantaInEditor(rec); } catch(e) { console.error(e); }
+        try { const rec = await pb.collection('estimari').create<EstimateRecord>(payload); setVariante([rec]); incarcaVariantaInEditor(rec); } catch(e) { console.error(e); }
     };
 
-    const incarcaVariantaInEditor = (record: any) => {
+    const incarcaVariantaInEditor = (record: EstimateRecord) => {
         setCurrentVariantaId(record.id);
         const imgUrl = record.imagine_referinta ? pb.files.getUrl(record, record.imagine_referinta) : null;
         setEstimareCurenta({ id: record.id, articol_id: record.articol_id, nume_varianta: record.nume_varianta, selectata: record.selectata, curs_folosit: record.setari_financiare?.curs || 4.97, imagine_referinta: imgUrl, fisier_nou: null, descriere_tehnica: record.descriere_tehnica || "", materiale: record.json_materiale || [], procese: record.json_procese || [], ambalare: record.json_ambalare || [], marja_globala: record.setari_financiare?.marja ?? 30, tva_inclus: !!record.setari_financiare?.tva, tiraj_calcul: record.setari_financiare?.tiraj || 1 });
@@ -294,7 +253,7 @@ export default function PaginaEstimari() {
         try {
             if (await salveazaEstimareCurenta(true)) {
                 // The destination may have been saved earlier: fetch its current contents.
-                const fresh = await pb.collection('estimari').getOne(record.id);
+                const fresh = await pb.collection('estimari').getOne<EstimateRecord>(record.id);
                 incarcaVariantaInEditor(fresh);
             }
         } catch (error) { save.failed(null, error); }
@@ -303,14 +262,14 @@ export default function PaginaEstimari() {
     const adaugaArticolDirect = async () => {
         if (viewMode === 'aprovizionare' && !allowAppNavigation()) return; 
         if (viewMode === 'item' && estimareCurenta.id && !await salveazaEstimareCurenta(true)) return;
-        try { const artRec = await pb.collection('estimari_articole').create({ comanda_id: comandaId, nume: "Articol Nou", tiraj: 1 }); await pb.collection('estimari').create({ comanda_id: comandaId, articol_id: artRec.id, nume_varianta: "Standard", selectata: true, descriere_tehnica: "", setari_financiare: { curs: 4.97, marja: 30, tiraj: 1 } }); await refreshArticole(); selecteazaArticol(artRec.id, false); } catch (e) { alert("Eroare creare."); } 
+        try { const artRec = await pb.collection('estimari_articole').create({ comanda_id: comandaId, nume: "Articol Nou", tiraj: 1 }); await pb.collection('estimari').create<EstimateRecord>({ comanda_id: comandaId, articol_id: artRec.id, nume_varianta: "Standard", selectata: true, descriere_tehnica: "", setari_financiare: { curs: 4.97, marja: 30, tiraj: 1 } }); await refreshArticole(); selecteazaArticol(artRec.id, false); } catch {alert("Eroare creare."); }
     };
-    const creeazaVariantaNoua = async () => { if (!activeArticolId) return alert("Selectează un articol mai întâi!"); if (!await salveazaEstimareCurenta(true)) return; const nume = prompt("Nume variantă nouă:", `V${variante.length + 1}`); if(!nume) return; const payload = { comanda_id: comandaId, articol_id: activeArticolId, nume_varianta: nume, selectata: false, json_materiale: [], descriere_tehnica: "", setari_financiare: { curs: estimareCurenta.curs_folosit, marja: 30, tiraj: estimareCurenta.tiraj_calcul } }; try { const rec = await pb.collection('estimari').create(payload); setVariante([...variante, rec]); incarcaVariantaInEditor(rec); } catch (e: any) { alert("Eroare: " + e.message); } };
-    const redenumesteVarianta = async (id: string, oldName: string) => { const newName = prompt("Redenumire:", oldName); if (!newName) return; try { await pb.collection('estimari').update(id, { nume_varianta: newName }); setVariante(prev => prev.map(v => v.id === id ? { ...v, nume_varianta: newName } : v)); if (id === currentVariantaId) setEstimareCurenta(prev => ({ ...prev, nume_varianta: newName })); } catch (e) { alert("Eroare."); } };
-    const stergeVarianta = async (id: string, e: React.MouseEvent) => { e.stopPropagation(); if (!confirm("Stergi varianta?")) return; try { await pb.collection('estimari').delete(id); const newVariante = variante.filter(v => v.id !== id); setVariante(newVariante); if (id === currentVariantaId && newVariante.length > 0) incarcaVariantaInEditor(newVariante[0]); } catch (e) { alert("Eroare."); } };
-    const updateArticolDB = async (id: string, field: string, val: any) => { try { await pb.collection('estimari_articole').update(id, { [field]: val }); } catch(e){} };
+    const creeazaVariantaNoua = async () => { if (!activeArticolId) return alert("Selectează un articol mai întâi!"); if (!await salveazaEstimareCurenta(true)) return; const nume = prompt("Nume variantă nouă:", `V${variante.length + 1}`); if(!nume) return; const payload = { comanda_id: comandaId, articol_id: activeArticolId, nume_varianta: nume, selectata: false, json_materiale: [], descriere_tehnica: "", setari_financiare: { curs: estimareCurenta.curs_folosit, marja: 30, tiraj: estimareCurenta.tiraj_calcul } }; try { const rec = await pb.collection('estimari').create<EstimateRecord>(payload); setVariante([...variante, rec]); incarcaVariantaInEditor(rec); } catch (e) { alert("Eroare: " + (e instanceof Error ? e.message : String(e))); } };
+    const redenumesteVarianta = async (id: string, oldName: string) => { const newName = prompt("Redenumire:", oldName); if (!newName) return; try { await pb.collection('estimari').update<EstimateRecord>(id, { nume_varianta: newName }); setVariante(prev => prev.map(v => v.id === id ? { ...v, nume_varianta: newName } : v)); if (id === currentVariantaId) setEstimareCurenta(prev => ({ ...prev, nume_varianta: newName })); } catch {alert("Eroare."); } };
+    const stergeVarianta = async (id: string, e: React.MouseEvent) => { e.stopPropagation(); if (!confirm("Stergi varianta?")) return; try { await pb.collection('estimari').delete(id); const newVariante = variante.filter(v => v.id !== id); setVariante(newVariante); if (id === currentVariantaId && newVariante.length > 0) incarcaVariantaInEditor(newVariante[0]); } catch {alert("Eroare."); } };
+    const updateArticolDB = async (id: string, field: keyof ArticolData, val: string | number) => { try { await pb.collection('estimari_articole').update(id, { [field]: val }); } catch{} };
     const stergeArticol = async (id: string, e: React.MouseEvent) => { e.stopPropagation(); if(!confirm("Stergi articolul?")) return; await pb.collection('estimari_articole').delete(id); await refreshArticole(); if(id === activeArticolId) setActiveArticolId(null); };
-    const incarcaGlobal = async (mod: 'oferta' | 'aprovizionare') => { if (viewMode === 'aprovizionare' && !allowAppNavigation()) return; if (viewMode === 'item' && activeArticolId && estimareCurenta.id) { if (!await salveazaEstimareCurenta(true)) return; } setLoadingZona(true); setActiveArticolId(null); setViewMode(mod); try { const allItems = await pb.collection('estimari_articole').getFullList({ filter: `comanda_id="${comandaId}"` }); const superMateriale: MaterialEstimare[] = []; const superProcese: MaterialEstimare[] = []; const superAmbalare: MaterialEstimare[] = []; let totalTiraj = 0; for (const item of allItems) { const estimates = await pb.collection('estimari').getList(1, 1, { filter: `articol_id="${item.id}" && selectata=true` }); if (estimates.items.length > 0) { const rec = estimates.items[0]; if(rec.json_materiale) superMateriale.push(...rec.json_materiale); if(rec.json_procese) superProcese.push(...rec.json_procese); if(rec.json_ambalare) superAmbalare.push(...rec.json_ambalare); totalTiraj += (rec.setari_financiare?.tiraj || 0); } } setEstimareCurenta({ nume_varianta: "CENTRALIZATOR", curs_folosit: 4.97, materiale: superMateriale, procese: superProcese, ambalare: superAmbalare, marja_globala: 0, tva_inclus: true, tiraj_calcul: totalTiraj || 1 }); } catch(e) { console.error(e); } finally { setLoadingZona(false); } };
+    const incarcaGlobal = async (mod: 'oferta' | 'aprovizionare') => { if (viewMode === 'aprovizionare' && !allowAppNavigation()) return; if (viewMode === 'item' && activeArticolId && estimareCurenta.id) { if (!await salveazaEstimareCurenta(true)) return; } setLoadingZona(true); setActiveArticolId(null); setViewMode(mod); try { const allItems = await pb.collection('estimari_articole').getFullList<ArticolData>({ filter: `comanda_id="${comandaId}"` }); const superMateriale: MaterialEstimare[] = []; const superProcese: MaterialEstimare[] = []; const superAmbalare: MaterialEstimare[] = []; let totalTiraj = 0; for (const item of allItems) { const estimates = await pb.collection('estimari').getList<EstimateRecord>(1, 1, { filter: `articol_id="${item.id}" && selectata=true` }); if (estimates.items.length > 0) { const rec = estimates.items[0]; if(rec.json_materiale) superMateriale.push(...rec.json_materiale); if(rec.json_procese) superProcese.push(...rec.json_procese); if(rec.json_ambalare) superAmbalare.push(...rec.json_ambalare); totalTiraj += (rec.setari_financiare?.tiraj || 0); } } setEstimareCurenta({ nume_varianta: "CENTRALIZATOR", curs_folosit: 4.97, materiale: superMateriale, procese: superProcese, ambalare: superAmbalare, marja_globala: 0, tva_inclus: true, tiraj_calcul: totalTiraj || 1 }); } catch(e) { console.error(e); } finally { setLoadingZona(false); } };
     const changeWorkspaceView = async (next: EstimateWorkspaceView) => {
         if (next === viewMode || loadingZona || changingViewRef.current || isSelectingRef.current) return;
         changingViewRef.current = true;
@@ -381,8 +340,8 @@ export default function PaginaEstimari() {
                         <div className="flex-1 min-h-0 overflow-hidden relative">
                             {loadingZona && <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center"><div className="animate-spin text-indigo-600">⏳</div></div>}
                             {viewMode === 'item' && activeArticolId && (<TabProiectare data={estimareCurenta} updateData={setEstimareCurenta} stocMateriale={stocMateriale} stocFormate={stocFormate} proceseDefinite={proceseDefinite} clientInfo={clientInfo} numeArticol={currentArticolName} comandaDetalii={comandaDetalii} onMaterialAdded={refetchMateriale} />)}
-                            {viewMode === 'oferta' && (<TabOfertare ref={tabOfertareRef} comandaId={comandaId} clientInfo={clientInfo} cursGlobal={cursGlobal} />)}
-                            {viewMode === 'aprovizionare' && <TabAprovizionare data={estimareCurenta} updateData={setEstimareCurenta} />}
+                            {viewMode === 'oferta' && (<TabOfertare onEditArticle={id => void selecteazaArticol(id)} ref={tabOfertareRef} comandaId={comandaId} clientInfo={clientInfo} cursGlobal={cursGlobal} />)}
+                            {viewMode === 'aprovizionare' && <TabAprovizionare />}
                             {viewMode === 'item' && !activeArticolId && <div className="h-full flex items-center justify-center text-slate-400 font-bold">Selectează un articol sau adaugă unul cu butonul +.</div>}
                         </div>
                     </div>

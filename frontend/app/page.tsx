@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import pb, { safeUnsubscribe } from "@/lib/pocketbase";
 import Sidebar from "@/components/Sidebar";
 import OrderContextMenu from "@/components/OrderContextMenu";
-import { Plus, Filter, Search, Eye, EyeOff, Briefcase, Cog, User, Clock, GripHorizontal, Users, History, Calendar, Trash2, ChevronDown, ChevronUp, ChevronLeft, Package, MoreVertical, Truck, Globe, AlertTriangle, Store, MapPin, Hammer, Layers, Settings, Highlighter, ListTodo, CheckSquare, Square } from 'lucide-react';
+import { Plus, Filter, Briefcase, User, Clock, GripHorizontal, Users, History, Calendar, Trash2, ChevronDown, ChevronUp, ChevronLeft, Package, MoreVertical, Truck, Globe, AlertTriangle, Store, MapPin, Hammer, Layers, Settings, Highlighter, ListTodo, CheckSquare, Square } from 'lucide-react';
 
 import MachineCalendarModal from "@/components/MachineCalendarModal";
 import PersonalTasks from "@/components/PersonalTasks";
@@ -24,7 +24,7 @@ import { useAuth } from "@/context/AuthProvider";
 import ColleagueTasksPreviewModal from "@/components/ColleagueTasksPreviewModal";
 
 // --- DND KIT ---
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragOverlay, UniqueIdentifier } from '@dnd-kit/core';
+import { type DragEndEvent, DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, UniqueIdentifier } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
@@ -35,13 +35,37 @@ import { motion, PanInfo, AnimatePresence } from 'framer-motion';
 import { usePersistentState } from "@/hooks/usePersistentState";
 
 // --- SOUND ENGINE ---
+import { dropIndices, type ListOrder, type OrderOption, type OrderTag, type SalesAgent } from '@/lib/orderListModel';
+import type { OrderListView } from '@/lib/orderArchive';
+import type { RecordModel } from 'pocketbase';
+
+type DashboardView = OrderListView;
+type MobileTasksProps = {
+    tasks: ListOrder[];
+    router: ReturnType<typeof useRouter>;
+    getStatusColor: (slug: string) => string;
+    getStatusName: (slug: string) => string;
+    onContextMenu: (event: React.MouseEvent, id: string) => void;
+    tagColorMap: Record<string, string>;
+    t: ReturnType<typeof useLanguage>['t'];
+    taskHighlights: Record<string, string>;
+    toggleTaskHighlight: (id: string, event: React.MouseEvent) => void;
+    orderIdsWithPersonalTasks: Set<string>;
+    expandedPersonalTaskId: string | null;
+    setExpandedPersonalTaskId: React.Dispatch<React.SetStateAction<string | null>>;
+    onTasksChange: () => Promise<void>;
+    doneOrderIds: Set<string>;
+    onToggleDone: (id: string, event: React.MouseEvent) => void;
+    showAprovButton: boolean;
+};
+
 const useClickSound = () => {
     const audioCtxRef = useRef<AudioContext | null>(null);
 
     const playClick = () => {
         try {
             if (!audioCtxRef.current) {
-                const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+                const AudioContext = window.AudioContext || (window as Window & { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
                 if (AudioContext) {
                     audioCtxRef.current = new AudioContext();
                 }
@@ -69,7 +93,7 @@ const useClickSound = () => {
 };
 
 // --- LOGISTICS HELPER (needs t injected where used) ---
-const getLogisticsInfo = (task: any, t?: (k: string) => string) => {
+const getLogisticsInfo = (task: ListOrder, t?: (k: string) => string) => {
     const T = t || ((k: string) => k);
     if (task.livrare_curier) return { icon: <Truck size={18}/>, text: T('courier'), color: 'text-orange-600', bg: 'bg-orange-50' };
     const info = (task.info_livrare || '').toLowerCase();
@@ -87,19 +111,8 @@ const AgentAvatar = ({ name, size = "md" }: { name?: string, size?: "sm" | "md" 
 };
 
 // --- DEADLINE HELPER ---
-const formatDeadline = (dateStr: string) => {
-    if (!dateStr) return { text: '-', color: 'text-slate-400', bg: 'bg-slate-50' };
-    const date = new Date(dateStr);
-    const diff = (date.setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / (1000 * 3600 * 24);
-    const text = new Date(dateStr).toLocaleDateString('ro-RO');
 
-    if (diff < 0) return { text: `${text} (Depășit)`, color: 'text-red-700', bg: 'bg-red-50' };
-    if (diff === 0) return { text: 'Azi!', color: 'text-orange-700', bg: 'bg-orange-50' };
-    if (diff <= 2) return { text, color: 'text-orange-600', bg: 'bg-orange-50/50' };
-    return { text, color: 'text-slate-600', bg: 'bg-slate-50' };
-};
-
-const renderDeadlineInfo = (task: any) => {
+const renderDeadlineInfo = (task: ListOrder) => {
     const type = task.tip_deadline || 'fix';
     
     if (type === 'tbd') {
@@ -139,7 +152,7 @@ const renderDeadlineInfo = (task: any) => {
 };
 
 // --- COMPONENTA MOBILE ROLODEX ---
-const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onContextMenu, tagColorMap, t, taskHighlights, toggleTaskHighlight, orderIdsWithPersonalTasks, expandedPersonalTaskId, setExpandedPersonalTaskId, onTasksChange, doneOrderIds, onToggleDone, showAprovButton }: any) => {
+const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onContextMenu, tagColorMap, t, taskHighlights, toggleTaskHighlight, orderIdsWithPersonalTasks, expandedPersonalTaskId, setExpandedPersonalTaskId, onTasksChange, doneOrderIds, onToggleDone, showAprovButton }: MobileTasksProps) => {
     const [activeIndex, setActiveIndex] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = sessionStorage.getItem('rolodexIndex');
@@ -166,7 +179,7 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
 
     if (!tasks || tasks.length === 0) return <div className="text-center p-8 text-slate-400">{t ? t('no_active_tasks') : 'Nu sunt sarcini active.'}</div>;
 
-    const onDragEndBar = (event: any, info: PanInfo) => {
+    const onDragEndBar = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
         const moveY = info.offset.y;
         if (Math.abs(moveY) > 10) { 
             playSound(); 
@@ -310,7 +323,7 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                 <div className="mt-2 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-full border border-slate-200 shadow-sm">{activeIndex + 1}/{tasks.length}</div>
             </div>
             <AnimatePresence>
-            {expandedPersonalTaskId && tasks.some((ta: any) => ta.id === expandedPersonalTaskId) && (
+            {expandedPersonalTaskId && tasks.some((ta) => ta.id === expandedPersonalTaskId) && (
                 <motion.div
                     key="mobile-tasks-panel"
                     initial={{ x: '100%' }}
@@ -338,37 +351,43 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
 };
 
 // --- WIDGET COLEGI ---
-const ColleaguesWidget = ({ onOpenHistory }: any) => {
-    const [colleagues, setColleagues] = useState<any[]>([]);
-    const [allUsers, setAllUsers] = useState<any[]>([]);
+type Colleague = { id: string; name?: string; email?: string };
+type ActiveOrders = Record<string, { client: string; titlu: string } | undefined>;
+
+const ColleaguesWidget = ({ onOpenHistory }: { onOpenHistory: () => void }) => {
+    const [colleagues, setColleagues] = useState<Colleague[]>([]);
+    const [allUsers, setAllUsers] = useState<Colleague[]>([]);
     const [isAdding, setIsAdding] = useState(false);
-    const [activities, setActivities] = useState<Record<string, any>>({});
+    const [activities, setActivities] = useState<ActiveOrders>({});
     const [tasksPreview, setTasksPreview] = useState<{ id: string; name?: string } | null>(null);
     
     // PERSISTENTA
     const [isCollapsed, setIsCollapsed] = usePersistentState('dashboard_colleagues_collapsed', true);
 
-    useEffect(() => {
-        loadColleagues();
-        pb.collection('users').getFullList().then(setAllUsers);
-        const interval = setInterval(fetchActivities, 30000);
-        fetchActivities();
-        return () => clearInterval(interval);
-    }, []);
-
-    const loadColleagues = async () => {
+    const loadColleagues = () => {
         const userId = pb.authStore.model?.id;
         if (!userId) return;
-        const user = await pb.collection('users').getOne(userId, { expand: 'pinned_colleagues' });
-        setColleagues(user.expand?.pinned_colleagues || []);
+        pb.collection('users').getOne<{ expand?: { pinned_colleagues?: Colleague[] } }>(userId, { expand: 'pinned_colleagues' })
+            .then(user => setColleagues(user.expand?.pinned_colleagues || [])).catch(console.error);
     };
 
-    const fetchActivities = async () => {
-        const active = await pb.collection('work_sessions').getFullList({ filter: 'end=""', expand: 'comanda' });
-        const map: any = {};
-        active.forEach(s => map[s.user] = s.expand?.comanda);
-        setActivities(map);
-    };
+    useEffect(() => {
+        let active = true;
+        const fetchActivities = () => {
+            pb.collection('work_sessions').getFullList<{ user: string; expand?: { comanda?: ActiveOrders[string] } }>({ filter: 'end=""', expand: 'comanda' })
+                .then(sessions => {
+                    if (!active) return;
+                    const map: ActiveOrders = {};
+                    sessions.forEach(session => { map[session.user] = session.expand?.comanda; });
+                    setActivities(map);
+                }).catch(console.error);
+        };
+        loadColleagues();
+        pb.collection('users').getFullList<Colleague>().then(setAllUsers).catch(console.error);
+        const interval = setInterval(fetchActivities, 30000);
+        fetchActivities();
+        return () => { active = false; clearInterval(interval); };
+    }, []);
 
     const addColleague = async (id: string) => {
         const userId = pb.authStore.model?.id;
@@ -422,7 +441,7 @@ const ColleaguesWidget = ({ onOpenHistory }: any) => {
 // SortableItem (CU HANDLE MUTAT IN DREAPTA JOS)
 const SortableItem = ({ id, children, className, disabled = false }: { id: UniqueIdentifier, children: React.ReactNode, className?: string, disabled?: boolean }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
-    const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 999 : 'auto', opacity: isDragging ? 0.5 : 1, position: 'relative' as 'relative' };
+    const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 999 : 'auto', opacity: isDragging ? 0.5 : 1, position: 'relative' as const };
     
     return (
         <div ref={setNodeRef} style={style} className={className}>
@@ -443,26 +462,26 @@ export default function Dashboard() {
   const router = useRouter();
   const { can, loading: permLoading, homePage } = usePermissions();
   const { user: authUser, isAdmin } = useAuth();
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<RecordModel | null>(null);
   const showAprovButton = isAdmin || (authUser?.roluri && Array.isArray(authUser.roluri) && authUser.roluri.includes('aprovizionare'));
   const [loading, setLoading] = useState(true);
   
-  const [activeOrders, setActiveOrders] = useState<any[]>([]);
+  const [activeOrders, setActiveOrders] = useState<ListOrder[]>([]);
   // CONFIGURARE CARD
-  const [statusDefs, setStatusDefs] = useState<any[]>([]);
-  const [prioritiesList, setPrioritiesList] = useState<any[]>([]);
-  const [agentiList, setAgentiList] = useState<any[]>([]);
-  const [allTags, setAllTags] = useState<any[]>([]); 
+  const [statusDefs, setStatusDefs] = useState<OrderOption[]>([]);
+  const [prioritiesList, setPrioritiesList] = useState<OrderOption[]>([]);
+  const [agentiList, setAgentiList] = useState<SalesAgent[]>([]);
+  const [allTags, setAllTags] = useState<OrderTag[]>([]);
   
   // VIEWS (Unificat cu Lista Comenzi)
-  const [userViews, setUserViews] = useState<any[]>([]);
+  const [userViews, setUserViews] = useState<DashboardView[]>([]);
   const [hiddenCardIds, setHiddenCardIds] = useState<string[]>([]);
   
   // CONFIGURARE CARD
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [editingView, setEditingView] = useState<any>(null);
+  const [editingView, setEditingView] = useState<DashboardView | null>(null);
 
-  const [myTasks, setMyTasks] = useState<any[]>([]);
+  const [myTasks, setMyTasks] = useState<ListOrder[]>([]);
   const [myTagName, setMyTagName] = useState<string | null>(null);
   const [extraTrackedTags, setExtraTrackedTags] = useState<string[]>([]);
   const [isAddingTrackedTag, setIsAddingTrackedTag] = useState(false);
@@ -503,8 +522,8 @@ export default function Dashboard() {
     if (!currentUser) return;
     const tableConfig = (currentUser.table_config && typeof currentUser.table_config === 'object') ? currentUser.table_config : {};
     const final = { ...tableConfig, dashboard_highlights: highlights };
-    setCurrentUser((prev: any) => prev ? { ...prev, table_config: final } : prev);
-    try { await pb.collection('users').update(currentUser.id, { table_config: final }); } catch (e) {}
+    setCurrentUser((prev) => prev ? { ...prev, table_config: final } : prev);
+    try { await pb.collection('users').update(currentUser.id, { table_config: final }); } catch {}
   };
   const toggleTaskHighlight = (taskId: string, e?: React.MouseEvent) => {
     if (e) { e.stopPropagation(); e.preventDefault(); }
@@ -522,8 +541,8 @@ export default function Dashboard() {
     if (!currentUser) return;
     const tableConfig = (currentUser.table_config && typeof currentUser.table_config === 'object') ? currentUser.table_config : {};
     const final = { ...tableConfig, done_order_ids: Array.from(ids) };
-    setCurrentUser((prev: any) => prev ? { ...prev, table_config: final } : prev);
-    try { await pb.collection('users').update(currentUser.id, { table_config: final }); } catch (e) {}
+    setCurrentUser((prev) => prev ? { ...prev, table_config: final } : prev);
+    try { await pb.collection('users').update(currentUser.id, { table_config: final }); } catch {}
   };
   const toggleTaskDone = (taskId: string, e?: React.MouseEvent) => {
     if (e) { e.stopPropagation(); e.preventDefault(); }
@@ -539,8 +558,8 @@ export default function Dashboard() {
     if (!currentUser) return;
     const tableConfig = (currentUser.table_config && typeof currentUser.table_config === 'object') ? currentUser.table_config : {};
     const final = { ...tableConfig, pinned_order_ids: Array.from(ids) };
-    setCurrentUser((prev: any) => prev ? { ...prev, table_config: final } : prev);
-    try { await pb.collection('users').update(currentUser.id, { table_config: final }); } catch (e) {}
+    setCurrentUser((prev) => prev ? { ...prev, table_config: final } : prev);
+    try { await pb.collection('users').update(currentUser.id, { table_config: final }); } catch {}
   };
   const togglePinnedOrder = (orderId: string) => {
     setPinnedOrderIds(prev => {
@@ -564,6 +583,7 @@ export default function Dashboard() {
       setContextMenu({ id: orderId, x: e.clientX, y: e.clientY });
   };
 
+  const refreshDashboard = React.useEffectEvent((background = false) => initDashboard(background));
   useEffect(() => {
     const closeSortDropdown = (e: MouseEvent) => {
       if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target as Node)) setShowSortDropdown(false);
@@ -575,9 +595,9 @@ export default function Dashboard() {
     setMounted(true);
     setCurrentTime(new Date());
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    initDashboard();
+    refreshDashboard();
     let active = true, unsubscribe: (() => void) | undefined;
-    pb.collection('comenzi').subscribe('*', () => { if (active) void initDashboard(true); }).then(stop => { if (active) unsubscribe = stop; else void Promise.resolve(stop()).catch(() => {}); }).catch(() => {});
+    pb.collection('comenzi').subscribe('*', () => { if (active) void refreshDashboard(true); }).then(stop => { if (active) unsubscribe = stop; else void Promise.resolve(stop()).catch(() => {}); }).catch(() => {});
     return () => { active = false; clearInterval(timer); void Promise.resolve(unsubscribe?.()).catch(() => {}); };
   }, []);
 
@@ -588,23 +608,23 @@ export default function Dashboard() {
         setCurrentUser(user);
         
         const [sList, pList, aList, orders, tags] = await Promise.all([
-            pb.collection('workflow_statuses').getFullList({ sort: 'ordine' }),
-            pb.collection('workflow_priorities').getFullList({ sort: 'ordine' }),
-            pb.collection('agenti_vanzari').getFullList({ sort: 'nume' }),
-            pb.collection('comenzi').getFullList({ 
+            pb.collection('workflow_statuses').getFullList<OrderOption>({ sort: 'ordine' }),
+            pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }),
+            pb.collection('agenti_vanzari').getFullList<SalesAgent>({ sort: 'nume' }),
+            pb.collection('comenzi').getFullList<ListOrder>({
                 filter: 'status != "anulata"', 
                 sort: '-created',
                 expand: 'agent_vanzari_ref,tags_utilaje,tags_persoane',
                 fields: 'created,status,tags_utilaje,tags_persoane,id,client,titlu,prioritate,termen_limita,ibee_id,status_flux,in_productie,info_montaj,info_livrare,livrare_curier,tip_deadline,transe_livrare,este_ferma,expand.agent_vanzari_ref.nume,expand.agent_vanzari_ref.user_account' 
             }),
-            pb.collection('global_tags').getFullList({ sort: 'nume' })
+            pb.collection('global_tags').getFullList<OrderTag>({ sort: 'nume' })
         ]);
-        setStatusDefs(sList); setPrioritiesList(pList); setAgentiList(aList); setActiveOrders(Array.from(new Map((orders || []).map((o: any) => [o.id, o])).values())); setAllTags(tags);
+        setStatusDefs(sList); setPrioritiesList(pList); setAgentiList(aList); setActiveOrders(Array.from(new Map((orders || []).map((o) => [o.id, o])).values())); setAllTags(tags);
 
         if (user?.id) {
             try {
-                const pt = await pb.collection('personal_tasks').getFullList({ filter: `user="${user.id}"`, fields: 'comanda' });
-                setOrderIdsWithPersonalTasks(new Set(pt.map((x: any) => x.comanda).filter(Boolean)));
+                const pt = await pb.collection('personal_tasks').getFullList<{ comanda: string }>({ filter: `user="${user.id}"`, fields: 'comanda' });
+                setOrderIdsWithPersonalTasks(new Set(pt.map((x) => x.comanda).filter(Boolean)));
             } catch { setOrderIdsWithPersonalTasks(new Set()); }
         }
         // SYNC CU SAVED VIEWS
@@ -626,7 +646,7 @@ export default function Dashboard() {
             setPinnedOrderIds(new Set());
         }
         if (user && user.saved_views && Array.isArray(user.saved_views) && user.saved_views.length > 0) {
-            const normalized = user.saved_views.map((v: any) => ({ ...v, rules: normalizeRules(v.rules) }));
+            const normalized = user.saved_views.map((v: DashboardView) => ({ ...v, rules: normalizeRules(v.rules) }));
             setUserViews(normalized);
         } else {
             // Default views if none exist
@@ -651,7 +671,7 @@ export default function Dashboard() {
         const savedTracked = localStorage.getItem(trackedKey);
         if (savedTracked) setExtraTrackedTags(JSON.parse(savedTracked));
         
-        if (user) { try { const mapRecord = await pb.collection('global_tags').getFirstListItem(`user_associated="${user.id}"`); if (mapRecord) setMyTagName(mapRecord.nume); } catch (err) { } }
+        if (user) { try { const mapRecord = await pb.collection('global_tags').getFirstListItem(`user_associated="${user.id}"`); if (mapRecord) setMyTagName(mapRecord.nume); } catch {} }
       } catch (e) { console.error(e); } finally { setLoading(false); }
   }
 
@@ -660,8 +680,8 @@ export default function Dashboard() {
     if (!uid) return;
     const refetch = async () => {
       try {
-        const pt = await pb.collection('personal_tasks').getFullList({ filter: `user="${uid}"`, fields: 'comanda' });
-        setOrderIdsWithPersonalTasks(new Set(pt.map((x: any) => x.comanda).filter(Boolean)));
+        const pt = await pb.collection('personal_tasks').getFullList<{ comanda: string }>({ filter: `user="${uid}"`, fields: 'comanda' });
+        setOrderIdsWithPersonalTasks(new Set(pt.map((x) => x.comanda).filter(Boolean)));
       } catch { setOrderIdsWithPersonalTasks(new Set()); }
     };
     pb.collection('personal_tasks').subscribe('*', () => { if (pb.authStore.model?.id === uid) refetch(); }).catch(() => {});
@@ -683,7 +703,7 @@ export default function Dashboard() {
       if (myTagName) tagsToSearch.push(myTagName);
       tagsToSearch.push(...extraTrackedTags);
       
-      let filtered: any[];
+      let filtered: ListOrder[];
       if (tagsToSearch.length === 0) {
           filtered = activeOrders.filter(o => pinnedOrderIds.has(o.id));
       } else {
@@ -729,7 +749,7 @@ export default function Dashboard() {
           });
       } else if (['created', 'ibee_id', 'agent', 'prioritate'].includes(taskSortMode)) {
           filtered.sort((a, b) => {
-              const value = (item: typeof a) => taskSortMode === 'agent' ? item.expand?.agent_vanzari_ref?.nume || '' : taskSortMode === 'ibee_id' ? Number.parseInt(item.ibee_id) || 0 : item[taskSortMode] || '';
+              const value = (item: typeof a) => taskSortMode === 'agent' ? item.expand?.agent_vanzari_ref?.nume || '' : taskSortMode === 'ibee_id' ? Number.parseInt(item.ibee_id) || 0 : (taskSortMode === 'created' ? item.created : item.prioritate) || '';
               const left = value(a), right = value(b);
               return left < right ? -1 : left > right ? 1 : 0;
           });
@@ -753,17 +773,14 @@ export default function Dashboard() {
   // --- ACTIONS ---
   const saveTaskOrder = (newOrder: string[]) => { if(!currentUser) return; setTaskCustomOrder(newOrder); localStorage.setItem(`dashboard_task_order_${currentUser.id}`, JSON.stringify(newOrder)); };
   
-  const handleDragEndTasks = (event: any) => { 
-      const { active, over } = event; if (!over) return; 
-      if (active.id !== over.id) { 
+  const handleDragEndTasks = ({ active, over }: DragEndEvent) => {
+      const displayedList = tasksSectionTab === 'active' ? activeTasks : doneTasks;
+      const indices = dropIndices(displayedList, active.id, over?.id);
+      if (indices) {
           setTaskSortMode('custom');
           setTaskSortDirection('asc');
           if (currentUser) localStorage.setItem(`dashboard_task_sort_${currentUser.id}`, 'custom');
-          const displayedList = tasksSectionTab === 'active' ? activeTasks : doneTasks;
-          const oldIndex = displayedList.findIndex(t => t.id === active.id); 
-          const newIndex = displayedList.findIndex(t => t.id === over.id); 
-          if (oldIndex === -1 || newIndex === -1) return;
-          const reorderedDisplayed = arrayMove(displayedList, oldIndex, newIndex);
+          const reorderedDisplayed = arrayMove(displayedList, indices.from, indices.to);
           const otherList = tasksSectionTab === 'active' ? doneTasks : activeTasks;
           const newFullOrder = tasksSectionTab === 'active' ? [...reorderedDisplayed.map(t => t.id), ...otherList.map(t => t.id)] : [...otherList.map(t => t.id), ...reorderedDisplayed.map(t => t.id)];
           saveTaskOrder(newFullOrder); 
@@ -798,13 +815,12 @@ export default function Dashboard() {
     return Array.from(new Map(list.map(t => [String(t.id), t])).values());
   }, [myTasks, doneOrderIds]);
 
-  const addTrackedTag = (tag: string) => { if (!tag || extraTrackedTags.includes(tag) || tag === myTagName) return; const newList = [...extraTrackedTags, tag]; setExtraTrackedTags(newList); localStorage.setItem(`dashboard_tracked_tags_${currentUser.id}`, JSON.stringify(newList)); setIsAddingTrackedTag(false); setNewTrackedTagInput(""); };
-  const removeTrackedTag = (tag: string) => { const newList = extraTrackedTags.filter(t => t !== tag); setExtraTrackedTags(newList); localStorage.setItem(`dashboard_tracked_tags_${currentUser.id}`, JSON.stringify(newList)); };
+  const addTrackedTag = (tag: string) => { if (!currentUser || !tag || extraTrackedTags.includes(tag) || tag === myTagName) return; const newList = [...extraTrackedTags, tag]; setExtraTrackedTags(newList); localStorage.setItem(`dashboard_tracked_tags_${currentUser.id}`, JSON.stringify(newList)); setIsAddingTrackedTag(false); setNewTrackedTagInput(""); };
 
   const getStatusName = (slug: string) => { const s = statusDefs.find(sd => sd.slug === slug); return s ? s.nume : slug; };
   const getStatusColor = (slug: string) => { const s = statusDefs.find(sd => sd.slug === slug); return s ? s.culoare : '#94a3b8'; };
   const filteredTagsForTasks = allTags.filter(t => t.nume && t.nume.toLowerCase().includes(newTrackedTagInput.toLowerCase())).map(t => t.nume);
-  const dateOptions: any = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  const dateOptions: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
   const timeString = currentTime ? currentTime.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '--:--';
   const dateString = currentTime ? currentTime.toLocaleDateString('ro-RO', dateOptions) : '...';
 
@@ -818,15 +834,15 @@ export default function Dashboard() {
       setShowConfigModal(true);
   };
 
-  const openEditCardModal = (e: React.MouseEvent, view: any) => {
+  const openEditCardModal = (e: React.MouseEvent, view: DashboardView) => {
       e.stopPropagation();
       setEditingView({ ...view, rules: normalizeRules(view.rules) });
       setShowConfigModal(true);
   };
 
   const saveView = async () => {
-      if (!editingView.name) return alert("Numele este obligatoriu!");
-      let newViews = [...userViews];
+      if (!editingView?.name) return alert("Numele este obligatoriu!");
+      const newViews = [...userViews];
       const existingIdx = newViews.findIndex(v => v.id === editingView.id);
       
       if (existingIdx >= 0) newViews[existingIdx] = editingView;
@@ -836,17 +852,18 @@ export default function Dashboard() {
       setShowConfigModal(false);
       
       if (currentUser) {
-          try { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } catch(e) {}
+          try { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } catch {}
       }
   };
 
   const deleteView = async () => {
+      if (!editingView) return;
       if(!confirm("Ștergi acest card?")) return;
       const newViews = userViews.filter(v => v.id !== editingView.id);
       setUserViews(newViews);
       setShowConfigModal(false);
       if (currentUser) {
-          try { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } catch(e) {}
+          try { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } catch {}
       }
   };
 
@@ -863,12 +880,10 @@ export default function Dashboard() {
       if (currentUser) localStorage.setItem(`dashboard_hidden_cards_${currentUser.id}`, JSON.stringify([]));
   };
   
-  const handleDragEndCards = (event: any) => { 
-      const { active, over } = event; if (!over) return; 
-      if (active.id !== over.id) { 
-          const oldIndex = userViews.findIndex(c => c.id === active.id); 
-          const newIndex = userViews.findIndex(c => c.id === over.id); 
-          const newViews = arrayMove(userViews, oldIndex, newIndex); 
+  const handleDragEndCards = ({ active, over }: DragEndEvent) => {
+      const indices = dropIndices(userViews, active.id, over?.id);
+      if (indices) {
+          const newViews = arrayMove(userViews, indices.from, indices.to);
           setUserViews(newViews); 
           if (currentUser) { pb.collection('users').update(currentUser.id, { saved_views: newViews }).catch(console.error); }
       } 
@@ -878,7 +893,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (permLoading || !mounted) return;
     if (dashboardPerm === 'none') router.replace(homePage);
-  }, [permLoading, mounted, homePage, dashboardPerm]);
+  }, [permLoading, mounted, homePage, dashboardPerm, router]);
 
   if (!mounted) return null;
   if (!permLoading && dashboardPerm === 'none') return null;
@@ -939,7 +954,7 @@ export default function Dashboard() {
                                                             <button onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleCardVisibility(e, card.id)} className="absolute top-2 right-6 text-slate-300 hover:text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('hide')}>👁️</button>
                                                             <button onClick={(e) => openEditCardModal(e, card)} className="absolute top-2 right-1 text-slate-300 hover:text-blue-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('configure')}><Settings size={14}/></button>
                                                             <div className="ml-2">
-                                                                <h4 className="text-slate-500 text-xs font-bold uppercase mb-1 flex items-center gap-2 truncate pr-6">{card.name}</h4>
+                                                                <h4 className="text-slate-500 text-xs font-bold uppercase mb-1 flex items-center gap-2 truncate pr-6">{card.name || card.id}</h4>
                                                                 <div className="flex items-end justify-between"><span className="text-3xl font-bold text-slate-800">{card.count}</span><span className="text-[10px] text-slate-400 mb-1">{t('orders_count')}</span></div>
                                                             </div>
                                                         </div>
@@ -1010,7 +1025,7 @@ export default function Dashboard() {
                                     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndTasks}>
                                         <SortableContext items={(tasksSectionTab === 'active' ? activeTasks : doneTasks).map(t => t.id)} strategy={rectSortingStrategy}>
                                             {(tasksSectionTab === 'active' ? activeTasks : doneTasks).map((task, taskIndex) => {
-                                                const deadlineInfo = renderDeadlineInfo(task);
+
                                                 const agentNume = task.expand?.agent_vanzari_ref?.nume || '-';
                                                 const hasMyTag = myTagName && task.tags_persoane?.includes(myTagName);
                                                 const isWatchedOnly = !hasMyTag;
@@ -1054,7 +1069,7 @@ export default function Dashboard() {
                                                         </div>
                                                         {isExpanded && (
                                                             <div className="mt-0 rounded-2xl border border-slate-200/80 bg-white shadow-md overflow-hidden transition-shadow duration-200" onClick={e => e.stopPropagation()}>
-                                                                <PersonalTasks comandaId={task.id} onTasksChange={async () => { const u = pb.authStore.model; if (!u?.id) return; try { const pt = await pb.collection('personal_tasks').getFullList({ filter: `user="${u.id}"`, fields: 'comanda' }); setOrderIdsWithPersonalTasks(new Set(pt.map((x: any) => x.comanda).filter(Boolean))); } catch {} }} />
+                                                                <PersonalTasks comandaId={task.id} onTasksChange={async () => { const u = pb.authStore.model; if (!u?.id) return; try { const pt = await pb.collection('personal_tasks').getFullList<{ comanda: string }>({ filter: `user="${u.id}"`, fields: 'comanda' }); setOrderIdsWithPersonalTasks(new Set(pt.map((x) => x.comanda).filter(Boolean))); } catch {} }} />
                                                             </div>
                                                         )}
                                                         </div>
@@ -1065,7 +1080,7 @@ export default function Dashboard() {
                                     </DndContext>
                                 </div>
                                 <div className="block md:hidden" suppressHydrationWarning>
-                                    <MobileTaskRolodex tasks={tasksSectionTab === 'active' ? activeTasks : doneTasks} router={router} getStatusColor={getStatusColor} getStatusName={getStatusName} onContextMenu={handleContextMenu} tagColorMap={tagColorMap} t={t} taskHighlights={taskHighlights} toggleTaskHighlight={toggleTaskHighlight} orderIdsWithPersonalTasks={orderIdsWithPersonalTasks} expandedPersonalTaskId={expandedPersonalTaskId} setExpandedPersonalTaskId={setExpandedPersonalTaskId} onTasksChange={async () => { const u = pb.authStore.model; if (!u?.id) return; try { const pt = await pb.collection('personal_tasks').getFullList({ filter: `user="${u.id}"`, fields: 'comanda' }); setOrderIdsWithPersonalTasks(new Set(pt.map((x: any) => x.comanda).filter(Boolean))); } catch {} }} doneOrderIds={doneOrderIds} onToggleDone={toggleTaskDone} showAprovButton={showAprovButton} />
+                                    <MobileTaskRolodex tasks={tasksSectionTab === 'active' ? activeTasks : doneTasks} router={router} getStatusColor={getStatusColor} getStatusName={getStatusName} onContextMenu={handleContextMenu} tagColorMap={tagColorMap} t={t} taskHighlights={taskHighlights} toggleTaskHighlight={toggleTaskHighlight} orderIdsWithPersonalTasks={orderIdsWithPersonalTasks} expandedPersonalTaskId={expandedPersonalTaskId} setExpandedPersonalTaskId={setExpandedPersonalTaskId} onTasksChange={async () => { const u = pb.authStore.model; if (!u?.id) return; try { const pt = await pb.collection('personal_tasks').getFullList<{ comanda: string }>({ filter: `user="${u.id}"`, fields: 'comanda' }); setOrderIdsWithPersonalTasks(new Set(pt.map((x) => x.comanda).filter(Boolean))); } catch {} }} doneOrderIds={doneOrderIds} onToggleDone={toggleTaskDone} showAprovButton={showAprovButton} />
                                 </div>
                             </>
                         )}

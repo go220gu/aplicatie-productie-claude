@@ -60,13 +60,15 @@ import { useMachineCalendar } from "@/hooks/useMachineCalendar";
 import MachineCloneEditor from "@/components/MachineCloneEditor";
 import { machineCloneDraft, type MachineCloneDraft } from "@/lib/machineClone";
 import { useMachineAlerts } from "@/context/MachineAlertsProvider";
-import { machineOperationsByOrder, machinePlanKeys, machineStatus, machineTaskFromDragId, type MachineCalendarTask, type MachineOrder } from "@/lib/machineCalendar";
+import { machineOperationsByOrder, machineStatus, machineTaskFromDragId, type MachineCalendarTask, type MachineOrder } from "@/lib/machineCalendar";
 import type { CalendarPdfWeekendMode } from "@/lib/calendarPdf";
 import {
   autoPopulateCalendarWeek,
   autoPopulateWeekLabel,
 } from "@/lib/calendarAutoPopulate";
-import { markOrderAsLivrata, syncOrderDeliveryToCalendarDay } from "@/lib/ibeeIdRules";
+import { calendarDeliveryRows, linkedOrder } from "@/lib/calendarDelivery";
+import type { DeliveryStatus } from "@/lib/orderDelivery";
+import { setCalendarOrderDelivery, syncOrderDeliveryToCalendarDay } from "@/lib/ibeeIdRules";
 import {
   addDays,
   CALENDAR_MIN_SLOTS,
@@ -78,7 +80,8 @@ import {
   getWeekdaysOnly,
   getWeekendDays,
   newCalendarGroupId,
-  slotsForDay,
+  calendarVisibleSlots,
+  calendarPinMoves,
   slotRowHasNotes,
   startOfWeekMonday,
   toLocalDateStr,
@@ -90,10 +93,11 @@ import {
   calendarSlotUpdatesAfterRemoval,
   firstFreeSlot,
   isShelfDay,
-  type CalendarEntry,
+  mapPbCalendarRows, type CalendarEntry, type OrderPreview,
 } from "@/lib/calendarWeek";
 
 const OrdersWorkspace = dynamic(() => import("@/components/OrdersWorkspace"), { loading: () => <p className="p-3 text-xs text-slate-500">Se încarcă lista de comenzi…</p> });
+
 
 type TooltipState = {
   visible: boolean;
@@ -205,12 +209,22 @@ export default function CalendarPage() {
   const openDetachedWeek = (week: Date) => {
     if (!detachEnabled) return;
     const popup = window.open(calendarWindowUrl(week), '_blank', 'popup,width=1440,height=900,resizable=yes,scrollbars=yes');
-    if (popup) { popup.opener = null; setWindowMessage('Fereastra a fost deschisă. O poți muta pe celălalt monitor.'); }
+    if (popup) { popup.opener = null; setWindowMessage('Fereastra a fost deschisă. Alt + tragere de mâner pentru transfer, Alt + Shift pentru copiere.'); }
     else setWindowMessage('Browserul a blocat fereastra. Permite ferestrele pop-up pentru această aplicație și încearcă din nou.');
   };
   /** off = 1 săptămână; past = anterioară+curentă; future = curentă+următoare */
   const [multiMode, setMultiMode] = useState<"off" | "past" | "future">("off");
-  const [entries, setEntries] = useState<CalendarEntry[]>([]);
+  const [rawEntries, setEntries] = useState<CalendarEntry[]>([]);
+  const [definitions, setDefinitions] = useState<DeliveryStatus[]>([]);
+  const entries = useMemo(() => calendarDeliveryRows(rawEntries, definitions), [rawEntries, definitions]);
+  useEffect(() => {
+    if (!user?.id || permLoading || calendarPerm === "none") return;
+    let active = true;
+    void pb.collection("workflow_statuses").getFullList<DeliveryStatus>({ fields: "slug,nume", requestKey: null })
+      .then(rows => { if (active) setDefinitions(rows); })
+      .catch(() => { if (active) setDefinitions([]); });
+    return () => { active = false; };
+  }, [user?.id, permLoading, calendarPerm]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [editor, setEditor] = useState<{
@@ -374,34 +388,20 @@ export default function CalendarPage() {
     try {
       const from = rangeKeys[0];
       const to = rangeKeys[rangeKeys.length - 1];
-      const list = await pb.collection("calendar_entries").getFullList({
+      const list = await pb.collection("calendar_entries").getFullList<CalendarEntry>({
         filter: calendarEntriesLoadFilter(from, to),
         sort: "day,slot",
         expand: "comanda",
         requestKey: null,
       });
       if (version !== loadVersion.current) return;
-      setEntries(
-        (list as any[]).map((r) => ({
-          id: r.id,
-          day: r.day,
-          slot: Number(r.slot) || 0,
-          comanda: typeof r.comanda === "string" ? r.comanda : r.comanda || undefined,
-          text: r.text || "",
-          notes: r.notes || "",
-          color: r.color || "",
-          pinned: !!r.pinned,
-          done: !!r.done,
-          group_id: r.group_id || "",
-          expand: r.expand,
-        }))
-      );
+      setEntries(mapPbCalendarRows(list));
       notifyCalendarRef.current();
-    } catch (e: any) {
+    } catch (e) {
       if (version !== loadVersion.current) return;
       setEntries([]);
-      const msg = String(e?.message || e || "");
-      if (msg.toLowerCase().includes("missing collection") || e?.status === 404) {
+      const msg = String(e && typeof e === "object" && "message" in e ? e.message : e || "");
+      if (msg.toLowerCase().includes("missing collection") || (typeof e === "object" && e && "status" in e && e.status === 404)) {
         setLoadError(
           'Colecția PocketBase "calendar_entries" lipsește. Adaugă migrarea / creează colecția pe server, apoi reîncarcă.'
         );
@@ -421,38 +421,27 @@ export default function CalendarPage() {
     try {
       const from = rangeKeys[0];
       const to = rangeKeys[rangeKeys.length - 1];
-      const list = await pb.collection("calendar_entries").getFullList({
+      const list = await pb.collection("calendar_entries").getFullList<CalendarEntry>({
         filter: calendarEntriesLoadFilter(from, to),
         sort: "day,slot",
         expand: "comanda",
         requestKey: null,
       });
       if (version !== loadVersion.current) return;
-      setEntries(
-        (list as any[]).map((r) => ({
-          id: r.id,
-          day: r.day,
-          slot: Number(r.slot) || 0,
-          comanda: typeof r.comanda === "string" ? r.comanda : r.comanda || undefined,
-          text: r.text || "",
-          notes: r.notes || "",
-          color: r.color || "",
-          pinned: !!r.pinned,
-          done: !!r.done,
-          group_id: r.group_id || "",
-          expand: r.expand,
-        }))
-      );
+      setEntries(mapPbCalendarRows(list));
       setLoadError('');
-    } catch (e: any) {
+    } catch (e) {
       console.error("[calendar] reloadEntriesSilent failed:", e);
-      if (version === loadVersion.current) setLoadError(`Calendarul nu s-a putut actualiza. ${String(e?.message || '')}`);
+      if (version !== loadVersion.current) return;
+      const message = e && typeof e === 'object' && 'message' in e ? String(e.message || '') : '';
+      setLoadError(`Calendarul nu s-a putut actualiza. ${message}`);
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
   }, [rangeKeys, calendarPerm, user?.id]);
 
-  const notifyCalendarChange = useCalendarWindowSync(!permLoading && calendarPerm !== 'none', user?.id, reloadEntriesSilent);
+  const orderIds = useMemo(() => new Set(entries.map(row => row.comanda).filter(linkedOrder)), [entries]);
+  const notifyCalendarChange = useCalendarWindowSync(!permLoading && calendarPerm !== 'none', user?.id, reloadEntriesSilent, orderIds);
   useEffect(() => { latestCalendarReload.current = reloadEntriesSilent; }, [reloadEntriesSilent]);
   useEffect(() => { notifyCalendarRef.current = notifyCalendarChange; }, [notifyCalendarChange]);
   const handleWindowDrop = async (payload: CalendarWindowDrag, day: string, slot: number, clone: boolean) => {
@@ -574,20 +563,7 @@ export default function CalendarPage() {
     window.addEventListener("mouseup", onUp);
   };
 
-  const mapPbCalendarRows = (list: any[]): CalendarEntry[] =>
-    list.map((r) => ({
-      id: r.id,
-      day: r.day,
-      slot: Number(r.slot) || 0,
-      comanda: typeof r.comanda === "string" ? r.comanda : r.comanda || undefined,
-      text: r.text || "",
-      notes: r.notes || "",
-      color: r.color || "",
-      pinned: !!r.pinned,
-      done: !!r.done,
-      group_id: r.group_id || "",
-      expand: r.expand,
-    }));
+
 
   const currentPdfWeekend = () => {
     const weekId = toLocalDateStr(weekStart);
@@ -651,13 +627,13 @@ export default function CalendarPage() {
     const toKey = toLocalDateStr(addDays(weekStarts[weekStarts.length - 1], 6));
     setPdfBusy(true);
     try {
-      const list = await pb.collection("calendar_entries").getFullList({
+      const list = await pb.collection("calendar_entries").getFullList<CalendarEntry>({
         filter: calendarEntriesLoadFilter(fromKey, toKey),
         sort: "day,slot",
         expand: "comanda",
         requestKey: null,
       });
-      const mapped = mapPbCalendarRows(list as any[]);
+      const mapped = calendarDeliveryRows(mapPbCalendarRows(list), definitions);
       const byDay: Record<string, CalendarEntry[]> = {};
       const shelf: CalendarEntry[] = [];
       for (const e of mapped) {
@@ -678,8 +654,8 @@ export default function CalendarPage() {
       });
       rememberPdfChoice({ kind: 'range', format: pdfFormat, weekendMode: pdfWeekendMode, includeShelf: pdfShelf });
       setPdfRangeOpen(false);
-    } catch (e: any) {
-      alert(e?.message || "Eroare la exportul PDF");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la exportul PDF");
     } finally {
       setPdfBusy(false);
     }
@@ -706,7 +682,7 @@ export default function CalendarPage() {
   }) => {
     if (!editor || isReadOnly) return;
     const { dayKey, slot, entry } = editor;
-    const body: Record<string, any> = {
+    const body: Record<string, unknown> = {
       day: dayKey,
       slot,
       notes: payload.notes ?? "",
@@ -733,23 +709,16 @@ export default function CalendarPage() {
       }
     }
 
-    if (payload.comanda && (!entry?.id || entry.comanda !== payload.comanda)) await reportCalendarProductionStatus(payload.comanda);
-
-    // Bifă livrat în editor → status comandă = livrată
-    if (payload.done && !entry?.done) {
-      const orderId = payload.comanda || entry?.comanda || entry?.expand?.comanda?.id;
-      try {
-        await markOrderAsLivrata(orderId);
-      } catch (e: any) {
-        console.error("[calendar] markOrderAsLivrata", e);
-        alert(
-          e?.message ||
-            "Celula a fost marcată livrat, dar statusul comenzii nu a putut fi actualizat."
-        );
+    try {
+      if (linkedOrder(payload.comanda)) {
+        const newLink = payload.comanda !== entry?.comanda;
+        if (payload.done && !entry?.done) await setCalendarOrderDelivery(payload.comanda, true);
+        else if (newLink) await reportCalendarProductionStatus(payload.comanda);
+        else if (entry?.done && payload.done === false) await setCalendarOrderDelivery(payload.comanda, false);
       }
+    } finally {
+      await loadEntries();
     }
-
-    await loadEntries();
   };
 
   const deleteCell = async () => {
@@ -798,8 +767,8 @@ export default function CalendarPage() {
             (result.skippedExisting ? ` · ${result.skippedExisting} sărite (deja există)` : "")
         );
       }
-    } catch (e: any) {
-      setAutoMsg(e?.message || "Eroare la auto-populare");
+    } catch (e) {
+      setAutoMsg((e instanceof Error && e.message) || "Eroare la auto-populare");
     } finally {
       setAutoBusy(false);
     }
@@ -824,7 +793,7 @@ export default function CalendarPage() {
       await pb.collection("calendar_entries").update(entry.id, { day, slot });
       return;
     }
-    const tempSlot = 9000 + Math.floor(Math.random() * 1000);
+    const tempSlot = firstFreeSlot(entry.day, entriesByDay);
     await pb.collection("calendar_entries").update(occupant.id, { day: entry.day, slot: tempSlot });
     await pb.collection("calendar_entries").update(entry.id, { day, slot });
     await pb.collection("calendar_entries").update(occupant.id, {
@@ -838,28 +807,13 @@ export default function CalendarPage() {
     setDndBusy(true);
     const nextDone = !entry.done;
     try {
-      await pb.collection("calendar_entries").update(entry.id, {
-        done: nextDone,
-      });
-
-      // Bifă livrat pe slot → status comandă = livrată (nu se reversează la debifare)
-      if (nextDone) {
-        const orderId = entry.comanda || entry.expand?.comanda?.id;
-        try {
-          await markOrderAsLivrata(orderId);
-        } catch (e: any) {
-          console.error("[calendar] markOrderAsLivrata", e);
-          alert(
-            e?.message ||
-              "Celula a fost marcată livrat, dar statusul comenzii nu a putut fi actualizat."
-          );
-        }
-      }
-
+      const orderId = entry.comanda || entry.expand?.comanda?.id;
+      if (linkedOrder(orderId)) await setCalendarOrderDelivery(orderId, nextDone);
+      else await pb.collection("calendar_entries").update(entry.id, { done: nextDone });
       await loadEntries();
-    } catch (e: any) {
+    } catch (e) {
       alert(
-        e?.message ||
+        (e instanceof Error && e.message) ||
           'Eroare la bifare. Verifică dacă există câmpul "done" (bool) pe calendar_entries în PocketBase.'
       );
     } finally {
@@ -881,8 +835,8 @@ export default function CalendarPage() {
       if (!changed) {
         alert("Termenul este deja sincronizat cu data din calendar.");
       }
-    } catch (e: any) {
-      alert(e?.message || "Eroare la sincronizarea termenului de livrare.");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la sincronizarea termenului de livrare.");
     } finally {
       setDndBusy(false);
     }
@@ -892,77 +846,27 @@ export default function CalendarPage() {
     if (isReadOnly || dndBusy) return;
     setDndBusy(true);
     try {
-      const nextPinned = !entry.pinned;
-      const groupMembers = entry.group_id
-        ? entries.filter((e) => e.group_id && e.group_id === entry.group_id)
-        : [entry];
-      const groupIdSet = new Set(groupMembers.map((m) => m.id));
-
-      if (!nextPinned) {
-        // Unpin: doar scoate flag-ul, lasă pozițiile (nu deranjează celelalte rânduri pinuite)
-        for (const m of groupMembers) {
-          try {
-            await pb.collection("calendar_entries").update(m.id, { pinned: false });
-          } catch {
-            /* ignore */
-          }
+      const current = mapPbCalendarRows(await pb.collection("calendar_entries").getFullList<CalendarEntry>({
+        filter: calendarEntriesLoadFilter(rangeKeys[0], rangeKeys[rangeKeys.length - 1]),
+        fields: "id,day,slot,pinned,group_id", requestKey: null,
+      }));
+      const source = current.find(row => row.id === entry.id);
+      if (!source || source.day !== entry.day || source.slot !== entry.slot || source.pinned !== entry.pinned || source.group_id !== entry.group_id) {
+        throw new Error("Poziția sau grupul s-a schimbat. Verifică din nou cartonașul.");
+      }
+      if (source.pinned) {
+        const members = source.group_id ? current.filter(e => e.group_id === source.group_id) : [source];
+        for (const member of members) {
+          await pb.collection("calendar_entries").update(member.id, { pinned: false });
         }
-        await loadEntries();
-        return;
-      }
-
-      // Pin: alege următorul rând liber sus, FĂRĂ să muti grupurile deja pinuite
-      const otherPinnedSlots = new Set(
-        entries.filter((e) => e.pinned && !groupIdSet.has(e.id)).map((e) => e.slot)
-      );
-      let targetSlot = 0;
-      while (otherPinnedSlots.has(targetSlot)) targetSlot++;
-
-      // Parcare temporară (evită conflicte de slot unic pe zi)
-      for (let i = 0; i < groupMembers.length; i++) {
-        await pb.collection("calendar_entries").update(groupMembers[i].id, {
-          slot: 9200 + i,
-          pinned: true,
-        });
-      }
-
-      for (const m of groupMembers) {
-        const occupants = await pb.collection("calendar_entries").getFullList({
-          filter: `day="${m.day}" && slot=${targetSlot} && group_id !~ "machine-task:"`,
-          requestKey: null,
-        });
-        const occupant = (occupants as any[]).find((o) => !groupIdSet.has(o.id));
-
-        if (occupant) {
-          // Nu mutăm alte grupuri pinuite de pe rândul lor — pe targetSlot liber de pinned
-          // doar împingem conținut ne-pinuit (sau stray) mai jos
-          const dayRows = await pb.collection("calendar_entries").getFullList({
-            filter: `day="${m.day}" && group_id !~ "machine-task:"`,
-            fields: "id,slot,pinned",
-            requestKey: null,
-          });
-          const used = new Set((dayRows as any[]).map((x) => Number(x.slot)));
-          let free = 0;
-          while (
-            used.has(free) ||
-            free === targetSlot ||
-            otherPinnedSlots.has(free)
-          ) {
-            free++;
-          }
-          await pb.collection("calendar_entries").update(occupant.id, { slot: free });
+      } else {
+        for (const { id, ...update } of calendarPinMoves(source, current)) {
+          await pb.collection("calendar_entries").update(id, update);
         }
-
-        await pb.collection("calendar_entries").update(m.id, {
-          day: m.day,
-          slot: targetSlot,
-          pinned: true,
-        });
       }
-
       await loadEntries();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la pin");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la pin");
       await loadEntries();
     } finally {
       setDndBusy(false);
@@ -1090,8 +994,8 @@ export default function CalendarPage() {
         });
         await reportCalendarProductionStatus(source.comanda);
         await loadEntries();
-      } catch (e: any) {
-        alert(e?.message || "Eroare la mutarea din așteptare");
+      } catch (e) {
+        alert((e instanceof Error && e.message) || "Eroare la mutarea din așteptare");
         await loadEntries();
       } finally {
         setDndBusy(false);
@@ -1112,8 +1016,8 @@ export default function CalendarPage() {
         await reportCalendarProductionStatus(source.comanda);
         await closeCalendarSlotGap(source);
         await loadEntries();
-      } catch (e: any) {
-        alert(e?.message || "Eroare la mutarea în așteptare");
+      } catch (e) {
+        alert((e instanceof Error && e.message) || "Eroare la mutarea în așteptare");
         await loadEntries();
       } finally {
         setDndBusy(false);
@@ -1178,8 +1082,8 @@ export default function CalendarPage() {
       }
       await reportCalendarProductionStatus(source.comanda);
       await loadEntries();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la mutarea celulei");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la mutarea celulei");
       await loadEntries();
     } finally {
       setDndBusy(false);
@@ -1205,12 +1109,12 @@ export default function CalendarPage() {
           entry.expand?.comanda?.elemente_oferta != null ||
           entry.expand?.comanda?.descriere != null
             ? entry.expand.comanda
-            : await pb.collection("comenzi").getOne(comandaId, {
+            : await pb.collection("comenzi").getOne<OrderPreview>(comandaId, {
                 fields: "id,ibee_id,client,titlu,descriere,elemente_oferta",
                 requestKey: null,
               });
-        const articole = Array.isArray((cmd as any).elemente_oferta)
-          ? (cmd as any).elemente_oferta.map((l: any, idx: number) => {
+        const articole = Array.isArray(cmd.elemente_oferta)
+          ? cmd.elemente_oferta.map((l, idx) => {
               const den = l?.denumire || "—";
               const qty = l?.cantitate != null ? `${l.cantitate} ${l.um || "buc"}` : "";
               const description = String(l?.descriere || "").trim();
@@ -1219,10 +1123,10 @@ export default function CalendarPage() {
           : [];
         data = {
           articole,
-          observatii: String((cmd as any).descriere || "").trim(),
-          ibee: (cmd as any).ibee_id,
-          client: (cmd as any).client,
-          titlu: (cmd as any).titlu,
+          observatii: String(cmd.descriere || "").trim(),
+          ibee: cmd.ibee_id,
+          client: cmd.client,
+          titlu: cmd.titlu,
         };
         tipCacheRef.current[comandaId] = data;
       } catch {
@@ -1234,7 +1138,7 @@ export default function CalendarPage() {
     const colorLabel = entry.done
       ? CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === "done")?.label
       : CALENDAR_COLOR_LEGEND.find(
-          (i) => normalizeColorId(i.id) === normalizeColorId(entry.color)
+          (i) => normalizeColorId(i.id) === normalizeColorId(entry.orderInProduction ? "amber" : entry.color)
         )?.label;
 
     setTip({
@@ -1431,7 +1335,7 @@ export default function CalendarPage() {
                 return cellHits.length ? cellHits : closestCenter({ ...filteredArgs, droppableContainers: filteredArgs.droppableContainers.filter(container => !container.data.current?.calendarDayDrop && !container.data.current?.machineBarId) });
               }}
               onDragStart={(e) => {
-                const entry = (e.active.data.current as any)?.entry as CalendarEntry | undefined;
+                const entry = e.active.data.current?.entry as CalendarEntry | undefined;
                 const task = e.active.data.current?.machineTask
                   || machineTaskFromDragId(String(e.active.id), machineCalendar.orders, machineCalendar.machines);
                 machineDragRef.current = {
@@ -1580,16 +1484,7 @@ export default function CalendarPage() {
                           >
                             {(() => {
                               const shelfEntries = entriesByDay[CALENDAR_SHELF_DAY] || [];
-                              const shelfMaxSlot = shelfEntries.reduce(
-                                (m, e) => Math.max(m, e.slot),
-                                -1
-                              );
-                              const shelfSlotCount = slotsForDay(
-                                shelfMaxSlot,
-                                isMulti ? CALENDAR_MIN_SLOTS_MULTI : CALENDAR_MIN_SLOTS
-                              );
-
-                              return Array.from({ length: shelfSlotCount }, (_, slot) => {
+                              return calendarVisibleSlots(shelfEntries, isMulti ? CALENDAR_MIN_SLOTS_MULTI : CALENDAR_MIN_SLOTS).map(slot => {
                                 const entry = entryAt(CALENDAR_SHELF_DAY, slot);
                                 const groupHighlight = !!(
                                   entry?.group_id &&
@@ -1684,8 +1579,7 @@ export default function CalendarPage() {
                         : "grid-cols-[repeat(5,minmax(0,1fr))_2.25rem]";
 
                       const weekEntries = week.days.flatMap((d) => entriesByDay[d.key] || []);
-                      const maxSlot = weekEntries.reduce((m, e) => Math.max(m, e.slot), -1);
-                      const slotCount = slotsForDay(maxSlot, isMulti ? CALENDAR_MIN_SLOTS_MULTI : CALENDAR_MIN_SLOTS);
+                      const visibleSlots = calendarVisibleSlots(weekEntries, isMulti ? CALENDAR_MIN_SLOTS_MULTI : CALENDAR_MIN_SLOTS);
                       const isAnchor = week.start.getTime() === weekStart.getTime();
 
                       const toggleWeekend = () =>
@@ -1822,7 +1716,7 @@ export default function CalendarPage() {
                                   : "gap-y-1.5 p-1"
                             }`}
                           >
-                            {Array.from({ length: slotCount }, (_, slot) => {
+                            {visibleSlots.map(slot => {
                               const dayKeys = displayDays.map((d) => d.key);
                               const rowHasNotes = slotRowHasNotes(dayKeys, slot, entriesByDay);
                               const rowGap =

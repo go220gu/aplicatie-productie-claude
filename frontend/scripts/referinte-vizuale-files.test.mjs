@@ -6,15 +6,15 @@ import ts from 'typescript';
 
 function fixture(ok = true) {
   const saved = [], revoked = [], requests = [], timers = [], links = [];
-  const module = { exports: {} };
+  const testModule = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/referinteVizualeFiles.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, {
-    exports: module.exports, File, FormData,
+    exports: testModule.exports, File, FormData,
     fetch: async url => { requests.push(url); return { ok, blob: async () => new Blob(['image']) }; },
     URL: { createObjectURL: () => 'blob:local-file', revokeObjectURL: url => revoked.push(url) },
     setTimeout: (callback, delay) => timers.push({ callback, delay }),
     document: { body: { appendChild: link => links.push(link) }, createElement: () => ({ click() { saved.push({ href: this.href, name: this.download }); }, remove() { this.removed = true; } }) },
   });
-  return { ...module.exports, saved, revoked, requests, timers, links };
+  return { ...testModule.exports, saved, revoked, requests, timers, links };
 }
 
 test('upload keeps the full original filename separately from the unique storage filename', () => {

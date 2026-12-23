@@ -1,4 +1,5 @@
 "use client";
+import PreviewImage from 'next/image';
 import React, { useEffect, useMemo, useState } from "react";
 import pb from "@/lib/pocketbase";
 import { Trash2, FileText, Image as ImageIcon, UploadCloud, ExternalLink } from "lucide-react";
@@ -21,7 +22,7 @@ function isImage(name?: string) {
 }
 
 export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZone }: Props) {
-  const [files, setFiles] = useState<any[]>([]);
+  const [files, setFiles] = useState<import("pocketbase").RecordModel[]>([]);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
@@ -33,7 +34,7 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
         sort: "-created",
         requestKey: null,
       });
-      setFiles(res as any[]);
+      setFiles(res);
     } catch {
       setFiles([]);
     }
@@ -42,17 +43,18 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
   useEffect(() => {
     if (!taskId) return;
     load();
+    let disposed = false;
     let unsub: (() => void) | null = null;
     pb.collection(COLLECTION)
-      .subscribe("*", (e: any) => {
+      .subscribe("*", (e) => {
         const recTask = e?.record?.task;
         if (recTask === taskId || recTask?.id === taskId) load();
       })
-      .then((u: any) => {
-        unsub = u;
+      .then((u) => {
+        if (disposed) void u(); else unsub = u;
       })
       .catch(() => {});
-    return () => unsub?.();
+    return () => { disposed = true; unsub?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
 
@@ -172,14 +174,14 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
         ) : (
           <div className="grid grid-cols-1 gap-2">
             {files.map((f) => {
-              const url = pb.files.getUrl ? pb.files.getUrl(f, f.imagine) : pb.files.getUrl(f, f.imagine);
+              const url = pb.files.getURL(f, f.imagine);
               const name = f.imagine || "fișier";
               const showImg = isImage(name);
               return (
                 <div key={f.id} className="flex gap-2 items-start rounded-lg border border-slate-100 p-2.5 bg-slate-50">
                   <div className="w-20 shrink-0 flex items-center justify-center">
                     {showImg ? (
-                      <img src={url} alt={name} className="w-20 h-16 object-cover rounded border border-slate-200 bg-white" />
+                      <PreviewImage unoptimized width={80} height={64} src={url} alt={name} className="w-20 h-16 object-cover rounded border border-slate-200 bg-white" />
                     ) : (
                       <div className="w-20 h-16 flex items-center justify-center rounded border border-slate-200 bg-white">
                         {isPdf(name) ? <FileText size={18} className="text-red-600" /> : <ImageIcon size={18} className="text-slate-500" />}

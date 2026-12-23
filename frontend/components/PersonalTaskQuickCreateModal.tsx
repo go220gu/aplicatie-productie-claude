@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import type { OrderPreview } from "@/lib/calendarWeek";
 import pb from "@/lib/pocketbase";
 import { useAuth } from "@/context/AuthProvider";
 import { fetchPersonalTaskTypologies, PersonalTaskTypology } from "@/lib/personalTaskTypologies";
@@ -26,7 +27,7 @@ export default function PersonalTaskQuickCreateModal() {
 
   const [linkMode, setLinkMode] = useState(false);
   const [linkQuery, setLinkQuery] = useState("");
-  const [linkResults, setLinkResults] = useState<any[]>([]);
+  const [linkResults, setLinkResults] = useState<OrderPreview[]>([]);
   const [linkLoading, setLinkLoading] = useState(false);
   const [linkErr, setLinkErr] = useState<string | null>(null);
   const [selectedComandaId, setSelectedComandaId] = useState<string | null>(null);
@@ -37,11 +38,11 @@ export default function PersonalTaskQuickCreateModal() {
     visible: boolean;
     x: number;
     y: number;
-    data: { elemente_oferta?: any[]; descriere?: string } | null;
+    data: Pick<OrderPreview, "elemente_oferta" | "descriere"> | null;
     comandaTitlu?: string;
   }>({ visible: false, x: 0, y: 0, data: null, comandaTitlu: undefined });
 
-  const comandaHoverCacheRef = React.useRef<Record<string, any>>({});
+  const comandaHoverCacheRef = React.useRef<Record<string, OrderPreview>>({});
 
   const defaultDate = useMemo(() => {
     const now = new Date();
@@ -123,15 +124,15 @@ export default function PersonalTaskQuickCreateModal() {
       close();
       // Trigger reload for the task list page (and quick view modal).
       window.dispatchEvent(new CustomEvent("personal-tasks-refresh"));
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      alert(e?.message || "Eroare la crearea task.");
+      alert((e instanceof Error && e.message) || "Eroare la crearea task.");
     } finally {
       setSaving(false);
     }
   };
 
-  const searchComenzi = async (term: string) => {
+  const searchComenzi = async (term: string, signal: AbortSignal) => {
     const t = term.trim();
     if (!t || t.length < 2) {
       setLinkResults([]);
@@ -141,37 +142,36 @@ export default function PersonalTaskQuickCreateModal() {
     setLinkErr(null);
     try {
       const escaped = sanitizeFilterTerm(t);
-      const res = await pb.collection("comenzi").getList(1, 10, {
+      const res = await pb.collection("comenzi").getList<OrderPreview>(1, 10, {
         filter: `status != "anulata" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
         sort: "-updated",
         fields: "id,titlu,client,ibee_id",
         requestKey: null,
       });
-      setLinkResults((res as any)?.items || []);
-    } catch (e: any) {
-      setLinkErr(e?.message || "Eroare căutare comenzi.");
+      if (!signal.aborted) setLinkResults(res.items);
+    } catch (e) {
+      if (signal.aborted) return;
+      setLinkErr((e instanceof Error && e.message) || "Eroare căutare comenzi.");
       setLinkResults([]);
     } finally {
-      setLinkLoading(false);
+      if (!signal.aborted) setLinkLoading(false);
     }
   };
 
   useEffect(() => {
     if (!open || !linkMode) return;
-    const t = setTimeout(() => {
-      if (linkQuery.trim().length < 2) {
-        setLinkResults([]);
-        return;
-      }
-      searchComenzi(linkQuery);
-    }, 250);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const controller = new AbortController();
+    setLinkLoading(false);
+    const t = setTimeout(() => void searchComenzi(linkQuery, controller.signal), 250);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
   }, [linkQuery, linkMode, open]);
 
   const ensureHoverTipData = async (comandaId: string) => {
     if (comandaHoverCacheRef.current[comandaId]) return comandaHoverCacheRef.current[comandaId];
-    const rec = await pb.collection("comenzi").getOne(comandaId, {
+    const rec = await pb.collection("comenzi").getOne<OrderPreview>(comandaId, {
       fields: "id,titlu,client,descriere,elemente_oferta",
       requestKey: null,
     });
@@ -313,7 +313,7 @@ export default function PersonalTaskQuickCreateModal() {
               <div className="mt-2">
                 <div className="text-[11px] font-bold text-slate-500 uppercase">Articole</div>
                 <div className="max-h-28 overflow-y-auto mt-1 space-y-1">
-                  {(hoverTip.data.elemente_oferta || []).slice(0, 12).map((l: any, idx: number) => (
+                  {(hoverTip.data.elemente_oferta || []).slice(0, 12).map((l, idx) => (
                     <div key={idx} className="text-[11px] text-slate-700">
                       <span className="font-bold">{l?.denumire || l?.articol || "—"}</span>{" "}
                       <span className="text-slate-500">({l?.cantitate ?? ""} {l?.um || ""})</span>

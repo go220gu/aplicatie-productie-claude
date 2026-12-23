@@ -26,7 +26,7 @@ export default function HalaPontajPage() {
   if (!canHala) return null;
 
   return (
-    <HalaShell title="Pontaj" backHref="/hala" showHome>
+    <HalaShell guide="hallClock" title="Pontaj" backHref="/hala" showHome>
       <PontajClockCard large showTitle={false} />
     </HalaShell>
   );

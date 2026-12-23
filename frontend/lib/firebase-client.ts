@@ -155,7 +155,7 @@ export function setupForegroundMessaging() {
     if ('serviceWorker' in navigator && Notification.permission === 'granted') {
       console.log('[FCM] 🔔 Folosesc service worker pentru notificare...');
       navigator.serviceWorker.ready.then(registration => {
-        registration.showNotification(title, {
+        const options: NotificationOptions & { vibrate: number[] } = {
           body,
           icon: '/icon-192x192.png',
           badge: '/icon-192x192.png',
@@ -164,7 +164,8 @@ export function setupForegroundMessaging() {
           requireInteraction: false,
           vibrate: [200, 100, 200],
           silent: false
-        }).then(() => {
+        };
+        registration.showNotification(title, options).then(() => {
           console.log('[FCM] ✅ Notificare afișată prin service worker');
         }).catch(err => {
           console.error('[FCM] ❌ Eroare la afișare notificare:', err);

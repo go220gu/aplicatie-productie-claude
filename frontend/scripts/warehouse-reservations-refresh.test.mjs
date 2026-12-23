@@ -45,15 +45,15 @@ function fixture(mode='warehouse'){
   const cache=new Map();
   function load(file){
     if(cache.has(file))return cache.get(file);
-    const module={exports:{}};
+    const testModule={exports:{}};
     const source=ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},reportDiagnostics:true});assert.equal(source.diagnostics.length,0);
-    vm.runInNewContext(source.outputText,{module,exports:module.exports,require:name=>{
+    vm.runInNewContext(source.outputText,{module: testModule,exports:testModule.exports,require:name=>{
       if(name in imports)return imports[name];
       if(name==='./pocketbase')return{default:pb};
       const target=name.startsWith('@/')?name.slice(2):path.posix.normalize(path.posix.join(path.posix.dirname(file),name));
       return load(target+(fs.existsSync(path.join(root,target+'.ts'))?'.ts':'.tsx'));
     },window,document,navigator,fetch,AbortController,Event,CustomEvent,URLSearchParams,Error,Date:Clock,setTimeout:(fn,delay)=>setTimer(fn,delay),clearTimeout:clearTimer,setInterval:(fn,delay)=>setTimer(fn,delay,true),clearInterval:clearTimer});
-    cache.set(file,module.exports);return module.exports;
+    cache.set(file,testModule.exports);return testModule.exports;
   }
   const api=load('hooks/useStockReservations.ts'),Provider=load('context/StockReservationsProvider.tsx').default;
   const render=()=>{cursor=0;dirty=false;output=mode==='warehouse'?Provider({children:null}):api.useStockReservations(orderId);const pending=effects.splice(0);pending.forEach(effect=>effect());return mode==='warehouse'?output.props.value:output;};

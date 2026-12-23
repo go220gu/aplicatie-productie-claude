@@ -4,28 +4,32 @@ import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/context/LanguageContext";
 
+type PersonTag = { id: string; nume: string; culoare: string };
+type SalesAgent = {
+  id: string; nume: string; email: string; telefon: string; tag_id?: string;
+  expand?: { tag_id?: PersonTag };
+};
+
 export default function AdminAgenti() {
   const { t } = useLanguage();
-  const [agenti, setAgenti] = useState<any[]>([]);
-  const [tags, setTags] = useState<any[]>([]); // Lista tag-uri persoane
+  const [agenti, setAgenti] = useState<SalesAgent[]>([]);
+  const [tags, setTags] = useState<PersonTag[]>([]); // Lista tag-uri persoane
   const [nume, setNume] = useState("");
   const [email, setEmail] = useState("");
   const [telefon, setTelefon] = useState("");
   const [selectedTag, setSelectedTag] = useState(""); // ID-ul tag-ului selectat
   const [editId, setEditId] = useState<string | null>(null);
 
+  const loadData = () => {
+    pb.collection('agenti_vanzari').getFullList<SalesAgent>({ sort: 'nume', expand: 'tag_id' })
+      .then(setAgenti).catch(console.error);
+    pb.collection('global_tags').getFullList<PersonTag>({ filter: 'tip="persoana"', sort: 'nume' })
+      .then(setTags).catch(console.error);
+  };
+
   useEffect(() => {
     loadData();
   }, []);
-
-  const loadData = async () => {
-    const records = await pb.collection('agenti_vanzari').getFullList({ sort: 'nume', expand: 'tag_id' });
-    setAgenti(records);
-    
-    // Incarcam si tag-urile de tip persoana
-    const tagsList = await pb.collection('global_tags').getFullList({ filter: 'tip="persoana"', sort: 'nume' });
-    setTags(tagsList);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,12 +50,12 @@ export default function AdminAgenti() {
       
       setNume(""); setEmail(""); setTelefon(""); setSelectedTag(""); setEditId(null);
       loadData();
-    } catch (err: any) {
-      alert("Eroare: " + err.message);
+    } catch (err) {
+      alert("Eroare: " + (err instanceof Error ? err.message : String(err)));
     }
   };
 
-  const handleEdit = (a: any) => {
+  const handleEdit = (a: SalesAgent) => {
     setNume(a.nume);
     setEmail(a.email);
     setTelefon(a.telefon);

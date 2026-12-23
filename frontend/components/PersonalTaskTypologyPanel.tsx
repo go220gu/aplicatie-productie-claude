@@ -5,6 +5,7 @@ import pb from "@/lib/pocketbase";
 import {
   COLLECTION_PERSONAL_TASK_TYPOLOGIES,
   PersonalTaskTypology,
+  type TaskWithTypology,
   TYPOLOGY_COLOR_PRESETS,
   countTasksByTypology,
   sortTypologies,
@@ -16,7 +17,7 @@ export type TypologyFilter = "all" | "none" | string;
 type Props = {
   userId: string;
   typologies: PersonalTaskTypology[];
-  tasks: any[];
+  tasks: TaskWithTypology[];
   selectedFilter: TypologyFilter;
   onSelectFilter: (filter: TypologyFilter) => void;
   onTypologiesChange: () => void | Promise<void>;
@@ -65,15 +66,15 @@ export default function PersonalTaskTypologyPanel({
       });
       setNewName("");
       await onTypologiesChange();
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      if (e?.status === 404 || e?.message?.includes("collection")) {
+      if ((typeof e === "object" && e !== null && "status" in e && e.status === 404) || (e instanceof Error && e.message.includes("collection"))) {
         setPbMissing(true);
         alert(
           "Colecția personal_task_typologies lipsește în PocketBase. Vezi docs/PERSONAL_TASK_TYPOLOGIES.md"
         );
       } else {
-        alert(e?.message || "Eroare la adăugare tipologie.");
+        alert((e instanceof Error && e.message) || "Eroare la adăugare tipologie.");
       }
     } finally {
       setSaving(false);
@@ -91,8 +92,8 @@ export default function PersonalTaskTypologyPanel({
       });
       setEditingId(null);
       await onTypologiesChange();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la salvare.");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la salvare.");
     } finally {
       setSaving(false);
     }
@@ -105,8 +106,8 @@ export default function PersonalTaskTypologyPanel({
       await pb.collection(COLLECTION_PERSONAL_TASK_TYPOLOGIES).delete(id);
       if (selectedFilter === id) onSelectFilter("all");
       await onTypologiesChange();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la ștergere.");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la ștergere.");
     } finally {
       setSaving(false);
     }
@@ -126,8 +127,8 @@ export default function PersonalTaskTypologyPanel({
         pb.collection(COLLECTION_PERSONAL_TASK_TYPOLOGIES).update(b.id, { sort_order: idx }),
       ]);
       await onTypologiesChange();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la reordonare.");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la reordonare.");
     } finally {
       setSaving(false);
     }

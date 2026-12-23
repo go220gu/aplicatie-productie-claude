@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import pb from '@/lib/pocketbase';
 import { CALENDAR_WINDOW_CHANNEL, CALENDAR_WINDOW_REFRESH_KEY, calendarTransferId } from '@/lib/calendarWindows';
 
-export function useCalendarWindowSync(enabled: boolean, userId: string | undefined, refresh: () => Promise<void>) {
+export function useCalendarWindowSync(enabled: boolean, userId: string | undefined, refresh: () => Promise<void>, orderIds: ReadonlySet<string>) {
+  const orders = useRef(orderIds);
+  useEffect(() => { orders.current = orderIds; }, [orderIds]);
   const refreshRef = useRef(refresh);
   useEffect(() => { refreshRef.current = refresh; }, [refresh]);
   const sender = useRef(''), channel = useRef<BroadcastChannel | null>(null);
@@ -39,8 +41,16 @@ export function useCalendarWindowSync(enabled: boolean, userId: string | undefin
     window.addEventListener('storage', storage); window.addEventListener('focus', focus); document.addEventListener('visibilitychange', focus);
     pb.collection('calendar_entries').subscribe('*', event => { if (!event.record.group_id?.startsWith('machine-task:')) requestRefresh(); })
       .then(stop => { if (disposed) void Promise.resolve(stop()).catch(() => {}); else unsubscribe = stop; }).catch(() => { /* Local cross-window messages and focus refresh still work. */ });
+    let stopOrders: (() => void | Promise<void>) | undefined;
+    pb.collection('comenzi').subscribe('*', event => {
+      if (orders.current.has(event.record.id)) requestRefresh();
+    }).then(stop => {
+      if (disposed) void Promise.resolve(stop()).catch(() => {});
+      else stopOrders = stop;
+    }).catch(() => { /* Focus refresh remains available. */ });
     return () => {
       disposed = true; clearTimeout(timer);
+      try { void Promise.resolve(stopOrders?.()).catch(() => {}); } catch { /* Session changed. */ }
       try { void Promise.resolve(unsubscribe?.()).catch(() => {}); } catch { /* Authentication may have changed. */ }
       channel.current?.close(); channel.current = null;
       window.removeEventListener('storage', storage); window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);

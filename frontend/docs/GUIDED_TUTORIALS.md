@@ -1,10 +1,20 @@
 # Tutoriale interactive
 
-Ghidurile disponibile sunt **Calendar**, **Lista de comenzi**, **Fișa comenzii**,
+Primele șapte ghiduri sunt **Calendar**, **Lista de comenzi**, **Fișa comenzii**,
 **Aprovizionare**, **Materiale comandate**, **Magazie** și **Mod Operator**.
 Butonul **?** se află lângă titlul paginii; în fișa comenzii este în bara de
 acțiuni de sus, lângă Înapoi. În antetul compact al calendarului de pe telefon
 este lângă interval și Controale.
+
+În **Hală**, butonul **?** deschide un ghid separat pentru ecranul principal,
+Proiectele mele, detaliile comenzii și pontaj. În **Relevee** există ghiduri
+pentru listă, fișa de releveu, formular, cotarea fotografiei și arhivă.
+În formular și la cotare, ghidul pornește numai la cerere. Pentru ghidul
+fotografiei, încheie mai întâi operația de cotare în curs și revino din detalii.
+Fiecare dintre cele nouă ghiduri își păstrează progresul separat.
+Definițiile sunt în `lib/fieldTours.ts`, iar butonul comun în
+`components/FieldTutorial.tsx`. Selectorii combină `data-guide` și `data-tour`
+pentru a identifica un control din ecranul potrivit.
 
 Ghidul Comenzi explică taburile, căutarea, sortarea, filtrele active, crearea,
 coloanele, acțiunile rândului, fluxul, exportul, arhiva și paginarea. În lista
@@ -77,7 +87,7 @@ programările, comenzile, stocurile sau setările calendarului. Poate derula
 temporar pentru a aduce un element în vedere; pozițiile de derulare se
 restabilesc la închidere. Focusul rămâne în ghid cât este deschis. O fereastră
 modală importantă are prioritate: ghidul nu pornește peste ea și se închide dacă
-o asemenea fereastră apare ulterior. Pentru Materiale comandate, se permite
+o asemenea fereastră apare ulterior. Pentru Materiale comandate, formularul de releveu și cotarea fotografiei se permite
 explicit doar dialogul părinte care conține butonul său de ajutor. Un al doilea
 dialog, inclusiv cel de recepție sau factură, păstrează prioritatea și închide
 ghidul. Celelalte ghiduri nu primesc această excepție.
@@ -111,7 +121,7 @@ Redimensionarea, derularea și zoom-ul CSS recalculează evidențierea.
 Pentru o pagină nouă: înregistrează identificatorul și versiunea, definește
 pașii, adaugă ancore stabile și montează un singur launcher pe pagina activă.
 Crește versiunea doar când este justificată o nouă invitație pentru utilizatorii
-care au parcurs deja ghidul. Paginile următoare propuse: Hală și Relevee.
+care au parcurs deja ghidul.
 
 ## Verificare
 

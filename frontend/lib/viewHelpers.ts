@@ -1,6 +1,7 @@
-// frontend/lib/viewHelpers.ts
+import type { OrderViewRules } from './orderArchive';
+import type { ListOrder } from './orderListModel';
 
-export const normalizeRules = (rules: any) => {
+export const normalizeRules = (rules?: OrderViewRules | null) => {
     return {
         status_is: rules?.status_is || [],
         status_not: rules?.status_not || [],
@@ -18,7 +19,7 @@ export const normalizeRules = (rules: any) => {
     };
 };
 
-export const applyRules = (cmd: any, rules: any, currentUser?: any) => {
+export const applyRules = (cmd: ListOrder, rules?: OrderViewRules | null, currentUser?: { id?: string } | null) => {
     if (!rules) return true;
     const r = normalizeRules(rules);
 
@@ -32,7 +33,7 @@ export const applyRules = (cmd: any, rules: any, currentUser?: any) => {
     // 3. Agent Check
     // Handle both expanded object (ID inside) or direct ID string
     const cmdAgentId = typeof cmd.agent_vanzari_ref === 'object' ? cmd.agent_vanzari_ref?.id : cmd.agent_vanzari_ref;
-    if (r.agent_is.length > 0 && !r.agent_is.includes(cmdAgentId)) return false;
+    if (r.agent_is.length > 0 && (!cmdAgentId || !r.agent_is.includes(cmdAgentId))) return false;
 
     // 4. Logistics Check
     if (r.logistics_is.length > 0) {

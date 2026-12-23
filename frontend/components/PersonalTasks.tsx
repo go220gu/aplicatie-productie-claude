@@ -3,36 +3,45 @@ import React, { useState, useEffect, useRef } from 'react';
 import pb, { safeUnsubscribe } from '@/lib/pocketbase';
 import { CheckSquare, Square, Clock, Plus, Trash2 } from 'lucide-react';
 
+type PersonalTask = { id: string; done: boolean; text: string; deadline?: string };
+
 export default function PersonalTasks({ comandaId, onTasksChange }: { comandaId: string; onTasksChange?: () => void }) {
-    const [tasks, setTasks] = useState<any[]>([]);
+    const [tasks, setTasks] = useState<PersonalTask[]>([]);
     const [newTask, setNewTask] = useState("");
     const [loading, setLoading] = useState(true);
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        loadTasks();
-        pb.collection('personal_tasks').subscribe('*', (e) => {
-            if (e.record.comanda === comandaId) loadTasks();
-        }).catch(() => {});
-        return () => { safeUnsubscribe('personal_tasks', '*'); };
-    }, [comandaId]);
+    const notifyChange = React.useEffectEvent(() => onTasksChange?.());
 
-    const loadTasks = async () => {
-        try {
+    useEffect(() => {
+        let active = true;
+        let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+        const loadTasks = () => {
             const userId = pb.authStore.model?.id;
-            const res = await pb.collection('personal_tasks').getFullList({
+            pb.collection('personal_tasks').getFullList<PersonalTask>({
                 filter: `comanda="${comandaId}" && user="${userId}"`,
                 sort: 'created'
-            });
-            setTasks(res);
-            setLoading(false);
-            onTasksChange?.();
-            // Scroll la fund la incarcare
-            setTimeout(() => {
-                if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-            }, 100);
-        } catch (e) { setLoading(false); }
-    };
+            }).then(res => {
+                if (!active) return;
+                setTasks(res);
+                setLoading(false);
+                notifyChange();
+                clearTimeout(scrollTimer);
+                scrollTimer = setTimeout(() => {
+                    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+                }, 100);
+            }).catch(() => { if (active) setLoading(false); });
+        };
+        loadTasks();
+        pb.collection('personal_tasks').subscribe('*', (e) => {
+            if (active && e.record.comanda === comandaId) loadTasks();
+        }).catch(() => {});
+        return () => {
+            active = false;
+            clearTimeout(scrollTimer);
+            safeUnsubscribe('personal_tasks', '*');
+        };
+    }, [comandaId]);
 
     const parseCommand = (text: string) => {
         let cleanText = text;
@@ -82,7 +91,7 @@ export default function PersonalTasks({ comandaId, onTasksChange }: { comandaId:
         } catch (e) { console.error(e); }
     };
 
-    const toggleTask = async (task: any) => {
+    const toggleTask = async (task: PersonalTask) => {
         await pb.collection('personal_tasks').update(task.id, { done: !task.done });
     };
 

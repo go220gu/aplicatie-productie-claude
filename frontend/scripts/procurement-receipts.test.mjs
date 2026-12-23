@@ -18,9 +18,9 @@ assert.equal(spawnSync(binary, ['superuser', 'upsert', email, password, ...args]
 const child = spawn(binary, ['serve', '--http=127.0.0.1:8202', ...args], { windowsHide: true, stdio: 'ignore' });
 const admin = new PocketBase('http://127.0.0.1:8202'); admin.autoCancellation(false);
 function load(file, imports = {}) {
-  const module = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root, 'frontend/lib', file), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, { module, exports: module.exports, require: key => { if (key === './appFeaturesService') return load('server/appFeaturesService.ts', {'node:crypto':crypto,'../appFeatures':load('appFeatures.ts'),'./workflowIssuesService':base}); if (!(key in imports)) throw Error('Unexpected import '+key); return imports[key]; }, process, console, Buffer, structuredClone, Headers, Response, Request, AbortSignal, URL, fetch });
-  return module.exports;
+  const testModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root, 'frontend/lib', file), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, { module: testModule, exports: testModule.exports, require: key => { if (key === './appFeaturesService') return load('server/appFeaturesService.ts', {'node:crypto':crypto,'../appFeatures':load('appFeatures.ts'),'./workflowIssuesService':base}); if (!(key in imports)) throw Error('Unexpected import '+key); return imports[key]; }, process, console, Buffer, structuredClone, Headers, Response, Request, AbortSignal, URL, fetch });
+  return testModule.exports;
 }
 const common = load('productionConfirmations.ts');
 const base = load('server/workflowIssuesService.ts', { pocketbase: PocketBase, 'node:crypto': crypto });
@@ -35,7 +35,7 @@ const stockTransferModule=load('server/procurementStockTransfer.ts',{'node:crypt
 const receiptsModule=load('server/procurementReceiptsService.ts',{'./procurementStockTransfer':stockTransferModule,'node:crypto':crypto,'../procurementReceipts':load('procurementReceipts.ts'),'./workflowIssuesService':base});
 const receiptsHttp=load('server/procurementReceiptsHttp.ts',{'./workflowIssuesHttp':baseHttp,'./workflowIssuesService':base,'./procurementReceiptsService':receiptsModule});
 const receiptsModel=load('procurementReceipts.ts');
-const http = load('server/productionConfirmationsHttp.ts', { './workflowIssuesHttp': baseHttp, './workflowIssuesService': base, './productionConfirmationsService': serviceModule });
+load('server/productionConfirmationsHttp.ts', { './workflowIssuesHttp': baseHttp, './workflowIssuesService': base, './productionConfirmationsService': serviceModule });
 try {
   for (let i = 0; i < 50; i++) { try { await admin.health.check(); break; } catch { await new Promise(resolve => setTimeout(resolve, 100)); } }
   await admin.collection('_superusers').authWithPassword(email, password);

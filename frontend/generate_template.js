@@ -1,4 +1,5 @@
-const ExcelJS = require('exceljs');
+async function generateTemplate() {
+const {default: ExcelJS} = await import('exceljs');
 
 const workbook = new ExcelJS.Workbook();
 workbook.creator = 'Planner App';
@@ -44,7 +45,7 @@ sheet.columns = [
 ];
 
 // --- STILURI ---
-const headerFont = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+
 const centerAlign = { vertical: 'middle', horizontal: 'center' };
 const borderStyle = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} };
 
@@ -158,10 +159,9 @@ note.border = { top: {style:'dashed'}, bottom: {style:'dashed'}, left: {style:'d
 
 
 // --- SALVARE ---
-workbook.xlsx.writeFile('public/template_estimari.xlsx')
+await workbook.xlsx.writeFile('public/template_estimari.xlsx')
     .then(() => {
         console.log("✅ Fisierul 'template_estimari.xlsx' a fost generat cu succes in folderul /public !");
     })
-    .catch((err) => {
-        console.error("Eroare:", err);
-    });
+}
+generateTemplate().catch(err => { console.error(err); process.exitCode = 1; });

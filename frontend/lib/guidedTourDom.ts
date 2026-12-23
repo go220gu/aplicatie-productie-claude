@@ -16,5 +16,5 @@ export function visibleTourRect(element:HTMLElement):TourRect|null{
   return right-left>2&&bottom-top>2?{x:left,y:top,width:right-left,height:bottom-top}:null;
 }
 export function hasOtherTourDialog(own?:HTMLElement|null,parentDialog?:HTMLElement|null):boolean {
-  return [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].some(element=>element!==parentDialog&&!own?.contains(element)&&!!element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden');
+  return [...document.querySelectorAll<HTMLElement>('[aria-modal="true"],dialog[open]')].some(element=>element!==parentDialog&&!own?.contains(element)&&!!element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden');
 }

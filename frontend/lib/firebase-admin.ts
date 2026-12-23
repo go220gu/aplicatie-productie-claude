@@ -2,6 +2,7 @@
  * Firebase Admin (server-only). Credențiale din env sau din fișier.
  * Opțiuni: FIREBASE_SERVICE_ACCOUNT_JSON (string JSON) sau FIREBASE_SERVICE_ACCOUNT_PATH (cale la fișier .json).
  */
+import admin from 'firebase-admin';
 import type { App } from 'firebase-admin/app';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { Messaging } from 'firebase-admin/messaging';
@@ -18,7 +19,7 @@ function getServiceAccount(): Record<string, string> | null {
     try {
       const parsed = JSON.parse(raw) as Record<string, string>;
       if (parsed.project_id) return parsed;
-    } catch (_) {}
+    } catch {}
   }
   const path = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
   if (path && typeof path === 'string') {
@@ -29,7 +30,7 @@ function getServiceAccount(): Record<string, string> | null {
         const content = readFileSync(fullPath, 'utf8');
         const parsed = JSON.parse(content) as Record<string, string>;
         if (parsed.project_id) return parsed;
-      } catch (_) {}
+      } catch {}
     }
   }
   return null;
@@ -44,7 +45,7 @@ export function getFirebaseAdmin(): {
   const cred = getServiceAccount();
   if (!cred) return null;
   try {
-    const admin = require('firebase-admin');
+
     if (!admin.apps?.length) {
       admin.initializeApp({ credential: admin.credential.cert(cred) });
     }

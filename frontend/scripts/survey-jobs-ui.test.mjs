@@ -11,8 +11,8 @@ function nodes(tree,match){if(!tree||typeof tree!=='object')return [];return [..
 test('photo gestures distinguish swipe, pinch, pan, tap and cancelled or disabled gestures',()=>{
   const states=[],refs=[],swipes=[];let si=0,ri=0,enabled=true;
   const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];},useRef:initial=>refs[ri++]||(refs[ri-1]={current:initial})};
-  const {useSurveyPhotoGestures}=load('../hooks/useSurveyPhotoGestures.ts',{react});
-  let hook;const render=()=>{si=ri=0;hook=useSurveyPhotoGestures({enabled,width:1000,height:1000,onSwipe:direction=>swipes.push(direction)});};render();
+  const {useSurveyPhotoGestures: runGestures}=load('../hooks/useSurveyPhotoGestures.ts',{react});
+  let hook;const render=()=>{si=ri=0;hook=runGestures({enabled,width:1000,height:1000,onSwipe:direction=>swipes.push(direction)});};render();
   const element={getScreenCTM:()=>({a:hook.view.zoom,b:0,inverse:()=>({})}),createSVGPoint:()=>({x:0,y:0,matrixTransform(){return {x:this.x/hook.view.zoom+(hook.view.cx-.5/hook.view.zoom)*1000,y:this.y/hook.view.zoom+(hook.view.cy-.5/hook.view.zoom)*1000};}}),setPointerCapture:()=>{}};
   const event=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',currentTarget:element,preventDefault:()=>{}});
   const send=(handler,id,x,y)=>{hook.handlers[handler](event(id,x,y));render();};
@@ -150,27 +150,27 @@ test('photo mode performs two touch points → name → measurement → autosave
 test('photo surfaces select measured sides, persist hidden sources, snap a contour closed and create a net-area formula',async()=>{
   const states=[],refs=[];let si=0,ri=0;
   const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>refs[ri++]||(refs[ri-1]={current:initial}),useEffect:()=>{}};
-  const areas=load('../lib/surveyPhotoSurfaces.ts'),module=load('../components/SurveyPhotoMode.tsx',{react,'react/jsx-runtime':jsx,'@/lib/surveyJobs':model,'@/lib/surveyJobsClient':{}});
+  const areas=load('../lib/surveyPhotoSurfaces.ts'),testModule=load('../components/SurveyPhotoMode.tsx',{react,'react/jsx-runtime':jsx,'@/lib/surveyJobs':model,'@/lib/surveyJobsClient':{}});
   const dimensions=[3000,2000,1000,1000].map((value,i)=>({id:`dim${i}`,letter:model.surveyLetter(i),name:`Side ${i}`,value,a:{x:.1,y:.1+i*.1},b:{x:.8,y:.1+i*.1}}));
   let photo={id:'photo1234567890',project:'rv2abcdef123456',revision:1,data:{version:2,dimensions,surfaces:[]}},tree;
-  const render=()=>{si=ri=0;tree=module.default({job:photo.project,photo,onSave:async(d,title,s)=>{photo={...photo,revision:photo.revision+1,data:{...photo.data,dimensions:d,surfaces:areas.validatePhotoSurfaces(s??photo.data.surfaces,d)}};},onMore:()=>{},onDone:()=>{}});return tree;};
+  const render=()=>{si=ri=0;tree=testModule.default({job:photo.project,photo,onSave:async(d,title,s)=>{photo={...photo,revision:photo.revision+1,data:{...photo.data,dimensions:d,surfaces:areas.validatePhotoSurfaces(s??photo.data.surfaces,d)}};},onMore:()=>{},onDone:()=>{}});return tree;};
   const button=label=>nodes(tree,n=>n.type==='button'&&(n.props['aria-label']===label||[n.props.children].flat().includes(label)))[0];
   const click=label=>{const found=button(label);assert(found,`Missing button ${label}`);found.props.onClick();render();};
   const flush=async()=>{await new Promise(r=>setImmediate(r));render();};
   const setOption=(label,checked)=>{const parent=nodes(tree,n=>n.type==='label'&&[n.props.children].flat().includes(label))[0];assert(parent);nodes(parent,n=>n.type==='input')[0].props.onChange({target:{checked}});render();};
   const nameSurface=name=>{nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Denumirea suprafeței')[0].props.onChange({target:{value:name}});render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});render();};
-  const choose=(a,b)=>{click('Adaugă suprafață');const marks=nodes(tree,n=>n.type===module.PhotoMarks)[0];marks.props.onEdit(photo.data.dimensions[a]);marks.props.onEdit(photo.data.dimensions[b]);render();click('Continuă');};
+  const choose=(a,b)=>{click('Adaugă suprafață');const marks=nodes(tree,n=>n.type===testModule.PhotoMarks)[0];marks.props.onEdit(photo.data.dimensions[a]);marks.props.onEdit(photo.data.dimensions[b]);render();click('Continuă');};
   render();states[0]='blob:surface-fixture';render();
   choose(0,1);nameSurface('Wall');setOption('Apare în legendă (aplicație și PDF)',false);setOption('Desenez conturul pe fotografie',false);click('Salvează suprafața');await flush();
   assert.equal(photo.data.surfaces.length,1);assert.equal(photo.data.surfaces[0].area,6);assert.equal(photo.data.surfaces[0].showLegend,false);assert.equal(states[2],'idle');
   choose(2,3);nameSurface('Window');click('Desenează conturul');
   const element={getScreenCTM:()=>({a:1,b:0,inverse:()=>({})}),createSVGPoint:()=>({x:0,y:0,matrixTransform(){return {x:this.x,y:this.y};}}),setPointerCapture:()=>{}};refs[0].current=element;
-  const point=(x,y)=>{const svg=nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0],e={clientX:x,clientY:y+module.SURVEY_TOUCH_CURSOR_OFFSET,pointerType:'touch',pointerId:1,currentTarget:element,preventDefault:()=>{}};svg.props.onPointerDown(e);render();nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0].props.onPointerUp(e);render();};
-  point(100,100);point(700,100);point(700,700);assert.equal(nodes(tree,n=>n.type===module.PhotoMarks).length,0,'Dimension letters stay hidden during contour drawing');point(105,105);assert.equal(states[2],'surface-review','First-vertex snap closes the contour without an extra point');
+  const point=(x,y)=>{const svg=nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0],e={clientX:x,clientY:y+testModule.SURVEY_TOUCH_CURSOR_OFFSET,pointerType:'touch',pointerId:1,currentTarget:element,preventDefault:()=>{}};svg.props.onPointerDown(e);render();nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0].props.onPointerUp(e);render();};
+  point(100,100);point(700,100);point(700,700);assert.equal(nodes(tree,n=>n.type===testModule.PhotoMarks).length,0,'Dimension letters stay hidden during contour drawing');point(105,105);assert.equal(states[2],'surface-review','First-vertex snap closes the contour without an extra point');
   click('Confirmă suprafața');await flush();assert.equal(photo.data.surfaces[1].polygon.length,3);assert.equal(photo.data.surfaces[1].area,1);assert.equal(states[2],'idle');assert(button('Arată suprafețele'));
   const originalContour=structuredClone(photo.data.surfaces[1].polygon),surfaceId=photo.data.surfaces[1].id;
   click('Suprafețe și calcule');nodes(tree,n=>n.props.onFormula)[0].props.onEdit(surfaceId);render();assert.equal(states[2],'surface-adjust');
-  nodes(tree,n=>n.type==='select'&&n.props['aria-label']==='Punctul conturului')[0].props.onChange({target:{value:'2'}});render();point(650,600);assert.equal(nodes(tree,n=>n.type===module.PhotoMarks).length,0,'Only the contour and numbered vertices remain visible while adjusting');
+  nodes(tree,n=>n.type==='select'&&n.props['aria-label']==='Punctul conturului')[0].props.onChange({target:{value:'2'}});render();point(650,600);assert.equal(nodes(tree,n=>n.type===testModule.PhotoMarks).length,0,'Only the contour and numbered vertices remain visible while adjusting');
   click('Undo');assert.deepEqual(states[3],originalContour,'Local Undo restores the previous vertex placement');point(650,600);click('Salvează conturul');await flush();
   assert.deepEqual(photo.data.surfaces[1].polygon[2],{x:.65,y:.6});assert.equal(photo.data.surfaces[1].area,1,'Visual edits preserve the measured area and its source');
   click('Undo');await flush();assert.deepEqual(photo.data.surfaces[1].polygon,originalContour,'Saved contour edits participate in global Undo');
@@ -298,8 +298,8 @@ test('detail inspection resizes about the gesture anchor and stays inside the vi
 test('saved photo framing initializes gestures and keeps a stable normalized crop',()=>{
   const {validatePhotoView,photoViewCrop}=load('../lib/surveyPhotoGestures.ts'),initialView={zoom:2,cx:.6,cy:.4};
   const states=[],refs=[];let si=0,ri=0;const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return[states[i],v=>states[i]=v];},useRef:initial=>refs[ri++]||(refs[ri-1]={current:initial})};
-  const {useSurveyPhotoGestures}=load('../hooks/useSurveyPhotoGestures.ts',{react});let hook;
-  const render=()=>{si=ri=0;hook=useSurveyPhotoGestures({enabled:true,width:1000,height:800,onSwipe:()=>{},initialView});};render();assert.deepEqual(hook.view,initialView);hook.setZoom(3);render();assert.equal(hook.view.zoom,3,'Rerendering with saved settings must not reset an active gesture');hook.reset();render();assert.equal(hook.view.zoom,1);
+  const {useSurveyPhotoGestures: runGestures}=load('../hooks/useSurveyPhotoGestures.ts',{react});let hook;
+  const render=()=>{si=ri=0;hook=runGestures({enabled:true,width:1000,height:800,onSwipe:()=>{},initialView});};render();assert.deepEqual(hook.view,initialView);hook.setZoom(3);render();assert.equal(hook.view.zoom,3,'Rerendering with saved settings must not reset an active gesture');hook.reset();render();assert.equal(hook.view.zoom,1);
   const crop=photoViewCrop(initialView);assert(Math.abs(crop.x-.35)<1e-8&&Math.abs(crop.y-.15)<1e-8);assert.equal(crop.w,.5);assert.equal(crop.h,.5);
   for(const view of [{zoom:0,cx:.5,cy:.5},{zoom:9,cx:.5,cy:.5},{zoom:2,cx:1,cy:.5},{zoom:2,cx:.5,cy:Infinity}])assert.throws(()=>validatePhotoView(view));
 });

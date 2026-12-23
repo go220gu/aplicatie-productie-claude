@@ -23,11 +23,11 @@ function formatTime(str: string): string {
 }
 
 export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Props) {
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<import("pocketbase").RecordModel[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<import("pocketbase").RecordModel[]>([]);
   const [showMentions, setShowMentions] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
 
@@ -62,17 +62,19 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
   useEffect(() => {
     if (!taskId) return;
     load();
+    let disposed = false;
     let unsub: (() => void) | null = null;
     pb.collection(COLLECTION)
-      .subscribe("*", (e: any) => {
+      .subscribe("*", (e) => {
         const recTask = e?.record?.task;
         if (recTask === taskId || recTask?.id === taskId) load();
       })
-      .then((u: any) => {
-        unsub = u;
+      .then((u) => {
+        if (disposed) void u(); else unsub = u;
       })
       .catch(() => {});
     return () => {
+      disposed = true;
       unsub?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,13 +120,15 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
     const allTags = await pb
       .collection("global_tags")
       .getFullList({ fields: "nume,user_associated", requestKey: null })
-      .catch(() => ({ items: [] }));
+      .catch(() => []);
 
     const mentionedUserIds = new Set<string>();
-    const tagsList = (allTags as any)?.items || [];
-    for (const tag of tagsList) {
-      if (!tag?.nume || !tag?.user_associated) continue;
-      if (text.includes(`@${tag.nume}`)) mentionedUserIds.add(tag.user_associated);
+    const tags = allTags.filter(tag => typeof tag.nume === "string" && tag.nume.trim())
+      .sort((a, b) => b.nume.length - a.nume.length);
+    for (const match of text.matchAll(/(?:^|[\s([{])@/gu)) {
+      const after = text.slice(match.index + match[0].length);
+      const tag = tags.find(({ nume }) => after.startsWith(nume) && /^(?:$|[\s.,!?;:)\]}])/u.test(after.slice(nume.length)));
+      if (typeof tag?.user_associated === "string" && tag.user_associated) mentionedUserIds.add(tag.user_associated);
     }
 
     // exclude user curent dacă a fost menționat accidental

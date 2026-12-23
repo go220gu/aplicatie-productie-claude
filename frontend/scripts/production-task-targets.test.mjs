@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-const module={exports:{}};
-vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/productionTaskTargets.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports});
-const model=module.exports,id='aaaaaaaaaaaaaaa',machine='bbbbbbbbbbbbbbb';
+const testModule={exports:{}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/productionTaskTargets.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module: testModule,exports:testModule.exports});
+const model=testModule.exports,id='aaaaaaaaaaaaaaa',machine='bbbbbbbbbbbbbbb';
 test('Only valid machine task records become preparation targets',()=>{
  const notes=JSON.stringify({version:1,details:'PVC',plan:{progress:40}});
  assert.equal(model.standaloneProductionOrder({id,group_id:'calendar-text',notes}),null);

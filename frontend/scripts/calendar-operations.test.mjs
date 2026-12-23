@@ -10,6 +10,21 @@ function load(file,imports={}) {
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
 const week=load('lib/calendarWeek.ts'),helpers=load('lib/machineCalendar.ts',{'@/lib/calendarWeek':week});
+test('calendar rows retain linked orders and normalize empty notes and slots', () => {
+  const order = { id: 'order', elemente_oferta: [{ denumire: 'Banner', cantitate: 3 }] };
+  const [linked, note] = week.mapPbCalendarRows([
+    { id: 'a', day: '2026-12-22', slot: '2', comanda: order.id, expand: { comanda: order }, pinned: true },
+    { id: 'b', day: '2026-12-23', slot: null, comanda: null, text: 'Notă' },
+  ]);
+  assert.equal(linked.slot, 2);
+  assert.equal(linked.expand.comanda, order);
+  assert.equal(linked.pinned, true);
+  assert.equal(linked.notes, '');
+  assert.equal(note.slot, 0);
+  assert.equal(note.comanda, undefined);
+  assert.equal(note.text, 'Notă');
+  assert.equal(note.done, false);
+});
 const standalone=load('lib/machineStandaloneTasks.ts',{'@/lib/machineCalendar':helpers});
 const machine={id:'cnc',nume:'CNC'},actor={id:'planner',name:'Planner'};
 const base={start:'2026-10-28T12:00:00.000Z',end:'2026-10-29T12:00:00.000Z',calendar_slot:2,day_order:{'2026-10-28':1},progress:35,status:'running',operator_details:'Keep details'};

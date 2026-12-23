@@ -1,7 +1,7 @@
+import { workflowServerAccess } from '@/lib/server/workflowIssuesHttp';
 import { google } from 'googleapis';
 import { NextResponse } from 'next/server';
-// @ts-ignore
-import streamifier from 'streamifier';
+import { Readable } from 'node:stream';
 
 // ID-ul fix al folderului tău părinte
 const ID_LIBRARIE_PRODUCTIE = "1DmoQBRvqMqktiqM4OPAAENOBIglQ_1tu";
@@ -38,23 +38,15 @@ const cleanFolderName = (name: string) => {
 /**
  * Căutare Folder
  */
-async function findFolderId(drive: any, name: string, parentId?: string) {
-  const cleanName = cleanFolderName(name);
+async function findFolderId(drive: ReturnType<typeof getDriveClient>, name: string, parentId?: string) {
+  const cleanName = cleanFolderName(name).replaceAll("'", "\\'");
   const actualParent = parentId || ID_LIBRARIE_PRODUCTIE;
 
   const query = `name = '${cleanName}' and '${actualParent}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
   
-  try {
-    const res = await drive.files.list({ 
-      q: query, 
-      fields: 'files(id, name)',
-      spaces: 'drive'
-    });
-    return res.data.files && res.data.files.length > 0 ? res.data.files[0].id : null;
-  } catch (e) {
-    console.error("❌ Eroare findFolderId:", e);
-    return null;
-  }
+  const res = await drive.files.list({ q: query, fields: 'files(id, name)', spaces: 'drive' });
+  if ((res.data.files?.length ?? 0) > 1) throw new Error('Ambiguous folder');
+  return res.data.files?.[0]?.id ?? null;
 }
 
 // --- HANDLERS API ---
@@ -88,28 +80,61 @@ export async function GET(request: Request) {
       fields: 'files(id, name, size, webViewLink)',
     });
 
-    return NextResponse.json(res.data.files?.map((f: any) => ({ 
+    return NextResponse.json(res.data.files?.map((f) => ({
         name: f.name, 
         id: f.id, 
         url: f.webViewLink 
     })) || []);
 
-  } catch (error: any) {
-    console.error("❌ GET Error:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'Operația Google Drive a eșuat.' }, { status: 500 });
   }
+}
+
+// Only a confirmed conversion can rename a direct child of the production library.
+async function renameQuote(request: Request, data: FormData) {
+  const id = data.get('orderId');
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) return NextResponse.json({error:'Origine invalidă.'},{status:403});
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return NextResponse.json({error:'Comandă invalidă.'},{status:400});
+  const actor = await workflowServerAccess.authenticate(request).catch(() => null);
+  if (!actor) return NextResponse.json({error:'Autentificare necesară.'},{status:401});
+  const raw = actor.client.authStore.record?.roluri;
+  const roles: string[] = (Array.isArray(raw) ? raw : [raw]).filter(role => typeof role === 'string' && role.length > 0);
+  if (!roles.includes('admin')) {
+    const rules = await actor.client.collection('role_permissions').getFullList({ requestKey:null });
+    if (!rules.some(r => (roles.includes(r.role_id) || roles.includes(r.role_name)) && r.permissions?.fise_comanda === 'edit')) {
+      return NextResponse.json({error:'Acces refuzat.'},{status:403});
+    }
+  }
+  const order = await actor.client.collection('comenzi').getOne(id, { fields:'id,client,titlu,ibee_id,este_ferma' });
+  if (!order.este_ferma || !order.ibee_id || !order.client || !order.titlu) return NextResponse.json({error:'Comandă neconfirmată.'},{status:409});
+  const clean = (text:string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const source = clean(order.client) + ' - Cotatie - ' + clean(order.titlu);
+  const target = [order.ibee_id,order.client,order.titlu].join('_').replace(/[^a-z0-9]/gi,'_');
+  if (data.get('oldName') !== source || data.get('newName') !== target) return NextResponse.json({error:'Datele comenzii s-au schimbat.'},{status:409});
+  const drive = getDriveClient();
+  const folder = await findFolderId(drive,source);
+  if (!folder) return NextResponse.json({error:'Folderul cotației nu a fost găsit.'},{status:404});
+  if (await findFolderId(drive,target)) return NextResponse.json({error:'Există deja un folder pentru comandă.'},{status:409});
+  await drive.files.update({fileId:folder,requestBody:{name:target}});
+  return NextResponse.json({ok:true});
 }
 
 export async function POST(request: Request) {
   try {
     const data = await request.formData();
-    const file = data.get('file') as File;
-    const rootName = data.get('root') as string;
-    const pathName = data.get('path') as string;
+    if (data.get('action') === 'make_firm') return await renameQuote(request,data);
+    const file = data.get('file');
+    const rootName = data.get('root');
+    const pathName = data.get('path');
+    if (!file || typeof file === 'string' || typeof rootName !== 'string' || !rootName.trim() || typeof pathName !== 'string' || !pathName.trim()) {
+      return NextResponse.json({ error: 'Fișier sau folder invalid.' }, { status: 400 });
+    }
 
     const drive = getDriveClient();
 
-    let rootId = await findFolderId(drive, rootName);
+    const rootId = await findFolderId(drive, rootName);
     if (!rootId) {
         return NextResponse.json({ error: "Folderul comenzii nu există pe Drive." }, { status: 404 });
     }
@@ -120,19 +145,20 @@ export async function POST(request: Request) {
             requestBody: { name: cleanFolderName(pathName), parents: [rootId], mimeType: 'application/vnd.google-apps.folder' },
             fields: 'id'
         });
-        subId = folder.data.id!;
+        if (!folder.data.id) throw new Error("Missing folder id");
+        subId = folder.data.id;
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     await drive.files.create({
       requestBody: { name: file.name, parents: [subId] },
-      media: { mimeType: file.type, body: streamifier.createReadStream(buffer) },
+      media: { mimeType: file.type, body: Readable.from(buffer) },
       fields: 'id',
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'Operația Google Drive a eșuat.' }, { status: 500 });
   }
 }
 
@@ -145,7 +171,7 @@ export async function DELETE(request: Request) {
     const drive = getDriveClient();
     await drive.files.update({ fileId: id, requestBody: { trashed: true } });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'Operația Google Drive a eșuat.' }, { status: 500 });
   }
 }

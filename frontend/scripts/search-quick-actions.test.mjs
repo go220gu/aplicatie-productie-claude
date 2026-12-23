@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
 function load(file, imports = {}) {
-  const module = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module, exports: module.exports, crypto: globalThis.crypto, require: name => { assert(name in imports, name); return imports[name]; } });
-  return module.exports;
+  const testModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: testModule, exports: testModule.exports, crypto: globalThis.crypto, require: name => { assert(name in imports, name); return imports[name]; } });
+  return testModule.exports;
 }
 const formats = load('lib/magazieFormate.ts'), warehouse = load('lib/warehouseSaving.ts', { './magazieFormate': formats });
 const paths = load('lib/serverFolderPath.ts');

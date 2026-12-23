@@ -12,7 +12,9 @@ import PocketBase, { BaseAuthStore } from 'pocketbase';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const directory = path.join(root, 'Test_Output', 'workflow-issues-vercel-' + Date.now());
 fs.mkdirSync(directory, { recursive: true });
-const binary = process.env.WORKFLOW_TEST_POCKETBASE_BINARY || path.join(root, 'pocketbase.exe'), email = 'fixture@example.invalid', password = 'Fixture-issues-Only-8198!';
+const isolatedBinary = path.join(root, 'Test_Output', 'pocketbase-0.40.6', 'pocketbase.exe');
+const binary = process.env.WORKFLOW_TEST_POCKETBASE_BINARY || (fs.existsSync(isolatedBinary) ? isolatedBinary : path.join(root, 'pocketbase.exe'));
+const email = 'fixture@example.invalid', password = 'Fixture-issues-Only-8198!';
 assert.equal(spawnSync(binary, ['superuser', 'upsert', email, password, '--dir', path.join(directory, 'pb_data')], { windowsHide: true }).status, 0);
 const child = spawn(binary, ['serve', '--http=127.0.0.1:8198', '--dir', path.join(directory, 'pb_data'), '--hooksDir', path.join(directory, 'no_hooks')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; child.stdout.on('data', c => { log += c; }); child.stderr.on('data', c => { log += c; });
@@ -20,9 +22,9 @@ const admin = new PocketBase('http://127.0.0.1:8198'); admin.autoCancellation(fa
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function load(file, imports) {
   const output = ts.transpileModule(fs.readFileSync(path.join(root, 'frontend/lib/server', file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  const module = { exports: {} };
-  vm.runInNewContext(output, { exports: module.exports, module, require: name => { if(name==='./appFeaturesService')return load('appFeaturesService.ts',{'node:crypto':crypto,'../appFeatures':load('../appFeatures.ts',{}),'./workflowIssuesService':serviceModule}); if (!(name in imports)) throw Error('Unexpected import '+name); return imports[name]; }, process, console, Buffer, structuredClone, Headers, Response, Request, AbortSignal, setTimeout, clearTimeout, URL, fetch }, { filename: file });
-  return module.exports;
+  const testModule = { exports: {} };
+  vm.runInNewContext(output, { exports: testModule.exports, module: testModule, require: name => { if(name==='./appFeaturesService')return load('appFeaturesService.ts',{'node:crypto':crypto,'../appFeatures':load('../appFeatures.ts',{}),'./workflowIssuesService':serviceModule}); if (!(name in imports)) throw Error('Unexpected import '+name); return imports[name]; }, process, console, Buffer, structuredClone, Headers, Response, Request, AbortSignal, setTimeout, clearTimeout, URL, fetch }, { filename: file });
+  return testModule.exports;
 }
 const serviceModule = load('workflowIssuesService.ts', { pocketbase: PocketBase, 'node:crypto': crypto });
 const httpModule = load('workflowIssuesHttp.ts', { pocketbase: { __esModule: true, default: PocketBase, BaseAuthStore }, 'node:crypto': crypto, './pocketbaseAdministrator': load('pocketbaseAdministrator.ts', {'node:crypto': crypto}), './workflowIssuesService': serviceModule });

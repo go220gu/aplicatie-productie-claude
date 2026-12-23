@@ -57,6 +57,11 @@ export const HOME_PAGE_OPTIONS = [
 ] as const;
 export const HOME_PAGE_VALUES = HOME_PAGE_OPTIONS.map(o => o.value).filter(Boolean);
 
+import type { OrderTag, OrderOption } from '@/lib/orderListModel';
+type AdminUser = {
+  id: string; name: string; email: string; roluri: string[]; assigned_machines: string[];
+  home_page?: string; expand?: { assigned_machines?: OrderTag[] };
+};
 type AccessLevel = 'none' | 'view' | 'edit';
 
 export default function AdminUsersPage() {
@@ -67,8 +72,8 @@ export default function AdminUsersPage() {
   const APP_ZONES = APP_ZONE_IDS.map(id => ({ id, labelKey: `zone_${id}` as const }));
   
   // --- STATE UTILIZATORI ---
-  const [users, setUsers] = useState<any[]>([]);
-  const [machinesTags, setMachinesTags] = useState<any[]>([]); 
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [machinesTags, setMachinesTags] = useState<OrderTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [ganttUsers, setGanttUsers] = useState<string[]>([]);
@@ -93,9 +98,9 @@ export default function AdminUsersPage() {
   // --- STATE DEFAULTS COMANDĂ NOUĂ ---
   const [settingsId, setSettingsId] = useState<string | null>(null);
   const [orderDefaults, setOrderDefaults] = useState<ComenziDefaultsConfig>({ ...EMPTY_COMENZI_DEFAULTS });
-  const [statusesList, setStatusesList] = useState<any[]>([]);
-  const [prioritiesList, setPrioritiesList] = useState<any[]>([]);
-  const [personTags, setPersonTags] = useState<any[]>([]);
+  const [statusesList, setStatusesList] = useState<OrderOption[]>([]);
+  const [prioritiesList, setPrioritiesList] = useState<OrderOption[]>([]);
+  const [personTags, setPersonTags] = useState<OrderTag[]>([]);
   const [savingOrderDefaults, setSavingOrderDefaults] = useState(false);
   const [showExtraDefaults, setShowExtraDefaults] = useState(false);
 
@@ -103,23 +108,23 @@ export default function AdminUsersPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const userRecords = await pb.collection('users').getList(1, 100, { 
+      const userRecords = await pb.collection('users').getList<AdminUser>(1, 100, {
         sort: '-created',
         expand: 'assigned_machines' 
       });
       setUsers(userRecords.items);
 
-      const tags = await pb.collection('global_tags').getFullList({ 
+      const tags = await pb.collection('global_tags').getFullList<OrderTag>({
           filter: 'tip="utilaj" && activ=true', 
           sort: 'nume' 
       });
       setMachinesTags(tags);
 
-      const permsRecords = await pb.collection('role_permissions').getFullList();
+      const permsRecords = await pb.collection('role_permissions').getFullList<{ role_id: string; permissions: Record<string, AccessLevel> }>();
       
-      const loadedPerms: any = {};
+      const loadedPerms: typeof permissions = {};
       ROLE_IDS.forEach(r => loadedPerms[r] = {});
-      permsRecords.forEach((rec: any) => {
+      permsRecords.forEach((rec) => {
           if (rec.role_id && rec.permissions) {
               loadedPerms[rec.role_id] = rec.permissions;
           }
@@ -127,9 +132,9 @@ export default function AdminUsersPage() {
       setPermissions(loadedPerms);
 
       const [statusRes, priorityRes, personTagsRes, settingsRes] = await Promise.all([
-        pb.collection('workflow_statuses').getFullList({ sort: 'ordine' }).catch(() => []),
-        pb.collection('workflow_priorities').getFullList({ sort: 'ordine' }).catch(() => []),
-        pb.collection('global_tags').getFullList({ filter: 'tip="persoana" && activ=true', sort: 'nume' }).catch(() => []),
+        pb.collection('workflow_statuses').getFullList<OrderOption>({ sort: 'ordine' }).catch(() => []),
+        pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }).catch(() => []),
+        pb.collection('global_tags').getFullList<OrderTag>({ filter: 'tip="persoana" && activ=true', sort: 'nume' }).catch(() => []),
         pb.collection('app_settings').getList(1, 1).catch(() => ({ items: [] })),
       ]);
       setStatusesList(statusRes);
@@ -149,7 +154,8 @@ export default function AdminUsersPage() {
     }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  const loadUsers = React.useEffectEvent(fetchData);
+  useEffect(() => { void loadUsers(); }, []);
   useEffect(() => {
     if (!users.length || !window.location.hash.startsWith('#admin-user-')) return;
     const anchor = window.location.hash.slice(1);
@@ -166,7 +172,7 @@ export default function AdminUsersPage() {
     setShowForm(true);
   };
 
-  const handleOpenEdit = (user: any) => {
+  const handleOpenEdit = (user: AdminUser) => {
     setShowGantt(ganttUsers.includes(user.id));
     setEditMode(true);
     setCurrentId(user.id);
@@ -185,7 +191,7 @@ export default function AdminUsersPage() {
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const dataToSend: any = {
+      const dataToSend: Omit<typeof formData, 'password' | 'passwordConfirm'> & { emailVisibility: boolean; password?: string; passwordConfirm?: string } = {
         name: formData.name,
         email: formData.email,
         roluri: formData.roluri || [],
@@ -230,12 +236,12 @@ export default function AdminUsersPage() {
       }
       setShowForm(false);
       fetchData();
-    } catch (err: any) {
+    } catch (err) {
       console.error('[AdminUsers] save error', err);
-      const details = err?.data || err?.response || {};
+      const details = err && typeof err === 'object' && (('data' in err && err.data) || ('response' in err && err.response)) || {};
       const fieldMsgs = Object.entries(details)
-        .map(([k, v]: [string, any]) => {
-          const msg = v?.message || (typeof v === 'string' ? v : JSON.stringify(v));
+        .map(([k, v]: [string, unknown]) => {
+          const msg = (v && typeof v === 'object' && 'message' in v && v.message) || (typeof v === 'string' ? v : JSON.stringify(v));
           return `${k}: ${msg}`;
         })
         .filter(Boolean)
@@ -243,7 +249,7 @@ export default function AdminUsersPage() {
       alert(
         (t('error_prefix') || 'Eroare') +
           ': ' +
-          (err?.message || 'Salvare eșuată') +
+          ((err instanceof Error && err.message) || 'Salvare eșuată') +
           (fieldMsgs ? '\n\n' + fieldMsgs : '')
       );
     }
@@ -254,8 +260,8 @@ export default function AdminUsersPage() {
       try {
         await pb.collection('users').delete(id);
         setUsers(prev => prev.filter(u => u.id !== id));
-      } catch (e: any) {
-        alert(t('error_delete_user') + ": " + e.message);
+      } catch (e) {
+        alert(t('error_delete_user') + ": " + (e instanceof Error ? e.message : String(e)));
       }
     }
   };
@@ -336,8 +342,8 @@ export default function AdminUsersPage() {
         setSettingsId(rec.id);
       }
       alert(`✅ ${t('order_defaults_saved')}`);
-    } catch (err: any) {
-      alert(t('error_prefix') + ': ' + err.message);
+    } catch (err) {
+      alert(t('error_prefix') + ': ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setSavingOrderDefaults(false);
     }
@@ -351,10 +357,11 @@ export default function AdminUsersPage() {
     const permsToSave = permissions[selectedRoleForConfig] || {};
 
     try {
-        let existingRecord;
-        try {
-            existingRecord = await pb.collection('role_permissions').getFirstListItem(`role_id="${selectedRoleForConfig}"`);
-        } catch (e) { existingRecord = null; }
+        const { items } = await pb.collection('role_permissions').getList<{ id: string }>(1, 1, {
+            filter: pb.filter('role_id={:role}', { role: selectedRoleForConfig }),
+            fields: 'id',
+        });
+        const existingRecord = items[0];
 
         if (existingRecord) {
             await pb.collection('role_permissions').update(existingRecord.id, { permissions: permsToSave });
@@ -362,8 +369,8 @@ export default function AdminUsersPage() {
             await pb.collection('role_permissions').create({ role_id: selectedRoleForConfig, permissions: permsToSave });
         }
         alert(`${t('permissions_saved_for')} ${selectedRoleForConfig}!`);
-    } catch (err: any) {
-        alert(t('error_save_permissions') + ": " + err.message);
+    } catch (err) {
+        alert(t('error_save_permissions') + ": " + (err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -529,7 +536,7 @@ export default function AdminUsersPage() {
                                 <td className="p-4">
                                     {user.expand?.assigned_machines ? (
                                         <div className="flex flex-wrap gap-1 max-w-xs">
-                                            {user.expand.assigned_machines.map((m: any) => (
+                                            {user.expand.assigned_machines.map((m) => (
                                                 <span key={m.id} className="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">{m.nume}</span>
                                             ))}
                                         </div>

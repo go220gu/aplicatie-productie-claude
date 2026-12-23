@@ -1,5 +1,6 @@
 "use client";
 
+import type { Html5QrcodeScanner } from "html5-qrcode";
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -34,13 +35,15 @@ export default function OperatorScanPage() {
   const [cantitate, setCantitate] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const scannerRef = useRef<any>(null);
+
   const scannerDivRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (step !== "scan") return;
-    let scanner: any = null;
+    let scanner: Html5QrcodeScanner | undefined;
+    let active = true;
     import("html5-qrcode").then(({ Html5QrcodeScanner }) => {
+      if (!active) return;
       scanner = new Html5QrcodeScanner(
         "qr-reader",
         { fps: 10, qrbox: { width: 250, height: 250 } },
@@ -49,18 +52,20 @@ export default function OperatorScanPage() {
       scanner.render(
         (decodedText: string) => {
           const id = extractMaterialIdFromUrl(decodedText);
-          if (id) {
-            scanner.clear().catch(() => {});
+          if (id && active) {
+            active = false;
             setMaterialId(id);
             setStep("form");
           }
         },
         () => {}
       );
-      scannerRef.current = scanner;
+    }).catch(() => {
+      if (active) setError("Scannerul nu a putut porni. Reîncarcă pagina.");
     });
     return () => {
-      scannerRef.current?.clear?.().catch(() => {});
+      active = false;
+      scanner?.clear().catch(() => {});
     };
   }, [step]);
 
@@ -69,16 +74,16 @@ export default function OperatorScanPage() {
     let cancelled = false;
     (async () => {
       try {
-        const m = await pb.collection("materiale").getOne(materialId, {
+        const m = await pb.collection("materiale").getOne<Material>(materialId, {
           expand: "formate_via_material_id",
         });
         if (!cancelled) {
-          setMaterial(m as unknown as Material);
-          const formate = (m as any).expand?.formate_via_material_id || [];
+          setMaterial(m);
+          const formate = m.expand?.formate_via_material_id || [];
           if (formate.length === 1) setFormatId(formate[0].id);
         }
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || "Material negăsit.");
+      } catch (e) {
+        if (!cancelled) setError((e instanceof Error && e.message) || "Material negăsit.");
       }
     })();
     return () => { cancelled = true; };
@@ -86,9 +91,9 @@ export default function OperatorScanPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!material || !formatId || !orderId) return;
-    const qty = parseInt(cantitate, 10);
-    if (isNaN(qty) || qty <= 0) {
+    if (saving || !material || !formatId || !orderId) return;
+    const qty = Number(cantitate);
+    if (!Number.isSafeInteger(qty) || qty <= 0) {
       setError("Introdu cantitatea (buc).");
       return;
     }
@@ -113,14 +118,14 @@ export default function OperatorScanPage() {
       });
       // Verificare alarmă stoc după scădere – refetch material ca să avem total corect
       try {
-        const fresh = await pb.collection("materiale").getOne(material.id, { expand: "formate_via_material_id", requestKey: null });
-        const totalFormate = (fresh.expand as any)?.formate_via_material_id?.reduce((acc: number, f: Format) => acc + (f.stoc * f.factor_conversie), 0) || 0;
+        const fresh = await pb.collection("materiale").getOne<Material>(material.id, { expand: "formate_via_material_id", requestKey: null });
+        const totalFormate = fresh.expand?.formate_via_material_id?.reduce((acc: number, f: Format) => acc + (f.stoc * f.factor_conversie), 0) || 0;
         const newTotal = Number(fresh.stoc_curent ?? 0) + totalFormate;
         await checkMaterialStockAlerts(material.id, newTotal, fresh.nume, fresh.unitate_masura);
       } catch (e) { console.error("[OperatorScan] checkMaterialStockAlerts", e); }
       setStep("done");
-    } catch (err: any) {
-      setError(err?.message || "Eroare la scădere stoc.");
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Eroare la scădere stoc.");
     } finally {
       setSaving(false);
     }
@@ -140,6 +145,12 @@ export default function OperatorScanPage() {
       </header>
 
       <main className="p-4 max-w-md mx-auto">
+        {error && !material && <p role="alert" className="mb-3 text-red-600">{error}</p>}
+        {step === "form" && !material && (error ? (
+          <button type="button" className="rounded border bg-white p-3" onClick={() => {
+            setError(""); setMaterialId(null); setStep("scan");
+          }}>Scanează alt cod</button>
+        ) : <p role="status">Se încarcă materialul…</p>)}
         {step === "scan" && (
           <div className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm">
             <div id="qr-reader" ref={scannerDivRef} />
@@ -192,6 +203,7 @@ export default function OperatorScanPage() {
             </button>
             <button
               type="button"
+              disabled={saving}
               onClick={() => { setStep("scan"); setMaterialId(null); setMaterial(null); setFormatId(""); setCantitate(""); setError(""); }}
               className="w-full py-3 border border-slate-300 rounded-xl font-medium text-slate-600"
             >

@@ -25,7 +25,13 @@ function getPriorityMeta(value?: string | null) {
   return PRIORITY_OPTIONS.find((p) => p.value === v) || PRIORITY_OPTIONS[1];
 }
 
-function resolveComandaLabel(com: any) {
+type TaskPreview = {
+  id: string; done?: boolean; deadline?: string; titlu?: string; prioritate?: string; progress?: number;
+  typology?: string; comanda?: string | import("@/lib/calendarWeek").OrderPreview;
+  expand?: { typology?: PersonalTaskTypology; comanda?: import("@/lib/calendarWeek").OrderPreview };
+  done_at?: string; doneAt?: string; completed_at?: string; completedAt?: string; completedAtISO?: string; completion_date?: string;
+};
+function resolveComandaLabel(com: TaskPreview["comanda"]) {
   if (!com) return "Nelegat";
   if (typeof com === "string") return "Comandă (ID)";
   const client = com?.client || "";
@@ -40,7 +46,11 @@ function normalizeTaskProgress(value: unknown) {
   return Math.min(100, Math.max(0, Math.round(n)));
 }
 
-export default function ColleagueTasksPreviewModal({
+export default function ColleagueTasksPreviewModal(props: { userId: string; userName?: string; onClose: () => void }) {
+  return <ColleagueTasks key={props.userId} {...props} />;
+}
+
+function ColleagueTasks({
   userId,
   userName,
   onClose,
@@ -49,22 +59,21 @@ export default function ColleagueTasksPreviewModal({
   userName?: string;
   onClose: () => void;
 }) {
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<TaskPreview[]>([]);
   const [typologies, setTypologies] = useState<PersonalTaskTypology[]>([]);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(userId));
 
   useEffect(() => {
     if (!userId) return;
-    setLoading(true);
     pb.collection(COLLECTION_TASKS)
-      .getFullList({
+      .getFullList<TaskPreview>({
         filter: `user="${userId}"`,
         sort: "-created",
         expand: "comanda,typology",
         requestKey: null,
       })
-      .then((res: any) => setTasks((res as any)?.items || res || []))
+      .then(setTasks)
       .catch(() => setTasks([]))
       .finally(() => setLoading(false));
 
@@ -77,7 +86,7 @@ export default function ColleagueTasksPreviewModal({
     return `Taskuri: ${userName || userId}`;
   }, [userName, userId]);
 
-  const getTaskDoneIso = (t: any) => {
+  const getTaskDoneIso = (t: TaskPreview) => {
     const direct =
       t?.done_at ||
       t?.doneAt ||
@@ -194,7 +203,7 @@ export default function ColleagueTasksPreviewModal({
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 truncate">{taskTitle}</div>
-                      <div className="text-xs text-slate-500 mt-1 truncate">{resolveComandaLabel(t?.comanda)}</div>
+                      <div className="text-xs text-slate-500 mt-1 truncate">{resolveComandaLabel(t.expand?.comanda ?? t.comanda)}</div>
                       {typologyMeta && (
                         <div className="mt-1">
                           <span

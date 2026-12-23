@@ -41,8 +41,8 @@ export async function GET() {
       }, { status: 500 });
     }
 
-  } catch (error: any) {
-    console.error("Valutar: Eroare Server:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Valutar: Eroare Server:", (error instanceof Error ? error.message : "Eroare server"));
+    return NextResponse.json({ error: (error instanceof Error ? error.message : "Eroare server") }, { status: 500 });
   }
 }

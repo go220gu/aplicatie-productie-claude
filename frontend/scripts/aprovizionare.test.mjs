@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
+
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
@@ -8,15 +8,37 @@ const root=new URL('../',import.meta.url);
 const read=file=>fs.readFileSync(new URL(file,root),'utf8');
 const compile=source=>ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 function load(file,imports={},globals={}){const exports={};vm.runInNewContext(compile(read(file)),{exports,Error,structuredClone,setTimeout,clearTimeout,Date,console,require:name=>{assert(name in imports,`Unexpected import ${name}`);return imports[name];},...globals});return exports;}
-const plain=value=>JSON.parse(JSON.stringify(value));
+
+test('importul cumulează materialele fără format în bucăți și ajustează cantitatea după tiraj', () => {
+  const { mergeEstimateMaterials } = load('lib/procurementImport.ts');
+  const draft = [];
+  const materials = [{ nume: 'Cutie', cantitate_necesara: 2 }, { nume: 'cutie', cantitate_necesara: 3 }];
+  assert.equal(mergeEstimateMaterials(draft, materials, 10, 25, 'A'), 2);
+  assert.equal(draft.length, 1);
+  assert.equal(draft[0].format, 'buc');
+  assert.equal(draft[0].cantitate, 12.5);
+});
+
+test('importul separă formatele și păstrează statusul și prețul rândului existent', () => {
+  const { mergeEstimateMaterials } = load('lib/procurementImport.ts');
+  const draft = [{ nume: 'Carton', format: 'A4', cantitate: 3, status: 'comandat', pret_unitate: 7 }];
+  mergeEstimateMaterials(draft, [
+    { nume: 'Carton', format: 'a4', cantitate_necesara: 1 },
+    { nume: 'Carton', format: 'A3', cantitate_necesara: 2 }
+  ], 1, 5, 'B');
+  assert.equal(draft.length, 2);
+  assert.deepEqual(draft[0], { nume: 'Carton', format: 'A4', cantitate: 8, status: 'comandat', pret_unitate: 7 });
+  assert.equal(draft[1].cantitate, 10);
+  assert.equal(draft[1].status, 'necomandat');
+});
 const row=(id='a',nume='Saved')=>({id,nume,format:'buc',cantitate:1,status:'necomandat',furnizor:''});
 function draftFixture(initial=[]){
   const states=[],refs=[],listeners=new Map();let stateIndex=0,refIndex=0;
   const react={useState:initial=>{const index=stateIndex++;if(!(index in states))states[index]=typeof initial==='function'?initial():initial;return[states[index],next=>states[index]=typeof next==='function'?next(states[index]):next];},useRef:initial=>{const index=refIndex++;return refs[index]||(refs[index]={current:initial});},useCallback:callback=>callback,useEffect:effect=>effect(),useLayoutEffect:effect=>effect()};
   const globals={window:{confirm:()=>false,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){}},document:{addEventListener(){},removeEventListener(){}}};
   const unsaved=load('hooks/useUnsavedChanges.ts',{react},globals);
-  const {useAprovizionareDraft}=load('hooks/useAprovizionareDraft.ts',{react,'@/hooks/useUnsavedChanges':unsaved},globals);
-  const render=()=>{stateIndex=0;refIndex=0;return useAprovizionareDraft(initial);};
+  const {useAprovizionareDraft: runDraft}=load('hooks/useAprovizionareDraft.ts',{react,'@/hooks/useUnsavedChanges':unsaved},globals);
+  const render=()=>{stateIndex=0;refIndex=0;return runDraft(initial);};
   return{render,listeners};
 }
 function extract(file,names){const ast=ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),found={};function walk(node){if(ts.isVariableDeclaration(node)&&names.includes(node.name.getText(ast))&&!found[node.name.getText(ast)])found[node.name.getText(ast)]=node.getText(ast);ts.forEachChild(node,walk);}walk(ast);return Object.values(found).map(source=>'const '+source+';').join('\n');}
@@ -117,8 +139,8 @@ function actionFixture(){
   const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return[states[i],value=>states[i]=typeof value==='function'?value(states[i]):value]},useRef:initial=>refs[ri]||(refs[ri++]={current:initial}),useCallback:fn=>fn};
   // Every render must advance past existing refs as React does.
   react.useRef=initial=>{const i=ri++;return refs[i]||(refs[i]={current:initial})};
-  const {default:useSaveAction}=load('hooks/useSaveAction.ts',{react});
-  return{render(){si=0;ri=0;return useSaveAction()}};
+  const {default:runSaveAction}=load('hooks/useSaveAction.ts',{react});
+  return{render(){si=0;ri=0;return runSaveAction()}};
 }
 
 test('independent immediate-save errors remain actionable until each failed field is retried',async()=>{
@@ -140,8 +162,8 @@ function extrasFixture(){
   let extra={moneda_preturi:'EUR',show_preturi:false,screenshots:['data:image/png;base64,old']},readFailure=false;
   const writes=[],releases=[];
   const api={collection:()=>({getOne:async()=>{if(readFailure)throw Error('Read denied');return{aprovizionare_extra:structuredClone(extra)}},update:async(id,payload)=>{writes.push({id,payload:structuredClone(payload)});await new Promise(resolve=>releases.push(resolve));extra=payload.aprovizionare_extra}})};
-  const module=load('lib/aprovizionareExtras.ts',{'@/lib/pocketbase':{default:api},'@/lib/transferAprovPriceToMagazie':{}},{createImageBitmap(){}});
-  return{...module,writes,releases,readFailure(value){readFailure=value},extra:()=>extra};
+  const testModule=load('lib/aprovizionareExtras.ts',{'@/lib/pocketbase':{default:api},'@/lib/transferAprovPriceToMagazie':{}},{createImageBitmap(){}});
+  return{...testModule,writes,releases,readFailure(value){readFailure=value},extra:()=>extra};
 }
 
 test('currency, visibility and image saves for one order merge in sequence without losing another setting',async()=>{
@@ -163,8 +185,8 @@ test('failed settings reads never overwrite the existing image or currency and r
 function persistenceFixture(){const writes=[],started=[],releases=[],notifications=[];let fail=false;
   const api={authStore:{token:'fixture-token',model:{id:'test',name:'Test'}}};
   const fetch=async(url,options)=>{assert.equal(url,'/api/aprovizionare/save');assert.equal(options.headers.Authorization,'Bearer fixture-token');const body=JSON.parse(options.body),id=body.comandaId,data={necesar_aprovizionare:body.rows};assert(Array.isArray(body.baseRows));started.push({id,data});if(fail)throw Error('Offline');await new Promise(resolve=>releases.push(resolve));writes.push({id,data});return{ok:true,status:200,json:async()=>({rows:body.rows,meta:null,changed:true})};};
-  const module=load('lib/aprovizionareChanges.ts',{'@/lib/pocketbase':{default:api},'@/lib/notifications':{sendFromRule:async(...args)=>{notifications.push(args);}},'@/app/comenzi/[id]/estimari/TabAprovizionare':{normalizeNecesarAprovizionare:value=>Array.isArray(value)?value:[]}},{fetch,AbortSignal});
-  return{...module,persistNecesarAprovizionare:options=>module.persistNecesarAprovizionare({baseRows:[],...options}),writes,started,releases,notifications,setFail:value=>fail=value};
+  const testModule=load('lib/aprovizionareChanges.ts',{'@/lib/pocketbase':{default:api},'@/lib/notifications':{sendFromRule:async(...args)=>{notifications.push(args);}},'@/app/comenzi/[id]/estimari/TabAprovizionare':{normalizeNecesarAprovizionare:value=>Array.isArray(value)?value:[]}},{fetch,AbortSignal});
+  return{...testModule,persistNecesarAprovizionare:options=>testModule.persistNecesarAprovizionare({baseRows:[],...options}),writes,started,releases,notifications,setFail:value=>fail=value};
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 test('writes for one order are serialized and capture immutable complete snapshots',async()=>{

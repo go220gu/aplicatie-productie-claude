@@ -5,6 +5,10 @@ import {
   type FormatLike,
 } from "@/lib/magazieFormate";
 
+import type { StockFormat, StockMaterial } from './estimateTypes';
+
+export type AprovMaterial = Omit<StockMaterial, 'moneda'> & { moneda?: string; cod_produs?: string };
+
 export type AprovRowLike = {
   nume: string;
   format?: string;
@@ -26,7 +30,7 @@ export type ResolvedAprovPrice = {
   moneda: string;
 };
 
-function findMaterial(stocMateriale: any[], materialNume: string) {
+function findMaterial(stocMateriale: AprovMaterial[], materialNume: string) {
   const needle = String(materialNume || "").trim().toLowerCase();
   if (!needle) return null;
   return (
@@ -34,7 +38,7 @@ function findMaterial(stocMateriale: any[], materialNume: string) {
   );
 }
 
-function getMergedFormatsForMaterial(mat: any, stocFormate: any[]): FormatLike[] {
+function getMergedFormatsForMaterial(mat: AprovMaterial, stocFormate: StockFormat[]): FormatLike[] {
   const onMaterial = stocFormate.filter((f) => f.material_id === mat.id);
   const templates = mat.expand?.formate_suportate || [];
   return mergeFormateForMaterial(onMaterial, templates);
@@ -43,8 +47,8 @@ function getMergedFormatsForMaterial(mat: any, stocFormate: any[]): FormatLike[]
 /** Opțiuni format pentru dropdown aprovizionare (cu flag preț în DB). */
 export function buildFormatOptionsForAprov(
   materialNume: string,
-  stocMateriale: any[],
-  stocFormate: any[]
+  stocMateriale: AprovMaterial[],
+  stocFormate: StockFormat[]
 ): AprovFormatOption[] {
   const m = findMaterial(stocMateriale, materialNume);
   if (!m) {
@@ -63,7 +67,7 @@ export function buildFormatOptionsForAprov(
   }));
 }
 
-function formatExtra(f: FormatLike, material?: any) {
+function formatExtra(f: FormatLike, material?: AprovMaterial) {
   const pret = Number(f.pret_unitar);
   const hasPret = Number.isFinite(pret) && pret > 0;
   return {
@@ -77,8 +81,8 @@ function formatExtra(f: FormatLike, material?: any) {
 export function resolveFormatPriceForAprov(
   materialNume: string,
   formatNume: string,
-  stocMateriale: any[],
-  stocFormate: any[]
+  stocMateriale: AprovMaterial[],
+  stocFormate: StockFormat[]
 ): ResolvedAprovPrice | null {
   const m = findMaterial(stocMateriale, materialNume);
   if (!m) return null;
@@ -112,8 +116,8 @@ export function resolveFormatPriceForAprov(
 /** Completează pret_unitate din magazie (opțional doar unde lipsește). */
 export function fillAprovPricesFromDb<T extends AprovRowLike>(
   rows: T[],
-  stocMateriale: any[],
-  stocFormate: any[],
+  stocMateriale: AprovMaterial[],
+  stocFormate: StockFormat[],
   onlyEmpty = true
 ): T[] {
   return rows.map((row) => {

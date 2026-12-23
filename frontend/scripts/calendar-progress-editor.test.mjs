@@ -18,7 +18,7 @@ const view = { root: 'command', target: 'command', title: 'Display', nodes: [
   { id: 'dummy', label: 'Ambalare', machineName: 'Ambalare', kind: 'dummy', dummyState: 'grey' },
 ] };
 function load(file, imports) {
-  const module = { exports: {} };
+  const testModule = { exports: {} };
   const output = ts.transpileModule(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 }, reportDiagnostics: true });
   assert.equal(output.diagnostics.length, 0);
   const icon = () => null;
@@ -28,8 +28,8 @@ function load(file, imports) {
     '@/context/QuickProgressProvider': { useQuickProgress: () => ({ allowed: true }) },
     '@/context/AppFeaturesProvider': { useAppFeature: () => true, FeatureGate: ({ children }) => children },
   };
-  vm.runInNewContext(output.outputText, { module, exports: module.exports, window: { innerWidth: 1024, innerHeight: 768 }, document: { body: {} }, require: name => { assert(name in { ...defaults, ...imports }, name); return { ...defaults, ...imports }[name]; } });
-  return module.exports.default;
+  vm.runInNewContext(output.outputText, { module: testModule, exports: testModule.exports, window: { innerWidth: 1024, innerHeight: 768 }, document: { body: {} }, require: name => { assert(name in { ...defaults, ...imports }, name); return { ...defaults, ...imports }[name]; } });
+  return testModule.exports.default;
 }
 const ProgressEditor = load('components/CalendarProgressEditor.tsx', {
   react: { ...React, useState: initial => React.useState(initial === null ? view : initial) },

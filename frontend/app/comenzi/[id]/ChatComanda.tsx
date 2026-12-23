@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
+import { useState, useEffect, useRef, useEffectEvent } from "react";
 import { Trash2, Mic, MicOff } from "lucide-react";
 import pb from "@/lib/pocketbase";
 import { sendFromRule, sendSmartNotification } from "@/lib/notifications";
@@ -12,22 +13,27 @@ import {
 
 const COMMON_EMOJIS = ["👍", "✅", "❌", "😂", "😊", "🎉", "🔥", "❤️", "👀", "🙏", "🐛", "🔧"];
 
+type ChatUser = { id: string; name?: string; email: string };
+type MentionTag = { nume: string; user_associated?: string };
+type SpeechResult = { isFinal: boolean; 0?: { transcript: string } };
+type SpeechCtor = new () => SpeechRecognitionLike;
+
 type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((event: any) => void) | null;
-  onerror: ((event: any) => void) | null;
+  onresult: ((event: { results: ArrayLike<SpeechResult> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
 };
 
-function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
+function getSpeechRecognitionCtor(): SpeechCtor | null {
   if (typeof window === "undefined") return null;
-  const w = window as any;
+  const w = window as Window & { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
@@ -37,7 +43,11 @@ type ChatComandaProps = {
   variant?: "default" | "hala";
 };
 
-export default function ChatComanda({ comandaId, variant = "default" }: ChatComandaProps) {
+export default function ChatComanda(props: ChatComandaProps) {
+  return <OrderConversation key={props.comandaId} {...props} />;
+}
+
+function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps) {
   const isHala = variant === "hala";
   const [comentarii, setComentarii] = useState<ComentariuRecord[]>([]);
   const [mesajNou, setMesajNou] = useState("");
@@ -48,8 +58,8 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
   const [speechSupported, setSpeechSupported] = useState(false);
   const [speechError, setSpeechError] = useState("");
   
-  const [users, setUsers] = useState<any[]>([]);
-  const [personTags, setPersonTags] = useState<{ nume: string; user_associated?: string }[]>([]);
+  const [users, setUsers] = useState<ChatUser[]>([]);
+  const [personTags, setPersonTags] = useState<MentionTag[]>([]);
   const [showMentions, setShowMentions] = useState(false);
   const [showEmojis, setShowEmojis] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
@@ -162,7 +172,7 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
     committedSpeechTextRef.current = existing ? `${existing} ` : "";
     wantListeningRef.current = true;
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event) => {
       let sessionFinal = "";
       let sessionInterim = "";
 
@@ -186,7 +196,7 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
       setTimeout(resizeTextarea, 0);
     };
 
-    recognition.onerror = (event: any) => {
+    recognition.onerror = (event) => {
       const code = event?.error || "";
       if (code === "aborted") return;
       if (code === "no-speech") {
@@ -263,19 +273,24 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
     };
   }, []);
 
+  const refreshSequence = useRef({ requested: 0, applied: 0 });
   const refreshChat = async (shouldScroll = false, force = false) => {
+      const sequence = refreshSequence.current;
+      const version = ++sequence.requested;
       try {
-          const records = await pb.collection('comentarii').getList(1, 500, { 
+          const records = await pb.collection('comentarii').getList<ComentariuRecord>(1, 500, {
               filter: `comanda_id = "${comandaId}"`, 
               sort: 'created', 
               expand: 'user_id,sters_de',
               requestKey: null 
           });
           
+          if (version <= sequence.applied) return;
+          sequence.applied = version;
           setComentarii(prev => {
               if (!force && prev.length === records.items.length && prev.length > 0) {
                 const unchanged = prev.every((p, i) => {
-                  const n = records.items[i] as ComentariuRecord;
+                  const n = records.items[i];
                   return (
                     p.id === n.id &&
                     !!p.sters === !!n.sters &&
@@ -286,30 +301,33 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
                 });
                 if (unchanged) return prev;
               }
-              return records.items as ComentariuRecord[];
+              return records.items;
           });
           
           if (shouldScroll) scrollToBottom();
       } catch (err) { console.error("Err chat:", err); }
   };
 
+  const refreshFromTimer = useEffectEvent(refreshChat);
+  const showComposer = useEffectEvent(scrollComposerIntoView);
   useEffect(() => {
-    pb.autoCancellation(false);
-    pb.collection('users').getFullList().then(setUsers).catch(console.error);
+    pb.collection('users').getFullList<ChatUser>({ fields: 'id,name,email', requestKey: null }).then(setUsers).catch(console.error);
     pb.collection('global_tags')
-      .getFullList({ filter: 'tip="persoana"', fields: 'nume,user_associated', sort: 'nume' })
-      .then((tags: any[]) => setPersonTags(tags.map((t) => ({ nume: t.nume, user_associated: t.user_associated }))))
+      .getFullList<MentionTag>({ requestKey: null, filter: 'tip="persoana"', fields: 'nume,user_associated', sort: 'nume' })
+      .then(setPersonTags)
       .catch(console.error);
-    refreshChat(true);
+    const sequence = refreshSequence.current;
+    void refreshFromTimer(true);
 
-    const interval = setInterval(() => { refreshChat(false); }, 2000);
+    const interval = setInterval(() => { void refreshFromTimer(false); }, 2000);
     let composerTimer: number | undefined;
     if (isHala) {
-      scrollComposerIntoView();
-      composerTimer = window.setTimeout(scrollComposerIntoView, 350);
+      showComposer();
+      composerTimer = window.setTimeout(showComposer, 350);
     }
 
     return () => {
+      sequence.applied = sequence.requested;
       clearInterval(interval);
       if (composerTimer) window.clearTimeout(composerTimer);
     };
@@ -338,7 +356,8 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files.length > 0) {
-          setFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+          const selected = Array.from(e.target.files);
+          setFiles((prev) => [...prev, ...selected]);
       }
       e.target.value = '';
   };
@@ -353,15 +372,17 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
 
   const handleKeyDown = (e: React.KeyboardEvent) => { 
       // MODIFICARE 2: Enter trimite, Shift+Enter face linie noua (default behavior la textarea)
-      if (e.key === 'Enter' && !e.shiftKey) { 
-          e.preventDefault(); 
-          trimite(e as any); 
+      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          void trimite(e);
       } 
   };
 
-  const trimite = async (e: React.FormEvent) => {
+  const sending = useRef(false);
+  const trimite = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!mesajNou.trim() && files.length === 0) return;
+    if (sending.current || (!mesajNou.trim() && files.length === 0)) return;
+    sending.current = true;
+    let confirmed = 0;
 
     stopSpeechRecognition();
 
@@ -378,23 +399,21 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
     }
 
     try {
-      const comandaDetails = await pb.collection('comenzi').getOne(comandaId);
+      const comandaDetails = await pb.collection('comenzi').getOne<{ titlu?: string; client?: string }>(comandaId, { fields: 'titlu,client' });
       const referinta = comandaDetails.titlu || `Comanda #${comandaId.slice(0,5)}`;
       const currentUser = pb.authStore.model;
       const myName = currentUser?.name || currentUser?.email || 'Coleg';
 
-      const clientName = (comandaDetails as any).client || '';
+      const clientName = comandaDetails.client || '';
 
       // Verificăm dacă mesajul conține @mention (whisper = privat)
-      console.log('[ChatComanda] Verificare whisper pentru mesaj:', tempText);
-      const allTags = await pb.collection('global_tags').getFullList({ fields: 'nume,user_associated' });
-      console.log('[ChatComanda] Total tag-uri găsite:', allTags.length);
+      const allTags = await pb.collection('global_tags').getFullList<MentionTag>({ fields: 'nume,user_associated', requestKey: null });
       
       const mentionedUserIds = new Set<string>();
       
       for (const tag of allTags) {
         if (tempText.includes(`@${tag.nume}`)) {
-          console.log('[ChatComanda] Match găsit pentru tag:', tag.nume, 'user_associated:', tag.user_associated);
+
           if (tag.user_associated) {
             mentionedUserIds.add(tag.user_associated);
           } else {
@@ -405,22 +424,22 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
       
       // Exclude user-ul curent din mențiuni
       if (currentUser?.id && mentionedUserIds.has(currentUser.id)) {
-        console.log('[ChatComanda] Exclude user curent din whisper');
+
         mentionedUserIds.delete(currentUser.id);
       }
       
       const isWhisper = mentionedUserIds.size > 0;
-      console.log('[ChatComanda] isWhisper:', isWhisper, 'useri menționați:', Array.from(mentionedUserIds));
 
       if (tempFiles.length === 0) {
           await pb.collection('comentarii').create({ text: tempText, comanda_id: comandaId, user_id: currentUser?.id });
+          confirmed++;
           
           // Dacă e whisper (@mention), trimite DOAR la menționați, NU la toată echipa
           if (isWhisper) {
-            console.log('[ChatComanda] Trimite whisper la:', Array.from(mentionedUserIds));
+
             await sendSmartNotification('comanda_mention', { titlu: referinta, client: clientName, nume_utilizator: myName, mesaj: tempText.slice(0, 100) }, Array.from(mentionedUserIds), `/comenzi/${comandaId}`);
           } else {
-            console.log('[ChatComanda] Trimite mesaj normal la toată echipa');
+
             // Mesaj normal → toată echipa
             await sendFromRule('chat_mesaj', { titlu: referinta, client: clientName, nume_utilizator: myName, mesaj: tempText }, { comandaId, link: `/comenzi/${comandaId}` });
           }
@@ -433,6 +452,7 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
               formData.append('atasament', tempFiles[i]);
               
               await pb.collection('comentarii').create(formData);
+              confirmed++;
           }
           
           // Pentru fișiere, trimite la toată echipa (nu e whisper)
@@ -441,7 +461,21 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
 
       refreshChat(true); 
       inputRef.current?.focus();
-    } catch (err) { alert("Eroare: " + err); setMesajNou(tempText); setFiles(tempFiles); } finally { setLoading(false); }
+    } catch (err) {
+      if (!confirmed) {
+        setMesajNou(current => [tempText, current].filter(Boolean).join("\n"));
+      }
+      const remaining = tempFiles.slice(confirmed);
+      if (remaining.length) setFiles(current => [...remaining, ...current]);
+      if (confirmed) void refreshChat(true);
+      const message = confirmed && !remaining.length
+        ? "Mesajul a fost salvat, dar notificarea a eșuat."
+        : "Trimiterea nu s-a finalizat. Verifică mesajele înainte de a reîncerca.";
+      alert(message + " " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      sending.current = false;
+      setLoading(false);
+    }
   };
 
   const stergeComentariu = async (com: ComentariuRecord) => {
@@ -460,8 +494,8 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
         atasament: "",
       });
       await refreshChat(false, true);
-    } catch (err: any) {
-      alert("Nu s-a putut șterge mesajul: " + (err?.message || err));
+    } catch (err) {
+      alert("Nu s-a putut șterge mesajul: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       setDeletingId(null);
     }
@@ -560,11 +594,11 @@ export default function ChatComanda({ comandaId, variant = "default" }: ChatComa
                 {com.atasament && (
                   <div className="mt-2">
                     {com.atasament.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                      <img
+                      <Image unoptimized width={256} height={256} style={{ width: "auto", height: "auto" }}
                         src={pb.files.getUrl(com, com.atasament)}
                         alt="Atasament"
                         className={`rounded-md object-cover cursor-pointer hover:opacity-90 border border-slate-300 ${isHala ? 'max-h-64' : 'max-h-48'}`}
-                        onClick={() => window.open(pb.files.getUrl(com, com.atasament), '_blank')}
+                        onClick={() => com.atasament && window.open(pb.files.getUrl(com, com.atasament), '_blank')}
                       />
                     ) : (
                       <a

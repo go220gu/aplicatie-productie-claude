@@ -34,7 +34,7 @@ export function buildNecesarAprovizionareMeta(user?: {
   name?: string;
   email?: string;
 } | null): NecesarAprovizionareMeta {
-  const u = user ?? (pb.authStore.model as any);
+  const u = user ?? pb.authStore.model;
   return {
     la: new Date().toISOString(),
     de: String(u?.id || ""),
@@ -88,8 +88,8 @@ export function formatNecesarModificatFull(meta: unknown): string | null {
 }
 
 /** Amprentă stabilă a listei de materiale (ignoră id-uri volatile). */
-export function fingerprintNecesar(raw: any): string {
-  const rows = normalizeNecesarAprovizionare(raw) as AprovRow[];
+export function fingerprintNecesar(raw: unknown): string {
+  const rows = normalizeNecesarAprovizionare(raw);
   const payload = rows
     .filter((r) => String(r?.nume || "").trim())
     .map((r) => ({
@@ -139,13 +139,13 @@ export function saveSeenFingerprint(userId: string, orderId: string, fingerprint
   window.localStorage.setItem(`${SEEN_KEY_PREFIX}${userId}`, JSON.stringify(map));
 }
 
-export function markNecesarSeen(userId: string, orderId: string, raw: any) {
+export function markNecesarSeen(userId: string, orderId: string, raw: unknown) {
   saveSeenFingerprint(userId, orderId, fingerprintNecesar(raw));
 }
 
 export function hasUnseenNecesarChanges(
   orderId: string,
-  raw: any,
+  raw: unknown,
   userId: string,
   seenMap?: Record<string, string>,
   metaRaw?: unknown
@@ -215,7 +215,7 @@ async function writeNecesarAprovizionare(options: PersistOptions): Promise<{ cha
 
   const shouldNotify = notify === true || (notify === "if_changed" && changed);
   if (shouldNotify) {
-    const user = pb.authStore.model as any;
+    const user = pb.authStore.model;
     const numeUtilizator = user?.nume_complet || user?.name || user?.email || "Utilizator";
     await sendFromRule(
       "aprovizionare_modificata",

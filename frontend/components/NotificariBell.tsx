@@ -1,30 +1,35 @@
 "use client";
+import { useNotificationPermission, refreshNotificationPermission } from "@/hooks/useNotificationPermission";
 
 import { useNotificationCenter } from './NotificationCenterProvider';
 import NotificationCenterBell from './NotificationCenterBell';
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import pb, { safeUnsubscribe } from "@/lib/pocketbase";
-import { useRouter, usePathname } from "next/navigation";
+import pb from "@/lib/pocketbase";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { isFCMConfigured, getFCMTokenAndRegister, setupForegroundMessaging } from "@/lib/firebase-client";
 import { machineAlertInfo } from "@/lib/machineAlerts";
+
+type BellNotification = {
+  id: string; user_id: string; created: string; text: string; citit: boolean; link?: string; comanda?: string;
+};
 
 interface NotificariBellProps {
   placement?: 'top' | 'bottom';
 }
 
-function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
+function LegacyNotificariBell() {
   const { t } = useLanguage();
-  const [notificari, setNotificari] = useState<any[]>([]);
+  const [notificari, setNotificari] = useState<BellNotification[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [permStatus, setPermStatus] = useState("default");
+  const permStatus = useNotificationPermission();
   const [soundMuted, setSoundMuted] = useState(() => { 
     if (typeof window === 'undefined') return false; 
     return localStorage.getItem('notif_sound_muted') === '1'; 
   });
   
   const [activeTab, setActiveTab] = useState<'unread' | 'history'>('unread');
-  const [orderMetadata, setOrderMetadata] = useState<Record<string, any>>({});
+  const [orderMetadata, setOrderMetadata] = useState<Record<string, { id: string; client_nume?: string }>>({});
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [pushTestLoading, setPushTestLoading] = useState(false);
   const [pushTestResult, setPushTestResult] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -32,7 +37,7 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
 
   const latestIdRef = useRef<string | null>(null);
   const router = useRouter();
-  const pathname = usePathname();
+
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [myId, setMyId] = useState<string | null>(pb.authStore.model?.id || null);
 
@@ -60,21 +65,14 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
 
   // Click outside
   useEffect(() => {
-    function handleClickOutside(event: any) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && event.target instanceof Node && !dropdownRef.current.contains(event.target)) {
         setShowDropdown(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [dropdownRef]);
-
-  // Permisiuni
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-        setPermStatus(Notification.permission);
-    }
-  }, []);
 
   // FCM Foreground Handler
   useEffect(() => {
@@ -87,7 +85,7 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
   const playNotificationSound = useCallback(() => {
       if (soundMuted) return;
       try {
-          const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const ctx = new (window.AudioContext || (window as Window & { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext)();
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.connect(gain); gain.connect(ctx.destination);
@@ -96,7 +94,7 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
           gain.gain.setValueAtTime(0.08, ctx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
           osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.2);
-      } catch (_) {}
+      } catch {}
   }, [soundMuted]);
 
   const toggleSoundMuted = () => {
@@ -106,25 +104,24 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
   };
 
   // Fetch notificări
-  const fetchNotificari = useCallback(async () => {
+  const fetchNotificari = useCallback(() => {
       if (!myId) {
         console.log('[NotificariBell] fetchNotificari: myId is null, skipping');
         return;
       }
       console.log('[NotificariBell] Fetching notifications for user:', myId);
-      try {
-          const items = await pb.collection('notificari').getFullList({ sort: '-created', filter: `user_id="${myId}"`, expand: 'comanda' });
+      return pb.collection('notificari').getFullList<BellNotification>({ sort: '-created', filter: `user_id="${myId}"`, expand: 'comanda' }).then(async items => {
           console.log('[NotificariBell] Fetched', items.length, 'notifications');
           setNotificari(items.filter((item) => !machineAlertInfo(item.link)));
           latestIdRef.current = items[0]?.id || null;
-          const ids = items.filter((n: any) => n.comanda).map((n: any) => n.comanda);
+          const ids = items.flatMap(n => n.comanda ? [n.comanda] : []);
           if (ids.length) {
               const comList = await pb.collection('comenzi').getList(1, ids.length, { filter: ids.map((id: string) => `id="${id}"`).join('||') });
-              const meta: Record<string, any> = {};
-              comList.items.forEach((c: any) => { meta[c.id] = c; });
+              const meta: typeof orderMetadata = {};
+              comList.items.forEach(c => { meta[c.id] = c; });
               setOrderMetadata(meta);
           }
-      } catch (e) { console.error(e); }
+      }).catch(console.error);
   }, [myId]);
 
   useEffect(() => { fetchNotificari(); }, [fetchNotificari]);
@@ -132,8 +129,10 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
   // Realtime
   useEffect(() => {
       if (!myId) return;
-      let unsub: any = null;
-      pb.collection('notificari').subscribe('*', (e) => {
+      let active = true;
+      let unsub: (() => void) | undefined;
+      pb.collection('notificari').subscribe<BellNotification>('*', (e) => {
+          if (!active) return;
           // These require the explicit blocking Confirm action, never "mark all read".
           if (machineAlertInfo(e.record.link)) return;
           if (e.action === 'create' && e.record.user_id === myId) {
@@ -142,20 +141,26 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
               playNotificationSound();
               if (e.record.comanda) {
                   pb.collection('comenzi').getOne(e.record.comanda).then((c) => {
-                      setOrderMetadata((prev) => ({ ...prev, [c.id]: c }));
+                      if (active) setOrderMetadata((prev) => ({ ...prev, [c.id]: c }));
                   }).catch(() => {});
               }
           }
           if (e.action === 'update') setNotificari((prev) => prev.map((n) => n.id === e.record.id ? { ...n, ...e.record } : n));
           if (e.action === 'delete') setNotificari((prev) => prev.filter((n) => n.id !== e.record.id));
-      }).then((u) => { unsub = u; });
-      return () => { if(unsub) safeUnsubscribe(unsub); };
+      }).then(stop => {
+          if (active) unsub = stop;
+          else return stop();
+      }).catch(console.error);
+      return () => {
+          active = false;
+          void Promise.resolve(unsub?.()).catch(console.error);
+      };
   }, [myId, playNotificationSound]);
 
   // Grupeaza notificări
   const groupedNotificari = useMemo(() => {
       const filtered = activeTab === 'unread' ? notificari.filter((n) => !n.citit) : notificari.filter((n) => n.citit);
-      const groups: Record<string, any[]> = {};
+      const groups: Record<string, BellNotification[]> = {};
       filtered.forEach((n) => {
           let groupKey = 'Altele';
           if (n.comanda && orderMetadata[n.comanda]) {
@@ -168,16 +173,11 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
       return groups;
   }, [notificari, activeTab, orderMetadata]);
 
-  useEffect(() => {
-      const nextState: Record<string, boolean> = {};
-      Object.keys(groupedNotificari).forEach((k) => { nextState[k] = expandedGroups[k] ?? true; });
-      setExpandedGroups(nextState);
-  }, [activeTab, groupedNotificari]);
 
   const handleRequestPermission = async () => {
       try {
         const res = await (Notification.requestPermission?.() ?? Promise.resolve(Notification.permission));
-        setPermStatus(res);
+        refreshNotificationPermission();
         if (res === "granted") {
           if (isFCMConfigured() && myId) {
             try {
@@ -189,7 +189,7 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
             }
           }
         }
-      } catch (e: any) {
+      } catch (e) {
         console.error("Permisiune notificări:", e);
       }
   };
@@ -198,24 +198,24 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
       const unread = notificari.filter(n => !n.citit);
       if(unread.length === 0) return;
       setNotificari(prev => prev.map(n => ({ ...n, citit: true })));
-      try { await Promise.all(unread.map(n => pb.collection('notificari').update(n.id, { citit: true }))); } catch(e) { fetchNotificari(); }
+      try { await Promise.all(unread.map(n => pb.collection('notificari').update(n.id, { citit: true }))); } catch { fetchNotificari(); }
   };
 
   const handleDeleteHistory = async () => {
       if(!confirm("Ștergi tot istoricul?")) return;
       const readItems = notificari.filter(n => n.citit);
       setNotificari(prev => prev.filter(n => !n.citit));
-      try { await Promise.all(readItems.map(n => pb.collection('notificari').delete(n.id))); } catch (e) {}
+      try { await Promise.all(readItems.map(n => pb.collection('notificari').delete(n.id))); } catch { fetchNotificari(); }
   };
 
-  const markOneRead = async (e: any, id: string) => {
+  const markOneRead = async (e: React.MouseEvent, id: string) => {
       e.stopPropagation();
       setNotificari(prev => prev.map(n => n.id === id ? { ...n, citit: true } : n));
-      try { await pb.collection('notificari').update(id, { citit: true }); } catch(e) {}
+      try { await pb.collection('notificari').update(id, { citit: true }); } catch { fetchNotificari(); }
   };
 
   const toggleAllGroups = (expand: boolean) => {
-      const nextState: any = {};
+      const nextState: Record<string, boolean> = {};
       Object.keys(groupedNotificari).forEach(k => nextState[k] = expand);
       setExpandedGroups(nextState);
   };
@@ -226,7 +226,7 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
     try {
       const res = await fetch('/api/push-send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token },
         body: JSON.stringify({
           notifications: [{ userId: myId, text: "📲 Test notificare push – funcționează!", link: "/" }]
         })
@@ -237,8 +237,8 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
       } else {
         setPushTestResult({ type: 'error', text: data.error || 'Eroare la trimitere' });
       }
-    } catch (e: any) {
-      setPushTestResult({ type: 'error', text: e.message });
+    } catch (e) {
+      setPushTestResult({ type: 'error', text: e instanceof Error ? e.message : String(e) });
     }
     setPushTestLoading(false);
   };
@@ -321,13 +321,13 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
                                                     if (data.ok) {
                                                       setPushTestResult({ 
                                                         type: data.tokensCount > 1 ? 'info' : 'success', 
-                                                        text: `📋 ${data.tokensCount} token(uri) FCM\n\n` + data.tokens.map((t: any, i: number) => `${i + 1}. ${t.preview}`).join('\n') + (data.tokensCount > 1 ? '\n\n⚠️ Duplicate! Apasă 🗑️' : '')
+                                                        text: `📋 ${data.tokensCount} token(uri) FCM\n\n` + data.tokens.map((t: { preview: string }, i: number) => `${i + 1}. ${t.preview}`).join('\n') + (data.tokensCount > 1 ? '\n\n⚠️ Duplicate! Apasă 🗑️' : '')
                                                       });
                                                     } else {
                                                       setPushTestResult({ type: 'error', text: '❌ ' + data.error });
                                                     }
-                                                  } catch (err: any) {
-                                                    setPushTestResult({ type: 'error', text: '❌ ' + err.message });
+                                                  } catch (err) {
+                                                    setPushTestResult({ type: 'error', text: '❌ ' + (err instanceof Error ? err.message : String(err)) });
                                                   }
                                                   setPushTestLoading(false);
                                                 }}
@@ -353,8 +353,8 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
                                                     } else {
                                                       setPushTestResult({ type: 'error', text: '❌ ' + data.error });
                                                     }
-                                                  } catch (err: any) {
-                                                    setPushTestResult({ type: 'error', text: '❌ ' + err.message });
+                                                  } catch (err) {
+                                                    setPushTestResult({ type: 'error', text: '❌ ' + (err instanceof Error ? err.message : String(err)) });
                                                   }
                                                   setPushTestLoading(false);
                                                 }}
@@ -410,13 +410,13 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
               </div>
             ) : (
                 Object.entries(groupedNotificari).map(([groupKey, items]) => {
-                    const uniqueKey = `${groupKey}-${items.map((n: any) => n.id).join('-')}`;
-                    const isExpanded = expandedGroups[groupKey];
+                    const uniqueKey = `${groupKey}-${items.map((n) => n.id).join('-')}`;
+                    const isExpanded = expandedGroups[groupKey] ?? true;
                     return (
                     <div key={uniqueKey} className="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden shrink-0 hover:shadow-md transition-shadow">
                         <div 
                             className="bg-gradient-to-r from-slate-50 to-white px-4 py-2.5 border-b border-slate-100 flex justify-between items-center cursor-pointer hover:from-blue-50 hover:to-blue-50/50 transition-all group" 
-                            onClick={() => setExpandedGroups(prev => ({...prev, [groupKey]: !prev[groupKey]}))}
+                            onClick={() => setExpandedGroups(prev => ({...prev, [groupKey]: !(prev[groupKey] ?? true)}))}
                         >
                             <span className="text-xs font-bold text-slate-700 truncate max-w-[240px] group-hover:text-blue-600 transition-colors" title={groupKey}>{groupKey}</span>
                             <div className="flex items-center gap-2.5">
@@ -428,7 +428,7 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
                         </div>
                         {isExpanded && (
                             <div className="divide-y divide-slate-100/50">
-                                {items.map((n: any, idx: number) => (
+                                {items.map((n, idx: number) => (
                                     <div 
                                         key={`${n.id}-${idx}`} 
                                         onClick={() => { if(n.link) { router.push(n.link); setShowDropdown(false); } }} 
@@ -461,8 +461,10 @@ function LegacyNotificariBell({ placement = 'top' }: NotificariBellProps) {
   );
 }
 
-export default function NotificariBell(props: NotificariBellProps) {
+const NotificariBell: React.FC<NotificariBellProps> = () => {
   const center = useNotificationCenter();
   if (!center.loaded) return null;
-  return center.enabled || center.error ? <NotificationCenterBell/> : <LegacyNotificariBell {...props}/>;
-}
+  return center.enabled || center.error ? <NotificationCenterBell/> : <LegacyNotificariBell/>;
+};
+
+export default NotificariBell;

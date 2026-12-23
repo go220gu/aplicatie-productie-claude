@@ -1,4 +1,6 @@
 "use client";
+import type { ListOrder, OrderOption, OrderTag } from '@/lib/orderListModel';
+import type { Vehicle } from '@/lib/transportProgram';
 import { WorkflowButtons } from '@/components/WorkflowControls';
 import { workflowRequest, signalWorkflow } from '@/lib/workflowClient';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
@@ -9,6 +11,8 @@ import { createPortal } from 'react-dom';
 import pb from '@/lib/pocketbase';
 import { sendFromRule, sendSmartNotification, sendStatusNotificationRules } from '@/lib/notifications';
 import { usePermissions } from '@/hooks/usePermissions';
+import { isOrderDelivered } from '@/lib/orderDelivery';
+import { syncCalendarChecks } from '@/lib/calendarDelivery';
 import { useActivity } from '@/hooks/useActivity';
 import { useLanguage } from '@/context/LanguageContext';
 import Link from 'next/link';
@@ -33,6 +37,14 @@ const LED_KEYS = [
     { key: 'aprovizionare', labelKey: 'flux_aprov' } 
 ] as const;
 
+type MentionUser = { id: string; nume_complet?: string; name?: string; email?: string };
+type DeliveryPreview = Pick<ListOrder, 'client' | 'titlu'>;
+type MenuTarget = { orderId: string | null; machineKey?: string };
+type ContextAction = (...args:
+    | ['date', MenuTarget & { start: Date; end: Date }]
+    | ['progress', MenuTarget & { progress: number }]
+) => Promise<void>;
+
 interface ContextMenuProps {
     orderId: string | null;
     machineKey?: string; 
@@ -40,7 +52,7 @@ interface ContextMenuProps {
     y: number;
     onClose: () => void;
     onUpdate?: () => void;
-    onContextAction?: (type: 'date' | 'progress' | 'expand', payload: any) => Promise<void>;
+    onContextAction?: ContextAction;
     source?: MenuSource;
     inactiveMachines?: string[];
     onActivateMachine?: (machine: string) => void;
@@ -54,7 +66,7 @@ interface ContextMenuProps {
     onOpenOperationDetails?: () => void;
 }
 
-const playDing = () => { try { const AudioContext = window.AudioContext || (window as any).webkitAudioContext; if (!AudioContext) return; const ctx = new AudioContext(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.type = 'sine'; osc.frequency.setValueAtTime(1200, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.5); gain.gain.setValueAtTime(0.1, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5); osc.start(); osc.stop(ctx.currentTime + 0.5); } catch {} };
+const playDing = () => { try { const AudioContext = window.AudioContext || (window as Window & { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext; if (!AudioContext) return; const ctx = new AudioContext(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.type = 'sine'; osc.frequency.setValueAtTime(1200, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.5); gain.gain.setValueAtTime(0.1, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5); osc.start(); osc.stop(ctx.currentTime + 0.5); } catch {} };
 
 const MenuLayoutContext = createContext({ primary: ['planning', 'file_storage'], expanded: false });
 
@@ -87,7 +99,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const permLevel = can('meniu_contextual'); 
     const isReadOnly = permLevel === 'view';
 
-    const [orderData, setOrderData] = useState<any>(null);
+    const [orderData, setOrderData] = useState<ListOrder | null>(null);
     const [loading, setLoading] = useState(true);
     const [msg, setMsg] = useState("");
     
@@ -103,16 +115,16 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const presetLock = useRef(false);
     const [isSending, setIsSending] = useState(false);
     const [messageSent, setMessageSent] = useState(false);
-    const [statusList, setStatusList] = useState<any[]>([]);
-    const [priorityList, setPriorityList] = useState<any[]>([]);
+    const [statusList, setStatusList] = useState<OrderOption[]>([]);
+    const [priorityList, setPriorityList] = useState<OrderOption[]>([]);
     const [machineColors, setMachineColors] = useState<Record<string, string>>({});
     
     const [tagCategories, setTagCategories] = useState<Record<string, 'utilaj' | 'persoana'>>({});
     const [quickTag, setQuickTag] = useState("");
     const [tagInputType, setTagInputType] = useState<'persoana' | 'utilaj'>('persoana'); 
     const [allTagsList, setAllTagsList] = useState<string[]>([]);
-    const [deliveryHeatmap, setDeliveryHeatmap] = useState<Record<string, any[]>>({});
-    const [usersList, setUsersList] = useState<any[]>([]);
+    const [deliveryHeatmap, setDeliveryHeatmap] = useState<Record<string, DeliveryPreview[]>>({});
+    const [usersList, setUsersList] = useState<MentionUser[]>([]);
     const [showMentions, setShowMentions] = useState(false);
     const [mentionQuery, setMentionQuery] = useState("");
     const chatInputRef = useRef<HTMLInputElement>(null);
@@ -134,7 +146,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         chat: true,
         transport: true
     });
-    const [transportVehicles, setTransportVehicles] = useState<any[]>([]);
+    const [transportVehicles, setTransportVehicles] = useState<Vehicle[]>([]);
     const [transportVehicleId, setTransportVehicleId] = useState<string>('');
     const [transportDate, setTransportDate] = useState<Date | null>(null);
     const [transportSaving, setTransportSaving] = useState(false);
@@ -145,8 +157,8 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         if (permLevel !== 'edit') { setPresetsLoading(false); return; }
         let alive = true;
         setPresetsLoading(true); setPresetError('');
-        pb.collection('configuratii_productie').getFullList({ sort: 'nume', requestKey: null })
-            .then(rows => { if (alive) setWorkflowPresets(rows as unknown as typeof workflowPresets); })
+        pb.collection('configuratii_productie').getFullList<(typeof workflowPresets)[number]>({ sort: 'nume', requestKey: null })
+            .then(rows => { if (alive) setWorkflowPresets(rows); })
             .catch(() => { if (alive) setPresetError('Workflow-urile nu au putut fi încărcate.'); })
             .finally(() => { if (alive) setPresetsLoading(false); });
         return () => { alive = false; };
@@ -158,9 +170,9 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         const target = orderId;
         presetLock.current = true; setPresetSaving(true); setPresetError(''); setPresetNotice('');
         try {
-            const current = await pb.collection('comenzi').getOne(target, { requestKey: null });
+            const current = await pb.collection('comenzi').getOne<ListOrder>(target, { requestKey: null });
             const merge = (existing: unknown, added: unknown) => [...new Set([...(Array.isArray(existing) ? existing : []), ...(Array.isArray(added) ? added : [])].filter((value): value is string => typeof value === 'string'))];
-            const saved = await pb.collection('comenzi').update(target, {
+            const saved = await pb.collection('comenzi').update<ListOrder>(target, {
                 tags_utilaje: merge(current.tags_utilaje, preset.tags_utilaje),
                 tags_persoane: merge(current.tags_persoane, preset.tags_persoane),
             }, { requestKey: null });
@@ -171,7 +183,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                     tags = synced.tags; warning = synced.warning || ''; signalWorkflow();
                 } catch { warning = 'Configurația a fost salvată, dar sincronizarea utilajelor cu workflow-ul nu a reușit. Redeschide workflow-ul pentru verificare.'; }
             }
-            setOrderData((previous: Record<string, unknown> | null) => previous?.id === target ? { ...previous, ...saved, tags_utilaje: tags } : previous);
+            setOrderData((previous) => previous?.id === target ? { ...previous, ...saved, tags_utilaje: tags } : previous);
             setHasChanges(true); setPresetNotice(warning || 'Workflow aplicat și salvat.'); onUpdate?.();
         } catch { setPresetError('Configurația nu a putut fi aplicată. Reîncearcă.'); }
         finally { presetLock.current = false; setPresetSaving(false); }
@@ -180,49 +192,69 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     useEffect(() => { 
         setMounted(true); 
         const savedPrefs = localStorage.getItem('vertex_menu_prefs');
-        if (savedPrefs) { try { setVisibleSections({ ...visibleSections, ...JSON.parse(savedPrefs) }); } catch(e) {} }
+        if (savedPrefs) {
+            try {
+                const prefs = JSON.parse(savedPrefs);
+                setVisibleSections(previous => ({ ...previous, ...prefs }));
+            } catch { /* Keep defaults for invalid preferences. */ }
+        }
 
         const loadDefs = async () => { 
             try { 
                 const [s, p, t, u] = await Promise.all([ 
-                    pb.collection('workflow_statuses').getFullList({ sort: 'ordine' }), 
-                    pb.collection('workflow_priorities').getFullList({ sort: 'ordine' }), 
-                    pb.collection('global_tags').getFullList(),
-                    pb.collection('users').getFullList({ sort: 'nume_complet', fields: 'id,nume_complet,email,name' }).catch(() => [])
+                    pb.collection('workflow_statuses').getFullList<OrderOption>({ sort: 'ordine' }),
+                    pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }),
+                    pb.collection('global_tags').getFullList<OrderTag>(),
+                    pb.collection('users').getFullList<MentionUser>({ sort: 'nume_complet', fields: 'id,nume_complet,email,name' }).catch(() => [])
                 ]); 
                 setStatusList(s); setPriorityList(p); setUsersList(u || []);
-                pb.collection('transport_vehicles').getFullList({ sort: 'alias' }).then(setTransportVehicles).catch(() => setTransportVehicles([])); 
+                pb.collection('transport_vehicles').getFullList<Vehicle>({ sort: 'alias' }).then(setTransportVehicles).catch(() => setTransportVehicles([]));
                 
                 const colors: Record<string, string> = {}; 
                 const cats: Record<string, 'utilaj'|'persoana'> = {};
-                t.forEach((tag: any) => {
+                t.forEach((tag) => {
                     colors[tag.nume] = tag.culoare;
                     if (tag.tip === 'utilaj' || tag.category === 'utilaj') cats[tag.nume] = 'utilaj';
                     else cats[tag.nume] = 'persoana';
                 });
                 setMachineColors(colors); 
                 setTagCategories(cats);
-                setAllTagsList(t.map((tag: any) => tag.nume)); 
+                setAllTagsList(t.map((tag) => tag.nume));
             } catch {} 
         }; 
         loadDefs(); 
         document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = 'auto'; }; 
     }, []);
     
-    useEffect(() => { if (!orderId) return; setLoading(true); pb.collection('comenzi').getOne(orderId, { requestKey: null }).then(res => { setOrderData(res); let prog = 0; if (machineKey && res.planificare_resurse?.[machineKey]) { prog = Number(res.planificare_resurse[machineKey].progress || 0); } else { prog = Number(res.progres_manual || 0); } setLocalProgress(prog); setLoading(false); }).catch(() => setLoading(false)); }, [orderId, machineKey]);
+    useEffect(() => {
+        if (!orderId) return;
+        let active = true;
+        setLoading(true);
+        pb.collection('comenzi').getOne<ListOrder>(orderId, { requestKey: null }).then(order => {
+            if (!active) return;
+            const plan = machineKey ? order.planificare_resurse?.[machineKey] : undefined;
+            setOrderData(order);
+            setLocalProgress(Number((plan ? plan.progress : order.progres_manual) || 0));
+        }).catch(() => {
+            if (active) setOrderData(null);
+        }).finally(() => {
+            if (active) setLoading(false);
+        });
+        return () => { active = false; };
+    }, [orderId, machineKey]);
 
     useEffect(() => {
         async function fetchDeliveries() {
             try {
-                const records = await pb.collection('comenzi').getFullList({ filter: 'termen_limita != "" && status != "livrat" && status != "anulata"', fields: 'termen_limita,client,titlu' });
-                const map: Record<string, any[]> = {};
+                const records = await pb.collection('comenzi').getFullList<Pick<ListOrder, 'client' | 'titlu' | 'termen_limita'>>({ filter: 'termen_limita != "" && status != "livrat" && status != "anulata"', fields: 'termen_limita,client,titlu' });
+                const map: Record<string, DeliveryPreview[]> = {};
                 records.forEach(rec => { 
                     const dateKey = new Date(rec.termen_limita).toISOString().split('T')[0]; 
                     if(!map[dateKey]) map[dateKey] = [];
                     map[dateKey].push({ client: rec.client, titlu: rec.titlu });
                 });
                 setDeliveryHeatmap(map);
-            } catch(e) {}
+            } catch {}
         }
         fetchDeliveries();
     }, []);
@@ -269,7 +301,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                 setHasChanges(true);
             } else {
                 const { addedToProduction } = await activateMachineOnOrder(orderId, machineName);
-                const updated = await pb.collection('comenzi').getOne(orderId, { requestKey: null });
+                const updated = await pb.collection('comenzi').getOne<ListOrder>(orderId, { requestKey: null });
                 setOrderData(updated);
                 setHasChanges(true);
                 if (addedToProduction) playDing();
@@ -285,16 +317,16 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const shiftTime = (days: number) => { if (isReadOnly || !orderData || !onContextAction) return; let start, end; if (machineKey) { const machine = orderData.planificare_resurse?.[machineKey]; if (!machine) return; start = new Date(machine.start); end = new Date(machine.end); } else { start = new Date(orderData.data_start); end = new Date(orderData.termen_limita); } const deltaMs = days * 24 * 60 * 60 * 1000; start.setTime(start.getTime() + deltaMs); end.setTime(end.getTime() + deltaMs); onContextAction('date', { start, end, orderId, machineKey }); setHasChanges(true); if(!machineKey) { setOrderData({...orderData, data_start: start.toISOString(), termen_limita: end.toISOString()}); } };
     const extendTime = (days: number) => { if (isReadOnly || !orderData || !onContextAction) return; let start, end; if (machineKey) { const machine = orderData.planificare_resurse?.[machineKey]; if (!machine) return; start = new Date(machine.start); end = new Date(machine.end); } else { start = new Date(orderData.data_start); end = new Date(orderData.termen_limita); } const deltaMs = days * 24 * 60 * 60 * 1000; end.setTime(end.getTime() + deltaMs); onContextAction('date', { start, end, orderId, machineKey }); setHasChanges(true); if(!machineKey) { setOrderData({...orderData, termen_limita: end.toISOString()}); } };
     const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => { if(!isReadOnly) setLocalProgress(parseInt(e.target.value)); };
-    const commitProgress = async () => { if (isReadOnly || !orderData) return; if (onContextAction) await onContextAction('progress', { progress: localProgress, orderId, machineKey }); else if(!machineKey) await pb.collection('comenzi').update(orderId!, { progres_manual: localProgress }); setOrderData((prev: any) => ({...prev, progres_manual: localProgress})); setHasChanges(true); };
+    const commitProgress = async () => { if (isReadOnly || !orderData) return; if (onContextAction) await onContextAction('progress', { progress: localProgress, orderId, machineKey }); else if(!machineKey) await pb.collection('comenzi').update(orderId!, { progres_manual: localProgress }); setOrderData(prev => prev ? { ...prev, progres_manual: localProgress } : prev); setHasChanges(true); };
     const handleQuickMessage = async () => {
-        if (!msg.trim()) return;
+        if (!msg.trim() || !orderData) return;
         setIsSending(true);
         const user = pb.authStore.model;
-        const myName = (user as any)?.nume_complet || (user as any)?.name || (user as any)?.email || 'Coleg';
+        const myName = user?.nume_complet || user?.name || user?.email || 'Coleg';
         
         // Verificăm dacă mesajul conține @mention (whisper = privat)
         const mentionedUserIds = new Set<string>();
-        const allTags = await pb.collection('global_tags').getFullList({ fields: 'nume,user_associated' }).catch(() => []);
+        const allTags = await pb.collection('global_tags').getFullList<Pick<OrderTag, 'nume' | 'user_associated'>>({ fields: 'nume,user_associated' }).catch(() => []);
         for (const tag of allTags) {
             if (msg.includes(`@${tag.nume}`) && tag.user_associated && tag.user_associated !== user?.id) {
                 mentionedUserIds.add(tag.user_associated);
@@ -305,7 +337,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         for (const part of mentionParts) {
             const namePart = part.slice(1).trim().toLowerCase();
             if (!namePart) continue;
-            const found = usersList.find((u: any) => {
+            const found = usersList.find((u) => {
                 const full = (u.nume_complet || u.name || u.email || '').toLowerCase();
                 return full && (full === namePart || full.includes(namePart) || namePart.includes(full));
             });
@@ -327,7 +359,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     };
     const insertMention = (name: string) => { const newVal = msg.replace(/@[^@]*$/, `@${name} `); setMsg(newVal); setShowMentions(false); setMentionDropdownRect(null); };
     const handleMsgChange = (val: string) => { setMsg(val); const m = val.match(/@([^@]*)$/); if (m) { setShowMentions(true); setMentionQuery(m[1].trim().toLowerCase()); } else { setShowMentions(false); setMentionDropdownRect(null); } };
-    const filteredMentionUsers = mentionQuery ? usersList.filter((u: any) => (u.nume_complet || u.name || u.email || '').toLowerCase().includes(mentionQuery)).slice(0, 6) : usersList.slice(0, 6);
+    const filteredMentionUsers = mentionQuery ? usersList.filter((u) => (u.nume_complet || u.name || u.email || '').toLowerCase().includes(mentionQuery)).slice(0, 6) : usersList.slice(0, 6);
 
     useEffect(() => {
         if (showMentions && filteredMentionUsers.length > 0 && chatInputRef.current) {
@@ -356,16 +388,17 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         try { await pb.collection('personal_tasks').create({ user: user?.id, comanda: orderId, text: cleanText, done: false, progress: 0, deadline: deadline ? deadline.toISOString() : null }); setTaskText(""); playDing(); setHasChanges(true); } catch (e) { console.error(e); } finally { setIsSavingTask(false); }
     };
 
-    const updateField = async (f: string, v: any) => { 
+    const updateField = async (f: 'status' | 'prioritate' | 'tip_deadline', v: string) => {
         if(isReadOnly) return; 
-        const updates: any = { [f]: v };
-        if (f === 'status' && (v === 'livrat' || v === 'livrat_partial')) { updates.in_productie = false; }
+        const updates: Partial<ListOrder> = { [f]: v };
+        if (f === 'status' && (isOrderDelivered(v, statusList) || v === 'livrat_partial')) { updates.in_productie = false; }
         const prevStatus = orderData?.status;
         await pb.collection('comenzi').update(orderId!, updates); 
-        setOrderData((p: any) => ({ ...p, ...updates })); 
+        setOrderData(prev => prev ? { ...prev, ...updates } : prev);
         setHasChanges(true);
         if (f === 'status' && prevStatus !== v) {
-            const statusNume = statusList.find((s: any) => s.slug === v)?.nume || v;
+            await syncCalendarChecks(pb, orderId!, v, statusList);
+            const statusNume = statusList.find((s) => s.slug === v)?.nume || v;
             try {
                 await sendFromRule('comanda_status', { titlu: orderData?.titlu, client: orderData?.client, status: statusNume }, { comandaId: orderId!, link: `/comenzi/${orderId}` });
             } catch (err) { console.error('[ContextMenu] sendFromRule comanda_status', err); }
@@ -374,13 +407,13 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
             } catch (err) { console.error('[ContextMenu] sendStatusNotificationRules', err); }
         }
     };
-    const cycleLed = async (key: string) => { if(isReadOnly) return; const states = ['nepornit', 'in_curs', 'terminat', 'oprit']; const nextVal = states[(states.indexOf(orderData.status_flux?.[key] || 'nepornit') + 1) % states.length]; const newFlux = { ...orderData.status_flux, [key]: nextVal }; setOrderData((prev: any) => ({ ...prev, status_flux: newFlux })); await pb.collection('comenzi').update(orderId!, { status_flux: newFlux }); setHasChanges(true); };
+    const cycleLed = async (key: string) => { if(isReadOnly || !orderData) return; const states = ['nepornit', 'in_curs', 'terminat', 'oprit']; const nextVal = states[(states.indexOf(orderData.status_flux?.[key] || 'nepornit') + 1) % states.length]; const newFlux = { ...orderData.status_flux, [key]: nextVal }; setOrderData(prev => prev ? { ...prev, status_flux: newFlux } : prev); await pb.collection('comenzi').update(orderId!, { status_flux: newFlux }); setHasChanges(true); };
     const getLedColor = (val: string) => { switch(val) { case 'terminat': return 'bg-green-500 border-green-600'; case 'in_curs': return 'bg-yellow-400 border-yellow-500'; case 'oprit': return 'bg-red-500 border-red-600'; default: return 'bg-slate-200 border-slate-300'; } };
-    const handleAddTag = async (tagToAdd: string) => { if(!tagToAdd) return; const targetField = tagInputType === 'utilaj' ? 'tags_utilaje' : 'tags_persoane'; const currentTags = orderData[targetField] || []; if(!currentTags.includes(tagToAdd)) { const newTags = [...currentTags, tagToAdd]; await pb.collection('comenzi').update(orderId!, { [targetField]: newTags }); setOrderData({...orderData, [targetField]: newTags}); setHasChanges(true); } setQuickTag(""); };
+    const handleAddTag = async (tagToAdd: string) => { if(!tagToAdd || !orderData) return; const targetField = tagInputType === 'utilaj' ? 'tags_utilaje' : 'tags_persoane'; const currentTags = orderData[targetField] || []; if(!currentTags.includes(tagToAdd)) { const newTags = [...currentTags, tagToAdd]; await pb.collection('comenzi').update(orderId!, { [targetField]: newTags }); setOrderData({...orderData, [targetField]: newTags}); setHasChanges(true); } setQuickTag(""); };
     const toggleTagType = () => { setTagInputType(prev => prev === 'persoana' ? 'utilaj' : 'persoana'); };
-    const toggleGantt = async () => { if (!orderData.in_productie) { if (orderData.tip_deadline === 'tbd' || (!orderData.termen_limita && orderData.tip_deadline !== 'in_transe')) { alert("⛔ " + t('cannot_plan_tbd')); return; } } const newVal = !orderData.in_productie; await pb.collection('comenzi').update(orderId!, { in_productie: newVal }); setOrderData({...orderData, in_productie: newVal}); setHasChanges(true); };
-    const updateLogisticsType = async (type: string) => { if (isReadOnly) return; const updates: any = { montaj: false, livrare_curier: false }; if (type === 'montaj') updates.montaj = true; else if (type === 'curier') updates.livrare_curier = true; else if (type === 'ridicare') updates.info_livrare = 'RIDICARE'; else if (type === 'livrare' && orderData.info_livrare === 'RIDICARE') updates.info_livrare = ''; await pb.collection('comenzi').update(orderId!, updates); setOrderData({...orderData, ...updates}); setHasChanges(true); };
-    const updateLogisticsDetails = async (text: string) => { if (isReadOnly) return; const field = orderData.montaj ? 'info_montaj' : 'info_livrare'; await pb.collection('comenzi').update(orderId!, { [field]: text }); setOrderData({...orderData, [field]: text}); setHasChanges(true); };
+    const toggleGantt = async () => { if (!orderData) return; if (!orderData.in_productie) { if (orderData.tip_deadline === 'tbd' || (!orderData.termen_limita && orderData.tip_deadline !== 'in_transe')) { alert("⛔ " + t('cannot_plan_tbd')); return; } } const newVal = !orderData.in_productie; await pb.collection('comenzi').update(orderId!, { in_productie: newVal }); setOrderData({...orderData, in_productie: newVal}); setHasChanges(true); };
+    const updateLogisticsType = async (type: string) => { if (isReadOnly || !orderData) return; const updates: Partial<ListOrder> = { montaj: false, livrare_curier: false }; if (type === 'montaj') updates.montaj = true; else if (type === 'curier') updates.livrare_curier = true; else if (type === 'ridicare') updates.info_livrare = 'RIDICARE'; else if (type === 'livrare' && orderData.info_livrare === 'RIDICARE') updates.info_livrare = ''; await pb.collection('comenzi').update(orderId!, updates); setOrderData({...orderData, ...updates}); setHasChanges(true); };
+    const updateLogisticsDetails = async (text: string) => { if (isReadOnly || !orderData) return; const field = orderData.montaj ? 'info_montaj' : 'info_livrare'; await pb.collection('comenzi').update(orderId!, { [field]: text }); setOrderData({...orderData, [field]: text}); setHasChanges(true); };
     const currentLogisticsType = orderData?.montaj ? 'montaj' : orderData?.livrare_curier ? 'curier' : (orderData?.info_livrare === 'RIDICARE' ? 'ridicare' : 'livrare');
     const filteredTags = quickTag ? allTagsList.filter(t => t.toLowerCase().includes(quickTag.toLowerCase())).slice(0, 5) : [];
     const machinesOnOrder = orderData ? getMachinesOnOrder(orderData) : [];
@@ -639,7 +672,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                         <div className="space-y-2">
                                             <select value={transportVehicleId} onChange={(e) => setTransportVehicleId(e.target.value)} className="w-full border rounded text-xs p-1.5 bg-white outline-none font-medium">
                                                 <option value="">— Mașină —</option>
-                                                {transportVehicles.map((v: any) => <option key={v.id} value={v.id}>{v.alias || v.nume || v.id}</option>)}
+                                                {transportVehicles.map((v) => <option key={v.id} value={v.id}>{v.alias || v.nume || v.id}</option>)}
                                             </select>
                                             <DatePicker selected={transportDate} onChange={(d: Date | null) => setTransportDate(d)} locale="ro" dateFormat="dd/MM/yyyy" placeholderText="Data livrare" className="border rounded text-xs p-1.5 w-full bg-white outline-none text-center" popperPlacement="right-start" popperContainer={({ children }) => createPortal(children, document.body)} />
                                             <button type="button" disabled={!transportVehicleId || !transportDate || transportSaving} onClick={async () => {
@@ -682,7 +715,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                             <button onClick={handleQuickMessage} disabled={isSending || messageSent} className={`px-2 rounded-md text-xs text-white font-bold transition w-8 flex justify-center items-center shrink-0 ${messageSent ? 'bg-green-500' : 'bg-blue-600 hover:bg-blue-700'}`}> {messageSent ? '✓' : '➤'} </button>
                                             {showMentions && filteredMentionUsers.length > 0 && mentionDropdownRect && typeof document !== 'undefined' && createPortal(
                                                 <div className="fixed z-[100000] bg-white border border-slate-200 rounded-md shadow-xl max-h-32 overflow-y-auto min-w-[160px]" style={{ left: mentionDropdownRect.left, top: mentionDropdownRect.top, width: Math.max(mentionDropdownRect.width, 160) }} onClick={e => e.stopPropagation()}>
-                                                    {filteredMentionUsers.map((u: any) => (
+                                                    {filteredMentionUsers.map((u) => (
                                                         <button key={u.id} type="button" onClick={() => insertMention(u.nume_complet || u.name || u.email || '')} className="w-full text-left px-2 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-1.5">
                                                             <span className="font-medium text-slate-700">{u.nume_complet || u.name || u.email || ''}</span>
                                                         </button>

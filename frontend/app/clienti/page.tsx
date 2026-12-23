@@ -5,6 +5,11 @@ import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/context/LanguageContext";
 
+type ClientRecord = {
+  id: string; nume: string; cui: string; adresa: string; email: string; telefon: string; persoana_contact: string;
+  info_extra?: Record<string, unknown> | null;
+};
+
 export default function ClientiPage() {
   return <Suspense fallback={<div className="p-6 text-sm text-slate-500">Se încarcă clienții…</div>}><ClientiContent /></Suspense>;
 }
@@ -16,7 +21,7 @@ function ClientiContent() {
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const loadVersion = useRef(0);
-  const [clients, setClients] = useState<any[]>([]);
+  const [clients, setClients] = useState<ClientRecord[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -39,7 +44,7 @@ function ClientiContent() {
     const version = ++loadVersion.current;
     setLoading(true); setLoadError(false);
     try {
-      const res = await pb.collection('clienti').getList(1, 100, { sort: 'nume', signal, requestKey: null, ...(selectedClient ? { filter: pb.filter('id = {:id}', { id: selectedClient }) } : {}) });
+      const res = await pb.collection('clienti').getList<ClientRecord>(1, 100, { sort: 'nume', signal, requestKey: null, ...(selectedClient ? { filter: pb.filter('id = {:id}', { id: selectedClient }) } : {}) });
       if (!signal?.aborted && version === loadVersion.current) setClients(res.items);
     } catch (e) { if (!signal?.aborted && version === loadVersion.current) { console.error(e); setClients([]); setLoadError(true); } }
     finally { if (!signal?.aborted && version === loadVersion.current) setLoading(false); }
@@ -54,7 +59,7 @@ function ClientiContent() {
     setShowForm(true);
   };
 
-  const handleOpenEdit = (c: any) => {
+  const handleOpenEdit = (c: ClientRecord) => {
     setEditMode(true);
     setCurrentId(c.id);
     setFormData({
@@ -85,7 +90,7 @@ function ClientiContent() {
     e.preventDefault();
     
     // Convertim array-ul inapoi in JSON Object
-    const infoExtraObj: any = {};
+    const infoExtraObj: Record<string, string> = Object.create(null);
     extraFields.forEach(item => {
       if(item.key.trim()) infoExtraObj[item.key] = item.value;
     });
@@ -100,8 +105,8 @@ function ClientiContent() {
       }
       setShowForm(false);
       fetchClients();
-    } catch (err: any) {
-      alert(t('error_prefix') + ": " + err.message);
+    } catch (err) {
+      alert(t('error_prefix') + ": " + (err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -208,10 +213,10 @@ function ClientiContent() {
                         {client.info_extra && Object.keys(client.info_extra).length > 0 && (
                             <div className="mt-3 pt-3 border-t border-slate-100 text-xs">
                                 <p className="font-semibold text-slate-400 mb-1">{t('info_specific')}</p>
-                                {Object.entries(client.info_extra).slice(0, 3).map(([k, v]: any) => (
+                                {Object.entries(client.info_extra).slice(0, 3).map(([k, v]) => (
                                     <div key={k} className="flex justify-between text-slate-600">
                                         <span>{k}:</span>
-                                        <span className="font-medium">{v}</span>
+                                        <span className="font-medium">{String(v ?? "")}</span>
                                     </div>
                                 ))}
                                 {Object.keys(client.info_extra).length > 3 && <span className="text-slate-400 italic">{t('and_more')}</span>}

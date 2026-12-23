@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Plus, ExternalLink, X } from 'lucide-react';
 
 type Props = {
@@ -17,12 +17,13 @@ const ensureHttp = (url: string) => {
     return 'https://' + t;
 };
 
-export default function LinkAchizitieModal({ open, title, links, onClose, onSave }: Props) {
-    const [localLinks, setLocalLinks] = useState<string[]>([]);
+export default function LinkAchizitieModal(props: Props) {
+    if (!props.open) return null;
+    return <LinkEditor key={JSON.stringify(props.links)} {...props} />;
+}
 
-    useEffect(() => {
-        if (open) setLocalLinks(links?.length ? [...links] : ['']);
-    }, [open, links]);
+function LinkEditor({ title, links, onClose, onSave }: Props) {
+    const [localLinks, setLocalLinks] = useState<string[]>(() => links?.length ? [...links] : ['']);
 
     const addLink = () => setLocalLinks((prev) => [...prev, '']);
     const setLinkAt = (index: number, value: string) => {
@@ -42,7 +43,6 @@ export default function LinkAchizitieModal({ open, title, links, onClose, onSave
         onClose();
     };
 
-    if (!open) return null;
 
     return (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>

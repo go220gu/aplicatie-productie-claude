@@ -1,11 +1,23 @@
 "use client";
-import {useEffect,useRef} from 'react';
+import PreviewImage from 'next/image';
+import {useEffect,useRef,useState} from 'react';
 import {X,ClipboardPaste,Paperclip} from 'lucide-react';
-function FilePreview({file}:{file:File}){const image=useRef<HTMLImageElement>(null);useEffect(()=>{if(!file.type.startsWith('image/'))return;const url=URL.createObjectURL(file);if(image.current)image.current.src=url;return()=>URL.revokeObjectURL(url);},[file]);return file.type.startsWith('image/')?<img ref={image} alt={file.name} className="h-20 w-full object-contain"/>:<div className="flex h-20 items-center justify-center bg-slate-50 text-xs font-semibold text-slate-500">PDF</div>;}
+function FilePreview({file}:{file:File}) {
+  const [src,setSrc]=useState('');
+  useEffect(()=>{
+    if(!file.type.startsWith('image/')) return;
+    const reader=new FileReader();
+    reader.onload=()=>{ if(typeof reader.result==='string') setSrc(reader.result); };
+    reader.readAsDataURL(file);
+    return ()=>{ reader.onload=null; reader.abort(); };
+  },[file]);
+  if(!file.type.startsWith('image/')) return <div className="flex h-20 items-center justify-center bg-slate-50 text-xs font-semibold text-slate-500">PDF</div>;
+  return src ? <PreviewImage unoptimized width={1024} height={768} src={src} alt={file.name} className="h-20 w-full object-contain"/> : null;
+}
 export function clipboardImages(data:Pick<DataTransfer,'items'|'files'>):File[]{const files=Array.from(data.items||[]).filter(item=>item.kind==='file'&&item.type.startsWith('image/')).map(item=>item.getAsFile()).filter((file):file is File=>!!file);return files.length?files:Array.from(data.files||[]).filter(file=>file.type.startsWith('image/'));}
 export default function SurveyReferencesInput({files,onChange,disabled=false,lockedCount=0}:{files:File[];onChange:(files:File[])=>void;disabled?:boolean;lockedCount?:number}){
   const picker=useRef<HTMLInputElement>(null);
-  return <section aria-label="Referințe vizuale" className="space-y-2">
+  return <section data-tour="files" aria-label="Referințe vizuale" className="space-y-2">
     <h3 className="text-xs font-medium">Referințe vizuale · imagini sau PDF</h3>
     <div tabIndex={disabled?-1:0} aria-label="Lipește imagini din clipboard" aria-disabled={disabled} onPaste={event=>{if(disabled)return;const images=clipboardImages(event.clipboardData);if(images.length){event.preventDefault();onChange([...files,...images]);}}} className="rounded-lg border border-dashed border-indigo-300 bg-indigo-50/40 p-3 text-center outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
       <ClipboardPaste size={20} className="mx-auto mb-2 text-indigo-500"/><p className="text-xs text-slate-600">Click în această zonă, apoi <strong>Ctrl+V</strong> pentru capturi sau imagini copiate.</p>

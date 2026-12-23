@@ -55,7 +55,11 @@ export async function activateMachineOnOrder(
   orderId: string,
   machineName: string
 ): Promise<{ addedToProduction: boolean; alreadyActive: boolean }> {
-  const record = await pb.collection("comenzi").getOne(orderId);
+  const record = await pb.collection("comenzi").getOne<Parameters<typeof canAddOrderToGantt>[0] & {
+    planificare_resurse?: Record<string, unknown>;
+    data_start?: string;
+    created: string;
+  }>(orderId);
   const plan = { ...(record.planificare_resurse || {}) };
   const alreadyActive = Object.keys(plan).some(
     (k) => k === machineName || k.startsWith(`${machineName}__`)

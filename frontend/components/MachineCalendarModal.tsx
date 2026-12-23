@@ -2,43 +2,42 @@ import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import { X, ChevronLeft, ChevronRight, Calendar as CalIcon } from 'lucide-react';
 
-export default function MachineCalendarModal({ onClose }: { onClose: () => void }) {
-    const [machines, setMachines] = useState<any[]>([]);
-    const [selectedMachine, setSelectedMachine] = useState<string>("");
-    const [events, setEvents] = useState<any[]>([]);
-    const [weekStart, setWeekStart] = useState(new Date());
+type Machine = { id: string; nume: string };
+type ScheduledOrder = {
+    id: string; titlu: string; client: string; prioritate: string;
+    planificare_resurse?: Record<string, { start: string; end: string }>;
+};
+type MachineEvent = { id: string; titlu: string; client: string; start: Date; end: Date; color: string };
 
-    // Setăm Luni ca start al săptămânii curente
-    useEffect(() => {
+export default function MachineCalendarModal({ onClose }: { onClose: () => void }) {
+    const [machines, setMachines] = useState<Machine[]>([]);
+    const [selectedMachine, setSelectedMachine] = useState<string>("");
+    const [events, setEvents] = useState<MachineEvent[]>([]);
+    const [weekStart, setWeekStart] = useState(() => {
         const d = new Date();
         const day = d.getDay();
         const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-        setWeekStart(new Date(d.setDate(diff)));
-        
-        pb.collection('global_tags').getFullList({ filter: 'tip="utilaj"' }).then(res => {
+        return new Date(d.setDate(diff));
+    });
+
+    useEffect(() => {
+        pb.collection('global_tags').getFullList<Machine>({ filter: 'tip="utilaj"' }).then(res => {
             setMachines(res);
             if(res.length > 0) setSelectedMachine(res[0].nume); // Default primul utilaj
         });
     }, []);
 
     useEffect(() => {
-        if(!selectedMachine) return;
-        loadEvents();
-    }, [selectedMachine, weekStart]);
-
-    const loadEvents = async () => {
-        try {
-            // Luam comenzile planificate care includ utilajul selectat in cheile JSON-ului
-            // Din pacate JSON filtering e limitat in PB, luam comenzile active si filtram in memorie
-            const records = await pb.collection('comenzi').getFullList({
+        if (!selectedMachine) return;
+        let active = true;
+        pb.collection('comenzi').getFullList<ScheduledOrder>({
                 filter: 'in_productie=true && status!="livrat"',
                 fields: 'id,titlu,client,planificare_resurse,prioritate'
-            });
-
-            const mappedEvents: any[] = [];
+        }).then(records => {
+            const mappedEvents: MachineEvent[] = [];
             records.forEach(order => {
                 if(!order.planificare_resurse) return;
-                Object.entries(order.planificare_resurse).forEach(([key, plan]: [string, any]) => {
+                Object.entries(order.planificare_resurse).forEach(([key, plan]) => {
                     // Verificăm dacă cheia conține numele utilajului (ex: "CNC 1_operatiune")
                     if(key.includes(selectedMachine)) {
                         mappedEvents.push({
@@ -52,9 +51,10 @@ export default function MachineCalendarModal({ onClose }: { onClose: () => void 
                     }
                 });
             });
-            setEvents(mappedEvents);
-        } catch(e) {}
-    };
+            if (active) setEvents(mappedEvents);
+        }).catch(error => { if (active) console.error(error); });
+        return () => { active = false; };
+    }, [selectedMachine, weekStart]);
 
     const days = [];
     const tempDate = new Date(weekStart);

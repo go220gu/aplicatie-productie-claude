@@ -1,4 +1,6 @@
 "use client";
+import type { OrderListView, OrderViewRules } from '@/lib/orderArchive';
+import type { OrderOption, OrderTag, SalesAgent } from '@/lib/orderListModel';
 import React, {useState} from 'react';
 import { X, Filter, Save, CalendarRange } from 'lucide-react';
 import DatePicker from "react-datepicker";
@@ -16,7 +18,17 @@ export default function ViewConfigModal({
     prioritiesList, 
     agentiList, 
     globalTags 
-}: any) {
+}: {
+    editingView: OrderListView | null;
+    setEditingView: (view: OrderListView) => void;
+    onClose: () => void;
+    onSave: () => void;
+    onDelete?: () => void;
+    statusesList: OrderOption[];
+    prioritiesList: OrderOption[];
+    agentiList: SalesAgent[];
+    globalTags: OrderTag[];
+}) {
     const { t } = useLanguage();
     const [tagSearch,setTagSearch]=useState('');
     if (!editingView) return null;
@@ -25,7 +37,7 @@ export default function ViewConfigModal({
     const statusOptions=[{id:'survey-status',slug:'releveu',nume:'Relevee'},...statusesList.filter((s:{slug:string})=>s.slug!=='releveu')];
     const tags=globalTags.filter((tag:{nume:string})=>tag.nume.toLocaleLowerCase().includes(tagSearch.trim().toLocaleLowerCase()));
 
-    const updateRules = (field: string, value: any) => {
+    const updateRules = <K extends keyof OrderViewRules,>(field: K, value: OrderViewRules[K]) => {
         setEditingView({ ...editingView, rules: { ...rules, [field]: value } });
     };
 
@@ -58,7 +70,7 @@ export default function ViewConfigModal({
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('statusuri_label')}</label>
                             <p className="mb-2 text-[11px] text-slate-500">Fără bife: toate statusurile. Cu bife: doar cele selectate.</p>
                             <div className="max-h-48 overflow-y-auto space-y-1">
-                                {statusOptions.map((s: any) => (
+                                {statusOptions.map((s) => (
                                     <label key={s.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">
                                         <input 
                                             type="checkbox" 
@@ -79,7 +91,7 @@ export default function ViewConfigModal({
                         <div className="bg-slate-50 p-3 rounded border border-slate-100">
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('prioritati_label')}</label>
                             <div className="space-y-1">
-                                {prioritiesList.map((p: any) => (
+                                {prioritiesList.map((p) => (
                                     <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">
                                         <input 
                                             type="checkbox" 
@@ -100,7 +112,7 @@ export default function ViewConfigModal({
                         <div className="bg-slate-50 p-3 rounded border border-slate-100">
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('agenti_label')}</label>
                             <div className="max-h-48 overflow-y-auto space-y-1">
-                                {agentiList.map((a: any) => (
+                                {agentiList.map((a) => (
                                     <label key={a.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">
                                         <input 
                                             type="checkbox" 
@@ -136,7 +148,7 @@ export default function ViewConfigModal({
                         <div>
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><label className="block text-xs font-bold text-slate-400 uppercase">{t('etichete_label')} · {rules.tags_has.length} selectate</label><input type="search" aria-label="Caută etichete" placeholder="Caută etichete…" value={tagSearch} onChange={event=>setTagSearch(event.target.value)} className="w-full rounded border px-2 py-1.5 text-xs sm:w-56"/></div>
                             <div className="flex max-h-52 flex-wrap content-start gap-1.5 overflow-y-auto rounded border bg-white p-2">
-                                {tags.map((t: any) => (
+                                {tags.map((t) => (
                                     <button key={t.id} onClick={() => { 
                                         const list = rules.tags_has || []; 
                                         const newList = list.includes(t.nume) ? list.filter((x:string) => x !== t.nume) : [...list, t.nume]; 

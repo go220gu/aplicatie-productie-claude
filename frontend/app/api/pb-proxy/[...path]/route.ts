@@ -7,20 +7,20 @@ const PB_URL = PB_URL_RAW.startsWith('http') ? PB_URL_RAW : 'https://' + PB_URL_
  * Proxy pentru PocketBase - forward request-uri către PocketBase cu Origin/Referer corecte.
  * Ex: POST /api/pb-proxy/admins/auth-with-password → POST https://tough-scallop.pikapod.net/api/admins/auth-with-password
  */
-export async function GET(request: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxyRequest(request, params.path, 'GET');
+export async function GET(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(request, (await params).path, 'GET');
 }
 
-export async function POST(request: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxyRequest(request, params.path, 'POST');
+export async function POST(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(request, (await params).path, 'POST');
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxyRequest(request, params.path, 'PATCH');
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(request, (await params).path, 'PATCH');
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxyRequest(request, params.path, 'DELETE');
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(request, (await params).path, 'DELETE');
 }
 
 async function proxyRequest(request: NextRequest, pathSegments: string[], method: string) {
@@ -66,7 +66,7 @@ async function proxyRequest(request: NextRequest, pathSegments: string[], method
     });
 
     const contentType = res.headers.get('content-type');
-    let responseBody: any;
+    let responseBody: unknown;
     if (contentType?.includes('application/json')) {
       responseBody = await res.json();
     } else {
@@ -90,8 +90,8 @@ async function proxyRequest(request: NextRequest, pathSegments: string[], method
         'Content-Type': 'application/json',
       },
     });
-  } catch (e: any) {
-    console.error('PB proxy error:', e?.message || e);
-    return NextResponse.json({ error: e?.message || 'Proxy error', detail: String(e) }, { status: 500 });
+  } catch (e) {
+    console.error('PB proxy error:', e instanceof Error ? e.message : String(e));
+    return NextResponse.json({ error: (e instanceof Error && e.message) || 'Proxy error', detail: String(e) }, { status: 500 });
   }
 }

@@ -18,6 +18,8 @@ import HalaShell from "@/components/HalaShell";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/context/AuthProvider";
 
+type ProjectTask = { id: string; done?: boolean; comanda?: string | { id: string } | null };
+
 type ComandaCard = {
   id: string;
   ibee_id?: string;
@@ -89,6 +91,32 @@ export default function HalaProiectePage() {
     if (!canHala) router.replace(homePage || "/hala");
   }, [permLoading, canHala, homePage, router]);
 
+  const taskVersion = useRef(0);
+  const reloadPersonalTasks = React.useCallback(async () => {
+    const version = ++taskVersion.current;
+    if (!user?.id || !canHala) return;
+    try {
+      const items = await pb.collection("personal_tasks").getFullList<ProjectTask>({
+        filter: `user="${user.id}"`,
+        sort: "-created",
+        fields: "id,done,comanda",
+        requestKey: null,
+      });
+
+      const map: Record<string, { taskId: string; done: boolean }> = {};
+      for (const t of items) {
+        const c = t?.comanda;
+        const comandaId = typeof c === "string" ? c : c?.id;
+        if (!comandaId) continue;
+        if (map[comandaId]) continue; // păstrăm cel mai recent task pentru acea comandă
+        map[comandaId] = { taskId: t.id, done: !!t.done };
+      }
+      if (version === taskVersion.current && pb.authStore.record?.id === user.id) setPersonalTaskDoneByComanda(map);
+    } catch {
+      if (version === taskVersion.current && pb.authStore.record?.id === user.id) setPersonalTaskDoneByComanda({});
+    }
+  }, [user, canHala]);
+
   useEffect(() => {
     if (!user?.id || !canHala) return;
     let cancelled = false;
@@ -122,43 +150,14 @@ export default function HalaProiectePage() {
       void pb.collection(collection).subscribe('*', () => { if (collection === 'personal_tasks') void reloadPersonalTasks(); else work.changed(); }).then(stop => { if (cancelled) stop(); else stops.push(stop); }).catch(() => {});
     }
     void work.refresh();
+    void reloadPersonalTasks();
     return () => { cancelled = true; work.stop(); controller.abort(); stops.forEach(stop => stop()); if (reloadOrders.current === work.refresh) reloadOrders.current = async () => {}; };
-  }, [user?.id, canHala, workflowsEnabled]);
+  }, [user, canHala, workflowsEnabled, reloadPersonalTasks]);
 
-  const reloadPersonalTasks = async () => {
-    if (!user?.id || !canHala) return;
-    try {
-      const ptList = await pb.collection("personal_tasks").getFullList({
-        filter: `user="${user.id}"`,
-        sort: "-created",
-        fields: "id,done,comanda",
-        requestKey: null,
-      });
-
-      const items = (ptList as any)?.items || ptList || [];
-      const map: Record<string, { taskId: string; done: boolean }> = {};
-      for (const t of items as any[]) {
-        const c = t?.comanda;
-        const comandaId = typeof c === "string" ? c : c?.id;
-        if (!comandaId) continue;
-        if (map[comandaId]) continue; // păstrăm cel mai recent task pentru acea comandă
-        map[comandaId] = { taskId: t.id, done: !!t.done };
-      }
-      if (pb.authStore.record?.id === user.id) setPersonalTaskDoneByComanda(map);
-    } catch {
-      if (pb.authStore.record?.id === user.id) setPersonalTaskDoneByComanda({});
-    }
-  };
-
-  useEffect(() => {
-    reloadPersonalTasks();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, canHala]);
-
-  const orderDone = (order: ComandaCard) => {
+  const orderDone = React.useCallback((order: ComandaCard) => {
     const rows = halaDepartmentRows(order, machines, tags, viewMap?.[order.id]);
     return !!personalTaskDoneByComanda[order.id]?.done || rows.length > 0 && rows.every(row => row.status === 'finished');
-  };
+  }, [machines, tags, viewMap, personalTaskDoneByComanda]);
   const activeOrders = useMemo(
     () =>
       orders
@@ -166,7 +165,7 @@ export default function HalaProiectePage() {
           (o) => !orderDone(o) && matchesSearch(o, searchQuery)
         )
         .sort((a, b) => sortByCreated(a, b, sortCreatedDir)),
-    [orders, personalTaskDoneByComanda, searchQuery, sortCreatedDir, machines, tags, viewMap]
+    [orders, orderDone, searchQuery, sortCreatedDir]
   );
   const doneOrders = useMemo(
     () =>
@@ -175,7 +174,7 @@ export default function HalaProiectePage() {
           (o) => !!orderDone(o) && matchesSearch(o, searchQuery)
         )
         .sort((a, b) => sortByCreated(a, b, sortCreatedDir)),
-    [orders, personalTaskDoneByComanda, searchQuery, sortCreatedDir, machines, tags, viewMap]
+    [orders, orderDone, searchQuery, sortCreatedDir]
   );
   const hasSearch = searchQuery.trim().length > 0;
   const totalMatches = activeOrders.length + doneOrders.length;
@@ -184,12 +183,11 @@ export default function HalaProiectePage() {
     if (!user?.id) return alert("Nu ești logat.");
     try {
       const uid = user.id;
-      const existing = await pb.collection("personal_tasks").getFullList({
+      const list = await pb.collection("personal_tasks").getFullList<ProjectTask>({
         filter: `user="${uid}" && comanda="${cmd.id}"`,
         sort: "-created",
         requestKey: null,
       });
-      const list = (existing as any)?.items || existing || [];
 
       if (!list.length) {
         const deadlineIso = cmd.termen_limita ? new Date(cmd.termen_limita).toISOString() : undefined;
@@ -204,7 +202,7 @@ export default function HalaProiectePage() {
         });
       } else {
         const doneAtIso = nextDone ? new Date().toISOString() : null;
-        for (const t of list as any[]) {
+        for (const t of list) {
           try {
             await pb.collection("personal_tasks").update(t.id, {
               done: nextDone,
@@ -221,8 +219,8 @@ export default function HalaProiectePage() {
       }
 
       await reloadPersonalTasks();
-    } catch (e: any) {
-      alert(e?.message || "Eroare la actualizarea statusului.");
+    } catch (e) {
+      alert((e instanceof Error && e.message) || "Eroare la actualizarea statusului.");
     }
   };
 
@@ -236,7 +234,7 @@ export default function HalaProiectePage() {
   if (!canHala) return null;
 
   return (
-    <HalaShell title="Proiectele mele" backHref="/hala" showHome wide>
+    <HalaShell guide="hallProjects" title="Proiectele mele" backHref="/hala" showHome wide>
       <div className="mb-4">
         <div className="flex gap-2 items-stretch">
           <div className="relative flex-1 min-w-0">
@@ -245,7 +243,7 @@ export default function HalaProiectePage() {
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
             />
             <input
-              type="search"
+              type="search" data-tour="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Caută IBEE, client, titlu..."
@@ -267,7 +265,7 @@ export default function HalaProiectePage() {
           </div>
           <button
             type="button"
-            onClick={() =>
+            data-tour="sort" onClick={() =>
               setSortCreatedDir((d) => (d === "desc" ? "asc" : "desc"))
             }
             className="shrink-0 bg-white border border-slate-200 rounded-2xl px-3.5 shadow-sm flex flex-col items-center justify-center gap-0.5 text-slate-700 active:bg-slate-50 hover:border-blue-300 min-w-[4.5rem]"
@@ -328,7 +326,7 @@ export default function HalaProiectePage() {
         <div className="space-y-5">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <p className="text-base text-slate-700 font-bold">În lucru</p>
+              <p data-tour="active" className="text-base text-slate-700 font-bold">În lucru</p>
               <span className="text-xs font-bold text-slate-500">{activeOrders.length}</span>
             </div>
             {activeOrders.length === 0 ? (
@@ -359,7 +357,7 @@ export default function HalaProiectePage() {
 
             return (
               <div key={cmd.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 transition hover:border-blue-300 hover:shadow-md">
-                <Link href={`/hala/proiecte/${cmd.id}`} className="block">
+                <Link data-tour="order" href={`/hala/proiecte/${cmd.id}`} className="block">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="font-mono text-base font-bold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
                     #{cmd.ibee_id || "—"}
@@ -381,7 +379,7 @@ export default function HalaProiectePage() {
           </div>
 
           <details className="group/finished">
-            <summary className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-lg py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+            <summary data-tour="finished" className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-lg py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
               <span className="flex items-center gap-2 text-base font-bold text-slate-700"><span aria-hidden="true" className="text-xs transition-transform group-open/finished:rotate-90">▶</span>Terminate</span>
               <span className="text-xs font-bold text-slate-500">{doneOrders.length}</span>
             </summary>
@@ -420,7 +418,7 @@ export default function HalaProiectePage() {
                       {personalTaskDoneByComanda[cmd.id]?.done && <div className="mt-4">
                         <button
                           type="button"
-                          className="w-full bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 font-bold py-2.5 rounded-xl flex items-center justify-center gap-2"
+                          data-tour="reopen" className="w-full bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 font-bold py-2.5 rounded-xl flex items-center justify-center gap-2"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();

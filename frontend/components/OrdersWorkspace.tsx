@@ -1,10 +1,15 @@
 "use client";
+import type { DragEndEvent } from '@dnd-kit/core';
+import type { RowInput } from 'jspdf-autotable';
+import type { OrderListView } from '@/lib/orderArchive';
+import { dropIndices, procurementPreviewRows, orderCopyPatch, orderSortValue, type CopyableField, type ListOrder, type OrderOption, type OrderTag, type OrderTask, type OrderEstimate, type SalesAgent } from '@/lib/orderListModel';
 import OrderDeadline from '@/components/OrderDeadline';
 import OrderColumnsMenu from '@/components/OrderColumnsMenu';
 import {isDeliveredOnlyView} from '@/lib/orderDelivery';
 import {useOrdersArchiveData} from '@/hooks/useOrdersArchiveData';
 import {archiveOrders,ensureOrderHistoryViews,orderHistoryFilter,orderHistorySort} from '@/lib/orderArchive';
 import {isOrderDelivered} from '@/lib/orderDelivery';
+import { syncCalendarChecks } from '@/lib/calendarDelivery';
 import {isSurveyJob} from "@/lib/surveyJobs";
 import useOrderTouchMenu from '@/hooks/useOrderTouchMenu';
 import useMobileDesktop from '@/hooks/useMobileDesktop';
@@ -24,14 +29,14 @@ import OrdersTutorial from "@/components/OrdersTutorial";
 import CalendarCreateActions from '@/components/CalendarCreateActions';
 import {deleteSurveyJob} from '@/lib/surveyJobsClient';
 import { usePermissions } from "@/hooks/usePermissions"; 
-import { Plus, Settings, X, Save, Filter, ArrowUpDown, ArrowUp, ArrowDown, Search, GripVertical, AlertCircle, HelpCircle, Clock, Truck, Hammer, Package, Store, FolderCheck, Eye, EyeOff, Highlighter, ChevronLeft, ChevronRight, ChevronDown, Palette, FileDown, CalendarRange, Layers, CheckCircle2, Archive, ArchiveRestore } from 'lucide-react';
+import { Plus, Settings, Filter, ArrowUpDown, ArrowUp, ArrowDown, Search, GripVertical, Truck, Hammer, Package, Store, FolderCheck, Eye, EyeOff, Highlighter, ChevronLeft, ChevronRight, ChevronDown, Palette, FileDown, CheckCircle2, Archive, ArchiveRestore } from 'lucide-react';
 
 // --- IMPORTURI ---
 import { usePersistentState } from "@/hooks/usePersistentState"; 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import DatePicker, { registerLocale } from "react-datepicker";
+import { registerLocale } from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { ro } from 'date-fns/locale';
 import ViewConfigModal from "@/components/ViewConfigModal";
@@ -39,7 +44,7 @@ import ActiveOnStrip from "@/components/ActiveOnStrip";
 import PageSkeleton from "@/components/ui/PageSkeleton";
 import { applyRules, normalizeRules } from '@/lib/viewHelpers';
 import { useLanguage } from "@/context/LanguageContext";
-import { findIbeeDuplicate, getLivratStatusSlug, isIbeeDuplicateCheckSkipped, isLivratStatus } from '@/lib/ibeeIdRules';
+import { findIbeeDuplicate, getLivratStatusSlug, isIbeeDuplicateCheckSkipped } from '@/lib/ibeeIdRules';
 
 registerLocale('ro', ro);
 
@@ -53,7 +58,7 @@ const cleanText = (str: string) => {
 };
 
 // --- COMPONENTE DRAG & DROP ---
-const SortableTab = ({ view, activeViewId, setActiveViewId, viewCount }: any) => {
+const SortableTab = ({ view, activeViewId, setActiveViewId, viewCount }: { view: OrderListView; activeViewId: string; setActiveViewId: (id: string) => void; viewCount?: number }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: view.id });
     const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1, cursor: 'grab', zIndex: isDragging ? 999 : 'auto' };
 
@@ -70,9 +75,9 @@ const SortableTab = ({ view, activeViewId, setActiveViewId, viewCount }: any) =>
     );
 };
 
-const SortableRow = ({ order, index, highlightColor, children, ...props }: any) => {
+const SortableRow = ({ order, index, highlightColor, children, ...props }: React.HTMLAttributes<HTMLTableRowElement> & { order: ListOrder & { _historyList: boolean }; index: number; highlightColor?: string }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: order.id, disabled: !!order._historyList });
-    const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 999 : 'auto', position: 'relative' as 'relative' };
+    const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 999 : 'auto', position: 'relative' as const };
     let bgClass = index % 2 === 0 ? 'bg-white' : 'bg-slate-50';
     let rowStyle = {};
     if (isDragging) { bgClass = 'bg-blue-50 shadow-xl opacity-90 border-blue-300 border scale-[1.01]'; } 
@@ -94,8 +99,8 @@ const AgentAvatar = ({ name }: { name: string }) => {
     return ( <div data-ui-type="ordersDetails" className="min-w-5 min-h-5 w-fit px-0.5 rounded-full bg-slate-200 border border-slate-300 text-slate-600 text-[9px] font-bold flex items-center justify-center select-none mx-auto" title={name}>{initials}</div> );
 };
 
-type CopyableField = 'status' | 'flux' | 'utilaje' | 'echipa';
-const CopyableCell = ({ field, cmd, isShiftPressed, onCopyTo, children, className }: { field: CopyableField; cmd: any; isShiftPressed: boolean; onCopyTo: (targetOrderId: string, field: CopyableField, value: any) => void; children: React.ReactNode; className?: string }) => {
+type ListUser = { id: string; table_config?: Record<string, unknown> | string; saved_views?: OrderListView[] };
+const CopyableCell = ({ field, cmd, isShiftPressed, onCopyTo, children, className }: { field: CopyableField; cmd: ListOrder; isShiftPressed: boolean; onCopyTo: (targetOrderId: string, field: CopyableField, value: unknown) => void; children: React.ReactNode; className?: string }) => {
     const getValue = () => {
         switch (field) { case 'status': return cmd.status; case 'flux': return cmd.status_flux ?? {}; case 'utilaje': return cmd.tags_utilaje ?? []; case 'echipa': return cmd.tags_persoane ?? []; default: return undefined; }
     };
@@ -129,8 +134,18 @@ const CopyableCell = ({ field, cmd, isShiftPressed, onCopyTo, children, classNam
     );
 };
 
-const DEFAULT_VIEW_IDS = ['toate', 'cotatii', 'anulate'] as const;
-function getDefaultViews() {
+const statusAprovLabel = (s: string) => { if (s === 'stoc') return 'În stoc'; if (s === 'comandat') return 'Comandat'; return 'Necomandat'; };
+
+// Lista din Centralizator Aprovizionare: citim strict câmpul necesar_aprovizionare de pe comanda (acolo se salvează la „Salvează Modificări”)
+const fetchAprovPreview = async (orderId: string): Promise<{ nume: string; status: string }[]> => {
+  try {
+    const cmd = await pb.collection('comenzi').getOne<{ necesar_aprovizionare?: unknown }>(orderId, { fields: 'necesar_aprovizionare' });
+    const rows = procurementPreviewRows(cmd.necesar_aprovizionare);
+    return rows.map(row => ({ nume: row.nume, status: statusAprovLabel(row.status) }));
+  } catch { return []; }
+};
+
+function getDefaultViews(): OrderListView[] {
   return [
     { id: 'toate', name: 'Toate', static: true, rules: { status_not: ['anulata'] } },
     { id: 'cotatii', name: 'Cotații', static: true, rules: { status_is: ['cotatie'] } },
@@ -164,19 +179,19 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const { can, loading: permLoading, homePage } = usePermissions();
   const { t, locale } = useLanguage();
 
-  const [comenzi, setComenzi] = useState<any[]>([]);
+  const [comenzi, setComenzi] = useState<ListOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [listReady,setListReady]=useState(false),[includeArchive,setIncludeArchive]=useState(false),[archiveSelection,setArchiveSelection]=useState<string[]>([]),[archiveBusy,setArchiveBusy]=useState(false),[archiveMessage,setArchiveMessage]=useState('');
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [pinnedOrderIds, setPinnedOrderIds] = useState<Set<string>>(new Set());
+  const [currentUser, setCurrentUser] = useState<ListUser | null>(null);
+
   const [nasRoot, setNasRoot] = useState("Z:"); 
 
-  const [statusesList, setStatusesList] = useState<any[]>([]);
-  const [prioritiesList, setPrioritiesList] = useState<any[]>([]);
-  const [agentiList, setAgentiList] = useState<any[]>([]);
-  const [globalTags, setGlobalTags] = useState<any[]>([]);
+  const [statusesList, setStatusesList] = useState<OrderOption[]>([]);
+  const [prioritiesList, setPrioritiesList] = useState<OrderOption[]>([]);
+  const [agentiList, setAgentiList] = useState<SalesAgent[]>([]);
+  const [globalTags, setGlobalTags] = useState<OrderTag[]>([]);
 
-  const [views, setViews] = useState<any[]>(getDefaultViews());
+  const [views, setViews] = useState<OrderListView[]>(getDefaultViews());
   const [activeViewId, setActiveViewId] = usePersistentState('comenzi_active_view', 'toate');
   
   const [highlights, setHighlights] = useState<Record<string, string>>({});
@@ -188,7 +203,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const ITEMS_PER_PAGE = 50;
 
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [editingView, setEditingView] = useState<any>(null);
+  const [editingView, setEditingView] = useState<OrderListView | null>(null);
 
   const [isMobileOrTablet, setIsMobileOrTablet] = useState(false);
   const [configDesktop, setConfigDesktop] = useState<ListViewConfig>(getDefaultDesktopConfig);
@@ -226,11 +241,11 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   
   const [contextMenu, setContextMenu] = useState<{ id: string, x: number, y: number } | null>(null);
   const articlePreviewEnabled=useAppFeature('orderArticlePreview');
-  const [hoverTooltip, setHoverTooltip] = useState<{visible: boolean, x: number, y: number, data: any, type?: 'aprov' | 'details'} | null>(null);
+  const [hoverTooltip, setHoverTooltip] = useState<{visible: boolean, x: number, y: number, data: ListOrder, type?: 'aprov' | 'details'} | null>(null);
   const [aprovTooltipContent, setAprovTooltipContent] = useState<{ orderId: string; items: { nume: string; status: string }[] } | null>(null);
-  const [aprovPreviewPinned, setAprovPreviewPinned] = useState<{ orderId: string; data: any; x: number; y: number } | null>(null);
+  const [aprovPreviewPinned, setAprovPreviewPinned] = useState<{ orderId: string; data: ListOrder; x: number; y: number } | null>(null);
   const aprovTooltipScrollRef = useRef<HTMLUListElement>(null);
-  const hoveredOrderRef = useRef<{ id: string; data: any; x: number; y: number } | null>(null);
+  const hoveredOrderRef = useRef<{ id: string; data: ListOrder; x: number; y: number } | null>(null);
   const [orderIdsWithPersonalTasks, setOrderIdsWithPersonalTasks] = useState<Set<string>>(new Set());
   const [orderIdsWithAprovizionare, setOrderIdsWithAprovizionare] = useState<Set<string>>(new Set());
   const [isShiftPressed, setIsShiftPressed] = useState(false);
@@ -256,12 +271,15 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); };
   }, []);
 
+  const previewOrderId = aprovPreviewPinned?.orderId;
   useEffect(() => {
-    if (!aprovPreviewPinned) return;
-    fetchAprovPreview(aprovPreviewPinned.orderId).then((items) =>
-      setAprovTooltipContent({ orderId: aprovPreviewPinned!.orderId, items })
-    );
-  }, [aprovPreviewPinned?.orderId]);
+    if (!previewOrderId) return;
+    let active = true;
+    fetchAprovPreview(previewOrderId).then(items => {
+      if (active) setAprovTooltipContent({ orderId: previewOrderId, items });
+    });
+    return () => { active = false; };
+  }, [previewOrderId]);
 
   useEffect(() => {
     if (!aprovPreviewPinned) return;
@@ -281,17 +299,13 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     return () => window.removeEventListener('wheel', onWheel);
   }, [aprovPreviewPinned]);
 
-  const copyFieldToOrder = async (targetOrderId: string, field: CopyableField, value: any) => {
-    const payload: any = {};
-    if (field === 'status') payload.status = value;
-    else if (field === 'flux') payload.status_flux = value;
-    else if (field === 'utilaje') payload.tags_utilaje = value;
-    else if (field === 'echipa') payload.tags_persoane = value;
-    if (Object.keys(payload).length === 0) return;
+  const copyFieldToOrder = async (targetOrderId: string, field: CopyableField, value: unknown) => {
+    const payload = orderCopyPatch(field, value);
+    if (!payload) return;
     try {
       await pb.collection('comenzi').update(targetOrderId, payload);
       setComenzi(prev => prev.map(c => c.id === targetOrderId ? { ...c, ...payload } : c));
-      fetchOrders(true);
+      fetchOrders();
     } catch (e) { console.error('Copy field failed:', e); }
   };
 
@@ -323,8 +337,8 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       await pb.collection('comenzi').update(cmdId, { ibee_id: trimmed });
       setComenzi((prev) => prev.map((c) => (c.id === cmdId ? { ...c, ibee_id: trimmed } : c)));
       setIbeeEdits((prev) => { const n = { ...prev }; delete n[cmdId]; return n; });
-    } catch (err: any) {
-      alert(t('save_error_label') + ': ' + (err?.message || err));
+    } catch (err) {
+      alert(t('save_error_label') + ': ' + (err instanceof Error ? err.message : String(err)));
       setIbeeEdits((prev) => ({ ...prev, [cmdId]: cmd.ibee_id ?? '' }));
     } finally {
       setSavingIbeeId(null);
@@ -339,11 +353,13 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     setMarkingLivrataId(cmdId);
     try {
       const saved=await pb.collection('comenzi').update(cmdId, { status: slug, in_productie: false });
+      archiveData.refresh();
+      await syncCalendarChecks(pb, cmdId, slug, statusesList);
       setComenzi((prev) =>
         prev.map((c) => (c.id === cmdId ? { ...c, ...saved } : c))
       );
-    } catch (err: any) {
-      alert(t('save_error_label') + ': ' + (err?.message || err));
+    } catch (err) {
+      alert(t('save_error_label') + ': ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setMarkingLivrataId(null);
     }
@@ -352,16 +368,16 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const tagColorMap = useMemo(() => { const map: Record<string, string> = {}; globalTags.forEach(tag => map[tag.nume] = tag.culoare); return map; }, [globalTags]);
 
-  const fetchOrders=async (_isBackground=false)=>{archiveData.refresh();};
+  const fetchOrders = archiveData.refresh;
 
   useEffect(() => {
     async function init() {
         try {
-            const user = pb.authStore.model;
+            const user: ListUser | null = pb.authStore.model;
             setCurrentUser(user);
             if (user) {
                 const savedSort = localStorage.getItem(`vertex_sort_${user.id}`);
-                if (savedSort) { try { setSortConfig(JSON.parse(savedSort)); } catch(e) {} }
+                if (savedSort) { try { setSortConfig(JSON.parse(savedSort)); } catch {} }
                 try {
                     if(user.table_config) {
                         const prefs = typeof user.table_config === 'string' ? JSON.parse(user.table_config) : user.table_config;
@@ -376,49 +392,50 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                         if(prefs.highlights) setHighlights(prefs.highlights);
                         if(prefs.customOrder) setCustomOrder(prefs.customOrder);
                         if(prefs.grayscaleMode !== undefined) setGrayscaleMode(prefs.grayscaleMode);
-                        if(prefs.pinned_order_ids && Array.isArray(prefs.pinned_order_ids)) setPinnedOrderIds(new Set(prefs.pinned_order_ids));
                     }
-                } catch(e) {}
+                } catch {}
             }
-            try { const settings = await pb.collection('app_settings').getFirstListItem(''); if (settings && settings.nas_path) setNasRoot(settings.nas_path); } catch(err) { }
+            try { const settings = await pb.collection('app_settings').getFirstListItem(''); if (settings && settings.nas_path) setNasRoot(settings.nas_path); } catch {}
             const [sList, pList, aList, tList] = await Promise.all([
-                pb.collection('workflow_statuses').getFullList({ sort: 'ordine' }),
-                pb.collection('workflow_priorities').getFullList({ sort: 'ordine' }),
-                pb.collection('agenti_vanzari').getFullList({ sort: 'nume' }),
-                pb.collection('global_tags').getFullList()
+                pb.collection('workflow_statuses').getFullList<OrderOption>({ sort: 'ordine' }),
+                pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }),
+                pb.collection('agenti_vanzari').getFullList<SalesAgent>({ sort: 'nume' }),
+                pb.collection('global_tags').getFullList<OrderTag>()
             ]);
             setStatusesList(sList); setPrioritiesList(pList); setAgentiList(aList); setGlobalTags(tList);
             
             let currentViews = getDefaultViews();
             if (user && user.saved_views && Array.isArray(user.saved_views) && user.saved_views.length > 0) {
-                currentViews = user.saved_views.map((v: any) => ({ ...v, rules: normalizeRules(v.rules) }));
+                currentViews = user.saved_views.map((v) => ({ ...v, rules: normalizeRules(v.rules) }));
             }
             setViews(ensureOrderHistoryViews(currentViews,sList.map(status=>({slug:status.slug,nume:status.nume}))));setListReady(true); 
-            await fetchOrders();
+            fetchOrders();
             if (user?.id) {
                 try {
-                    const pt = await pb.collection('personal_tasks').getFullList({ filter: `user="${user.id}"`, fields: 'comanda' });
-                    setOrderIdsWithPersonalTasks(new Set(pt.map((x: any) => x.comanda).filter(Boolean)));
+                    const pt = await pb.collection('personal_tasks').getFullList<OrderTask>({ filter: `user="${user.id}"`, fields: 'comanda' });
+                    setOrderIdsWithPersonalTasks(new Set(pt.map(x => x.comanda).filter(Boolean)));
                 } catch { setOrderIdsWithPersonalTasks(new Set()); }
             }
         } catch(e) { console.error("Err init:", e); setLoading(false); }
     }
     init();
-  }, []);
+  }, [fetchOrders]);
 
   useEffect(() => {
     let canceled = false, unsubscribe: (() => void) | undefined;let timer:ReturnType<typeof setTimeout>;
-    pb.collection('comenzi').subscribe('*', () => { clearTimeout(timer);timer=setTimeout(()=>{if(!canceled&&!archiveBusy)void fetchOrders(true);},500); }).then(stop => { if (canceled) stop(); else unsubscribe = stop; }).catch(() => {});
-    return () => { canceled = true; clearTimeout(timer);unsubscribe?.(); };
-  }, [archiveBusy]);
+    pb.collection('comenzi').subscribe('*', () => { clearTimeout(timer);timer=setTimeout(()=>{if(!canceled&&!archiveBusy)void fetchOrders();},500); }).then(stop => { if (canceled) stop(); else unsubscribe = stop; }).catch(() => {});
+    const onFocus = () => { if (!archiveBusy) fetchOrders(); };
+    window.addEventListener('focus', onFocus);
+    return () => { canceled = true; clearTimeout(timer);unsubscribe?.(); window.removeEventListener('focus', onFocus); };
+  }, [archiveBusy, fetchOrders]);
 
   useEffect(() => {
     const uid = pb.authStore.model?.id;
     if (!uid) return;
     const refetch = async () => {
       try {
-        const pt = await pb.collection('personal_tasks').getFullList({ filter: `user="${uid}"`, fields: 'comanda' });
-        setOrderIdsWithPersonalTasks(new Set(pt.map((x: any) => x.comanda).filter(Boolean)));
+        const pt = await pb.collection('personal_tasks').getFullList<OrderTask>({ filter: `user="${uid}"`, fields: 'comanda' });
+        setOrderIdsWithPersonalTasks(new Set(pt.map((x) => x.comanda).filter(Boolean)));
       } catch { setOrderIdsWithPersonalTasks(new Set()); }
     };
     let canceled = false, unsubscribe: (() => void) | undefined;
@@ -428,12 +445,12 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
 
   useEffect(() => {
     if (comenzi.length === 0) { setOrderIdsWithAprovizionare(new Set()); return; }
-    const orderIds = new Set(comenzi.map((c: any) => c.id));
+    const orderIds = new Set(comenzi.map((c) => c.id));
     (async () => {
       try {
-        const estimari = await pb.collection('estimari').getFullList({ expand: 'articol_id', fields: 'articol_id,json_materiale,json_procese,json_ambalare' });
+        const estimari = await pb.collection('estimari').getFullList<OrderEstimate>({ expand: 'articol_id', fields: 'articol_id,json_materiale,json_procese,json_ambalare' });
         const withData = new Set<string>();
-        estimari.forEach((est: any) => {
+        estimari.forEach((est) => {
           const comandaId = est.expand?.articol_id?.comanda_id;
           if (!comandaId || !orderIds.has(comandaId)) return;
           const has = (est.json_materiale && est.json_materiale.length > 0) || (est.json_procese && est.json_procese.length > 0) || (est.json_ambalare && est.json_ambalare.length > 0);
@@ -444,28 +461,22 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     })();
   }, [comenzi]);
 
+  const activateFromUrl = React.useEffectEvent((id: string) => setActiveViewId(id));
   // --- FILTRARE DIN URL (VIEW ID) ---
   useEffect(() => {
       const viewIdParam = searchParams.get('viewId');
       if (viewIdParam) {
-          setTimeout(() => {
-              setActiveViewId(viewIdParam);
+          const timer = setTimeout(() => {
+              activateFromUrl(viewIdParam);
               if (typeof window !== 'undefined') {
                  sessionStorage.setItem('persistent_state_comenzi_active_view', JSON.stringify(viewIdParam));
               }
           }, 100);
+          return () => clearTimeout(timer);
       }
   }, [searchParams]);
 
-  const saveUserPrefs = async (partialPrefs: any) => { if(!currentUser) return; const currentPrefs = currentUser.table_config && typeof currentUser.table_config === 'object' ? currentUser.table_config : {}; const finalPrefs = { ...currentPrefs, ...partialPrefs }; setCurrentUser((prev: any) => ({ ...prev, table_config: finalPrefs })); try { await pb.collection('users').update(currentUser.id, { table_config: finalPrefs }); } catch(e) {} };
-  const togglePinnedOrder = (orderId: string) => {
-    setPinnedOrderIds(prev => {
-      const next = new Set(prev);
-      if (next.has(orderId)) next.delete(orderId); else next.add(orderId);
-      if (currentUser) saveUserPrefs({ pinned_order_ids: Array.from(next) });
-      return next;
-    });
-  };
+  const saveUserPrefs = useCallback(async (partialPrefs: Record<string, unknown>) => { if(!currentUser) return; const currentPrefs = currentUser.table_config && typeof currentUser.table_config === 'object' ? currentUser.table_config : {}; const finalPrefs = { ...currentPrefs, ...partialPrefs }; setCurrentUser(prev => prev ? { ...prev, table_config: finalPrefs } : prev); try { await pb.collection('users').update(currentUser.id, { table_config: finalPrefs }); } catch {} }, [currentUser]);
 
   // Buton "Sarcinile mele" (din meniul contextual pe comanda) => creează un task personal legat de comanda respectivă.
   const createPersonalTaskForOrder = async (orderId: string) => {
@@ -482,7 +493,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
         return;
       }
 
-      const order = comenzi.find((c: any) => c.id === orderId);
+      const order = comenzi.find((c) => c.id === orderId);
       const titlu = order?.titlu || "(fără titlu)";
 
       await pb.collection("personal_tasks").create({
@@ -495,9 +506,9 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
 
       window.dispatchEvent(new CustomEvent("personal-tasks-refresh"));
       router.push("/personal-tasks");
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      alert(e?.message || "Eroare la crearea task-ului personal.");
+      alert(e instanceof Error && e.message || "Eroare la crearea task-ului personal.");
     }
   };
   const toggleColumn = (colId: string) => {
@@ -515,22 +526,8 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   
   // DEFINE FUNCTIONS BEFORE USE
   const handleSort = (key: string) => { setCurrentPage(1); const newConfig = { key, dir: sortConfig.key === key && sortConfig.dir === 'asc' ? 'desc' : 'asc' } as const; setSortConfig(newConfig); if (currentUser) { localStorage.setItem(`vertex_sort_${currentUser.id}`, JSON.stringify(newConfig)); } };
-  const statusAprovLabel = (s: string) => { if (s === 'stoc') return 'În stoc'; if (s === 'comandat') return 'Comandat'; return 'Necomandat'; };
-  const normalizeNecesarJson = (val: any): any[] => {
-    if (!val) return [];
-    if (Array.isArray(val)) return val;
-    if (typeof val === 'string') { try { const p = JSON.parse(val); return Array.isArray(p) ? p : []; } catch { return []; } }
-    return [];
-  };
-  // Lista din Centralizator Aprovizionare: citim strict câmpul necesar_aprovizionare de pe comanda (acolo se salvează la „Salvează Modificări”)
-  const fetchAprovPreview = async (orderId: string): Promise<{ nume: string; status: string }[]> => {
-    try {
-      const cmd = await pb.collection('comenzi').getOne(orderId, { fields: 'necesar_aprovizionare' });
-      const rows = normalizeNecesarJson((cmd as any).necesar_aprovizionare);
-      return rows.map((r: any) => ({ nume: r.nume || '-', status: statusAprovLabel(r.status || 'necomandat') }));
-    } catch (e) { return []; }
-  };
-  const handleRowMouseMove = (e: React.MouseEvent, cmd: any) => {
+
+  const handleRowMouseMove = (e: React.MouseEvent, cmd: ListOrder) => {
     hoveredOrderRef.current = { id: cmd.id, data: cmd, x: e.clientX, y: e.clientY };
     if (articlePreviewEnabled && e.ctrlKey) {
       setHoverTooltip({ visible: true, x: e.clientX + 20, y: e.clientY + 20, data: cmd, type: 'details' });
@@ -542,7 +539,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     hoveredOrderRef.current = null;
     setHoverTooltip(null);
   };
-  const handleDelete = async (id: string, titlu: string, client: string, ibee: string) => { if(isSurveyJob(id)){if(!confirm(`Ștergi releveul „${titlu}”, fotografiile și programările lui? Comanda mamă rămâne păstrată.`))return;try{await deleteSurveyJob(id);setComenzi(prev=>prev.filter(c=>c.id!==id));}catch(e){alert((e as Error).message);}return;} if(!confirm(`⚠️ ${t('confirm_delete_order')} "${titlu}"?`)) return; const safeRoot = nasRoot.trim(); const safeClient = (client || "Client_Necunoscut").replace(/[|&;$%@"<>()+,]/g, "").trim(); const safeOrderName = `${ibee ? ibee + ' - ' : ''}${titlu}`.replace(/[|&;$%@"<>()+,]/g, "").trim(); const deleteFiles = confirm(`${t('confirm_delete_folders')}\n(${safeRoot}\\${safeClient}\\...)\n\n[OK] = ${t('yes')}, șterge tot\n[Cancel] = ${t('no')}, doar redenumește (Arhivează)`); try { if (deleteFiles) { window.open(`vertex:delete:${safeRoot};${safeClient};${safeOrderName}`, '_self'); } else { window.open(`vertex:archive:${safeRoot};${safeClient};${safeOrderName}`, '_self'); } await pb.collection('comenzi').delete(id); setComenzi(prev => prev.filter(c => c.id !== id)); } catch(err: any) { alert(t('error_delete_msg') + ": " + err.message); } };
+  const handleDelete = async (id: string, titlu: string, client: string, ibee: string) => { if(isSurveyJob(id)){if(!confirm(`Ștergi releveul „${titlu}”, fotografiile și programările lui? Comanda mamă rămâne păstrată.`))return;try{await deleteSurveyJob(id);setComenzi(prev=>prev.filter(c=>c.id!==id));}catch(e){alert((e as Error).message);}return;} if(!confirm(`⚠️ ${t('confirm_delete_order')} "${titlu}"?`)) return; const safeRoot = nasRoot.trim(); const safeClient = (client || "Client_Necunoscut").replace(/[|&;$%@"<>()+,]/g, "").trim(); const safeOrderName = `${ibee ? ibee + ' - ' : ''}${titlu}`.replace(/[|&;$%@"<>()+,]/g, "").trim(); const deleteFiles = confirm(`${t('confirm_delete_folders')}\n(${safeRoot}\\${safeClient}\\...)\n\n[OK] = ${t('yes')}, șterge tot\n[Cancel] = ${t('no')}, doar redenumește (Arhivează)`); try { if (deleteFiles) { window.open(`vertex:delete:${safeRoot};${safeClient};${safeOrderName}`, '_self'); } else { window.open(`vertex:archive:${safeRoot};${safeClient};${safeOrderName}`, '_self'); } await pb.collection('comenzi').delete(id); setComenzi(prev => prev.filter(c => c.id !== id)); } catch(err) { alert(t('error_delete_msg') + ": " + (err instanceof Error ? err.message : String(err))); } };
   const handleContextMenu = (e: React.MouseEvent, orderId: string) => { e.preventDefault(); if(isSurveyJob(orderId)){router.push(`/relevee?id=${orderId}`);return;} if (can('meniu_contextual') === 'none') return; setContextMenu({ id: orderId, x: e.clientX, y: e.clientY }); };
   const touchMenuRoot = useOrderTouchMenu((id, x, y) => { if (can('meniu_contextual') !== 'none') setContextMenu({ id, x, y }); });
 
@@ -552,16 +549,16 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     const limit = Math.max(1,Math.min(500,Number(exportLimit)||50));
     let dataToExport = filteredAndSortedOrders.slice(0, limit);
     if(archiveData.serverMode){
-      try{dataToExport=[];let page=1,totalPages=1;do{const result=await pb.collection('comenzi').getList(page,Math.min(500,limit),{filter:orderHistoryFilter(views.find(v=>v.id===activeViewId)||views[0],statusesList,{archiveReady:archiveData.archiveReady,includeArchive,search:searchTerm,deep:deepSearch,user:currentUser}),sort:orderHistorySort(sortConfig.key,sortConfig.dir,archiveData.deliveryReady),expand:'agent_vanzari_ref,tags_utilaje,tags_persoane',requestKey:null});dataToExport.push(...result.items);totalPages=result.totalPages;page++;}while(page<=totalPages&&dataToExport.length<limit);dataToExport=dataToExport.slice(0,limit);}catch(error){alert('Exportul nu a putut fi pregătit. '+(error as Error).message);return;}
+      try{dataToExport=[];let page=1,totalPages=1;do{const result=await pb.collection('comenzi').getList<ListOrder>(page,Math.min(500,limit),{filter:orderHistoryFilter(views.find(v=>v.id===activeViewId)||views[0],statusesList,{archiveReady:archiveData.archiveReady,includeArchive,search:searchTerm,deep:deepSearch,user:currentUser ?? undefined}),sort:orderHistorySort(sortConfig.key,sortConfig.dir,archiveData.deliveryReady),expand:'agent_vanzari_ref,tags_utilaje,tags_persoane',requestKey:null});dataToExport.push(...result.items);totalPages=result.totalPages;page++;}while(page<=totalPages&&dataToExport.length<limit);dataToExport=dataToExport.slice(0,limit);}catch(error){alert('Exportul nu a putut fi pregătit. '+(error as Error).message);return;}
     }
     const userId = pb.authStore.model?.id;
-    let personalTasksByOrder: Record<string, any[]> = {};
+    const personalTasksByOrder: Record<string, OrderTask[]> = {};
     if (userId) {
       try {
-        const orderIds = dataToExport.map((c: any) => c.id);
-        const ptList = await pb.collection('personal_tasks').getFullList({ filter: `user="${userId}"`, sort: 'created' });
-        ptList.forEach((t: any) => { if (t.comanda && orderIds.includes(t.comanda)) { if (!personalTasksByOrder[t.comanda]) personalTasksByOrder[t.comanda] = []; personalTasksByOrder[t.comanda].push(t); } });
-      } catch (_) {}
+        const orderIds = dataToExport.map((c) => c.id);
+        const ptList = await pb.collection('personal_tasks').getFullList<OrderTask>({ filter: `user="${userId}"`, sort: 'created' });
+        ptList.forEach((t) => { if (t.comanda && orderIds.includes(t.comanda)) { if (!personalTasksByOrder[t.comanda]) personalTasksByOrder[t.comanda] = []; personalTasksByOrder[t.comanda].push(t); } });
+      } catch {}
     }
     const headRow = ['#', 'IBEE', 'Client', 'Lucrare', 'Agent', 'Status', 'Deadline', 'Prod.', 'Ordine', 'Estimare timp'];
     const pageH = doc.internal.pageSize.getHeight();
@@ -572,16 +569,16 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       theme: 'grid' as const,
       rowPageBreak: 'avoid' as const,
       margin: { left: 8, right: 8 },
-      columnStyles: headRow.reduce((acc: any, _, i) => ({ ...acc, [i]: { cellWidth: colWidths[i] } }), {}),
+      columnStyles: headRow.reduce<Record<number, { cellWidth: number }>>((acc, _, i) => ({ ...acc, [i]: { cellWidth: colWidths[i] } }), {}),
     };
     let startY = 10;
-    dataToExport.forEach((cmd: any, index: number) => {
+    dataToExport.forEach((cmd: ListOrder, index: number) => {
       const tip = cmd.tip_deadline || 'fix';
       const deadlineCell = tip === 'tbd' ? 'TBD' : (tip === 'fix' || tip === 'estimat' || tip === 'in_transe') && cmd.termen_limita ? new Date(cmd.termen_limita).toLocaleDateString('ro-RO') : '';
-      const orderRows: any[] = [];
+      const orderRows: RowInput[] = [];
       orderRows.push([ index + 1, cmd.ibee_id || '-', cleanText(cmd.client), cleanText(cmd.titlu), cleanText(cmd.expand?.agent_vanzari_ref?.nume || '-'), cleanText(cmd.status), deadlineCell, cmd.in_productie ? 'DA' : 'NU', '', '' ]);
       const tasks = personalTasksByOrder[cmd.id] || [];
-      tasks.forEach((t: any) => {
+      tasks.forEach((t) => {
         const symbol = t.done ? '\u25A0' : '\u2022';
         orderRows.push([{ content: `  ${symbol} ${cleanText(t.text)}`, colSpan: 10, styles: { fontSize: 7, textColor: [60, 60, 60], fillColor: [248, 250, 252], cellPadding: 1, halign: 'left', font: 'times', fontStyle: 'normal' } }]);
       });
@@ -594,7 +591,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       else if (cmd.info_livrare) logistica = `Livrare: ${cmd.info_livrare}`;
       const detailsText = `Utilaje: ${utilaje || '-'}  |  Echipa: ${oameni || '-'}  |  Logistica: ${logistica || '-'}`;
       orderRows.push([{ content: cleanText(detailsText), colSpan: 10, styles: { fontSize: 7, textColor: [80, 80, 80], fillColor: [240, 240, 240], cellPadding: 1, halign: 'left', fontStyle: 'italic' } }]);
-      if (startY > pageH - 40) { (doc as any).addPage('l', 'mm', 'a4'); startY = 10; }
+      if (startY > pageH - 40) { doc.addPage('a4', 'landscape'); startY = 10; }
       const isFirst = index === 0;
       autoTable(doc, {
         ...tableOpts,
@@ -602,7 +599,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
         body: orderRows,
         startY,
       });
-      startY = (doc as any).lastAutoTable.finalY + 6;
+      startY = (doc as typeof doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
     });
     const today = new Date().toLocaleDateString('ro-RO').replace(/\./g, '-');
     doc.save(`Comenzi_Vertex_${today}.pdf`);
@@ -617,7 +614,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     if (isMobileOrTabletRef.current) setConfigMobile(m => ({ ...m, widths: { ...m.widths, [key]: newWidth } }));
     else setConfigDesktop(d => ({ ...d, widths: { ...d.widths, [key]: newWidth } }));
   }, []);
-  const handleResizeUp = useCallback((e: MouseEvent) => {
+  const handleResizeUp = useCallback(() => {
     if (!resizingRef.current) return;
     document.removeEventListener('mousemove', handleResizeMove);
     document.removeEventListener('mouseup', handleResizeUp);
@@ -627,27 +624,44 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       : { listConfigDesktop: { ...configDesktop, widths: { ...colWidthsRef.current } } };
     saveUserPrefs(payload);
     resizingRef.current = null;
-  }, [currentUser, configDesktop, configMobile]); 
-  const handleDragEnd = (event: any) => { const { active, over } = event; if (active.id !== over.id) { const oldIndex = filteredAndSortedOrders.findIndex(i => i.id === active.id); const newIndex = filteredAndSortedOrders.findIndex(i => i.id === over.id); if (oldIndex !== -1 && newIndex !== -1) { const newVisualOrder = arrayMove(filteredAndSortedOrders, oldIndex, newIndex); const newOrderIds = newVisualOrder.map(c => c.id); const visibleIds = new Set(newOrderIds); const remainingIds = customOrder.filter(id => !visibleIds.has(id)); const finalCustomOrder = [...newOrderIds, ...remainingIds]; setCustomOrder(finalCustomOrder); saveUserPrefs({ customOrder: finalCustomOrder }); const newSortConfig = { key: 'custom', dir: 'asc' } as const; setSortConfig(newSortConfig); if (currentUser) { localStorage.setItem(`vertex_sort_${currentUser.id}`, JSON.stringify(newSortConfig)); } } } };
-  const handleTabDragEnd = (event: any) => { const { active, over } = event; if (active.id !== over.id) { const oldIndex = views.findIndex(v => v.id === active.id); const newIndex = views.findIndex(v => v.id === over.id); if (oldIndex !== -1 && newIndex !== -1) { const newViews = arrayMove(views, oldIndex, newIndex); setViews(newViews); if (currentUser) { pb.collection('users').update(currentUser.id, { saved_views: newViews }).catch(console.error); } } } }
+  }, [handleResizeMove, saveUserPrefs, configDesktop, configMobile]);
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    const moved = dropIndices(filteredAndSortedOrders, active.id, over?.id);
+    if (!moved) return;
+    const visible = arrayMove(filteredAndSortedOrders, moved.from, moved.to).map(order => order.id);
+    const visibleIds = new Set(visible);
+    const nextOrder = [...visible, ...customOrder.filter(id => !visibleIds.has(id))];
+    setCustomOrder(nextOrder);
+    void saveUserPrefs({ customOrder: nextOrder });
+    const sort = { key: 'custom', dir: 'asc' } as const;
+    setSortConfig(sort);
+    if (currentUser) localStorage.setItem('vertex_sort_' + currentUser.id, JSON.stringify(sort));
+  };
+  const handleTabDragEnd = ({ active, over }: DragEndEvent) => {
+    const moved = dropIndices(views, active.id, over?.id);
+    if (!moved) return;
+    const nextViews = arrayMove(views, moved.from, moved.to);
+    setViews(nextViews);
+    if (currentUser) pb.collection('users').update(currentUser.id, { saved_views: nextViews }).catch(console.error);
+  };
   
   const filteredAndSortedOrders = useMemo(() => { 
       if(archiveData.serverMode)return comenzi;
       const currentView = views.find(v => v.id === activeViewId) || views[0]; 
       if (!currentView) return []; 
       let list = comenzi.filter(c => applyRules(c, currentView.rules, currentUser));
-      if (searchTerm) { const lower = searchTerm.toLowerCase(); list = list.filter(c => { const basicMatch = (c.titlu && c.titlu.toLowerCase().includes(lower)) || (c.client && c.client.toLowerCase().includes(lower)) || (c.ibee_id && c.ibee_id.toLowerCase().includes(lower)); if (basicMatch) return true; if (deepSearch) { const descMatch = c.descriere && c.descriere.toLowerCase().includes(lower); const itemsMatch = c.elemente_oferta && Array.isArray(c.elemente_oferta) && c.elemente_oferta.some((el: any) => el.denumire && el.denumire.toLowerCase().includes(lower)); return descMatch || itemsMatch; } return false; }); } 
-      if (sortConfig.key === 'custom') { if (customOrder.length > 0) { const orderMap = new Map(customOrder.map((id, index) => [id, index])); list.sort((a, b) => { const indexA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999999; const indexB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999999; return indexA - indexB; }); } } else { list.sort((a, b) => { let valA = a[sortConfig.key]; let valB = b[sortConfig.key]; if(sortConfig.key==='livrata_la'){valA=valA||'';valB=valB||'';} if (sortConfig.key === 'agent') { valA = a.expand?.agent_vanzari_ref?.nume || ''; valB = b.expand?.agent_vanzari_ref?.nume || ''; } if (sortConfig.key === 'ibee_id') { valA = parseInt(valA) || valA || 0; valB = parseInt(valB) || valB || 0; } if (valA < valB) return sortConfig.dir === 'asc' ? -1 : 1; if (valA > valB) return sortConfig.dir === 'asc' ? 1 : -1; return 0; }); } return list; 
+      if (searchTerm) { const lower = searchTerm.toLowerCase(); list = list.filter(c => { const basicMatch = (c.titlu && c.titlu.toLowerCase().includes(lower)) || (c.client && c.client.toLowerCase().includes(lower)) || (c.ibee_id && c.ibee_id.toLowerCase().includes(lower)); if (basicMatch) return true; if (deepSearch) { const descMatch = c.descriere && c.descriere.toLowerCase().includes(lower); const itemsMatch = c.elemente_oferta && Array.isArray(c.elemente_oferta) && c.elemente_oferta.some((el) => el.denumire && el.denumire.toLowerCase().includes(lower)); return descMatch || itemsMatch; } return false; }); }
+      if (sortConfig.key === 'custom') { if (customOrder.length > 0) { const orderMap = new Map(customOrder.map((id, index) => [id, index])); list.sort((a, b) => { const indexA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999999; const indexB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999999; return indexA - indexB; }); } } else { list.sort((a, b) => { const valA = orderSortValue(a, sortConfig.key); const valB = orderSortValue(b, sortConfig.key); if (valA < valB) return sortConfig.dir === 'asc' ? -1 : 1; if (valA > valB) return sortConfig.dir === 'asc' ? 1 : -1; return 0; }); } return list;
   }, [comenzi, activeViewId, views, searchTerm, deepSearch, sortConfig, customOrder, currentUser,archiveData.serverMode]);
   
   const totalPages = archiveData.serverMode?archiveData.totals.totalPages:Math.ceil(filteredAndSortedOrders.length / ITEMS_PER_PAGE);
   const paginatedOrders = useMemo(() => {if(archiveData.serverMode)return filteredAndSortedOrders; const start = (currentPage - 1) * ITEMS_PER_PAGE; return filteredAndSortedOrders.slice(start, start + ITEMS_PER_PAGE); }, [filteredAndSortedOrders, currentPage,archiveData.serverMode]);
   const viewCounts=archiveData.counts;
   const openNewViewModal = () => { setEditingView({ id: `view_${Date.now()}`, name: t('tab_new'), rules: normalizeRules({}) }); setShowConfigModal(true); };
-  const openEditViewModal = (view: any) => { const safeView = JSON.parse(JSON.stringify(view)); safeView.rules = normalizeRules(safeView.rules); setEditingView(safeView); setShowConfigModal(true); };
+  const openEditViewModal = (view: OrderListView) => { const safeView = structuredClone(view); safeView.rules = normalizeRules(safeView.rules); setEditingView(safeView); setShowConfigModal(true); };
   const saveView = async () => {
     if (!editingView?.name) return alert(t('name_required'));
-    let newViews = [...views];
+    const newViews = [...views];
     const existingIdx = newViews.findIndex(v => v.id === editingView.id);
     if (existingIdx >= 0) newViews[existingIdx] = { ...editingView, name: editingView.name.trim() };
     else newViews.push({ ...editingView, name: editingView.name.trim() });
@@ -657,26 +671,26 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     if (existingIdx < 0) setActiveViewId(editingView.id);
     if (currentUser) {
       try {
-        const payload = JSON.parse(JSON.stringify(newViews));
+        const payload = newViews;
         await pb.collection('users').update(currentUser.id, { saved_views: payload });
-        setCurrentUser((prev: any) => prev ? { ...prev, saved_views: payload } : prev);
-      } catch (e: any) {
+        setCurrentUser(prev => prev ? { ...prev, saved_views: payload } : prev);
+      } catch (e) {
         console.error('saveView', e);
-        alert(t('save_error_label') + (e?.message ? ': ' + e.message : ''));
+        alert(t('save_error_label') + (e instanceof Error && e.message ? ': ' + e.message : ''));
       }
     }
   };
   const deleteView = async (id: string) => { if(!confirm(t('delete_tab_confirm'))) return; const newViews = views.filter(v => v.id !== id); setViews(newViews); if (activeViewId === id && newViews.length > 0) setActiveViewId(newViews[0].id); if (currentUser) { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } };
   
   // UI COMPONENTS DEFINED IN SCOPE (FIX ERROR)
-  const renderTags = (list: string[], expanded: any[]) => { return (expanded && expanded.length > 0 ? expanded : list.map(n => ({nume: n, culoare: tagColorMap[n]}))).map((t: any, i: number) => { const bgColor = grayscaleMode ? '#e2e8f0' : (t.culoare || '#94a3b8'); const textColor = grayscaleMode ? '#475569' : '#ffffff'; const borderColor = grayscaleMode ? '#cbd5e1' : 'transparent'; return ( <span data-ui-type="ordersDetails" key={i} className="text-[9px] px-2 py-0.5 rounded-full shadow-sm font-medium truncate leading-tight border max-w-full inline-block" style={{ backgroundColor: bgColor, color: textColor, borderColor: borderColor }} title={t.nume}>{t.nume}</span> ); }); };
+  const renderTags = (list: string[], expanded?: OrderTag[]) => { return (expanded && expanded.length > 0 ? expanded : list.map(n => ({nume: n, culoare: tagColorMap[n]}))).map((t, i: number) => { const bgColor = grayscaleMode ? '#e2e8f0' : (t.culoare || '#94a3b8'); const textColor = grayscaleMode ? '#475569' : '#ffffff'; const borderColor = grayscaleMode ? '#cbd5e1' : 'transparent'; return ( <span data-ui-type="ordersDetails" key={i} className="text-[9px] px-2 py-0.5 rounded-full shadow-sm font-medium truncate leading-tight border max-w-full inline-block" style={{ backgroundColor: bgColor, color: textColor, borderColor: borderColor }} title={t.nume}>{t.nume}</span> ); }); };
   const getBadgeStyle = (slug: string, type: 'status'|'priority') => { const def = (type === 'status' ? statusesList : prioritiesList).find(x => x.slug === slug); return def ? { label: def.nume, color: def.culoare } : { label: slug, color: '#ccc' }; };
   const SortBtn = ({ label, sortKey }: { label: string, sortKey: string }) => ( <button disabled={archiveData.serverMode&&sortKey==='custom'} title={archiveData.serverMode&&sortKey==='custom'?'Istoricul se sortează pe server; ordinea manuală rămâne disponibilă pentru comenzile active.':undefined} onClick={() => handleSort(sortKey)} className={`flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition border ${sortConfig.key === sortKey ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{label} {sortConfig.key === sortKey ? (sortConfig.dir === 'asc' ? <ArrowUp size={12}/> : <ArrowDown size={12}/>) : <ArrowUpDown size={12} className="opacity-30"/>}</button> );
-  const renderDeadline = (cmd: any) => <OrderDeadline order={cmd} statuses={statusesList} t={t}/>;
+  const renderDeadline = (cmd: ListOrder) => <OrderDeadline order={cmd} statuses={statusesList} t={t}/>;
   const ResizableHeader = ({ id, label }: { id: string, label: string|React.ReactNode }) => { if (hiddenCols.includes(id)) return null; const w = colWidths[id]; return ( <th data-tour={`orders-column-${id}`} data-ui-type="ordersHead" className="p-1 border-b border-slate-200 relative group bg-slate-100 text-slate-500 uppercase text-xs font-bold overflow-hidden align-middle" style={{ width: w, maxWidth: w, minWidth: w }}><div className="relative w-full h-full flex items-center"><span className="truncate w-full block text-left pr-3">{label}</span><button onClick={() => toggleColumn(id)} className="absolute right-0 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 hover:text-red-500 transition z-20 bg-slate-100/80"><EyeOff size={10}/></button></div><div onMouseDown={(e) => startResize(e, id)} className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-400 transition-colors z-10"/></th> ); };
-  const getLogisticsInfo = (cmd: any) => { if(cmd.montaj) return { icon: <Hammer size={12} className="text-blue-600"/>, label: t('assembly_label'), info: cmd.info_montaj, class: 'bg-blue-50 text-blue-700 border-blue-200' }; if(cmd.livrare_curier) return { icon: <Package size={12} className="text-amber-600"/>, label: t('courier'), info: cmd.info_livrare, class: 'bg-amber-50 text-amber-700 border-amber-200' }; if(cmd.info_livrare === 'RIDICARE') return { icon: <Store size={12} className="text-emerald-600"/>, label: t('pickup'), info: '', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' }; if(cmd.info_livrare) return { icon: <Truck size={12} className="text-slate-600"/>, label: t('delivery'), info: cmd.info_livrare, class: 'bg-slate-50 text-slate-700 border-slate-200' }; return { icon: <div className="w-3"/>, label: '-', info: '', class: 'text-slate-300' }; };
+  const getLogisticsInfo = (cmd: ListOrder) => { if(cmd.montaj) return { icon: <Hammer size={12} className="text-blue-600"/>, label: t('assembly_label'), info: cmd.info_montaj, class: 'bg-blue-50 text-blue-700 border-blue-200' }; if(cmd.livrare_curier) return { icon: <Package size={12} className="text-amber-600"/>, label: t('courier'), info: cmd.info_livrare, class: 'bg-amber-50 text-amber-700 border-amber-200' }; if(cmd.info_livrare === 'RIDICARE') return { icon: <Store size={12} className="text-emerald-600"/>, label: t('pickup'), info: '', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' }; if(cmd.info_livrare) return { icon: <Truck size={12} className="text-slate-600"/>, label: t('delivery'), info: cmd.info_livrare, class: 'bg-slate-50 text-slate-700 border-slate-200' }; return { icon: <div className="w-3"/>, label: '-', info: '', class: 'text-slate-300' }; };
 
-  const viewDisplayName = (v: any) => v.id === 'toate' ? t('view_all') : v.id === 'cotatii' ? t('view_quotes') : v.id === 'anulate' ? t('view_cancelled') : v.name;
+  const viewDisplayName = (v: OrderListView) => v.id === 'toate' ? t('view_all') : v.id === 'cotatii' ? t('view_quotes') : v.id === 'anulate' ? t('view_cancelled') : v.name || v.id;
   const listaPerm = can('lista_comenzi');
   const deliveredOnlyView=!!(views.find(v=>v.id===activeViewId)||views[0])?.rules?.archive_only||isDeliveredOnlyView((views.find(v=>v.id===activeViewId)||views[0])?.rules,statusesList);
   const deliveryDate=(value?:string)=>value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString('ro-RO'):'—';
@@ -689,7 +703,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     setArchiveBusy(true);setArchiveMessage('Se pregătește lista…');
     try{
       let ids=archiveSelection;
-      if(all){ids=[];let page=1,totalPages=1;do{const result=await pb.collection('comenzi').getList(page,500,{filter:orderHistoryFilter(historyView,statusesList,{archiveReady:true,includeArchive:false,search:searchTerm,deep:deepSearch,user:currentUser}),fields:'id',sort:'id',requestKey:null});ids.push(...result.items.map(row=>row.id));totalPages=result.totalPages;page++;}while(page<=totalPages);}
+      if(all){ids=[];let page=1,totalPages=1;do{const result=await pb.collection('comenzi').getList(page,500,{filter:orderHistoryFilter(historyView,statusesList,{archiveReady:true,includeArchive:false,search:searchTerm,deep:deepSearch,user:currentUser ?? undefined}),fields:'id',sort:'id',requestKey:null});ids.push(...result.items.map(row=>row.id));totalPages=result.totalPages;page++;}while(page<=totalPages);}
       if(!ids.length){setArchiveMessage('Nu sunt comenzi de procesat.');return;}
       if(!confirm(`${archiveOnly?'Restabilești':'Arhivezi'} ${ids.length} comenzi? Operațiunea este reversibilă; comenzile și fișierele lor rămân păstrate.`)){setArchiveMessage('');return;}
       const done=await archiveOrders(pb,ids,archiveOnly,statusesList,(count,total)=>setArchiveMessage(`${count} / ${total} comenzi procesate…`));setArchiveSelection([]);setArchiveMessage(`${done} comenzi ${archiveOnly?'restabilite':'arhivate'}.`);
@@ -745,7 +759,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleTabDragEnd}>
                     <div className="flex items-center gap-1 w-max">
                         <SortableContext items={views.map(v => v.id)} strategy={horizontalListSortingStrategy}>
-                            {views.map((view, index) => (<SortableTab key={view.id} view={{ ...view, name: viewDisplayName(view) }} activeViewId={activeViewId} setActiveViewId={changeView} viewCount={viewCounts[view.id]} />))}
+                            {views.map(view => (<SortableTab key={view.id} view={{ ...view, name: viewDisplayName(view) }} activeViewId={activeViewId} setActiveViewId={changeView} viewCount={viewCounts[view.id]} />))}
                         </SortableContext>
                         <div className="flex gap-0.5 ml-1 border-l pl-1 border-slate-300">{currentViewObj && (<button onClick={() => openEditViewModal(currentViewObj)} className="px-2 py-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition" title={`${t('tab_settings_title')}: ${currentViewObj.name}`}><Settings size={15} /></button>)}<button onClick={openNewViewModal} className="px-2 py-1 text-slate-500 hover:text-green-600 hover:bg-green-50 rounded transition" title={t('tab_new')}><Plus size={15} /></button></div>
                     </div>
@@ -787,7 +801,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                             <SortableContext items={paginatedOrders.map(c => c.id)} strategy={verticalListSortingStrategy}>
                             {paginatedOrders.length === 0 ? ( <tr><td colSpan={tableColumns.length+2} className="p-8 text-center text-slate-400 italic">{t('no_orders_in_view')}</td></tr> ) : paginatedOrders.map((cmd, index) => {
                                 const st = isSurveyJob(cmd.id) ? {label:'RELEVEU',color:'#0891b2'} : getBadgeStyle(cmd.status, 'status'); const pr = getBadgeStyle(cmd.prioritate, 'priority'); const agentName = cmd.expand?.agent_vanzari_ref?.nume || '-'; const log = getLogisticsInfo(cmd); const hlColor = problemOrderIds.includes(cmd.id) ? '#fee2e2' : highlights[cmd.id] || (isSurveyJob(cmd.id) ? '#ecfeff' : 'transparent');
-                                return ( <Row key={cmd.id} {...(embedded ? { dragDisabled: calendarReadOnly } : {})} order={{...cmd,_historyList:archiveData.serverMode}} index={index} highlightColor={hlColor} data-order-touch={cmd.id} data-workflow-problem={problemOrderIds.includes(cmd.id) || undefined} onContextMenu={(e: any) => handleContextMenu(e, cmd.id)} onDoubleClick={() => router.push(`/comenzi/${cmd.id}`)} onMouseMove={(e: any) => handleRowMouseMove(e, cmd)} onMouseLeave={handleRowMouseLeave} className="hover:bg-blue-50/50 transition group cursor-pointer border-b border-slate-100 last:border-0">
+                                return ( <Row key={cmd.id} {...(embedded ? { dragDisabled: calendarReadOnly } : {})} order={{...cmd,_historyList:archiveData.serverMode}} index={index} highlightColor={hlColor} data-order-touch={cmd.id} data-workflow-problem={problemOrderIds.includes(cmd.id) || undefined} onContextMenu={(e: React.MouseEvent<HTMLTableRowElement>) => handleContextMenu(e, cmd.id)} onDoubleClick={() => router.push(`/comenzi/${cmd.id}`)} onMouseMove={(e: React.MouseEvent<HTMLTableRowElement>) => handleRowMouseMove(e, cmd)} onMouseLeave={handleRowMouseLeave} className="hover:bg-blue-50/50 transition group cursor-pointer border-b border-slate-100 last:border-0">
                                         {!hiddenCols.includes('plan') && <td className="p-1 text-center overflow-hidden"><div className="flex items-center justify-center gap-0.5"><span className={cmd.in_productie ? 'text-green-500' : 'text-slate-200'} title={t('planned')}>●</span><span className={orderIdsWithPersonalTasks.has(cmd.id) ? 'text-blue-500' : 'text-slate-200'} title="Tasks personale">■</span></div></td>}
                                         {!hiddenCols.includes('ibee') && <td className="p-0.5 overflow-hidden" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
                                             {archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="mr-1"/>}<input
@@ -813,7 +827,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                                         {!hiddenCols.includes('deadline') && <td className="p-1 overflow-hidden">{renderDeadline(cmd)}</td>}
                                         {deliveredOnlyView&&!hiddenCols.includes('livrata_la')&&<td className="p-1 text-xs text-black" title={cmd.livrata_la?new Date(cmd.livrata_la).toLocaleString('ro-RO'):'Data livrării nu a fost înregistrată pentru această comandă.'}>{deliveryDate(cmd.livrata_la)}</td>}
                                         {can('coloana_aprov') !== 'none' && !hiddenCols.includes('aprov') && <td className="p-1 overflow-hidden text-center" onClick={(e) => e.stopPropagation()}><Link href={`/comenzi/${cmd.id}/estimari?tab=aprovizionare`}><button type="button" className={`px-2 py-1 rounded text-xs font-bold transition ${orderIdsWithAprovizionare.has(cmd.id) ? 'bg-blue-100 text-blue-700 border border-blue-200 hover:bg-blue-200' : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200'}`} title={orderIdsWithAprovizionare.has(cmd.id) ? 'Aprovizionare completată' : 'Fără date aprovizionare'}><Package size={14} className="inline-block align-middle" /> Aprov.</button></Link></td>}
-                                        <td className="p-1 text-right overflow-hidden sticky right-0 bg-white/90 backdrop-blur-sm z-10 border-l border-slate-100 group-hover:bg-blue-50/90 h-full" onDoubleClick={(e) => e.stopPropagation()}><div className="flex flex-col gap-1 items-center justify-center h-full w-full opacity-0 group-hover:opacity-100 transition-opacity">{!isSurveyJob(cmd.id) && !isLivratStatus(cmd.status, statusesList) && <button onClick={(e) => handleMarkLivrata(cmd.id, e)} disabled={markingLivrataId === cmd.id} className="text-green-400 hover:text-green-600 p-0.5 disabled:opacity-40" title="Marchează Livrată"><CheckCircle2 size={13}/></button>}<button onClick={(e) => { e.stopPropagation(); handleDelete(cmd.id, cmd.titlu, cmd.client, cmd.ibee_id); }} className="text-red-300 hover:text-red-500 p-0.5" title={t('delete_title')}>🗑️</button><button onClick={(e) => { e.stopPropagation(); toggleHighlight(cmd.id); }} className="text-yellow-400 hover:text-yellow-500 p-0.5" title={t('highlight_title')}><Highlighter size={14}/></button></div></td>
+                                        <td className="p-1 text-right overflow-hidden sticky right-0 bg-white/90 backdrop-blur-sm z-10 border-l border-slate-100 group-hover:bg-blue-50/90 h-full" onDoubleClick={(e) => e.stopPropagation()}><div className="flex flex-col gap-1 items-center justify-center h-full w-full opacity-0 group-hover:opacity-100 transition-opacity">{!isSurveyJob(cmd.id) && !isOrderDelivered(cmd.status, statusesList) && <button onClick={(e) => handleMarkLivrata(cmd.id, e)} disabled={markingLivrataId === cmd.id} className="text-green-400 hover:text-green-600 p-0.5 disabled:opacity-40" title="Marchează Livrată"><CheckCircle2 size={13}/></button>}<button onClick={(e) => { e.stopPropagation(); handleDelete(cmd.id, cmd.titlu, cmd.client, cmd.ibee_id); }} className="text-red-300 hover:text-red-500 p-0.5" title={t('delete_title')}>🗑️</button><button onClick={(e) => { e.stopPropagation(); toggleHighlight(cmd.id); }} className="text-yellow-400 hover:text-yellow-500 p-0.5" title={t('highlight_title')}><Highlighter size={14}/></button></div></td>
                                     </Row>
                                 )
                             })}
@@ -824,7 +838,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                 </div>
                 <div data-tour="orders-pagination" className="bg-slate-50 border-t border-slate-200 p-3 flex items-center gap-4"><div className="flex items-center gap-2"><button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="p-1.5 rounded border bg-white hover:bg-slate-100 disabled:opacity-50"><ChevronLeft size={16} /></button><span className="text-xs font-bold text-slate-700">{t('page_label')} {currentPage} / {totalPages || 1}</span><button disabled={currentPage === totalPages || totalPages === 0} onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} className="p-1.5 rounded border bg-white hover:bg-slate-100 disabled:opacity-50"><ChevronRight size={16} /></button></div><span className="text-xs text-slate-400 hidden sm:inline">({t('display_range')} {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, archiveData.serverMode?archiveData.totals.totalItems:filteredAndSortedOrders.length)})</span></div>
             </div>
-            <div className="md:hidden space-y-3 pb-20">{paginatedOrders.length === 0 ? <div className="text-center p-10 text-slate-400">{t('no_orders_mobile')}</div> : paginatedOrders.map(cmd => { const st = isSurveyJob(cmd.id) ? {label:'RELEVEU',color:'#0891b2'} : getBadgeStyle(cmd.status, 'status'); const agent = cmd.expand?.agent_vanzari_ref?.nume || '-'; const log = getLogisticsInfo(cmd); const hasFolder = !!cmd.path_nas; return ( <div key={cmd.id} data-order-touch={cmd.id} onContextMenu={event => handleContextMenu(event, cmd.id)} onClick={() => router.push(`/comenzi/${cmd.id}`)} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 flex flex-col gap-2 relative active:scale-[0.99] transition-all duration-200" style={{ backgroundColor: problemOrderIds.includes(cmd.id) ? '#fee2e2' : highlights[cmd.id] || (isSurveyJob(cmd.id) ? '#ecfeff' : 'white') }}><div className="flex justify-between items-start"><div className="flex gap-2 items-center flex-wrap" onClick={(e) => e.stopPropagation()}>{archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="h-5 w-5"/>}{embedded && <CalendarOrderHandle order={cmd} disabled={calendarReadOnly} surface="mobile"/>}<input type="text" className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-bold w-20 min-w-0 border border-transparent focus:border-blue-400 focus:bg-white outline-none disabled:opacity-50" data-ui-type="ordersNumber" value={getIbeeValue(cmd)} disabled={savingIbeeId === cmd.id} placeholder={t('no_id')} onChange={(e) => setIbeeEdits((prev) => ({ ...prev, [cmd.id]: e.target.value }))} onBlur={() => handleIbeeSave(cmd.id)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }} />{cmd.in_productie && <span className="text-[10px] text-green-600 bg-green-50 px-1 rounded font-bold">{t('plan_badge')}</span>}{hasFolder && <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold flex items-center gap-1 border border-blue-100"><FolderCheck size={10}/> {t('folder_badge')}</span>}</div><OrderStatusBadge label={st.label} color={st.color} /></div><div><h4 data-ui-type="ordersClient" className="font-bold text-slate-800 text-sm leading-tight">{cmd.client}</h4><p data-ui-type="ordersTitle" className="text-xs text-slate-500 mt-0.5">{cmd.titlu}</p></div><div className="flex justify-between items-center mt-1"><div className="text-xs text-slate-400 flex items-center gap-1"><span className="uppercase font-bold text-[9px]">{t('agent_label')}</span> {agent}</div><div className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${log.class}`}>{log.icon} {log.label}</div></div><div className="flex flex-col gap-1 border-t border-slate-100 pt-2 mt-1"><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_utilaje, cmd.expand?.tags_utilaje)}</div><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_persoane, cmd.expand?.tags_persoane)}</div><div className="flex justify-between items-center mt-1"><div>{renderDeadline(cmd)}{deliveredOnlyView&&!hiddenCols.includes('livrata_la')&&<span className="mt-1 block text-xs text-black">Livrată: {deliveryDate(cmd.livrata_la)}</span>}</div><div className="flex items-center gap-1">{!isSurveyJob(cmd.id) && !isLivratStatus(cmd.status, statusesList) && <button onClick={(e) => handleMarkLivrata(cmd.id, e)} disabled={markingLivrataId === cmd.id} className="text-green-500 p-2 active:bg-green-50 rounded disabled:opacity-40" title="Marchează Livrată"><CheckCircle2 size={18}/></button>}<button onClick={(e) => { e.stopPropagation(); handleContextMenu(e, cmd.id); }} className="text-slate-400 px-4 py-2 text-xl font-bold active:bg-slate-100 rounded">⋮</button></div></div></div></div> ) })}</div>
+            <div className="md:hidden space-y-3 pb-20">{paginatedOrders.length === 0 ? <div className="text-center p-10 text-slate-400">{t('no_orders_mobile')}</div> : paginatedOrders.map(cmd => { const st = isSurveyJob(cmd.id) ? {label:'RELEVEU',color:'#0891b2'} : getBadgeStyle(cmd.status, 'status'); const agent = cmd.expand?.agent_vanzari_ref?.nume || '-'; const log = getLogisticsInfo(cmd); const hasFolder = !!cmd.path_nas; return ( <div key={cmd.id} data-order-touch={cmd.id} onContextMenu={event => handleContextMenu(event, cmd.id)} onClick={() => router.push(`/comenzi/${cmd.id}`)} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 flex flex-col gap-2 relative active:scale-[0.99] transition-all duration-200" style={{ backgroundColor: problemOrderIds.includes(cmd.id) ? '#fee2e2' : highlights[cmd.id] || (isSurveyJob(cmd.id) ? '#ecfeff' : 'white') }}><div className="flex justify-between items-start"><div className="flex gap-2 items-center flex-wrap" onClick={(e) => e.stopPropagation()}>{archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="h-5 w-5"/>}{embedded && <CalendarOrderHandle order={cmd} disabled={calendarReadOnly} surface="mobile"/>}<input type="text" className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-bold w-20 min-w-0 border border-transparent focus:border-blue-400 focus:bg-white outline-none disabled:opacity-50" data-ui-type="ordersNumber" value={getIbeeValue(cmd)} disabled={savingIbeeId === cmd.id} placeholder={t('no_id')} onChange={(e) => setIbeeEdits((prev) => ({ ...prev, [cmd.id]: e.target.value }))} onBlur={() => handleIbeeSave(cmd.id)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }} />{cmd.in_productie && <span className="text-[10px] text-green-600 bg-green-50 px-1 rounded font-bold">{t('plan_badge')}</span>}{hasFolder && <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold flex items-center gap-1 border border-blue-100"><FolderCheck size={10}/> {t('folder_badge')}</span>}</div><OrderStatusBadge label={st.label} color={st.color} /></div><div><h4 data-ui-type="ordersClient" className="font-bold text-slate-800 text-sm leading-tight">{cmd.client}</h4><p data-ui-type="ordersTitle" className="text-xs text-slate-500 mt-0.5">{cmd.titlu}</p></div><div className="flex justify-between items-center mt-1"><div className="text-xs text-slate-400 flex items-center gap-1"><span className="uppercase font-bold text-[9px]">{t('agent_label')}</span> {agent}</div><div className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${log.class}`}>{log.icon} {log.label}</div></div><div className="flex flex-col gap-1 border-t border-slate-100 pt-2 mt-1"><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_utilaje, cmd.expand?.tags_utilaje)}</div><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_persoane, cmd.expand?.tags_persoane)}</div><div className="flex justify-between items-center mt-1"><div>{renderDeadline(cmd)}{deliveredOnlyView&&!hiddenCols.includes('livrata_la')&&<span className="mt-1 block text-xs text-black">Livrată: {deliveryDate(cmd.livrata_la)}</span>}</div><div className="flex items-center gap-1">{!isSurveyJob(cmd.id) && !isOrderDelivered(cmd.status, statusesList) && <button onClick={(e) => handleMarkLivrata(cmd.id, e)} disabled={markingLivrataId === cmd.id} className="text-green-500 p-2 active:bg-green-50 rounded disabled:opacity-40" title="Marchează Livrată"><CheckCircle2 size={18}/></button>}<button onClick={(e) => { e.stopPropagation(); handleContextMenu(e, cmd.id); }} className="text-slate-400 px-4 py-2 text-xl font-bold active:bg-slate-100 rounded">⋮</button></div></div></div></div> ) })}</div>
             </>
           )}
 
@@ -854,7 +868,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                   onUpdate={async () => {
                       const container = document.getElementById('app-scroll-container');
                       const savedScroll = container ? container.scrollTop : 0;
-                      await fetchOrders(true);
+                      fetchOrders();
                       if (container) requestAnimationFrame(() => { container.scrollTop = savedScroll; });
                   }} 
                   isInSarcinileMele={false}
@@ -891,7 +905,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
           {articlePreviewEnabled && hoverTooltip && hoverTooltip.visible && hoverTooltip.data && hoverTooltip.type === 'details' && (
               <div style={{ top: Math.min(Math.max(8, window.innerHeight - 460), hoverTooltip.y), left: Math.min(window.innerWidth - 320, hoverTooltip.x) }} className="fixed z-[9999] bg-white p-4 shadow-2xl border border-slate-300 rounded-lg w-80 text-sm animate-in fade-in zoom-in duration-100 pointer-events-none">
                       <div className="font-bold text-slate-800 border-b pb-2 mb-2 uppercase text-xs tracking-wider bg-slate-50 -mx-4 -mt-4 p-4 rounded-t-lg">📋 {t('order_details_tooltip')}</div>
-                      {hoverTooltip.data.elemente_oferta && hoverTooltip.data.elemente_oferta.length > 0 && (<div className="mb-3"><h4 className="font-bold text-xs text-slate-500 uppercase mb-1">{t('articles_label')}</h4><ul className="list-disc list-inside space-y-2 max-h-[50vh] overflow-hidden">{hoverTooltip.data.elemente_oferta.map((el: any, idx: number) => (<li key={idx} className="text-slate-700 text-xs"><span className="font-bold">{el.cantitate} {el.um}</span> - {el.denumire}{String(el.descriere || '').trim() && <p className="mt-0.5 whitespace-pre-wrap break-words pl-4 text-[11px] text-slate-500">{el.descriere}</p>}</li>))}</ul></div>)}
+                      {hoverTooltip.data.elemente_oferta && hoverTooltip.data.elemente_oferta.length > 0 && (<div className="mb-3"><h4 className="font-bold text-xs text-slate-500 uppercase mb-1">{t('articles_label')}</h4><ul className="list-disc list-inside space-y-2 max-h-[50vh] overflow-hidden">{hoverTooltip.data.elemente_oferta.map((el, idx: number) => (<li key={idx} className="text-slate-700 text-xs"><span className="font-bold">{el.cantitate} {el.um}</span> - {el.denumire}{String(el.descriere || '').trim() && <p className="mt-0.5 whitespace-pre-wrap break-words pl-4 text-[11px] text-slate-500">{el.descriere}</p>}</li>))}</ul></div>)}
                       {hoverTooltip.data.descriere && (<div><h4 className="font-bold text-xs text-slate-500 uppercase mb-1">{t('notes')}:</h4><p className="text-slate-600 text-xs whitespace-pre-wrap bg-yellow-50 p-2 rounded border border-yellow-100">{hoverTooltip.data.descriere}</p></div>)}
               </div>
           )}

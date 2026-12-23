@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as jsx from 'react/jsx-runtime';
 import {renderToStaticMarkup} from 'react-dom/server';
-function load(file,imports){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module,exports:module.exports,require:name=>{assert(name in imports,name);return imports[name];},Date,Intl});return module.exports;}
+function load(file,imports){const testModule={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module: testModule,exports:testModule.exports,require:name=>{assert(name in imports,name);return imports[name];},Date,Intl});return testModule.exports;}
 const usage=load('lib/quickQuoteUsage.ts',{});
 const costs=load('lib/surveyAnalysisCosts.ts',{'./quickQuoteUsage':usage});
 const View=load('components/SurveyAnalysisCosts.tsx',{'react/jsx-runtime':jsx,'@/lib/quickQuoteUsage':usage,'@/lib/surveyAnalysisCosts':costs}).default;

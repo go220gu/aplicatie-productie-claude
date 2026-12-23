@@ -7,7 +7,7 @@ const VAPID_PUBLIC =
     ? (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY as string)
     : "";
 
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const rawData = atob(base64);
@@ -52,9 +52,9 @@ export async function subscribeAndSavePush(): Promise<boolean> {
       keys: { p256dh: keys.p256dh, auth: keys.auth },
     });
     return true;
-  } catch (e: any) {
-    if (e?.status === 400) return true;
-    console.warn("pushSubscribe failed", e?.message || e);
+  } catch (e) {
+    if (e && typeof e === "object" && "status" in e && e.status === 400) return true;
+    console.warn("pushSubscribe failed", e instanceof Error ? e.message : String(e));
     return false;
   }
 }

@@ -11,6 +11,7 @@ const Context=createContext<State>({enabled:false,loaded:false,inbox:[],error:''
 export const useNotificationCenter=()=>useContext(Context);
 export default function NotificationCenterProvider({children,serverEnabled=false}:{children:ReactNode;serverEnabled?:boolean}){
   const {user}=useAuth(),actor=String(user?.id||''),[state,setState]=useState<Omit<State,'refresh'> & {actor:string}>({enabled:false,loaded:false,inbox:[],error:'',publicKey:'',pushConfigured:false,queued:{pending:0,failed:0},actor:''} as Omit<State,'refresh'> & {actor:string}),audio=useRef<AudioContext|null>(null),seen=useRef<Set<string>|null>(null),generation=useRef(0);
+  const invalidate = useCallback(() => { generation.current++; }, []);
   const sync = useRef<ReturnType<typeof createNotificationSync> | null>(null);
   const readSnapshot = useCallback(async (isCurrent: () => boolean) => {
     const issued = ++generation.current;
@@ -90,7 +91,7 @@ export default function NotificationCenterProvider({children,serverEnabled=false
     document.addEventListener('pointerdown', unlock);
     navigator.serviceWorker?.addEventListener('message', changed);
     return () => {
-      alive = false; generation.current++; worker.stop();
+      alive = false; invalidate(); worker.stop();
       if (sync.current === worker) sync.current = null;
       if (unsubscribe) void unsubscribe().catch(() => {});
       clearInterval(timer); clearTimeout(debounce);
@@ -101,7 +102,7 @@ export default function NotificationCenterProvider({children,serverEnabled=false
       document.removeEventListener('pointerdown', unlock);
       navigator.serviceWorker?.removeEventListener('message', changed);
     };
-  }, [actor, readSnapshot, serverEnabled]);
+  }, [actor, readSnapshot, serverEnabled, invalidate]);
   useEffect(()=>{
     if(!actor)return;let token=pb.authStore.token;
     return pb.authStore.onChange((next,record)=>{

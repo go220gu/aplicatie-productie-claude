@@ -64,7 +64,7 @@ export default function WorkflowEditor({ target, showTemplates = false, onClose 
     } });
     const stop = watchWorkflow(work.invalidate, () => [root], () => view ? { [root]: view } : {});
     return () => { work.stop(); controller.abort(); stop(); };
-  }, [root, revision, signature]);
+  }, [root, revision, signature, view]);
   const close = () => { if (!busyRef.current && (!view || !dirty || window.confirm('Închizi workflow-ul și renunți la modificările nesalvate?'))) onClose(); };
   const reload = () => { if (!busyRef.current && (!dirty || window.confirm('Reîncarci workflow-ul și renunți la modificările nesalvate?'))) { setView(null); setError(''); setAttempt(value => value + 1); } };
   const save = async () => {

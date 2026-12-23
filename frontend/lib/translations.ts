@@ -275,7 +275,6 @@ export const translations: Record<Locale, Record<string, string>> = {
     sort_label: 'Sortare:',
     sort_drag: 'Drag & Drop',
     sort_created: 'Data Creării',
-    logistics: 'Logistică',
     machines: 'Utilaje',
     team: 'Echipa',
     prior_short: 'Prior.',
@@ -304,7 +303,6 @@ export const translations: Record<Locale, Record<string, string>> = {
     pickup_sede: 'Ridicare Sediu',
     assembly_label: 'Montaj',
     transe_short: 'Tranșe',
-    transe: 'TRANȘE',
     na: 'N/A',
 
     // Clients page
@@ -1056,7 +1054,6 @@ export const translations: Record<Locale, Record<string, string>> = {
     sort_label: 'Sort:',
     sort_drag: 'Drag & Drop',
     sort_created: 'Created date',
-    logistics: 'Logistics',
     machines: 'Machines',
     team: 'Team',
     prior_short: 'Prior.',
@@ -1085,7 +1082,6 @@ export const translations: Record<Locale, Record<string, string>> = {
     pickup_sede: 'Pickup (office)',
     assembly_label: 'Assembly',
     transe_short: 'Instalments',
-    transe: 'INSTALMENTS',
     na: 'N/A',
 
     clients_library: 'Clients Library',

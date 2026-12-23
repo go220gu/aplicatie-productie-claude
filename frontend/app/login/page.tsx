@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from 'next/image';
 import { useState, useEffect, Suspense } from "react";
 import pb from "@/lib/pocketbase";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,7 +31,7 @@ function LoginContent() {
                 const url = pb.files.getUrl(list.items[0], list.items[0].logo);
                 setAppLogo(url);
             }
-        } catch(e) {}
+        } catch {}
     };
     fetchLogo();
   }, []);
@@ -70,9 +71,9 @@ function LoginContent() {
       router.push(target);
       router.refresh(); 
 
-    } catch (err: any) {
-      const msg = err?.message || err?.response?.message || "";
-      setError(msg.includes("Failed to authenticate") || err?.status === 400 ? t("login_error_bad_credentials") : (msg || t("login_error_bad_credentials")));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setError(msg.includes("Failed to authenticate") || (typeof err === "object" && err !== null && "status" in err && err.status === 400) ? t("login_error_bad_credentials") : (msg || t("login_error_bad_credentials")));
       console.error(err);
     } finally {
       setLoading(false);
@@ -85,7 +86,7 @@ function LoginContent() {
         
         <div className="text-center mb-8 flex flex-col items-center">
           {appLogo ? (
-              <img 
+              <PreviewImage unoptimized width={1024} height={768} loading="eager"
                 src={appLogo} 
                 alt="Logo App" 
                 className="h-20 w-auto object-contain mb-4" 

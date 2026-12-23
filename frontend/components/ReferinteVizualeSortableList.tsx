@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from 'next/image';
 import React from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -19,7 +20,7 @@ export type ReferintaListItem =
         nume_original?: string;
         collectionId?: string;
         collectionName?: string;
-        [key: string]: any;
+        [key: string]: unknown;
       };
     }
   | { type: "separator"; orderIndex: number; id: string; titlu?: string };
@@ -126,7 +127,7 @@ function SortableReferintaRow({
         className="flex items-center gap-3 flex-1 min-w-0 text-left"
       >
         {isReferintaImage(item.data.imagine) && thumbUrl ? (
-          <img
+          <PreviewImage unoptimized width={40} height={40}
             src={thumbUrl}
             alt=""
             className="w-10 h-10 rounded object-cover border border-slate-200 shrink-0 bg-slate-50"

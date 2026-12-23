@@ -11,7 +11,7 @@ import {useRouter} from 'next/navigation';
 import React, { useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarCheck2, Check, Eye, Pin, MoveUpRight, SlidersHorizontal, Ruler } from "lucide-react";
+import { CalendarCheck2, Check, Eye, Pin, SlidersHorizontal, Ruler } from "lucide-react";
 import { CALENDAR_WINDOW_MIME, calendarTransferId, readTrustedCalendarWindowDrag, registerCalendarWindowDrag, type CalendarWindowDrag } from '@/lib/calendarWindows';
 import { CALENDAR_COLOR_LEGEND, getCalendarColor, isShelfDay, normalizeColorId, type CalendarEntry } from "@/lib/calendarWeek";
 import { MachineProgressBars, type OrderMachineProgress } from "@/components/CalendarMachineBar";
@@ -167,13 +167,14 @@ export default function CalendarSlotCell({
   const router=useRouter();
   const hasWorkflowProblem = !!entry?.comanda && problemOrderIds.includes(entry.comanda);
   const survey=isSurveyJob(entry?.comanda);
-  const color = survey&&!hasWorkflowProblem ? {bg:'bg-cyan-50',border:'border-cyan-500',text:'text-cyan-950'} : getCalendarColor(hasWorkflowProblem ? 'red' : entry?.color);
+  const cardColor = entry?.orderInProduction ? 'amber' : entry?.color;
+  const color = getCalendarColor(cardColor);
   const cmd = entry?.expand?.comanda;
   const isDone = !!entry?.done;
   const cellNotes = entry?.notes?.trim() || "";
   const legendLabel = survey ? 'RELEVEU' : isDone
     ? CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === "done")?.label
-    : CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === normalizeColorId(entry?.color))?.label;
+    : CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === normalizeColorId(cardColor))?.label;
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     opacity: isDragging ? 0.45 : 1,
@@ -196,7 +197,7 @@ export default function CalendarSlotCell({
         if (isReadOnly || !onWindowDrop || !windowUserId || !e.dataTransfer.types.includes(CALENDAR_WINDOW_MIME)) return;
         e.preventDefault(); e.stopPropagation();
         const payload = readTrustedCalendarWindowDrag(e.dataTransfer.getData(CALENDAR_WINDOW_MIME), windowUserId, window.location.origin);
-        if (payload) onWindowDrop(payload, dayKey, slot, e.shiftKey);
+        if (payload) onWindowDrop(payload, dayKey, slot, e.shiftKey || payload.clone);
       }}
       style={style}
       role="button"
@@ -225,7 +226,7 @@ export default function CalendarSlotCell({
       className={`relative w-full text-left rounded-[3px] border transition select-none ${S.cell} ${
         "h-auto min-h-full"
       } ${
-        hasWorkflowProblem ? 'bg-red-100 border-red-400 text-red-950' : survey ? 'bg-cyan-50 border-cyan-500 text-cyan-950' : isDone
+        hasWorkflowProblem && !isDone && !entry?.orderInProduction ? 'bg-red-100 border-red-400 text-red-950' : survey ? 'bg-cyan-50 border-cyan-500 text-cyan-950' : isDone
           ? "bg-emerald-50 border-emerald-500 text-emerald-950"
           : `${color.bg} ${color.border} ${color.text}`
       } ${
@@ -237,32 +238,20 @@ export default function CalendarSlotCell({
       } ${isDone ? "outline outline-2 outline-offset-[-2px] outline-emerald-600 shadow-[inset_0_0_0_1px_rgba(5,150,105,0.35)]" : ""}`}
       data-workflow-problem={hasWorkflowProblem || undefined}
     >
+      {hasWorkflowProblem && (isDone || entry?.orderInProduction) && (
+        <span title="Problemă semnalată" aria-label="Problemă semnalată" className="absolute bottom-1 left-1 z-10 rounded-full bg-red-700 px-1 text-xs font-bold text-white">!</span>
+      )}
       {entry && (
         <div className={`absolute z-10 flex items-center gap-0.5 ${S.actions}`}>
           {survey&&entry.comanda&&<Link href={`/relevee?id=${entry.comanda}`} prefetch={false} aria-label="Deschide releveul" title="Deschide releveul" className={`rounded border border-cyan-200 bg-white/95 text-cyan-700 ${S.btn}`} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}><Ruler size={S.icon}/></Link>}
           {survey&&entry.comanda&&!isReadOnly&&<SurveyJobDeleteButton id={entry.comanda} className={`rounded border bg-white/95 ${S.btn}`} size={S.icon}/>}
-          {operationEditingEnabled && !survey && !isReadOnly && onEditProduction && <button type="button" aria-label="Editează starea operațiilor" title="Progres, Gata / Redeschide, Problemă" className={`rounded-[2px] border border-indigo-200 bg-white/95 text-indigo-700 ${S.btn}`} onPointerDown={event=>event.stopPropagation()} onMouseDown={event=>event.stopPropagation()} onClick={event=>{event.preventDefault();event.stopPropagation();onMouseLeave();onEditProduction(event.currentTarget);}}><SlidersHorizontal size={S.icon}/></button>}
-          {!isReadOnly && allowWindowDrag && windowUserId && onWindowDrop && <button
-            type="button" draggable
-            aria-label="Trage cartonașul între ferestre"
-            title="Trage de aici în altă fereastră de calendar · Shift: clonă"
-            onClick={e => { e.preventDefault(); e.stopPropagation(); }}
-            onPointerDown={e => e.stopPropagation()}
-            onMouseDown={e => e.stopPropagation()}
-            onDragStart={e => {
-              e.stopPropagation(); onMouseLeave();
-              const payload: CalendarWindowDrag = { version: 1, transferId: calendarTransferId(), origin: window.location.origin, userId: windowUserId, entryId: entry.id, sourceDay: dayKey, sourceSlot: slot, clone: e.shiftKey, startedAt: Date.now() };
-              if (!registerCalendarWindowDrag(payload)) { e.preventDefault(); window.alert('Transferul între ferestre necesită stocarea locală a browserului. Permite stocarea pentru această aplicație.'); return; }
-              e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData(CALENDAR_WINDOW_MIME, JSON.stringify(payload));
-              e.dataTransfer.setDragImage(e.currentTarget.closest('[data-calendar-cell]') as HTMLElement, 15, 15);
-            }}
-            className={`hidden sm:inline-flex cursor-grab rounded-[2px] border border-indigo-200 bg-white/95 text-indigo-700 ${S.btn}`}
-          ><MoveUpRight size={S.icon}/></button>}
-          {!survey&&<CalendarProgressButton target={entry.comanda || undefined} className={S.btn} size={S.icon}/>}
+          {operationEditingEnabled && !survey && !isReadOnly && onEditProduction ? <button type="button" aria-label="Editează starea operațiilor" title="Progres, Gata / Redeschide, Problemă" className={`rounded-[2px] border border-indigo-200 bg-white/95 text-indigo-700 ${S.btn}`} onPointerDown={event=>event.stopPropagation()} onMouseDown={event=>event.stopPropagation()} onClick={event=>{event.preventDefault();event.stopPropagation();onMouseLeave();onEditProduction(event.currentTarget);}}><SlidersHorizontal size={S.icon}/></button> : !survey && <CalendarProgressButton target={entry.comanda || undefined} className={S.btn} size={S.icon}/>}
           {!isReadOnly && onToggleDone && (
             <button
               type="button"
-              title={isDone ? "Marchează ca nelivrat" : "Marchează ca livrat / terminat"}
+              data-tour={entry.comanda && !survey ? 'order-delivery' : undefined}
+              aria-pressed={isDone}
+              title={entry.comanda && !survey ? (isDone ? "Treci comanda în producție" : "Marchează comanda ca livrată") : (isDone ? "Marchează ca neterminat" : "Marchează ca terminat")}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -386,7 +375,15 @@ export default function CalendarSlotCell({
         )}
         {!survey&&<WorkflowOverview target={entry?.comanda || undefined} fallback={production.length > 0 ? <MachineProgressBars items={production} orderId={entry?.comanda || undefined} /> : null}/>}
       </div>
-      {entry && !isReadOnly && <CalendarWorkDragHandle attributes={attributes} listeners={listeners} setActivatorNodeRef={setActivatorNodeRef} className="absolute bottom-0.5 right-0.5 z-10 !h-5 !w-5" />}
+      {entry && !isReadOnly && <CalendarWorkDragHandle attributes={attributes} listeners={listeners} setActivatorNodeRef={setActivatorNodeRef}
+        onWindowDrag={allowWindowDrag && windowUserId && onWindowDrop ? e => {
+              e.stopPropagation(); onMouseLeave();
+              const payload: CalendarWindowDrag = { version: 1, transferId: calendarTransferId(), origin: window.location.origin, userId: windowUserId, entryId: entry.id, sourceDay: dayKey, sourceSlot: slot, clone: e.shiftKey, startedAt: Date.now() };
+              if (!registerCalendarWindowDrag(payload)) { e.preventDefault(); window.alert('Transferul între ferestre necesită stocarea locală a browserului. Permite stocarea pentru această aplicație.'); return; }
+              e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData(CALENDAR_WINDOW_MIME, JSON.stringify(payload));
+              e.dataTransfer.setDragImage(e.currentTarget.closest('[data-calendar-cell]') as HTMLElement, 15, 15);
+        } : undefined}
+        className="absolute bottom-0.5 right-0.5 z-10 !h-5 !w-5" />}
     </div>
   );
 }

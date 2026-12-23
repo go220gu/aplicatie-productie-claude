@@ -70,8 +70,8 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         requestKey: null,
       });
       const last = (res?.items || []).find(
-        (it: any) => it?.created && bucharestDayKeyFromRecordCreated(String(it.created)) === todayKey
-      ) as any;
+        (it) => it?.created && bucharestDayKeyFromRecordCreated(String(it.created)) === todayKey
+      );
       if (!last) {
         setCurrentStatus("Nu ai pontaj înregistrat azi.");
         return;
@@ -171,7 +171,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
           <input
             type="text"
             className={`w-full border border-slate-200 rounded-xl px-4 focus:ring-2 focus:ring-blue-500 outline-none ${inputPy}`}
-            placeholder={t("pontaj_exception_placeholder")}
+            data-tour="exception" placeholder={t("pontaj_exception_placeholder")}
             value={exception}
             onChange={(e) => setException(e.target.value)}
           />
@@ -194,7 +194,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
             )}
             <button
               type="button"
-              onClick={captureGeo}
+              data-tour="location" onClick={captureGeo}
               className={`mt-2 font-semibold text-blue-600 hover:text-blue-800 ${large ? "text-base" : "text-xs"}`}
             >
               {t("pontaj_geo_refresh")}
@@ -210,7 +210,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         )}
 
         {currentStatus && (
-          <div
+          <div data-tour="state"
             className={`rounded-xl border border-blue-100 bg-blue-50 text-blue-900 px-3 py-2 ${
               large ? "text-base font-medium" : "text-sm"
             }`}
@@ -223,7 +223,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
           <button
             type="button"
             disabled={!!submitting || !deviceId}
-            onClick={() => submit("sosire")}
+            data-tour="arrival" onClick={() => submit("sosire")}
             className={`rounded-2xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-colors ${btnPy}`}
           >
             {submitting === "sosire" ? "…" : t("pontaj_btn_arrival")}
@@ -231,7 +231,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
           <button
             type="button"
             disabled={!!submitting || !deviceId}
-            onClick={() => submit("plecare")}
+            data-tour="departure" onClick={() => submit("plecare")}
             className={`rounded-2xl font-bold text-white bg-slate-700 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-colors ${btnPy}`}
           >
             {submitting === "plecare" ? "…" : t("pontaj_btn_departure")}
@@ -239,7 +239,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         </div>
 
         {lastMessage && (
-          <div
+          <div data-tour="result"
             className={`flex items-start gap-2 rounded-xl p-3 ${
               large ? "text-base" : "text-sm"
             } ${

@@ -23,7 +23,9 @@ export function sanitizeFilterTerm(term: string) {
   return term.replaceAll('"', '\\"').trim();
 }
 
-export function getTypologyIdFromTask(task: any): string | null {
+export type TaskWithTypology = { typology?: string | { id: string } | null; done?: boolean };
+
+export function getTypologyIdFromTask(task: TaskWithTypology | null | undefined): string | null {
   const t = task?.typology;
   if (!t) return null;
   if (typeof t === "string") return t;
@@ -41,13 +43,12 @@ export function sortTypologies(list: PersonalTaskTypology[]) {
 }
 
 export async function fetchPersonalTaskTypologies(userId: string): Promise<PersonalTaskTypology[]> {
-  const res = await pb.collection(COLLECTION_PERSONAL_TASK_TYPOLOGIES).getFullList({
+  const res = await pb.collection(COLLECTION_PERSONAL_TASK_TYPOLOGIES).getFullList<PersonalTaskTypology>({
     filter: `user="${sanitizeFilterTerm(userId)}"`,
     sort: "sort_order,name",
     requestKey: null,
   });
-  const items = (res as any)?.items || res || [];
-  return sortTypologies(items as PersonalTaskTypology[]);
+  return sortTypologies(res);
 }
 
 export function getTypologyMeta(
@@ -58,7 +59,7 @@ export function getTypologyMeta(
   return typologies.find((x) => x.id === typologyId) || null;
 }
 
-export function countTasksByTypology(tasks: any[], typologies: PersonalTaskTypology[]) {
+export function countTasksByTypology(tasks: TaskWithTypology[], typologies: PersonalTaskTypology[]) {
   const counts: Record<string, number> = { __none__: 0 };
   for (const ty of typologies) counts[ty.id] = 0;
   for (const t of tasks) {
@@ -69,7 +70,7 @@ export function countTasksByTypology(tasks: any[], typologies: PersonalTaskTypol
   return counts;
 }
 
-export type PersonalTaskDisplayRow =
+export type PersonalTaskDisplayRow<T extends TaskWithTypology = TaskWithTypology> =
   | { kind: "active_section"; count: number }
   | {
       kind: "typology_section";
@@ -80,7 +81,7 @@ export type PersonalTaskDisplayRow =
     }
   | { kind: "done_parent_section"; label: string; count: number; sectionKey: string }
   | { kind: "done_group_section"; label: string; count: number; sectionKey: string }
-  | { kind: "task"; task: any };
+  | { kind: "task"; task: T };
 
 export function typologySectionKey(typology: PersonalTaskTypology | null | undefined): string {
   return typology?.id ? `ty:${typology.id}` : "ty:__none__";
@@ -95,12 +96,12 @@ export function doneGroupSectionKey(doneKey: string): string {
 }
 
 /** Filtrează taskurile din secțiunile de tipologie restrânse. */
-export function filterDisplayRowsByCollapsed(
-  rows: PersonalTaskDisplayRow[],
+export function filterDisplayRowsByCollapsed<T extends TaskWithTypology>(
+  rows: PersonalTaskDisplayRow<T>[],
   collapsed: Set<string>
-): PersonalTaskDisplayRow[] {
+): PersonalTaskDisplayRow<T>[] {
   if (!collapsed.size) return rows;
-  const out: PersonalTaskDisplayRow[] = [];
+  const out: PersonalTaskDisplayRow<T>[] = [];
   let mode: "active" | "done" | null = null;
   let hideActiveTypologyTasks = false;
   let hideDoneParent = false;
@@ -152,13 +153,13 @@ export function collectTypologySectionKeys(rows: PersonalTaskDisplayRow[]): stri
     .map((r) => r.sectionKey);
 }
 
-export function buildPersonalTaskDisplayRows(
-  tasks: any[],
+export function buildPersonalTaskDisplayRows<T extends TaskWithTypology>(
+  tasks: T[],
   typologies: PersonalTaskTypology[],
   selectedTypologyFilter: "all" | "none" | string,
-  getTaskDoneIso: (t: any) => string | null
-): PersonalTaskDisplayRow[] {
-  const matchesTypologyFilter = (t: any) => {
+  getTaskDoneIso: (t: T) => string | null
+): PersonalTaskDisplayRow<T>[] {
+  const matchesTypologyFilter = (t: T) => {
     const tid = getTypologyIdFromTask(t);
     if (selectedTypologyFilter === "all") return true;
     if (selectedTypologyFilter === "none") return !tid;
@@ -169,7 +170,7 @@ export function buildPersonalTaskDisplayRows(
   const active = filtered.filter((t) => !t?.done);
   const doneRaw = filtered.filter((t) => !!t?.done);
 
-  const getDoneKey = (task: any) => {
+  const getDoneKey = (task: T) => {
     const iso = getTaskDoneIso(task);
     return iso ? String(iso).slice(0, 10) : "unknown";
   };
@@ -183,7 +184,7 @@ export function buildPersonalTaskDisplayRows(
     return 0;
   });
 
-  const rows: PersonalTaskDisplayRow[] = [];
+  const rows: PersonalTaskDisplayRow<T>[] = [];
   const sortedTy = sortTypologies(typologies);
 
   if (selectedTypologyFilter === "all") {

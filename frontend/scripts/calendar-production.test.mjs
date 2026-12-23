@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-const module={exports:{}};
-vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/calendarProduction.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports});
-const {activeCalendarEntry,activeMachinePlan,terminalProductionOrder,calendarProductionStatus}=module.exports;
+const testModule={exports:{}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/calendarProduction.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module: testModule,exports:testModule.exports});
+const {activeCalendarEntry,activeMachinePlan,terminalProductionOrder,calendarProductionStatus}=testModule.exports;
 test('Active calendar excludes the waiting drawer, completed entries and invalid dates',()=>{
  assert(activeCalendarEntry({day:'2026-11-13',done:false}));assert(activeCalendarEntry({day:'2026-01-01'}),'Overdue unfinished work remains active');
  for(const entry of [{day:'0000-00-00'},{day:'2026-02-30'},{day:'2026-11-13',done:true},{day:''}])assert.equal(activeCalendarEntry(entry),false);

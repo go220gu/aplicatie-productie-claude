@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
-const module = { exports: {} };
-vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/teamActivity.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module, exports: module.exports });
-const team = module.exports, plain = value => JSON.parse(JSON.stringify(value));
+const testModule = { exports: {} };
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/teamActivity.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: testModule, exports: testModule.exports });
+const team = testModule.exports, plain = value => JSON.parse(JSON.stringify(value));
 test('directory excludes self and requests only public team fields and existing favorites', async () => {
   const reads = [], controller = new AbortController();
   const pb = { collection: name => ({ getFullList: async options => { reads.push({ name, options }); return [{ id: 'self', name: 'Me' }, { id: 'col', nume_complet: 'Colegul' }]; }, getOne: async (id, options) => { reads.push({ name, id, options }); return { id, pinned_colleagues: ['col', 'hidden', 'col'] }; } }) };

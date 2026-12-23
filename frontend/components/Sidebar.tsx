@@ -1,9 +1,10 @@
 "use client";
+import { useNotificationPermission, refreshNotificationPermission } from "@/hooks/useNotificationPermission";
 import { useNotificationCenter } from './NotificationCenterProvider';
 import NotificationCenterBell from './NotificationCenterBell';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 import { allowAppNavigation } from '@/lib/saveFeedback';
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import pb from '@/lib/pocketbase';
@@ -31,7 +32,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   const transfersEnabled = useAppFeature('receiptStockTransfers');
   const pathname = usePathname();
   const router = useRouter();
-  const [userModel, setUserModel] = useState<any>(pb.authStore.model);
+  const [userModel, setUserModel] = useState<typeof pb.authStore.record>(pb.authStore.model);
   
   const [isOpen, setIsOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -76,7 +77,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   const { can, loading: permLoading } = usePermissions();
   const sidebarStorageScope = String(userModel?.id || 'anonymous');
   const { unreadUtilaje } = useOperatorChatUnread();
-  const [permStatus, setPermStatus] = useState("default");
+  const permStatus = useNotificationPermission();
 
   useEffect(() => {
       const toggle = () => toggleSidebar();
@@ -87,9 +88,9 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   // The rail has a fixed footprint; opening the account menu never resizes pages.
   useEffect(() => { onToggle?.(false); }, [onToggle]);
   
-  useEffect(() => { if (typeof window !== "undefined" && "Notification" in window) setPermStatus(Notification.permission); }, []);
 
-  const [notificari, setNotificari] = useState<any[]>([]);
+  type Notice = { id: string; link: string; created: string; text: string; citit: boolean };
+  const [notificari, setNotificari] = useState<Notice[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showHistory, setShowHistory] = useState(false); 
   const [ordersMeta, setOrdersMeta] = useState<Record<string, string>>({});
@@ -100,14 +101,23 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
 
   useEffect(() => { const unsubscribe = pb.authStore.onChange((token, model) => setUserModel(model)); return () => { unsubscribe(); }; }, []);
 
-  const fetchNotificari = async () => {
+  const noticeVersion = useRef(0);
+  useEffect(() => {
+    noticeVersion.current++;
+    setNotificari([]);
+    setOrdersMeta({});
+    setExpandedGroups({});
+  }, [userModel?.id]);
+  const fetchNotificari = useCallback(() => {
         if (!notificationCenter.loaded || notificationCenter.enabled) return;
         const userId = userModel?.id;
         if (!userId) return;
+        const version = ++noticeVersion.current;
+        const outdated = () => version !== noticeVersion.current || userId !== pb.authStore.model?.id;
         const filter = showHistory ? `user_id="${userId}"` : `user_id="${userId}" && citit=false`;
-        try {
-            pb.autoCancellation(false);
-            const res = await pb.collection('notificari').getList(1, 50, { filter, sort: '-created', requestKey: null });
+        pb.autoCancellation(false);
+        return pb.collection('notificari').getList<Notice>(1, 50, { filter, sort: '-created', requestKey: null }).then(async res => {
+            if (outdated()) return;
             const nextNotifications = res.items.filter((item) => !machineAlertInfo(item.link));
             setNotificari(previous => JSON.stringify(previous) === JSON.stringify(nextNotifications) ? previous : nextNotifications);
             const idsToFetch = new Set<string>();
@@ -116,16 +126,17 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                 if (id && !ordersMetaRef.current[id]) idsToFetch.add(id);
             });
             if (idsToFetch.size > 0) {
-                const filterExpr = Array.from(idsToFetch).map(id => `id="${id}"`).join(' || ');
+                const filterExpr = Array.from(idsToFetch).map(id => pb.filter('id={:id}', { id })).join(' || ');
                 const records = await pb.collection('comenzi').getFullList({ filter: filterExpr, fields: 'id,ibee_id,client,titlu', requestKey: null });
+                if (outdated()) return;
                 setOrdersMeta(prev => {
                     const newState = { ...prev };
                     records.forEach(r => { newState[r.id] = `${r.ibee_id ? '[IBEE]' : '[COT]'} ${r.client} - ${r.titlu}`; });
                     return newState;
                 });
             }
-        } catch(e) { console.error("Fetch notif error:", e); }
-  };
+        }).catch(e => console.error("Fetch notif error:", e));
+  }, [notificationCenter.loaded, notificationCenter.enabled, userModel?.id, showHistory]);
 
   useEffect(() => {
     if (!notificationCenter.loaded || notificationCenter.enabled || notificationCenter.error) return;
@@ -134,12 +145,12 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
     const interval = setInterval(focused, 5000);
     window.addEventListener('focus', focused);
     return () => { clearInterval(interval); window.removeEventListener('focus', focused); };
-  }, [userModel, showHistory, notificationCenter.loaded, notificationCenter.enabled, notificationCenter.error]);
+  }, [fetchNotificari, notificationCenter.loaded, notificationCenter.enabled, notificationCenter.error]);
 
   const handleRequestPermission = async () => {
       if (!("Notification" in window)) return alert(t('browser_no_support'));
       const res = await Notification.requestPermission();
-      setPermStatus(res);
+      refreshNotificationPermission();
       if (res === 'granted') new Notification(t('notifications_active'), { body: "Vei primi alerte aici." });
   };
   const markAsRead = async (id: string, e?: React.MouseEvent) => {
@@ -149,30 +160,30 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
           setNotificari(prev => prev.filter(n => n.id !== id));
       }
       try { await pb.collection('notificari').update(id, { citit: true }); } catch (err) {
-          console.warn("Notificare orfana, stergere...", err);
-          await pb.collection('notificari').delete(id).catch(() => {});
-          setNotificari(prev => prev.filter(n => n.id !== id));
+          console.warn("Marcarea notificării a eșuat.", err);
+          void fetchNotificari();
       }
   };
   const markAllRead = async () => {
-      if (!notificari.length) return;
+      if (!userModel?.id || !notificari.length) return;
       if (!confirm(t('confirm_mark_all_read'))) return;
       setNotificari([]);
       try {
           const unread = await pb.collection('notificari').getFullList({ filter: `user_id="${userModel.id}" && citit=false`, requestKey: null });
-          await Promise.all(unread.filter(n => !machineAlertInfo(n.link)).map(n => pb.collection('notificari').update(n.id, { citit: true }).catch(() => pb.collection('notificari').delete(n.id))));
-          fetchNotificari();
+          await Promise.all(unread.filter(n => !machineAlertInfo(n.link)).map(n => pb.collection('notificari').update(n.id, { citit: true })));
       } catch (e) { console.error(e); }
+      finally { void fetchNotificari(); }
   };
   const deleteAllHistory = async () => {
-      if(!confirm(t('confirm_delete_history'))) return;
+      if(!userModel?.id || !confirm(t('confirm_delete_history'))) return;
       setNotificari([]); 
       try {
           const all = await pb.collection('notificari').getFullList({ filter: `user_id="${userModel.id}"`, requestKey: null });
-          await Promise.all(all.filter(n => !machineAlertInfo(n.link)).map(n => pb.collection('notificari').delete(n.id).catch(err => console.warn("Skip delete err:", n.id))));
+          await Promise.all(all.filter(n => !machineAlertInfo(n.link)).map(n => pb.collection('notificari').delete(n.id)));
           alert(t('history_cleared'));
-          fetchNotificari();
+
       } catch(e) { console.error(e); alert(t('error_delete')); }
+      finally { void fetchNotificari(); }
   };
   const handleLinkClick = (link: string, id: string) => {
       if (link && !allowAppNavigation()) return;
@@ -183,7 +194,8 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   const handleLogout = () => { if (!allowAppNavigation()) return; pb.authStore.clear(); document.cookie = "pb_auth=; Max-Age=0"; router.push("/login"); };
   const toggleGroup = (linkKey: string) => { setExpandedGroups(prev => ({ ...prev, [linkKey]: !prev[linkKey] })); };
   const { locale, setLocale, t } = useLanguage();
-  const isAdmin = userModel?.roluri?.includes("admin");
+  const roles: unknown = userModel?.roluri;
+  const isAdmin = Array.isArray(roles) ? roles.includes("admin") : roles === "admin";
   const adminVisible = !!(isAdmin && can('zona_admin') !== 'none') || can('pontaj_admin') !== 'none';
   const visibleItems = preferences.order.flatMap(id => {
     const item = NAV_ITEMS.find(entry => entry.id === id);
@@ -192,12 +204,12 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   });
   const translation: Record<string,string> = { dashboard:'nav_dashboard',pontaj:'nav_pontaj',orders:'nav_orders',calendar:'nav_calendar',gantt:'nav_gantt',warehouse:'nav_magazie',clients:'nav_clients',operator:'nav_operator',hall:'home_option_hala' };
   const itemLabel = (item: (typeof NAV_ITEMS)[number]) => translation[item.id] ? t(translation[item.id]) : item.label;
-  const groupedNotifications = notificari.reduce((groups: any, notif: any) => { 
+  const groupedNotifications = notificari.reduce<Record<string, Notice[]>>((groups, notif) => {
       const key = notif.link || 'general'; 
       if (!groups[key]) groups[key] = []; 
       groups[key].push(notif); 
-      return groups; 
-  }, {});
+      return groups;
+  }, Object.create(null));
   const sortedGroupKeys = Object.keys(groupedNotifications).sort((a, b) => new Date(groupedNotifications[b][0].created).getTime() - new Date(groupedNotifications[a][0].created).getTime());
   const expandAll = () => setExpandedGroups({});
   const collapseAll = () => {
@@ -242,8 +254,8 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                 <div className="bg-slate-100/90 p-3 border-b border-slate-200 flex flex-col gap-2 shrink-0">
                     <div className="flex justify-between items-center">
                         <div className="flex gap-2">
-                            <button onClick={() => {setShowHistory(false); fetchNotificari();}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${!showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('active')}</button>
-                            <button onClick={() => {setShowHistory(true); fetchNotificari();}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('history')}</button>
+                            <button onClick={() => {setShowHistory(false);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${!showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('active')}</button>
+                            <button onClick={() => {setShowHistory(true);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('history')}</button>
                         </div>
                         <div className="flex gap-1 ml-auto mr-2">
                             <button onClick={expandAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('expand_all')}>⬇️</button>
@@ -258,12 +270,12 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                           setPushTestLoading(true);
                           try {
                             const origin = typeof window !== 'undefined' ? window.location.origin : '';
-                            const res = await fetch(origin + '/api/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notifications: [{ userId: userModel?.id, text: '📲 Test notificare push – dacă vezi asta pe ecran, push-urile funcționează.', link: '/' }] }) });
+                            const res = await fetch(origin + '/api/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token }, body: JSON.stringify({ notifications: [{ userId: userModel?.id, text: '📲 Test notificare push – dacă vezi asta pe ecran, push-urile funcționează.', link: '/' }] }) });
                             const data = await res.json();
                             if (data.error && res.status !== 200) alert(data.detail || data.error);
                             else if (data.sent > 0) alert(`✅ Trimis pe ${data.sent} dispozitiv(e). Verifică telefonul (și ecranul de blocare).`);
                             else alert(`⚠️ 0 push-uri trimise. Abonamente găsite: ${data.subscriptionsFound ?? '?'}. Deschide app-ul pe telefon, acordă permisiunea la notificări, reîncarcă pagina, apoi încearcă din nou.`);
-                          } catch (e: any) { alert('Eroare: ' + (e?.message || e)); }
+                          } catch (e) { alert('Eroare: ' + (e instanceof Error ? e.message : String(e))); }
                           setPushTestLoading(false);
                         }} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-1 transition-all duration-200 disabled:opacity-50" title={t('push_test_tooltip')}>📲 {t('push_test')}</button>
                         {!showHistory && notificari.length > 0 && (<button onClick={markAllRead} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-white text-blue-600 border-blue-200 hover:bg-blue-50 flex items-center justify-center gap-1 transition-all duration-200">✓✓ {t('mark_all_read')}</button>)}
@@ -283,7 +295,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                                     </div>
                                     {isExpanded && (
                                         <div className="divide-y divide-slate-100">
-                                            {items.map((n: any) => (
+                                            {items.map((n) => (
                                                 <div key={n.id} className="p-3 hover:bg-slate-50 flex gap-2 group relative">
                                                     <div className="flex-1 cursor-pointer" onClick={() => handleLinkClick(n.link, n.id)}>
                                                         <p className={`text-xs leading-relaxed ${n.citit ? 'text-slate-500' : 'text-slate-800 font-medium'}`}>{n.text}</p>

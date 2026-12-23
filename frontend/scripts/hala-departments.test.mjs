@@ -7,9 +7,9 @@ import * as React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 function load(file, imports) {
-  const module = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, { module, exports: module.exports, require: name => { assert(name in imports, name); return imports[name]; }, Date, console });
-  return module.exports;
+  const testModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, { module: testModule, exports: testModule.exports, require: name => { assert(name in imports, name); return imports[name]; }, Date, console });
+  return testModule.exports;
 }
 const week = load('lib/calendarWeek.ts', {}), calendar = load('lib/machineCalendar.ts', { '@/lib/calendarWeek': week });
 const helpers = load('lib/halaDepartments.ts', { './machineCalendar': calendar });

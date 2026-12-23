@@ -35,7 +35,7 @@ export async function saveProcurementList(admin: PocketBase, actor: { id: string
   batch.collection(STORE).upsert({ id: headId, kind: 'revision', issue_key: orderId, fingerprint: 'procurement-list:head', revision: revision + 1, cursor: { actorId: actor.id, at: meta.la } });
   batch.collection('comenzi').update(orderId, { necesar_aprovizionare: desired, necesar_aprovizionare_meta: meta });
   try { await batch.send(); }
-  catch (e) {
+  catch {
     if (Number((await optional(admin, headId))?.revision || 0) !== revision) {
       const fresh = await actor.client.collection('comenzi').getOne(orderId, { fields: 'id,necesar_aprovizionare,necesar_aprovizionare_meta', requestKey: null });
       return { conflict: true as const, rows: rows(fresh.necesar_aprovizionare), meta: fresh.necesar_aprovizionare_meta || null };

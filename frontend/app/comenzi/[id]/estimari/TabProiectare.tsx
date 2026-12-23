@@ -1,42 +1,57 @@
 "use client";
+import PreviewImage from 'next/image';
 import React, { useState } from 'react';
-import { Trash2, Image as ImageIcon, DollarSign, Box, FileSpreadsheet, Upload, Download, Euro, Plus, Link2 } from 'lucide-react';
+import { Trash2, Image as ImageIcon, DollarSign, Box, FileSpreadsheet, Upload, Download, Plus, Link2 } from 'lucide-react';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import AddMaterialToMagazieModal from '@/components/AddMaterialToMagazieModal';
 import { formatNamesMatch } from '@/lib/magazieFormate';
 import LinkAchizitieModal from '@/components/LinkAchizitieModal';
 // Importăm tipurile din părinte pentru a fi siguri că sunt sincronizate
-import { MaterialEstimare, EstimareData } from './page';
+import type { MaterialEstimare, EstimareData, StockMaterial, StockFormat, EstimateClient, ProcessDefinition, CatalogFields, EstimateSection } from '@/lib/estimateTypes';
 
 type Props = {
     data: EstimareData;
     updateData: (d: EstimareData) => void;
-    stocMateriale: any[];
-    stocFormate: any[];
-    proceseDefinite: any[];
-    clientInfo: any;
+    stocMateriale: StockMaterial[];
+    stocFormate: StockFormat[];
+    proceseDefinite: ProcessDefinition[];
+    clientInfo: EstimateClient | null;
     numeArticol: string;
     comandaDetalii: { client: string, titlu: string, ibee_id: string };
     onMaterialAdded?: () => void | Promise<void>;
 };
 
 // --- COMPONENTA TABEL ---
-export const TableSection = ({ 
-    title, type, rows, optionsMain, optionsSecondary, color, currencyState, setCurrencyState,
+type CellValue = string | number | null | string[];
+type Direction = 'next' | 'prev' | 'key';
+type CatalogOption = { id: string; label: string; extra: CatalogFields };
+type TableProps = {
+    title: string; type: EstimateSection; rows: MaterialEstimare[]; color: string;
+    optionsMain: CatalogOption[]; optionsSecondary: (row: MaterialEstimare) => CatalogOption[];
+    stocMateriale?: StockMaterial[]; onMaterialAdded?: Props['onMaterialAdded'];
+    onAddRow: (section: EstimateSection) => void;
+    onRemoveRow: (index: number, section: EstimateSection) => void;
+    onUpdateRow: (index: number, section: EstimateSection, field: keyof MaterialEstimare, value: CellValue, extra?: CatalogFields) => void;
+    onNavigate: (index: number, column: string, direction: Direction, section: EstimateSection, count: number, numeric?: boolean, event?: React.KeyboardEvent) => void;
+    onPretVerde: (index: number, section: 'materiale' | 'ambalare') => void;
+};
+
+export const TableSection = ({
+    title, type, rows, optionsMain, optionsSecondary, color,
     onAddRow, onRemoveRow, onUpdateRow, onNavigate, onPretVerde,
     stocMateriale, onMaterialAdded
-}: any) => {
+}: TableProps) => {
     const isProcess = type === 'procese';
     const showAddToMagazie = (type === 'materiale' || type === 'ambalare') && Array.isArray(stocMateriale);
     const showLinkColumn = type === 'materiale' || type === 'ambalare';
     const [addToMagazieRow, setAddToMagazieRow] = useState<{ rowIndex: number; nume: string } | null>(null);
-    const [linkModalRow, setLinkModalRow] = useState<{ rowIndex: number; type: string } | null>(null);
+    const [linkModalRow, setLinkModalRow] = useState<{ rowIndex: number; type: EstimateSection } | null>(null);
 
     const headerBg = color === 'blue' ? 'bg-blue-50 text-blue-800' : (color === 'orange' ? 'bg-orange-50 text-orange-800' : 'bg-slate-100 text-slate-700');
     const borderColor = color === 'blue' ? 'border-blue-200' : (color === 'orange' ? 'border-orange-200' : 'border-slate-200');
 
     const existsInMagazie = (rowNume: string) =>
-        stocMateriale?.some((m: any) => (m.nume || '').trim().toLowerCase() === (rowNume || '').trim().toLowerCase()) ?? false;
+        stocMateriale?.some(m => (m.nume || '').trim().toLowerCase() === (rowNume || '').trim().toLowerCase()) ?? false;
 
     return (
         <div className={`border ${borderColor} rounded-xl bg-white shadow-sm mb-6 flex flex-col`}>
@@ -60,7 +75,7 @@ export const TableSection = ({
                         </tr>
                     </thead>
                     <tbody className="divide-y">
-                        {rows.map((row: any, i: number) => {
+                        {rows.map((row, i) => {
                             const canAddToMagazie = showAddToMagazie && !!row.nume?.trim() && !existsInMagazie(row.nume);
                             return (
                             <tr key={row.id} className="hover:bg-slate-50 group">
@@ -94,7 +109,7 @@ export const TableSection = ({
                                             className="w-full bg-transparent border-b border-transparent focus:border-blue-400 outline-none text-center" 
                                             value={row.um} 
                                             onChange={e => onUpdateRow(i, type, 'um', e.target.value)}
-                                            onKeyDown={(e) => onNavigate(i, 'um', 'key', type, rows.length, true, e)} 
+                                            onKeyDown={(e) => onNavigate(i, 'um', 'key', type, rows.length, true, e)}
                                         />
                                     ) : (
                                         <SearchableSelect 
@@ -177,13 +192,13 @@ export const TableSection = ({
 };
 
 
-export default function TabProiectare({ data, updateData, stocMateriale, stocFormate, proceseDefinite, clientInfo, numeArticol, comandaDetalii, onMaterialAdded }: Props) {
+export default function TabProiectare({ data, updateData, stocMateriale, stocFormate, proceseDefinite, numeArticol, comandaDetalii, onMaterialAdded }: Props) {
     const [dragActive, setDragActive] = useState(false);
     const [includeDataInTemplate, setIncludeDataInTemplate] = useState(false);
     
-    const [monedaTotalMat, setMonedaTotalMat] = useState<'EUR'|'RON'>('EUR');
-    const [monedaTotalProc, setMonedaTotalProc] = useState<'EUR'|'RON'>('EUR');
-    const [monedaTotalAmb, setMonedaTotalAmb] = useState<'EUR'|'RON'>('EUR');
+    const monedaTotalMat = 'EUR';
+    const monedaTotalProc = 'EUR';
+    const monedaTotalAmb = 'EUR';
 
     const COLOANE = ['nume', 'format', 'cantitate_necesara', 'um', 'pret_unitar']; 
     
@@ -204,16 +219,17 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
         const el = document.getElementById(nextId);
         if (el) { 
             el.focus(); 
-            // @ts-ignore
-            if (el.select) el.select(); 
+            if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.select();
         }
     };
 
-    const handleGridNavigation = (rowIdx: number, colName: string, directionOrKey: any, type: string, totalRows: number, isInputNumber = false, e?: React.KeyboardEvent) => {
-        if (directionOrKey === 'key' && e) {
+    const handleGridNavigation = (rowIdx: number, colName: string, directionOrKey: Direction, type: EstimateSection, totalRows: number, ...navigation: [numeric?: boolean, event?: React.KeyboardEvent]) => {
+    const [, e] = navigation;
+        if (directionOrKey === 'key') {
+            if (!e) return;
             if (e.key === 'ArrowRight' && (e.target as HTMLInputElement).selectionStart === (e.target as HTMLInputElement).value.length) { e.preventDefault(); focusCell(rowIdx, colName, 'next', type, totalRows); return; }
             if (e.key === 'ArrowLeft' && (e.target as HTMLInputElement).selectionStart === 0) { e.preventDefault(); focusCell(rowIdx, colName, 'prev', type, totalRows); return; }
-            if (e.key === 'Enter') { e.preventDefault(); addRow(type as any); return; }
+            if (e.key === 'Enter') { e.preventDefault(); addRow(type); return; }
         } else {
             focusCell(rowIdx, colName, directionOrKey, type, totalRows);
         }
@@ -221,7 +237,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
 
     // --- CRUD ---
     const addRow = (tip: 'materiale' | 'procese' | 'ambalare') => {
-        const newItem: MaterialEstimare = { 
+        const newItem: MaterialEstimare = {
             id: Date.now().toString() + Math.random().toString().slice(2,5), 
             tip: tip === 'materiale' ? 'material' : (tip === 'procese' ? 'proces' : 'ambalare'), 
             nume: '', cantitate_necesara: 1, um: tip === 'procese' ? 'op' : 'buc', 
@@ -237,8 +253,8 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
         const newList = [...data[tip]]; newList.splice(idx, 1); updateData({ ...data, [tip]: newList }); 
     };
 
-    const updateRowState = (idx: number, tip: 'materiale' | 'procese' | 'ambalare', field: string, val: any, extra?: any) => {
-        const list = [...data[tip]]; let item = { ...list[idx], [field]: val };
+    const updateRowState = (idx: number, tip: 'materiale' | 'procese' | 'ambalare', field: keyof MaterialEstimare, val: CellValue, extra?: CatalogFields) => {
+        const list = [...data[tip]]; const item = { ...list[idx], [field]: val };
         if ((tip === 'materiale' || tip === 'ambalare') && field === 'nume' && extra) { item.pret_magazie = extra.pret_unitar; item.moneda = extra.moneda || 'EUR'; item.um = extra.unitate_masura || 'buc'; }
         if (tip === 'procese' && field === 'nume' && extra) { item.um = extra.um || 'op'; item.pret_unitar = extra.pret_implicit || 0; item.moneda = extra.moneda || 'RON'; }
         if (field === 'cantitate_necesara' || field === 'pret_unitar') { item.total_cost = item.cantitate_necesara == null || item.pret_unitar == null ? null : item.cantitate_necesara * item.pret_unitar; }
@@ -249,7 +265,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
         const list = [...data[tip]]; const item = list[idx]; let pretBaza = item.pret_magazie;
         if (!pretBaza) { const dinStoc = stocMateriale.find(m => m.nume === item.nume); if(dinStoc) { pretBaza = dinStoc.pret_unitar; item.moneda = dinStoc.moneda; } }
         const matDB = stocMateriale.find(m => m.nume === item.nume);
-        let formatDB: any = null;
+        let formatDB: StockFormat | undefined;
         if (item.format) {
             if (matDB) formatDB = stocFormate.find(f => f.material_id === matDB.id && formatNamesMatch(f.nume || '', item.format || ''));
             if (!formatDB) formatDB = stocFormate.find(f => formatNamesMatch(f.nume || '', item.format || ''));
@@ -289,7 +305,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
             const headerFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFE5E7EB' } };
             const totalFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFDBEAFE' } };
             const finalFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FF3B82F6' } };
-            const applyBorder = (cellRef: string, border = allBorders) => { sheetMain.getCell(cellRef).border = border; };
+
             const applyRangeBorder = (startRow: number, endRow: number, startCol: string, endCol: string) => {
                 const cols = 'ABCDEFGH'.split('');
                 const si = cols.indexOf(startCol); const ei = cols.indexOf(endCol);
@@ -354,7 +370,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
             const setTotalColumnFormulas = (startRow: number, endRow: number) => {
                 for (let r = startRow; r <= endRow; r++) {
                     sheetMain.getCell(`G${r}`).value = { formula: `D${r}*E${r}` };
-                    ['B','C','D','E','F','G'].forEach((col, i) => {
+                    ['B','C','D','E','F','G'].forEach(col => {
                         const cell = sheetMain.getCell(`${col}${r}`);
                         cell.border = allBorders;
                         if (col === 'D' || col === 'E' || col === 'G') cell.alignment = { horizontal: 'right', vertical: 'middle' };
@@ -446,7 +462,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
             const bstr = evt.target?.result; const wb = XLSX.read(bstr, { type: 'binary' });
             const sheetName = wb.SheetNames.find(n => n.includes('Estimare')) || wb.SheetNames[0];
             const ws = wb.Sheets[sheetName];
-            const dataRows = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][]; 
+            const dataRows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
             const newMats: MaterialEstimare[] = []; const newProcs: MaterialEstimare[] = []; const newAmb: MaterialEstimare[] = [];
 
             dataRows.forEach((row) => {
@@ -496,10 +512,10 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
         for (let i = 0; i < items.length; i++) { if (items[i].type.indexOf('image') !== -1) { const blob = items[i].getAsFile(); if (blob) handleFile(blob); } }
     };
 
-    const calculateTotalUI = (rows: any[], currency: string) => {
+    const calculateTotalUI = (rows: MaterialEstimare[], currency: string) => {
         if (rows.some(row => row.pret_unitar == null || row.cantitate_necesara == null)) return "Incomplet";
         return rows.reduce((acc, row) => {
-            let val = row.total_cost;
+            let val = row.total_cost ?? 0;
             if (row.moneda !== currency) {
                 if (currency === 'RON') val = val * data.curs_folosit;
                 else val = val / data.curs_folosit;
@@ -511,16 +527,16 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
     const optiuniMateriale = stocMateriale.map(m => ({ id: m.id, label: m.nume, extra: m }));
     const optiuniProcese = proceseDefinite.map(p => ({ id: p.id, label: p.nume, extra: p }));
 
-    const getFormateDisponibile = (row: any) => {
+    const getFormateDisponibile = (row: MaterialEstimare) => {
         const matDB = stocMateriale.find(m => m.nume === row.nume);
         let list = [];
         if (matDB && matDB.expand && matDB.expand.formate_suportate) {
-            const idsSuportate = matDB.expand.formate_suportate.map((f: any) => f.id);
+            const idsSuportate = matDB.expand.formate_suportate.map(f => f.id);
             list = stocFormate.filter(f => idsSuportate.includes(f.id)).map(f => ({ id: f.id, label: f.nume, extra: f }));
         } else {
             list = stocFormate.map(f => ({ id: f.id, label: f.nume, extra: f }));
         }
-        return list.filter((v:any, i:number, a:any[]) => a.findIndex((t:any) => t.label === v.label) === i);
+        return list.filter((v, i, a) => a.findIndex(t => t.label === v.label) === i);
     };
 
     return (
@@ -556,7 +572,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
                 >
                     {data.imagine_referinta ? (
                         <>
-                            <img src={data.imagine_referinta} className="max-h-60 object-contain rounded" />
+                            <PreviewImage unoptimized width={1024} height={768} alt={numeArticol} src={data.imagine_referinta} className="w-auto h-auto max-h-60 object-contain rounded" />
                             {/* ✅ FIX: Curățăm și fisierul brut la ștergere */}
                             <button onClick={() => updateData({...data, imagine_referinta: null, fisier_nou: null})} className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded shadow opacity-0 group-hover:opacity-100 transition"><Trash2 size={14}/></button>
                         </>
@@ -572,15 +588,15 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
 
             <div className="flex-1 flex flex-col overflow-y-auto pr-2 pb-10">
                 <div className="mb-6">
-                    <TableSection title="📦 Materiale (MP / ML / Buc)" type="materiale" rows={data.materiale} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="blue" currencyState={monedaTotalMat} setCurrencyState={setMonedaTotalMat} onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
+                    <TableSection title="📦 Materiale (MP / ML / Buc)" type="materiale" rows={data.materiale} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="blue" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.materiale, monedaTotalMat)} {monedaTotalMat}</div>
                 </div>
                 <div className="mb-6">
-                    <TableSection title="⚙️ Procese Tehnologice" type="procese" rows={data.procese} optionsMain={optiuniProcese} optionsSecondary={() => []} color="orange" currencyState={monedaTotalProc} setCurrencyState={setMonedaTotalProc} onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} />
+                    <TableSection title="⚙️ Procese Tehnologice" type="procese" rows={data.procese} optionsMain={optiuniProcese} optionsSecondary={() => []} color="orange" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.procese, monedaTotalProc)} {monedaTotalProc}</div>
                 </div>
                 <div className="mb-6">
-                    <TableSection title="📦 Ambalare & Logistică" type="ambalare" rows={data.ambalare} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="slate" currencyState={monedaTotalAmb} setCurrencyState={setMonedaTotalAmb} onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
+                    <TableSection title="📦 Ambalare & Logistică" type="ambalare" rows={data.ambalare} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="slate" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.ambalare, monedaTotalAmb)} {monedaTotalAmb}</div>
                 </div>
             </div>

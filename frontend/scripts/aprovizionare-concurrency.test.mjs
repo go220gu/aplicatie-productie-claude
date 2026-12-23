@@ -8,10 +8,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import PocketBase from 'pocketbase';
 import ts from 'typescript';
 function load(file, imports = {}) {
-  const module = { exports: {} };
+  const testModule = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(code, { module, exports: module.exports, structuredClone, Buffer, Response, URL, Date, Error, require: name => { assert(name in imports, name); return imports[name]; } });
-  return module.exports;
+  vm.runInNewContext(code, { module: testModule, exports: testModule.exports, structuredClone, Buffer, Response, URL, Date, Error, require: name => { assert(name in imports, name); return imports[name]; } });
+  return testModule.exports;
 }
 const merge = load('lib/aprovizionareMerge.ts');
 const plain = v => JSON.parse(JSON.stringify(v));

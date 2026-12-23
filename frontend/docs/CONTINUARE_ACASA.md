@@ -1,6 +1,6 @@
 # Continuarea lucrului de acasă
 
-Actualizat: 22 decembrie 2026. Document de predare fără parole sau chei.
+Actualizat: 23 decembrie 2026. Document de predare fără parole sau chei.
 
 ## Proiect și infrastructură
 
@@ -21,15 +21,10 @@ Actualizat: 22 decembrie 2026. Document de predare fără parole sau chei.
 face commit și push urmând instrucțiunile din conversație. Nu presupune că
 starea de pe GitHub le include până nu verifici ultimul commit și `git status`.
 
-Ultima etapă: tutoriale vizuale cu fundal întunecat, evidențiere și săgeți,
-inspirate de referința utilizatorului. Se implementează pe rând, apoi utilizatorul
-testează local înainte de a continua.
-
-Implementate: Calendar, Lista de comenzi (inclusiv sub calendar), Fișa comenzii,
-Aprovizionare, Materiale comandate (pagină și dialog), Magazie, Mod Operator.
-
-Următoarele propuse, încă NEIMPLEMENTATE: Mod Hală, apoi Relevee.
-Înainte de următoarea implementare, așteaptă instrucțiunea utilizatorului.
+Sunt implementate local 16 ghiduri. Calendar, Lista de comenzi (inclusiv
+sub calendar), Fișa comenzii, Aprovizionare, Materiale comandate, Magazie
+și Mod Operator au câte un ghid. Modul Hală are patru, iar Relevee are cinci.
+Detaliile se găsesc în GUIDED_TUTORIALS.md și RAPORT_DIMINEATA.md.
 
 - Pornire/reluare din `?`; invitație inițială neblocantă unde este potrivit.
 - Parcurgere separată per utilizator, ghid și versiune.
@@ -46,7 +41,7 @@ Următoarele propuse, încă NEIMPLEMENTATE: Mod Hală, apoi Relevee.
 Fișiere de pornire pentru agent:
 
 - `frontend/docs/GUIDED_TUTORIALS.md`
-- `frontend/lib/guidedTours.ts`
+- `frontend/lib/guidedTours.ts` și `frontend/lib/fieldTours.ts`
 - `frontend/components/GuidedTour.tsx`
 - `frontend/components/TutorialLauncher.tsx`
 - `frontend/components/OperatorTutorial.tsx` și celelalte componente `*Tutorial.tsx`
@@ -102,14 +97,12 @@ de rețea la acel server, de exemplu prin soluția VPN existentă a firmei.
 
 ## Validare și limite cunoscute
 
-- `npm.cmd run test:tutorials`: 10 teste trecute la ultima verificare.
+- `npm.cmd run test:tutorials`: 12 teste trecute la ultima verificare.
 - Calendar utilaje și acces operator: 111 teste trecute.
 - `node --test scripts/progress-milestone-stops.test.mjs`: 5 teste trecute.
 - Verificări în Chrome izolat cu API simulat, inclusiv lățimi de telefon și landscape.
   Acestea nu echivalează cu testarea pe toate telefoanele fizice.
-- TypeScript are 27 de erori preexistente la ultima verificare; ultima etapă
-  nu a adăugat diagnostice noi. Fișierele mari au și probleme ESLint preexistente.
-  Nu susține că verificarea completă a proiectului este fără erori.
+- TypeScript și ESLint au trecut fără diagnostice la verificarea locală.
 - Scenariile Chrome locale și capturile au fost generate în `Test_Output`,
   care este ignorat de Git. Se pot recrea dacă este necesar.
 

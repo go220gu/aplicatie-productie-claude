@@ -42,7 +42,16 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { appendReferintaUploadFields, getReferintaDisplayName } from "@/lib/referinteVizualeFiles";
 
-type PersonalTask = any;
+import type { OrderPreview } from "@/lib/calendarWeek";
+
+type PersonalTask = {
+  id: string; titlu?: string; detalii?: string; done?: boolean; progress?: number;
+  deadline?: string | null; prioritate?: string; task_color?: string | null; typology?: string | null;
+  comanda?: string | OrderPreview | null;
+  expand?: { comanda?: OrderPreview; typology?: PersonalTaskTypology | null };
+  created?: string; modified?: string; updated?: string; done_at?: string | null; doneAt?: string;
+  completed_at?: string; completedAt?: string; completion_date?: string; completedAtISO?: string;
+};
 
 const COLLECTION_TASKS = "personal_tasks";
 const COLLECTION_TASK_FILES = "personal_task_files";
@@ -136,12 +145,10 @@ async function syncTaskFilesToCommand(taskId: string, comandaId: string) {
     filter: `task="${taskId}"`,
     sort: "created",
     requestKey: null,
-  }).catch(() => ({ items: [] }));
-
-  const fileItems = (files as any).items || files || [];
+  }).catch(() => []);
 
   const createdIds: string[] = [];
-  for (const f of fileItems as any[]) {
+  for (const f of files) {
     if (!f?.imagine) continue;
     const url = pb.files.getUrl(f, f.imagine);
     const resp = await fetch(url, {
@@ -163,7 +170,7 @@ async function syncTaskFilesToCommand(taskId: string, comandaId: string) {
 
   // Preluăm referințele existente și pre-pend-uim noile id-uri (fără să atingem obiectele/separatoarele).
   const com = await pb.collection("comenzi").getOne(comandaId, { fields: "referinte_ordine", requestKey: null }).catch(() => null);
-  const existing = (com as any)?.referinte_ordine || [];
+  const existing = com?.referinte_ordine || [];
   await pb.collection("comenzi").update(comandaId, {
     referinte_ordine: [...createdIds, ...(Array.isArray(existing) ? existing : [])],
   });
@@ -179,7 +186,7 @@ function LinkCommandModal({
   onLinked: (comandaId: string) => void | Promise<void>;
 }) {
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<OrderPreview[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -188,14 +195,14 @@ function LinkCommandModal({
     visible: boolean;
     x: number;
     y: number;
-    tip: { elemente_oferta?: any[]; descriere?: string; titlu?: string } | null;
+    tip: Omit<OrderPreview, "id"> | null;
   }>({ visible: false, x: 0, y: 0, tip: null });
 
-  const hoverCacheRef = useRef<Record<string, any>>({});
+  const hoverCacheRef = useRef<Record<string, OrderPreview>>({});
 
   const ensureHoverTipData = async (comandaId: string) => {
     if (hoverCacheRef.current[comandaId]) return hoverCacheRef.current[comandaId];
-    const rec = await pb.collection("comenzi").getOne(comandaId, {
+    const rec = await pb.collection("comenzi").getOne<OrderPreview>(comandaId, {
       fields: "id,titlu,client,descriere,elemente_oferta",
       requestKey: null,
     });
@@ -213,15 +220,15 @@ function LinkCommandModal({
     setErr(null);
     try {
       const escaped = sanitizeFilterTerm(t);
-      const res = await pb.collection("comenzi").getList(1, 12, {
+      const res = await pb.collection("comenzi").getList<OrderPreview>(1, 12, {
         filter: `status != "anulata" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
         sort: "-updated",
         fields: "id,titlu,client,ibee_id",
         requestKey: null,
       });
-      setResults((res as any).items || []);
-    } catch (e: any) {
-      setErr(e?.message || "Eroare căutare comenzi.");
+      setResults(res.items || []);
+    } catch (e) {
+      setErr((e instanceof Error && e.message) || "Eroare căutare comenzi.");
       setResults([]);
     } finally {
       setLoading(false);
@@ -231,7 +238,6 @@ function LinkCommandModal({
   useEffect(() => {
     const t = setTimeout(() => search(q), q.length >= 2 ? 0 : 1);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
   useEffect(() => {
@@ -244,9 +250,9 @@ function LinkCommandModal({
       await syncTaskFilesToCommand(taskId, comandaId);
       await onLinked(comandaId);
       onClose();
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      alert(e?.message || "Eroare la legare/sync.");
+      alert((e instanceof Error && e.message) || "Eroare la legare/sync.");
     }
   };
 
@@ -322,7 +328,7 @@ function LinkCommandModal({
               <div className="mt-2">
                 <div className="text-[11px] font-bold text-slate-500 uppercase">Articole</div>
                 <div className="max-h-28 overflow-y-auto mt-1 space-y-1">
-                  {(hoverTip.tip.elemente_oferta || []).slice(0, 12).map((l: any, idx: number) => (
+                  {(hoverTip.tip.elemente_oferta || []).slice(0, 12).map((l, idx: number) => (
                     <div key={idx} className="text-[11px] text-slate-700">
                       <span className="font-bold">{l?.denumire || l?.articol || "—"}</span>{" "}
                       <span className="text-slate-500">
@@ -367,7 +373,7 @@ export default function PersonalTasksPage() {
 
   const activeTasks = useMemo(() => (tasks || []).filter((t) => !t?.done), [tasks]);
 
-  const getTaskDoneIso = (t: any) => {
+  const getTaskDoneIso = useCallback((t: PersonalTask) => {
     const direct =
       t?.done_at ||
       t?.doneAt ||
@@ -378,12 +384,12 @@ export default function PersonalTasksPage() {
       null;
     if (direct) return String(direct);
     return doneAtById?.[t?.id] || null;
-  };
+  }, [doneAtById]);
 
   const doneTasks = useMemo(() => {
     const list = (tasks || []).filter((t) => !!t?.done);
-    const withIdx = list.map((t: any, idx: number) => ({ t, idx }));
-    const getTime = (x: any) => {
+    const withIdx = list.map((t: PersonalTask, idx: number) => ({ t, idx }));
+    const getTime = (x: PersonalTask) => {
       const iso = getTaskDoneIso(x);
       const ms = iso ? new Date(iso).getTime() : NaN;
       return Number.isFinite(ms) ? ms : 0;
@@ -396,7 +402,7 @@ export default function PersonalTasksPage() {
       return a.idx - b.idx;
     });
     return withIdx.map((x) => x.t);
-  }, [tasks, doneAtById]);
+  }, [tasks, getTaskDoneIso]);
 
   const orderedTasks = useMemo(() => [...activeTasks, ...doneTasks], [activeTasks, doneTasks]);
 
@@ -410,7 +416,7 @@ export default function PersonalTasksPage() {
     }
   }, [userId]);
 
-  const [comenziMetaById, setComenziMetaById] = useState<Record<string, any>>({});
+  const [comenziMetaById, setComenziMetaById] = useState<Record<string, OrderPreview>>({});
 
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const expandedTask = useMemo(() => tasks.find((t) => t.id === expandedTaskId) || null, [tasks, expandedTaskId]);
@@ -443,7 +449,7 @@ export default function PersonalTasksPage() {
   const startAfterLinkRef = useRef<{ enabled: boolean; label: string | null }>({ enabled: false, label: null });
   const skipTypologyHeaderClickRef = useRef(false);
 
-  const resolveTaskComandaId = (task: any) => {
+  const resolveTaskComandaId = (task?: PersonalTask) => {
     const c = task?.comanda;
     if (!c) return null;
     if (typeof c === "string") return c;
@@ -452,7 +458,7 @@ export default function PersonalTasksPage() {
   };
 
   const getEffectiveTaskColor = useCallback(
-    (task: any) => {
+    (task: PersonalTask) => {
       if (!task?.id) return "";
       return task?.task_color || localTaskColors[task.id] || "";
     },
@@ -466,7 +472,7 @@ export default function PersonalTasksPage() {
 
   const displayRows = useMemo(
     () => buildPersonalTaskDisplayRows(colorFilteredTasks, typologies, selectedTypologyFilter, getTaskDoneIso),
-    [colorFilteredTasks, typologies, selectedTypologyFilter, doneAtById]
+    [colorFilteredTasks, typologies, selectedTypologyFilter, getTaskDoneIso]
   );
 
   const visibleDisplayRows = useMemo(
@@ -530,9 +536,9 @@ export default function PersonalTasksPage() {
           )
         );
         if (expandedTaskId === taskId) setTypologyDraft(typologyId || "");
-      } catch (e: any) {
+      } catch (e) {
         console.error(e);
-        alert(e?.message || "Eroare la mutarea taskului.");
+        alert((e instanceof Error && e.message) || "Eroare la mutarea taskului.");
       } finally {
         setMovingTypologyTaskId(null);
         setDraggingTaskId(null);
@@ -564,13 +570,13 @@ export default function PersonalTasksPage() {
 
     setLoadingTasks(true);
     pb.collection(COLLECTION_TASKS)
-      .getFullList({
+      .getFullList<PersonalTask>({
         filter: `user="${userId}"`,
         sort: "-created",
         expand: "comanda,typology",
         requestKey: null,
       })
-      .then((res: any) => setTasks((res as any)?.items || res || []))
+      .then(setTasks)
       .catch(() => setTasks([]))
       .finally(() => setLoadingTasks(false));
 
@@ -578,16 +584,16 @@ export default function PersonalTasksPage() {
 
     let unsub: (() => void) | null = null;
     pb.collection(COLLECTION_TASKS)
-      .subscribe("*", (e: any) => {
+      .subscribe("*", (e) => {
         const recUser = e?.record?.user;
         if (recUser === userId || recUser?.id === userId) {
           pb.collection(COLLECTION_TASKS)
-            .getFullList({ filter: `user="${userId}"`, sort: "-created", expand: "comanda,typology", requestKey: null })
-            .then((res: any) => setTasks((res as any)?.items || res || []))
+            .getFullList<PersonalTask>({ filter: `user="${userId}"`, sort: "-created", expand: "comanda,typology", requestKey: null })
+            .then(setTasks)
             .catch(() => {});
         }
       })
-      .then((u: any) => {
+      .then((u) => {
         unsub = u;
       })
       .catch(() => {});
@@ -624,13 +630,13 @@ export default function PersonalTasksPage() {
     const reloadTasks = async () => {
       setLoadingTasks(true);
       try {
-        const res: any = await pb.collection(COLLECTION_TASKS).getFullList({
+        const res = await pb.collection(COLLECTION_TASKS).getFullList<PersonalTask>({
           filter: `user="${userId}"`,
           sort: "-created",
           expand: "comanda,typology",
           requestKey: null,
         });
-        setTasks((res as any)?.items || res || []);
+        setTasks(res);
       } catch {
         setTasks([]);
       } finally {
@@ -670,15 +676,14 @@ export default function PersonalTasksPage() {
 
     const filter = comandaIds.map((id) => `id="${sanitizeFilterTerm(id)}"`).join(" || ");
     pb.collection("comenzi")
-      .getFullList({
+      .getFullList<OrderPreview>({
         filter,
         fields: "id,client,titlu,termen_limita",
         requestKey: null,
       })
-      .then((res: any) => {
-        const items = res?.items || res || [];
-        const map: Record<string, any> = {};
-        (items as any[]).forEach((c: any) => {
+      .then((items) => {
+        const map: Record<string, OrderPreview> = {};
+        items.forEach((c) => {
           if (c?.id) map[c.id] = c;
         });
         setComenziMetaById(map);
@@ -814,12 +819,12 @@ export default function PersonalTasksPage() {
     }
   };
 
-  const cycleTaskColor = async (task: any) => {
+  const cycleTaskColor = async (task: PersonalTask) => {
     const current = getEffectiveTaskColor(task);
     const colorCycle = [...TASK_COLOR_OPTIONS.map((c) => c.value), ""];
     const idx = colorCycle.findIndex((c) => c === current);
     const nextValue = colorCycle[(idx + 1 + colorCycle.length) % colorCycle.length];
-    const next = TASK_COLOR_OPTIONS.find((c) => c.value === nextValue);
+
     if (typeof window !== "undefined") {
       if (nextValue) window.localStorage.setItem(`${TASK_COLOR_LS_PREFIX}${task.id}`, nextValue);
       else window.localStorage.removeItem(`${TASK_COLOR_LS_PREFIX}${task.id}`);
@@ -910,7 +915,7 @@ export default function PersonalTasksPage() {
             hook.cell.styles.valign = "top";
             return;
           }
-          const raw = hook.row.raw as any;
+          const raw = hook.row.raw as (typeof rows)[number];
           const colorMeta = getTaskColorMeta(raw?.taskColor);
           if (colorMeta) {
             hook.cell.styles.fillColor = colorMeta.rgb;
@@ -919,7 +924,7 @@ export default function PersonalTasksPage() {
         didDrawCell: (hook) => {
           if (hook.section !== "body") return;
           if (hook.column.index !== 4) return;
-          const raw = hook.row.raw as any;
+          const raw = hook.row.raw as (typeof rows)[number];
           const progress = normalizeTaskProgress(raw?.progressValue);
           const x = hook.cell.x + 1.5;
           const y = hook.cell.y + hook.cell.height - 2.4;
@@ -1578,16 +1583,6 @@ export default function PersonalTasksPage() {
           {(() => {
             const ctxTask = tasks.find((x) => x.id === taskContextMenu.taskId);
             const comandaId = resolveTaskComandaId(ctxTask);
-            const activeComandaId =
-              currentSession?.expand?.comanda?.id ||
-              currentSession?.comanda?.id ||
-              currentSession?.comanda;
-            const activeTaskId = currentSession?.task_id || currentSession?.taskId;
-            const isActive = activeTaskId
-              ? ctxTask?.id
-                ? String(activeTaskId) === String(ctxTask.id)
-                : false
-              : !!comandaId && !!activeComandaId && String(activeComandaId) === String(comandaId);
 
             return (
               <div
@@ -1661,8 +1656,8 @@ export default function PersonalTasksPage() {
 
             // Reîncărcăm taskurile ca să reflectăm noua legare.
             await pb.collection(COLLECTION_TASKS)
-              .getFullList({ filter: `user="${userId}"`, sort: "-created", expand: "comanda,typology", requestKey: null })
-              .then((res: any) => setTasks(res?.items || res || []))
+              .getFullList<PersonalTask>({ filter: `user="${userId}"`, sort: "-created", expand: "comanda,typology", requestKey: null })
+              .then(setTasks)
               .catch(() => {});
           }}
         />

@@ -1,39 +1,31 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useHydrated } from './useHydrated';
 
-// Hook care salvează starea în LocalStorage automat
+function readValue<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? fallback : JSON.parse(saved);
+  } catch {
+    return fallback;
+  }
+}
+
 export function usePersistentState<T>(key: string, initialValue: T) {
-  // Inițializăm cu valoarea default
-  const [state, setState] = useState<T>(initialValue);
-  const [isHydrated, setIsHydrated] = useState(false);
+  const hydrated = useHydrated();
+  const [entry, setEntry] = useState(() => ({ key, value: readValue(key, initialValue) }));
+  if (entry.key !== key) setEntry({ key, value: readValue(key, initialValue) });
+  const state = hydrated && entry.key === key ? entry.value : initialValue;
 
-  useEffect(() => {
-    // Când componenta se montează în browser, citim din storage
-    if (typeof window !== 'undefined') {
-        const saved = localStorage.getItem(key);
-        if (saved !== null) {
-        try {
-            setState(JSON.parse(saved));
-        } catch (e) {
-            console.error("Eroare la citirea din localStorage", e);
-        }
-        }
-        setIsHydrated(true);
-    }
-  }, [key]);
-
-  // Funcție wrapper care salvează și în state și în storage
-  const setPersistentState = (value: T | ((val: T) => T)) => {
+  const setPersistentState = (value: T | ((previous: T) => T)) => {
+    const next = typeof value === 'function' ? (value as (previous: T) => T)(state) : value;
+    setEntry({ key, value: next });
     try {
-      const valueToStore = value instanceof Function ? value(state) : value;
-      setState(valueToStore);
-      if (typeof window !== 'undefined') {
-          localStorage.setItem(key, JSON.stringify(valueToStore));
-      }
-    } catch (e) {
-      console.error("Eroare la scrierea în localStorage", e);
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch (error) {
+      console.error('Nu s-a putut salva preferința', error);
     }
   };
-
-  return [state, setPersistentState, isHydrated] as const;
+  return [state, setPersistentState, hydrated] as const;
 }

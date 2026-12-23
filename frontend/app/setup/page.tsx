@@ -1,7 +1,8 @@
 "use client";
+import PreviewImage from 'next/image';
 import React, { useState } from 'react';
 import Sidebar from "@/components/Sidebar";
-import { Download, Monitor, Puzzle, CheckCircle2, AlertTriangle, FileJson, FileCog, Laptop, Command } from 'lucide-react';
+import { Download, Monitor, Puzzle, AlertTriangle, FileJson, FileCog, Command } from 'lucide-react';
 
 export default function SetupPage() {
   const [osTab, setOsTab] = useState<'win' | 'mac'>('win');
@@ -77,7 +78,7 @@ export default function SetupPage() {
                                 </div>
                                 <div className="md:w-1/3 bg-slate-50 rounded-lg border border-slate-200 p-4 flex flex-col items-center justify-center text-center">
                                     <div className="mb-3 p-3 bg-white rounded-full shadow-sm">
-                                        <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Google_Chrome_icon_%28February_2022%29.svg" alt="Chrome" className="w-12 h-12" />
+                                        <PreviewImage unoptimized width={48} height={48} src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Google_Chrome_icon_%28February_2022%29.svg" alt="Chrome" className="w-12 h-12" />
                                     </div>
                                     <p className="text-xs font-bold text-slate-700 mb-1">Cum se folosește?</p>
                                     <p className="text-[10px] text-slate-500">
@@ -124,11 +125,11 @@ export default function SetupPage() {
                                 </div>
                                 <div className="md:w-1/3 bg-slate-50 rounded-lg border border-slate-200 p-4 flex flex-col items-center justify-center text-center">
                                     <div className="mb-3 p-3 bg-white rounded-full shadow-sm">
-                                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/52/Safari_browser_logo.svg" alt="Safari" className="w-12 h-12" />
+                                        <PreviewImage unoptimized width={48} height={48} src="https://upload.wikimedia.org/wikipedia/commons/5/52/Safari_browser_logo.svg" alt="Safari" className="w-12 h-12" />
                                     </div>
                                     <p className="text-xs font-bold text-slate-700 mb-1">Cum se folosește?</p>
                                     <p className="text-[10px] text-slate-500">
-                                        Când intri pe iBee, vei vedea un buton albastru plutitor <b>"Trimite în Vertex 🚀"</b> în colțul dreapta-jos.
+                                        Când intri pe iBee, vei vedea un buton albastru plutitor <b>&quot;Trimite în Vertex 🚀&quot;</b> în colțul dreapta-jos.
                                     </p>
                                 </div>
                             </div>
@@ -238,7 +239,7 @@ export default function SetupPage() {
                         <h3 className="font-bold text-sm text-amber-800">Verificare Finală</h3>
                         <p className="text-xs text-amber-700 mt-1">
                             După ce ai parcurs pașii, repornește browserul.
-                            <br/>La prima utilizare a butonului "Deschide Folder" sau "Import iBee", browserul te va întreba dacă permiți acțiunea. Bifează <b>"Always allow"</b>.
+                            <br/>La prima utilizare a butonului &quot;Deschide Folder&quot; sau &quot;Import iBee&quot;, browserul te va întreba dacă permiți acțiunea. Bifează <b>&quot;Always allow&quot;</b>.
                         </p>
                     </div>
                 </div>

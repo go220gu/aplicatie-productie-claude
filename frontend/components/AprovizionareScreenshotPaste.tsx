@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewImage from 'next/image';
 import React, { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ImageIcon, Trash2, ClipboardPaste, X, ZoomIn, Plus, ChevronLeft, ChevronRight } from "lucide-react";
@@ -48,7 +49,7 @@ export default function AprovizionareScreenshotPaste({
         setUploading(false);
       }
     },
-    [disabled, onScreenshotsChange, screenshots]
+    [onScreenshotsChange, screenshots]
   );
 
   const removeAt = useCallback(
@@ -126,7 +127,7 @@ export default function AprovizionareScreenshotPaste({
                   className={`relative rounded-lg border border-slate-200 overflow-hidden bg-slate-100 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-sky-400 ${thumbClass}`}
                   title="Click pentru mărire"
                 >
-                  <img src={src} alt={`Referință ${i + 1}`} className="object-cover w-full h-full" />
+                  <PreviewImage unoptimized width={1024} height={768} src={src} alt={`Referință ${i + 1}`} className="object-cover w-full h-full" />
                   <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover/thumb:bg-black/25 transition">
                     <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover/thumb:opacity-100 drop-shadow-lg transition" />
                   </span>
@@ -226,10 +227,10 @@ export default function AprovizionareScreenshotPaste({
                 </span>
               </>
             )}
-            <img
+            <PreviewImage unoptimized width={1024} height={768}
               src={lightboxSrc}
               alt={`Referință ${lightboxIndex + 1} – mărit`}
-              className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+              className="w-auto h-auto max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             />
           </div>,

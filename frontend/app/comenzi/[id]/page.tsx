@@ -66,6 +66,28 @@ import { ro } from 'date-fns/locale';
 registerLocale('ro', ro);
 
 // Ordinea referințelor: id simulare sau separator (pentru PDF și UI).
+import type { OrderOption, OrderTag, SalesAgent } from '@/lib/orderListModel';
+import type { RowInput } from 'jspdf-autotable';
+import type { RecordModel } from 'pocketbase';
+
+type SheetAgent = SalesAgent & { expand?: { tag_id?: { nume: string } } };
+type SheetClient = { id: string; nume: string; info_extra?: unknown };
+type ProductionPreset = { id: string; nume: string; tags_utilaje?: string[]; tags_persoane?: string[] };
+type LinkedOperator = { id: string; nume?: string };
+type SheetTag = OrderTag & { expand?: { linked_operators?: LinkedOperator | LinkedOperator[] } };
+type Delivery = { termen_limita: string; client: string; titlu: string };
+type DeliveryPart = { id: string; data: string; detalii: string };
+type OfferLine = { id: number; denumire: string; descriere?: string; cantitate: number; um: string };
+type ImportedLine = Omit<OfferLine, 'id' | 'cantitate'> & { cantitate: number | string };
+type ReferenceFile = RecordModel & { imagine: string; nume_original?: string };
+type PdfResource = { data: string; format: 'PNG' | 'JPEG'; isPdf: false } | { data: ArrayBuffer; format: 'PDF'; isPdf: true };
+type OrderSnapshot = Partial<{
+  status: string; prioritate: string; termenLimita: string; descriere: string; liniiCount: number;
+  inProductie: boolean; tagsUtilaje: string[]; tagsPersoane: string[];
+  infoLivrare: string; infoMontaj: string; montaj: boolean; livrareCurier: boolean;
+}>;
+const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
+
 export type ReferintaOrderItem = string | { type: 'separator'; id: string; titlu: string };
 
 // --- HELPERE ---
@@ -86,11 +108,11 @@ const parseRoDate = (roDateStr: string) => {
         const yyyy = parts[yearIndex];
         const day = parts[yearIndex - 2];
         const monthName = parts[yearIndex - 1].toLowerCase();
-        const months: any = { 'ianuarie': '01', 'februarie': '02', 'martie': '03', 'aprilie': '04', 'mai': '05', 'iunie': '06', 'iulie': '07', 'august': '08', 'septembrie': '09', 'octombrie': '10', 'noiembrie': '11', 'decembrie': '12' };
+        const months: Record<string, string> = { 'ianuarie': '01', 'februarie': '02', 'martie': '03', 'aprilie': '04', 'mai': '05', 'iunie': '06', 'iulie': '07', 'august': '08', 'septembrie': '09', 'octombrie': '10', 'noiembrie': '11', 'decembrie': '12' };
         const mm = months[monthName] || '01';
         const dd = day.length === 1 ? `0${day}` : day;
         return `${yyyy}-${mm}-${dd}`;
-    } catch (e) { return ""; }
+    } catch {return ""; }
 };
 
 /** Parsează "3.025,00 EUR" / "3025,50" / "3025.50" la număr (pentru câmp number în PB). */
@@ -117,7 +139,7 @@ const fileToBase64 = (file: Blob): Promise<string> => {
     });
 };
 
-const fetchResourceForPdf = async (url: string, type: 'image' | 'pdf'): Promise<{data: any, format: string, isPdf: boolean}[]> => {
+const fetchResourceForPdf = async (url: string, type: 'image' | 'pdf'): Promise<PdfResource[]> => {
     try {
         const res = await fetch(url, { headers: { 'Authorization': pb.authStore.token } });
         const blob = await res.blob();
@@ -152,7 +174,7 @@ const LED_STYLES: Record<StatusLed, { color: string, glow: string }> = {
     'terminat': { color: 'bg-green-500',  glow: 'shadow-[0_0_8px_#22c55e]' }
 };
 
-const TaskLed = ({ nume, status, onChange, comandaId, titlu, isReadOnly, t }: any) => {
+const TaskLed = ({ nume, status, onChange, comandaId, titlu, isReadOnly, t }: { nume: string; status: StatusLed; onChange: (status: StatusLed) => void; comandaId: string; titlu: string; isReadOnly: boolean; t: (key: string) => string }) => {
     const cycleStatus = async () => {
         if (isReadOnly) return;
         const current = status || 'nepornit';
@@ -238,18 +260,18 @@ function DetaliiComandaForm() {
   const [viewerIndex, setViewerIndex] = useState(0); 
   const [mounted, setMounted] = useState(false);
 
-  const [statusesList, setStatusesList] = useState<any[]>([]);
-  const [prioritiesList, setPrioritiesList] = useState<any[]>([]);
-  const [agentiList, setAgentiList] = useState<any[]>([]);
-  const [clientiList, setClientiList] = useState<any[]>([]);
-  const [presetsList, setPresetsList] = useState<any[]>([]);
-  const [allGlobalTags, setAllGlobalTags] = useState<any[]>([]);
+  const [statusesList, setStatusesList] = useState<OrderOption[]>([]);
+  const [prioritiesList, setPrioritiesList] = useState<OrderOption[]>([]);
+  const [agentiList, setAgentiList] = useState<SheetAgent[]>([]);
+  const [clientiList, setClientiList] = useState<SheetClient[]>([]);
+  const [presetsList, setPresetsList] = useState<ProductionPreset[]>([]);
+  const [allGlobalTags, setAllGlobalTags] = useState<SheetTag[]>([]);
 
   const [titlu, setTitlu] = useState("");
   const [client, setClient] = useState("");
   const [clientId, setClientId] = useState(""); 
   const [showClientSuggestions, setShowClientSuggestions] = useState(false);
-  const [clientInfoExtra, setClientInfoExtra] = useState<any>(null); 
+  const [, setClientInfoExtra] = useState<unknown>(null);
 
   const [agentId, setAgentId] = useState("");
   const [status, setStatus] = useState(""); 
@@ -259,12 +281,11 @@ function DetaliiComandaForm() {
   // DATEPICKER & HEATMAP
   const [termenLimitaDate, setTermenLimitaDate] = useState<Date | null>(null);
   const [tipDeadline, setTipDeadline] = useState("fix"); 
-  const [deliveryHeatmap, setDeliveryHeatmap] = useState<Record<string, any[]>>({});
+  const [deliveryHeatmap, setDeliveryHeatmap] = useState<Record<string, Delivery[]>>({});
   
   // TRANSE LIVRARE
   type Transa = { id: string; data: Date | null; detalii: string; };
   const [transeLivrare, setTranseLivrare] = useState<Transa[]>([]);
-  const [showTranse, setShowTranse] = useState(false);
 
   const [inProductie, setInProductie] = useState(false); 
   const [esteFerma, setEsteFerma] = useState(false);
@@ -273,7 +294,7 @@ function DetaliiComandaForm() {
   const [valoareTotala, setValoareTotala] = useState("");
   const [monedaValoareTotala, setMonedaValoareTotala] = useState<string>("EUR");
 
-  const [liniiOferta, setLiniiOferta] = useState<any[]>([]);
+  const [liniiOferta, setLiniiOferta] = useState<OfferLine[]>([]);
   const [storedSurveyMode,setStoredSurveyMode]=useState({id:'',survey:false});
   const isSurveyOrder=(storedSurveyMode.id===comandaId&&storedSurveyMode.survey)||isSurveyOrderTitle(titlu)||(esteComandaNoua&&!!searchParams.get('survey'));
   const surveyRequirements=surveyOrderRequirements(isSurveyOrder);
@@ -282,7 +303,7 @@ function DetaliiComandaForm() {
   const [descriere, setDescriere] = useState("");
   
   // FILES
-  const [pathNas, setPathNas] = useState("");
+  const [, setPathNas] = useState("");
   const [manualPath, setManualPath] = useState("");
   const [pathNasPrint, setPathNasPrint] = useState("");
   const [nasRoot, setNasRoot] = useState("Z:"); // Default fallback
@@ -293,12 +314,12 @@ function DetaliiComandaForm() {
   const [addressModalType, setAddressModalType] = useState<"livrare" | "montaj" | null>(null); 
   const [tagsUtilaje, setTagsUtilaje] = useState<string[]>([]);
   const [tagsPersoane, setTagsPersoane] = useState<string[]>([]);
-  const [simulari, setSimulari] = useState<any[]>([]);
+  const [simulari, setSimulari] = useState<ReferenceFile[]>([]);
   const [referinteOrdine, setReferinteOrdine] = useState<ReferintaOrderItem[]>([]);
   
-  const [nasIp, setNasIp] = useState("192.168.1.100"); 
+
   const prevTagsUtilajeRef = useRef<string[]>([]);
-  const initialDataRef = useRef<any>({});
+  const initialDataRef = useRef<OrderSnapshot>({});
   const initialTagsRef = useRef<string[]>([]);
   const importHandledRef = useRef<string | null>(null);
   const updateImportHandledRef = useRef<string | null>(null);
@@ -309,7 +330,7 @@ function DetaliiComandaForm() {
   const [uploadingReferinte, setUploadingReferinte] = useState(false);
 
   const [statusFlux, setStatusFlux] = useState<Record<string, StatusLed>>({ 'aprobare_grafica': 'nepornit', 'proiectare': 'nepornit', 'dtp': 'nepornit', 'aprovizionare': 'nepornit' });
-  const [planificareResurse, setPlanificareResurse] = useState<any>({});
+  const [planificareResurse, setPlanificareResurse] = useState<Record<string, { start?: string; end?: string }>>({});
 
   const formSnapshot = { titlu, client, clientId, agentId, status, prioritate, dataStart, termenLimitaDate, tipDeadline, transeLivrare, inProductie, esteFerma, ibeeId, ibeeLink, valoareTotala, monedaValoareTotala, liniiOferta, descriere, manualPath, pathNasPrint, tipLivrare, detaliiLivrare, infoMontaj, tagsUtilaje, tagsPersoane, statusFlux, planificareResurse };
   const save = useManualSave(formSnapshot, `order:${comandaId}`, definitionsLoaded && !loading && !permLoading && accessLevel === 'edit');
@@ -371,18 +392,18 @@ function DetaliiComandaForm() {
   useEffect(() => {
       async function fetchDeliveries() {
           try {
-              const records = await pb.collection('comenzi').getFullList({
+              const records = await pb.collection('comenzi').getFullList<Delivery>({
                   filter: 'termen_limita != "" && status != "livrat" && status != "anulata"',
                   fields: 'termen_limita,client,titlu'
               });
-              const map: Record<string, any[]> = {};
+              const map: Record<string, Delivery[]> = {};
               records.forEach(rec => {
                   const dateKey = new Date(rec.termen_limita).toISOString().split('T')[0];
                   if(!map[dateKey]) map[dateKey] = [];
                   map[dateKey].push(rec);
               });
               setDeliveryHeatmap(map);
-          } catch(e) {}
+          } catch {}
       }
       fetchDeliveries();
   }, []);
@@ -415,12 +436,12 @@ function DetaliiComandaForm() {
   };
 
   // --- HELPERE LOGICA ---
-  const selectClient = (c: any) => { setClient(c.nume); setClientId(c.id); setClientInfoExtra(c.info_extra); setShowClientSuggestions(false); };
+  const selectClient = (c: SheetClient) => { setClient(c.nume); setClientId(c.id); setClientInfoExtra(c.info_extra); setShowClientSuggestions(false); };
   const handleClientChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => { setClient(e.target.value); setClientId(""); setClientInfoExtra(null); setShowClientSuggestions(true); };
   const numeFolderCotatie = `${cleanText(client)} - Cotatie - ${cleanText(titlu)}`;
   const adaugaLinie = () => setLiniiOferta([...liniiOferta, { id: Date.now(), denumire: '', descriere: '', cantitate: 1, um: 'buc' }]);
   const stergeLinie = (id: number) => setLiniiOferta(liniiOferta.filter(l => l.id !== id));
-  const updateLinie = (id: number, field: string, value: any) => setLiniiOferta(liniiOferta.map(l => l.id === id ? { ...l, [field]: value } : l));
+  const updateLinie = (id: number, field: keyof Omit<OfferLine, "id">, value: string | number) => setLiniiOferta(liniiOferta.map(l => l.id === id ? { ...l, [field]: value } : l));
   const applyPreset = (presetId: string) => { if (!presetId) return; const preset = presetsList.find(p => p.id === presetId); if (!preset) return; const newUtilaje = Array.from(new Set([...tagsUtilaje, ...(preset.tags_utilaje || [])])); const newPersoane = Array.from(new Set([...tagsPersoane, ...(preset.tags_persoane || [])])); setTagsUtilaje(newUtilaje); setTagsPersoane(newPersoane); };
 
   const handleSave = async (forceInProduction?: boolean) => {
@@ -469,7 +490,7 @@ function DetaliiComandaForm() {
       let persistedId: string | null = null;
       pb.autoCancellation(false);
       try {
-          let newPlan = { ...planificareResurse }; 
+          const newPlan: Record<string, { start?: string; end?: string }> = { ...planificareResurse };
           const livrareCurierDB = tipLivrare === 'curier'; const montajDB = tipLivrare === 'montaj';
           let infoLivrareDB = ""; let infoMontajDB = "";
           if (tipLivrare === 'ridicare') infoLivrareDB = 'RIDICARE'; else if (tipLivrare === 'livrare' || tipLivrare === 'curier') { infoLivrareDB = detaliiLivrare || " "; }
@@ -490,7 +511,7 @@ function DetaliiComandaForm() {
           }
 
           // PREPARE TRANSE FOR SAVE
-          let transeSerialized: any = null;
+          let transeSerialized: DeliveryPart[] | null = null;
           if (tipDeadline === 'in_transe' && transeLivrare.length > 0) {
               try {
                   transeSerialized = transeLivrare.map(t => ({
@@ -507,7 +528,7 @@ function DetaliiComandaForm() {
               transeSerialized = [];
           }
 
-          const dataPayload: any = { 
+          const orderFields = {
               titlu, client, client_ref: clientId || null, agent_vanzari_ref: agentId || null, 
               status, prioritate, descriere, 
               termen_limita: termenLimitaStr, 
@@ -521,6 +542,7 @@ function DetaliiComandaForm() {
               valoare_totala: parseValoareToNumber(valoareTotala) ?? undefined,
               ...(monedaValoareTotala ? { moneda_valoare_totala: monedaValoareTotala } : {}),
           };
+          const dataPayload: typeof orderFields & { transe_livrare?: DeliveryPart[] | null; manual_path?: string; path_nas_print?: string } = orderFields;
           
           // Adaugă transe_livrare doar dacă câmpul există (test)
           if (tipDeadline === 'in_transe') {
@@ -554,7 +576,7 @@ function DetaliiComandaForm() {
               setInProductie(nextInProductie); 
               if (initialDataRef.current.status !== status) {
                   await sendFromRule('comanda_status', { titlu, client, status }, { comandaId, link: `/comenzi/${comandaId}` });
-                  await sendStatusNotificationRules(comandaId, status, { titlu, client, status: statusesList.find((s: any) => s.slug === status)?.nume || status });
+                  await sendStatusNotificationRules(comandaId, status, { titlu, client, status: statusesList.find((s) => s.slug === status)?.nume || status });
                 }
               if (initialDataRef.current.prioritate !== prioritate) await sendFromRule('comanda_prioritate', { titlu, client, prioritate }, { comandaId, link: `/comenzi/${comandaId}` });
               if (nextInProductie !== initialDataRef.current.inProductie) { 
@@ -589,17 +611,15 @@ function DetaliiComandaForm() {
             const todayStart = new Date(); todayStart.setHours(0,0,0,0);
             const todayEnd = new Date(); todayEnd.setHours(23,59,59,999);
             for (const [machineKey, planData] of Object.entries(newPlan)) {
-                // @ts-ignore
                 const tStart = planData.start ? new Date(planData.start) : (dataStart ? new Date(dataStart) : new Date());
-                // @ts-ignore
                 const tEnd = planData.end ? new Date(planData.end) : (termenLimitaDate ? new Date(termenLimitaDate) : new Date());
                 tStart.setHours(0,0,0,0); tEnd.setHours(0,0,0,0);
                 if (todayStart <= tEnd && todayEnd >= tStart) {
                     const machineName = machineKey.split('_')[0];
-                    const tagObj = allGlobalTags.find((t: any) => t.nume === machineName || t.nume === machineKey);
+                    const tagObj = allGlobalTags.find((t) => t.nume === machineName || t.nume === machineKey);
                     if (tagObj?.expand?.linked_operators) {
                         const operators = Array.isArray(tagObj.expand.linked_operators) ? tagObj.expand.linked_operators : [tagObj.expand.linked_operators];
-                        const opIds = operators.map((op: any) => op?.id).filter(Boolean);
+                        const opIds = operators.map((op) => op?.id).filter(Boolean);
                         if (opIds.length) await sendSmartNotification('gantt_job_zi_curenta', { titlu, client, utilaj: machineName }, opIds, `/comenzi/${comandaId}`);
                     }
                 }
@@ -615,10 +635,10 @@ function DetaliiComandaForm() {
           initialTagsRef.current = tagsPersoane || [];
           save.saved(ticket, 'Comanda a fost salvată.');
           if (esteComandaNoua && persistedId) router.push(`/comenzi/${persistedId}`);
-      } catch (e: any) { 
+      } catch (e) {
           console.error("Eroare salvare completă:", e); 
-          console.error("Detalii eroare:", e.data); 
-          const errorMsg = e.data?.data ? JSON.stringify(e.data.data) : e.message;
+          const details = e && typeof e === 'object' && 'data' in e ? e.data : null;
+          const errorMsg = details && typeof details === 'object' && 'data' in details && details.data ? JSON.stringify(details.data) : errorText(e);
           if (persistedId) {
               save.saved(ticket, 'Comanda a fost salvată, dar notificările nu au putut fi trimise complet.');
               if (esteComandaNoua) {
@@ -669,13 +689,13 @@ function DetaliiComandaForm() {
         window.history.replaceState(null, '', '/comenzi/noua');
         if (data.client) {
           setClient(data.client);
-          let existingClient = clientiList.find((c: any) => c.nume.toLowerCase() === data.client.toLowerCase());
+          let existingClient = clientiList.find((c) => c.nume.toLowerCase() === data.client.toLowerCase());
           if (!existingClient) {
             try {
               const escaped = String(data.client).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-              const { items } = await pb.collection('clienti').getList(1, 1, { filter: `nume="${escaped}"` });
+              const { items } = await pb.collection('clienti').getList<SheetClient>(1, 1, { filter: `nume="${escaped}"` });
               existingClient = items[0] || null;
-            } catch (_) {}
+            } catch {}
           }
           if (existingClient) {
             setClientId(existingClient.id);
@@ -684,11 +704,11 @@ function DetaliiComandaForm() {
             const creaza = confirm(t('import_create_client_confirm').replace('{name}', data.client));
             if (creaza) {
               try {
-                const rec = await pb.collection('clienti').create({ nume: data.client, cui: '', adresa: '', email: '', telefon: '', persoana_contact: '', info_extra: {} });
+                const rec = await pb.collection('clienti').create<SheetClient>({ nume: data.client, cui: '', adresa: '', email: '', telefon: '', persoana_contact: '', info_extra: {} });
                 setClientId(rec.id);
-                setClientInfoExtra((rec as any).info_extra || null);
-              } catch (err: any) {
-                alert("Eroare la creare client: " + (err?.message || err));
+                setClientInfoExtra(rec.info_extra || null);
+              } catch (err) {
+                alert("Eroare la creare client: " + (errorText(err)));
               }
             }
           }
@@ -708,7 +728,7 @@ function DetaliiComandaForm() {
         }
         if (data.note) { setDescriere(data.note); }
         if (data.linii && Array.isArray(data.linii)) {
-          const liniiMapate = data.linii.map((l: any, idx: number) => ({ id: Date.now() + idx, denumire: l.denumire, descriere: l.descriere || "", cantitate: Number(l.cantitate) || 1, um: l.um || 'buc' }));
+          const liniiMapate = data.linii.map((l: ImportedLine, idx: number) => ({ id: Date.now() + idx, denumire: l.denumire, descriere: l.descriere || "", cantitate: Number(l.cantitate) || 1, um: l.um || 'buc' }));
           setLiniiOferta(liniiMapate);
         }
       } catch (e) { console.error("Err import:", e); } finally {
@@ -716,7 +736,7 @@ function DetaliiComandaForm() {
       }
     })();
     return () => { cancelled = true; };
-  }, [searchParams, esteComandaNoua, clientiList, titlu, liniiOferta.length, router]);
+  }, [searchParams, esteComandaNoua, clientiList, titlu, liniiOferta.length, router, t]);
 
   // --- APLICARE IMPORT PE COMANDA EXISTENTA (updateExisting=1): o singura rulare ---
   useEffect(() => {
@@ -736,13 +756,13 @@ function DetaliiComandaForm() {
         const data = JSON.parse(decodeURIComponent(importDataRaw));
         if (data.client) {
           setClient(data.client);
-          let existingClient = clientiList.find((c: any) => c.nume.toLowerCase() === data.client.toLowerCase());
+          let existingClient = clientiList.find((c) => c.nume.toLowerCase() === data.client.toLowerCase());
           if (!existingClient) {
             try {
               const escaped = String(data.client).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-              const { items } = await pb.collection('clienti').getList(1, 1, { filter: `nume="${escaped}"` });
+              const { items } = await pb.collection('clienti').getList<SheetClient>(1, 1, { filter: `nume="${escaped}"` });
               existingClient = items[0] || null;
-            } catch (_) {}
+            } catch {}
           }
           if (existingClient) {
             setClientId(existingClient.id);
@@ -751,11 +771,11 @@ function DetaliiComandaForm() {
             const creaza = confirm(t('import_create_client_confirm').replace('{name}', data.client));
             if (creaza) {
               try {
-                const rec = await pb.collection('clienti').create({ nume: data.client, cui: '', adresa: '', email: '', telefon: '', persoana_contact: '', info_extra: {} });
+                const rec = await pb.collection('clienti').create<SheetClient>({ nume: data.client, cui: '', adresa: '', email: '', telefon: '', persoana_contact: '', info_extra: {} });
                 setClientId(rec.id);
-                setClientInfoExtra((rec as any).info_extra || null);
-              } catch (err: any) {
-                alert("Eroare la creare client: " + (err?.message || err));
+                setClientInfoExtra(rec.info_extra || null);
+              } catch (err) {
+                alert("Eroare la creare client: " + (errorText(err)));
               }
             }
           }
@@ -775,14 +795,14 @@ function DetaliiComandaForm() {
         }
         if (data.note) { setDescriere(data.note); }
         if (data.linii && Array.isArray(data.linii)) {
-          const liniiMapate = data.linii.map((l: any, idx: number) => ({ id: Date.now() + idx, denumire: l.denumire, descriere: l.descriere || "", cantitate: Number(l.cantitate) || 1, um: l.um || 'buc' }));
+          const liniiMapate = data.linii.map((l: ImportedLine, idx: number) => ({ id: Date.now() + idx, denumire: l.denumire, descriere: l.descriere || "", cantitate: Number(l.cantitate) || 1, um: l.um || 'buc' }));
           setLiniiOferta(liniiMapate);
         }
       } catch (e) { console.error("Err import update:", e); } finally {
         updateImportHandledRef.current = null;
       }
     })();
-  }, [searchParams, esteComandaNoua, loading, clientiList]);
+  }, [searchParams, esteComandaNoua, loading, clientiList, t]);
 
   // --- REFERINȚE VIZUALE: upload + reordonare ---
   const uploadSimulariMultiple = async (files: File[]) => {
@@ -791,12 +811,12 @@ function DetaliiComandaForm() {
     if (!accepted.length) return;
     setUploadingReferinte(true);
     try {
-      const created: any[] = [];
+      const created: ReferenceFile[] = [];
       for (const file of accepted) {
         const formData = new FormData();
         formData.append('comanda', comandaId);
         appendReferintaUploadFields(formData, file);
-        const rec = await pb.collection('comenzi_simulari').create(formData);
+        const rec = await pb.collection('comenzi_simulari').create<ReferenceFile>(formData);
         created.push(rec);
       }
       setSimulari((prev) => [...prev, ...created]);
@@ -808,8 +828,8 @@ function DetaliiComandaForm() {
       if (created.some((record) => !record.nume_original)) {
         alert('Fișierele au fost încărcate, dar PocketBase nu a păstrat numele originale. În colecția comenzi_simulari adaugă câmpul Text opțional „nume_original”, apoi reîncarcă fișierele pentru a păstra denumirile exacte.');
       }
-    } catch (e: any) {
-      alert('Eroare upload: ' + e.message);
+    } catch (e) {
+      alert('Eroare upload: ' + errorText(e));
     } finally {
       setUploadingReferinte(false);
     }
@@ -817,6 +837,7 @@ function DetaliiComandaForm() {
 
   const uploadSimulare = async (file: File) => uploadSimulariMultiple([file]);
 
+  const pasteReferences = React.useEffectEvent((files: File[]) => uploadSimulariMultiple(files));
   useEffect(() => {
     const handlePaste = async (e: ClipboardEvent) => {
       if (!e.clipboardData || esteComandaNoua || accessLevel === 'view') return;
@@ -825,7 +846,7 @@ function DetaliiComandaForm() {
         const blob = e.clipboardData.items[i].getAsFile();
         if (blob && isReferintaVizualeFile(blob)) files.push(blob);
       }
-      if (files.length) await uploadSimulariMultiple(files);
+      if (files.length) await pasteReferences(files);
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
@@ -893,7 +914,7 @@ function DetaliiComandaForm() {
         saveReferinteOrdine(next);
         return next;
       });
-    } catch(e) {}
+    } catch {}
   };
 
   const adaugaSeparator = () => {
@@ -925,7 +946,7 @@ function DetaliiComandaForm() {
   const stergeToateReferintele = async () => {
     if (!confirm('Ștergi toate fișierele din referințe vizuale? Separatoarele rămân.')) return;
     try {
-      const list = await pb.collection('comenzi_simulari').getFullList({ filter: `comanda="${comandaId}"` });
+      const list = await pb.collection('comenzi_simulari').getFullList<ReferenceFile>({ filter: `comanda="${comandaId}"` });
       for (const rec of list) await pb.collection('comenzi_simulari').delete(rec.id).catch(() => {});
       setSimulari([]);
       setReferinteOrdine(prev => {
@@ -933,7 +954,7 @@ function DetaliiComandaForm() {
         saveReferinteOrdine(next);
         return next;
       });
-    } catch (e: any) { alert('Eroare: ' + (e?.message || e)); }
+    } catch (e) { alert('Eroare: ' + errorText(e)); }
   };
 
   // --- PDF ---
@@ -952,8 +973,7 @@ function DetaliiComandaForm() {
             const settings = await pb.collection('app_settings').getList(1, 1);
             if (settings.items.length > 0 && settings.items[0].logo) {
                 const item = settings.items[0];
-                // @ts-ignore
-                let logoUrl = typeof pb.files.getURL === 'function' ? pb.files.getURL(item, item.logo) : pb.files.getUrl(item, item.logo);
+                const logoUrl = typeof pb.files.getURL === 'function' ? pb.files.getURL(item, item.logo) : pb.files.getUrl(item, item.logo);
                 if (logoUrl) {
                     const res = await fetchResourceForPdf(logoUrl, 'image');
                     if (res && res[0] && !res[0].isPdf) {
@@ -967,9 +987,9 @@ function DetaliiComandaForm() {
                     }
                 }
             }
-        } catch (e) {}
+        } catch {}
 
-        try { const qrDataUrl = await QRCode.toDataURL(window.location.href); doc.addImage(qrDataUrl, 'PNG', pageWidth - margin - 20, 10, 20, 20); } catch(e) {}
+        try { const qrDataUrl = await QRCode.toDataURL(window.location.href); doc.addImage(qrDataUrl, 'PNG', pageWidth - margin - 20, 10, 20, 20); } catch {}
 
         doc.setFontSize(22); doc.setFont("helvetica", "bold");
         doc.text(ibeeId ? `#${ibeeId}` : "Cotatie", pageWidth / 2, 20, { align: 'center' });
@@ -1046,19 +1066,18 @@ function DetaliiComandaForm() {
              const boxH = (resCursorY + 5) - resBoxY; doc.setDrawColor(200); doc.rect(margin, resBoxY, contentWidth, boxH, 'S'); cursorY += boxH + 8;
         }
 
-        doc.setTextColor(0); const finalBody: any[] = []; liniiOferta.forEach((l, i) => { finalBody.push([i+1, cleanText(l.denumire), l.cantitate + ' ' + l.um]); if(l.descriere) { finalBody.push(['', { content: cleanText(l.descriere), styles: { fontStyle: 'italic', textColor: 100, fontSize: 8 } }, '']); } });
+        doc.setTextColor(0); const finalBody: RowInput[] = []; liniiOferta.forEach((l, i) => { finalBody.push([i+1, cleanText(l.denumire), l.cantitate + ' ' + l.um]); if(l.descriere) { finalBody.push(['', { content: cleanText(l.descriere), styles: { fontStyle: 'italic', textColor: 100, fontSize: 8 } }, '']); } });
         autoTable(doc, { startY: cursorY, head: [['#', 'Articol', 'Cant']], body: finalBody, theme: 'grid', headStyles: { fillColor: [50, 50, 50] }, columnStyles: { 0: { cellWidth: 10 }, 2: { cellWidth: 25, halign: 'center' } }, margin: { left: margin, right: margin } });
-        // @ts-ignore
-        cursorY = doc.lastAutoTable.finalY + 10;
+        cursorY = (doc as typeof doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
 
         if(descriere) { doc.setDrawColor(200); doc.setFontSize(11); doc.setFont("helvetica", "bold"); doc.text("Instructiuni:", margin, cursorY); cursorY += 6; doc.setFontSize(10); doc.setFont("helvetica", "normal"); const textLines = doc.splitTextToSize(cleanText(descriere), contentWidth - 10); const instrH = (textLines.length * 5) + 10; if (cursorY + instrH > pageHeight - 20) { doc.addPage(); cursorY = 20; } doc.roundedRect(margin, cursorY - 5, contentWidth, instrH, 2, 2, 'S'); doc.text(textLines, margin + 5, cursorY); cursorY += instrH + 5; }
 
         // Lista ordonată pentru PDF: fișiere (din referinteOrdine) + separatoare
-        type PdfItem = { type: 'file'; data: any } | { type: 'separator'; titlu: string };
+        type PdfItem = { type: 'file'; data: ReferenceFile } | { type: 'separator'; titlu: string };
         const pdfItems: PdfItem[] = [];
         for (const entry of referinteOrdine) {
             if (typeof entry === 'string') {
-                const sim = simulari.find((s: any) => s.id === entry);
+                const sim = simulari.find((s) => s.id === entry);
                 if (sim) pdfItems.push({ type: 'file', data: sim });
             } else {
                 pdfItems.push({ type: 'separator', titlu: entry.titlu || 'Separator' });
@@ -1076,7 +1095,7 @@ function DetaliiComandaForm() {
                 } else {
                     const isPdf = item.data.imagine.toLowerCase().endsWith('.pdf'); const url = pb.files.getUrl(item.data, item.data.imagine);
                     if (isPdf) { doc.setDrawColor(200); doc.setFillColor(245); doc.rect(startX, cursorY, gridSize, gridSize, 'FD'); doc.setFontSize(8); doc.setTextColor(100); doc.text("PDF DOC", startX + 5, cursorY + 15); doc.setTextColor(0); }
-                    else { const res = await fetchResourceForPdf(url, 'image'); if (res && res[0] && !res[0].isPdf) { try { doc.addImage(res[0].data, res[0].format, startX, cursorY, gridSize, gridSize, undefined, 'FAST'); } catch (err) {} } }
+                    else { const res = await fetchResourceForPdf(url, 'image'); if (res && res[0] && !res[0].isPdf) { try { doc.addImage(res[0].data, res[0].format, startX, cursorY, gridSize, gridSize, undefined, 'FAST'); } catch {} } }
                     doc.setFontSize(7); doc.setFont("helvetica", "normal"); doc.setTextColor(0);
                     const nameLines = doc.splitTextToSize(cleanText(getReferintaDisplayName(item.data.id, item.data.imagine, item.data.nume_original)), gridSize - 4).slice(0, 2);
                     doc.text(nameLines, startX, cursorY + gridSize + 3);
@@ -1089,7 +1108,7 @@ function DetaliiComandaForm() {
         const pdfMargin = 20;
 
         // Adăugare pagini în ordinea referinteOrdine: separatoare = pagină albă cu titlu; fișiere PDF = copiere pagini; imagini = 2 pe pagină (păstrând ordinea)
-        const imageBuffer: { data: any; format: string; name: string }[] = [];
+        const imageBuffer: { data: string; format: string; name: string }[] = [];
         const flushImagePage = async () => {
             if (imageBuffer.length === 0) return;
             const page = mergedPdf.addPage([595, 842]); const { width, height } = page.getSize(); const halfHeight = (height - (pdfMargin * 2)) / 2;
@@ -1115,12 +1134,12 @@ function DetaliiComandaForm() {
             } else if (item.data.imagine.toLowerCase().endsWith('.pdf')) {
                 const url = pb.files.getUrl(item.data, item.data.imagine);
                 const res = await fetchResourceForPdf(url, 'pdf'); if (res && res[0] && res[0].isPdf) {
-                    try { const srcPdf = await PDFDocument.load(res[0].data); const copiedPages = await mergedPdf.copyPages(srcPdf, srcPdf.getPageIndices()); copiedPages.forEach((p) => mergedPdf.addPage(p)); } catch (err) {}
+                    try { const srcPdf = await PDFDocument.load(res[0].data); const copiedPages = await mergedPdf.copyPages(srcPdf, srcPdf.getPageIndices()); copiedPages.forEach((p) => mergedPdf.addPage(p)); } catch {}
                 }
             } else {
                 const url = pb.files.getUrl(item.data, item.data.imagine);
                 const res = await fetchResourceForPdf(url, 'image'); if (res && res[0] && !res[0].isPdf) imageBuffer.push({ ...res[0], name: getReferintaDisplayName(item.data.id, item.data.imagine, item.data.nume_original) });
-                const nextIsImage = next?.type === 'file' && !(next as { type: 'file'; data: any }).data.imagine.toLowerCase().endsWith('.pdf');
+                const nextIsImage = next?.type === 'file' && !next.data.imagine.toLowerCase().endsWith('.pdf');
                 if (imageBuffer.length === 2 || (imageBuffer.length === 1 && !nextIsImage)) { await flushImagePage(); imageBuffer.length = 0; }
             }
         }
@@ -1128,37 +1147,37 @@ function DetaliiComandaForm() {
 
         const totalPages = mergedPdf.getPageCount(); const pages = mergedPdf.getPages();
         for (let i = 0; i < totalPages; i++) {
-            const p = pages[i]; const { width, height } = p.getSize();
+            const p = pages[i]; const { width } = p.getSize();
             const text = `Pagina ${i + 1} din ${totalPages}`;
             p.drawText(text, { x: width - 80, y: 14, size: 8, font, color: rgb(0.5, 0.5, 0.5) });
         }
 
         const finalPdfBytes = await mergedPdf.save();
-        const blob = new Blob([finalPdfBytes as any], { type: 'application/pdf' });
+        const blob = new Blob([new Uint8Array(finalPdfBytes)], { type: 'application/pdf' });
         const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Fisa_${cleanText(client)}_${ibeeId}.pdf`; link.click();
 
-    } catch (e: any) { alert("Eroare PDF: " + e.message); } finally { setGeneratingPdf(false); }
+    } catch (e) { alert("Eroare PDF: " + errorText(e)); } finally { setGeneratingPdf(false); }
   };
 
   useEffect(() => {
     async function loadDefs() {
         try {
             const [sList, pList, aList, cList, presetData, tList] = await Promise.all([
-                pb.collection('workflow_statuses').getFullList({ sort: 'ordine' }),
-                pb.collection('workflow_priorities').getFullList({ sort: 'ordine' }),
-                pb.collection('agenti_vanzari').getFullList({ sort: 'nume', filter: 'activ=true', expand: 'tag_id' }),
-                pb.collection('clienti').getFullList({ sort: 'nume' }),
-                pb.collection('configuratii_productie').getFullList({ sort: 'nume' }).catch(() => []),
-                pb.collection('global_tags').getFullList({ expand: 'linked_operators' })
+                pb.collection('workflow_statuses').getFullList<OrderOption>({ sort: 'ordine' }),
+                pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }),
+                pb.collection('agenti_vanzari').getFullList<SheetAgent>({ sort: 'nume', filter: 'activ=true', expand: 'tag_id' }),
+                pb.collection('clienti').getFullList<SheetClient>({ sort: 'nume' }),
+                pb.collection('configuratii_productie').getFullList<ProductionPreset>({ sort: 'nume' }).catch(() => []),
+                pb.collection('global_tags').getFullList<SheetTag>({ expand: 'linked_operators' })
             ]);
             setStatusesList(sList); setPrioritiesList(pList); setAgentiList(aList); setClientiList(cList); setPresetsList(presetData);
             setAllGlobalTags(tList);
             let comenziDefaults = parseComenziDefaults(null);
             try { const settings = await pb.collection('app_settings').getFirstListItem(''); 
-                if(settings.nas_ip) setNasIp(settings.nas_ip); 
+
                 if(settings.nas_path) setNasRoot(settings.nas_path);
                 comenziDefaults = parseComenziDefaults(settings.comenzi_defaults);
-            } catch(e) {}
+            } catch {}
             if (esteComandaNoua) {
                 if (!dataStartSetFromImportRef.current) setDataStart(new Date().toISOString().split('T')[0]);
                 const persoaneInit: string[] = collectDefaultPersoaneTags(
@@ -1167,9 +1186,9 @@ function DetaliiComandaForm() {
                 );
                 const currentUser = pb.authStore.model;
                 if(currentUser) {
-                    const agentGasit = aList.find((a: any) => a.user_account === currentUser.id);
+                    const agentGasit = aList.find((a) => a.user_account === currentUser.id);
                     if (agentGasit) setAgentId(agentGasit.id);
-                    try { const myTag = await pb.collection('global_tags').getFirstListItem(`user_associated="${currentUser.id}"`); if(myTag?.nume) persoaneInit.push(myTag.nume); } catch(e) {}
+                    try { const myTag = await pb.collection('global_tags').getFirstListItem(`user_associated="${currentUser.id}"`); if(myTag?.nume) persoaneInit.push(myTag.nume); } catch {}
                 }
                 if (persoaneInit.length) setTagsPersoane(Array.from(new Set(persoaneInit)));
                 if (comenziDefaults.status) setStatus(comenziDefaults.status);
@@ -1216,24 +1235,24 @@ function DetaliiComandaForm() {
       try {
         const [orderRec, sims] = await Promise.all([
           pb.collection('comenzi').getOne(comandaId, { fields: 'referinte_ordine' }).catch(() => ({ referinte_ordine: null })),
-          pb.collection('comenzi_simulari').getFullList({ filter: `comanda="${comandaId}"`, sort: '-created' })
+          pb.collection('comenzi_simulari').getFullList<ReferenceFile>({ filter: `comanda="${comandaId}"`, sort: '-created' })
         ]);
         setSimulari(sims);
-        const raw = (orderRec as any)?.referinte_ordine;
-        const order: ReferintaOrderItem[] = Array.isArray(raw) ? raw.filter((e: any) =>
+        const raw = orderRec?.referinte_ordine;
+        const order: ReferintaOrderItem[] = Array.isArray(raw) ? raw.filter((e) =>
           typeof e === 'string' || (e && typeof e === 'object' && e.type === 'separator' && e.id != null)
         ) : [];
         if (order.length > 0) {
           setReferinteOrdine(order);
         } else {
-          setReferinteOrdine(sims.map((s: any) => s.id));
+          setReferinteOrdine(sims.map((s) => s.id));
         }
       } catch {
         setSimulari([]);
         setReferinteOrdine([]);
       }
     })();
-  }, [comandaId]);
+  }, [comandaId, esteComandaNoua]);
 
   useEffect(() => {
       if (!agentId || !agentiList.length) return;
@@ -1254,13 +1273,13 @@ function DetaliiComandaForm() {
               const tagObj = allGlobalTags.find(t => t.nume === machineName);
               if (tagObj && tagObj.expand && tagObj.expand.linked_operators) {
                   const operators = Array.isArray(tagObj.expand.linked_operators) ? tagObj.expand.linked_operators : [tagObj.expand.linked_operators];
-                  operators.forEach((op: any) => { if (op && op.nume) { newOperators.add(op.nume); changesMade = true; } });
+                  operators.forEach((op) => { if (op && op.nume) { newOperators.add(op.nume); changesMade = true; } });
               }
           });
           if (changesMade) { setTagsPersoane(Array.from(newOperators)); }
       }
       prevTagsUtilajeRef.current = tagsUtilaje;
-  }, [tagsUtilaje, allGlobalTags]);
+  }, [tagsUtilaje, allGlobalTags, tagsPersoane]);
 
   useEffect(() => {
     if (esteComandaNoua) return;
@@ -1269,7 +1288,7 @@ function DetaliiComandaForm() {
       try {
         const record = await pb.collection('comenzi').getOne(comandaId);
         setTitlu(record.titlu); setClient(record.client);
-        if(record.client_ref) { setClientId(record.client_ref); try { const cData = await pb.collection('clienti').getOne(record.client_ref); if(cData.info_extra) setClientInfoExtra(cData.info_extra); } catch(e) {} }
+        if(record.client_ref) { setClientId(record.client_ref); try { const cData = await pb.collection('clienti').getOne(record.client_ref); if(cData.info_extra) setClientInfoExtra(cData.info_extra); } catch {} }
         if(record.agent_vanzari_ref) setAgentId(record.agent_vanzari_ref);
         setStatus(record.status || ""); setPrioritate(record.prioritate || "");
         
@@ -1279,13 +1298,13 @@ function DetaliiComandaForm() {
         
         // LOAD TRANSE
         if(record.transe_livrare && Array.isArray(record.transe_livrare)) {
-          const loadedTranse = record.transe_livrare.map((t: any) => ({
+          const loadedTranse = record.transe_livrare.map((t: DeliveryPart) => ({
             id: t.id || Math.random().toString(36),
             data: t.data ? new Date(t.data) : null,
             detalii: t.detalii || ""
           }));
           setTranseLivrare(loadedTranse);
-          if(record.tip_deadline === 'in_transe') setShowTranse(true);
+
         }
 
         setDataStart(record.data_start ? new Date(record.data_start).toISOString().split('T')[0] : "");
@@ -1293,12 +1312,12 @@ function DetaliiComandaForm() {
         
         setIbeeLink(record.ibee_link || "");
         setValoareTotala(record.valoare_totala != null && record.valoare_totala !== "" ? (typeof record.valoare_totala === "number" ? record.valoare_totala.toLocaleString("ro-RO", { minimumFractionDigits: 2 }) : String(record.valoare_totala)) : "");
-        setMonedaValoareTotala((record as any).moneda_valoare_totala || "EUR");
+        setMonedaValoareTotala(record.moneda_valoare_totala || "EUR");
 
         // SETAM PATH NAS
         setPathNas(record.path_nas || "");
         setManualPath(record.manual_path || "");
-        setPathNasPrint((record as any).path_nas_print || "");
+        setPathNasPrint(record.path_nas_print || "");
 
         if (record.montaj) { setTipLivrare("montaj"); setInfoMontaj(record.info_montaj || ""); } 
         else if (record.livrare_curier) { setTipLivrare("curier"); setDetaliiLivrare(record.info_livrare || ""); } 
@@ -1315,14 +1334,14 @@ function DetaliiComandaForm() {
       } catch (e) { console.error("Err load:", e); } finally { setLoading(false); pb.autoCancellation(true); }
     }
     loadData();
-    pb.collection('comenzi').subscribe(comandaId, function (e) { if(e.action === 'update') { if(e.record.path_nas) setPathNas(e.record.path_nas); if(e.record.manual_path !== undefined) setManualPath(e.record.manual_path || ""); if((e.record as any).path_nas_print !== undefined) setPathNasPrint((e.record as any).path_nas_print || ""); } }).catch(() => {});
+    pb.collection('comenzi').subscribe(comandaId, function (e) { if(e.action === 'update') { if(e.record.path_nas) setPathNas(e.record.path_nas); if(e.record.manual_path !== undefined) setManualPath(e.record.manual_path || ""); if(e.record.path_nas_print !== undefined) setPathNasPrint(e.record.path_nas_print || ""); } }).catch(() => {});
     return () => { safeUnsubscribe('comenzi', comandaId); };
   }, [comandaId, esteComandaNoua]);
 
   useEffect(() => {
     if (permLoading) return;
     if (accessLevel === 'none') router.replace(homePage);
-  }, [permLoading, homePage, accessLevel]);
+  }, [permLoading, homePage, accessLevel, router]);
 
   if (permLoading) return <div className="p-10 text-slate-500">{t('checking_permissions')}</div>;
   if (accessLevel === 'none') return null;
@@ -1407,12 +1426,10 @@ function DetaliiComandaForm() {
                                     const newVal = e.target.value;
                                     setTipDeadline(newVal);
                                     if(newVal === 'in_transe') {
-                                        setShowTranse(true);
+
                                         if(transeLivrare.length === 0) {
                                             setTranseLivrare([{ id: Math.random().toString(36), data: null, detalii: '' }]);
                                         }
-                                    } else {
-                                        setShowTranse(false);
                                     }
                                 }} 
                                 className="w-20 shrink-0 border p-2 rounded text-xs font-bold bg-white focus:border-blue-500 outline-none"
