@@ -1,6 +1,6 @@
 # Registrul deciziilor
 
-Ediția 0.1 · 27 decembrie 2026. „Confirmat” descrie intenția funcțională exprimată de proprietarul produsului. Nu atestă că funcția este instalată. Exemplele despre Flash Production descriu practica firmei. Regulile generale suplimentare se validează separat.
+Ediția 0.1 · 27 decembrie 2026. „Confirmat” descrie intenția funcțională exprimată de proprietarul produsului. Nu atestă că funcția este instalată. Exemplele despre firma de referință descriu o practică observată. Regulile generale suplimentare se validează separat.
 
 **Surse.** V = `aplicatie.odt`, capitolul indicat. R1 = `raspunsuri.odt`, întrebările 1–20. R2 = `raspunsuri 2.odt`, întrebările 1–10. Numerotarea urmează ordinea întrebărilor inclusiv unde lista nu afișează numere. Au fost tratate ca răspunsuri afirmațiile autorului, separat de întrebări, exemple și textul asistentului reprodus în documente. Fișierele originale rămân în afara depozitului.
 
@@ -16,7 +16,7 @@ Ediția 0.1 · 27 decembrie 2026. „Confirmat” descrie intenția funcțional�
 | D08 | Roluri multiple și transfer temporar de drepturi | V2–3, R1.9 | Acces cu perioadă și responsabilitate identificabilă |
 | D09 | Mai mulți operatori per departament și invers. Departamente independente, succesiune în workflow | R2.4–6 | Fără arbore organizațional obligatoriu |
 | D10 | BT parțial. Articolele pot avansa simultan în stări diferite | R1.10, R2.1 | Aprobările și livrările nu se reduc la o bifă globală |
-| D11 | La Flash Production, facturarea așteaptă de regulă livrarea integrală. Excepțional se anulează sursa și se împart comenzile. Urgențele păstrează restanțe | R2.1, V6 | Divizarea asistată este propunere, practica e confirmată |
+| D11 | La firma de referință, facturarea așteaptă de regulă livrarea integrală. Excepțional se anulează sursa și se împart comenzile. Urgențele păstrează restanțe | R2.1, V6 | Divizarea asistată este propunere, practica e confirmată |
 | D12 | Manoperă pe proces, oră/persoană, sumă ori procent. Pierderi estimate procentual unde e cazul | R1.11–12 | Metode multiple în aceeași estimare |
 | D13 | Achiziție repartizată de aprovizionare. Împreună cu operatorul confirmă consumul. Suplimentul reutilizabil rămâne stoc | R1.15, R2.7–8 | Separăm achiziția, alocarea și consumul |
 | D14 | Comparăm oferta cu achiziția reală. De regulă preț mediu din stoc. Analiză predominant pe comandă. Indirecte opționale | V3, R1.13–14 și 16, R2.9 | Formula exactă de medie rămâne deschisă |

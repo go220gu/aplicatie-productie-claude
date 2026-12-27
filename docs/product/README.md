@@ -2,7 +2,7 @@
 
 **Ediția 0.1 · 27 decembrie 2026 · document de lucru**
 
-Scopul produsului este să ajute firmele de producție publicitară să urmărească cine are următoarea acțiune, ce se poate executa acum și ce informații lipsesc. La Flash Production, criteriul practic este ca directorul de producție să poată coordona departamentele fără să distribuie verbal fiecare sarcină.
+Scopul produsului este să ajute firmele de producție publicitară să urmărească cine are următoarea acțiune, ce se poate executa acum și ce informații lipsesc. Criteriul practic este ca directorul de producție să poată coordona departamentele fără să distribuie verbal fiecare sarcină.
 
 ## De unde începem
 

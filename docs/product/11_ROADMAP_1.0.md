@@ -14,7 +14,7 @@
 | 7. Experiență completă | Dashboard pe rol, notificări, pontaj, tutoriale și interfață comună | S10. Un coleg nou finalizează scenariul rolului lui fără ghidare permanentă |
 | 8. Instalare și pilot | Configurare inițială, import, licențiere, actualizare și revenire | S11 și S12. Pentru fiecare mod oferit comercial există probă de instalare și restaurare |
 
-Accesul, trasabilitatea, modularitatea și testele se verifică în fiecare etapă. Începem din etapa 0 probele de instalare izolată. Nu amânăm până la lansare verificarea dependențelor de Flash Production.
+Accesul, trasabilitatea, modularitatea și testele se verifică în fiecare etapă. Începem din etapa 0 probele de instalare izolată. Nu amânăm până la lansare verificarea dependențelor de o anumită firmă.
 
 ## Scenarii de acceptare propuse
 

@@ -21,7 +21,7 @@
 
 ## Livrare și facturare
 
-Articolele pot fi simultan livrate, în lucru și în așteptare. De regulă, facturarea așteaptă toate livrările. Dacă intervalul este foarte mare, agentul discută cu clientul și, în practica Flash Production, anulează comanda inițială și o împarte în comenzi mai mici.
+Articolele pot fi simultan livrate, în lucru și în așteptare. De regulă, facturarea așteaptă toate livrările. Dacă intervalul este foarte mare, agentul discută cu clientul și, în practica unei firme de referință, anulează comanda inițială și o împarte în comenzi mai mici.
 
 **Propunere pentru aplicație.** Păstrăm motivul „divizare” separat de anularea fără continuare. Agentul alege articolele și cantitățile, asociază manual identificatorii externi și verifică totalurile înainte de confirmare. Exemplarul sursă rămâne consultabil și este exclus din totalurile active. Livrările deja efectuate nu se repetă. Dacă alocarea costurilor comune nu este rezolvată, marcăm analiza incompletă. Nu declanșăm facturare externă.
 

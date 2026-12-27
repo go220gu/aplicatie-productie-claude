@@ -13,7 +13,7 @@
 | Aprovizionare | Compară manual necesarul, achiziția și consumul | Refolosește necesarul și explică diferențele la închidere |
 | Conducere | O lucrare repetată poate reproduce o pierdere | Consultă oferta veche, consumul real și limitele datelor disponibile |
 
-**Limite confirmate.** Contabilitatea generală, taxele și salariile nu sunt obiectivul produsului. Valorile comerciale servesc analizei. La Flash Production, aproximativ 95% dintre comenzile ferme intră prin iBee. Produsul trebuie să poată funcționa și independent.
+**Limite confirmate.** Contabilitatea generală, taxele și salariile nu sunt obiectivul produsului. Valorile comerciale servesc analizei. Într-o firmă de referință, aproximativ 95% dintre comenzile ferme intră prin iBee. Produsul trebuie să poată funcționa și independent.
 
 ## Principii propuse pentru evaluarea unei funcții
 

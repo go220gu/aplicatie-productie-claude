@@ -21,7 +21,7 @@ const product=()=>({...model.newProduct(),id:'product',collectionId:'products',c
   {...model.newConsumption('ambalare'),name:'Cutie',quantity:1,price:50,currency:'RON'},
   {...model.newConsumption('procese'),name:'Pregătire',quantity:1,price:100,fixed:true},
 ]});
-const quote=()=>({reference:'OF-TEST',date:'2026-10-27',validUntil:'2026-11-10',client:'Client Șerban',contact:'',issuer:'Flash Production',issuerDetails:'',currency:'EUR',exchangeRate:5,vat:0,delivery:'5 zile',payment:'Avans',notes:'',logo:'',lines:[model.quoteLine(product(),10,'EUR',5,[])]});
+const quote=()=>({reference:'OF-TEST',date:'2026-10-27',validUntil:'2026-11-10',client:'Client Șerban',contact:'',issuer:'Atelier Demo',issuerDetails:'',currency:'EUR',exchangeRate:5,vat:0,delivery:'5 zile',payment:'Avans',notes:'',logo:'',lines:[model.quoteLine(product(),10,'EUR',5,[])]});
 test('reference batch matches the existing RON/EUR consumption calculation',()=>{
   const p=product(),result=model.calculateProduct(p);
   assert.equal(result.cost,130);assert.equal(result.costPerUnit,13);assert.equal(result.unitPrice,16.9);

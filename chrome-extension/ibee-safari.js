@@ -12,7 +12,7 @@
     'use strict';
 
     // --- CONFIGURARE ---
-    const PRODUCTION_APP_URL = "https://go220gu.com/comenzi/noua";
+    const PRODUCTION_APP_URL = "https://productie.exemplu.ro/comenzi/noua";
 
     // --- CREARE BUTON PLUTITOR ---
     const btn = document.createElement('button');

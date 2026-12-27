@@ -11,7 +11,7 @@
   "host_permissions": [
     "https://app.ibee.ro/*",
     "https://*.ibee.ro/*",
-    "https://go220gu.com/*"
+    "https://productie.exemplu.ro/*"
   ],
   "background": {
     "service_worker": "background.js"

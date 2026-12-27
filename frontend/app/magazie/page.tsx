@@ -739,7 +739,7 @@ export default function PaginaMagazie() {
         pb.collection('materiale').getFullList({ filter: [...(includeChildren ? categoryBranch(categorii, category.id) : new Set([category.id]))].map(id => pb.filter('categorie_id={:id}', { id })).join(' || '), fields: 'id,nume,unitate_masura,stoc_curent,expand.formate_via_material_id', expand: 'formate_via_material_id', sort: 'nume', requestKey: null }),
         import('@/lib/warehouseInventoryPdf'),
       ]);
-      await exportWarehouseInventoryPdf({ categoryName: category.nume, materials: rows.map(row => ({ id: row.id, nume: String(row.nume || ''), unitate_masura: String(row.unitate_masura || ''), stock: (Number(row.stoc_curent) || 0) + ((row.expand?.formate_via_material_id || []) as Format[]).reduce((sum, format) => sum + (Number(format.stoc) || 0) * (Number(format.factor_conversie) || 1), 0) })), baseUrl: process.env.NEXT_PUBLIC_APP_URL || 'https://go220gu.com' });
+      await exportWarehouseInventoryPdf({ categoryName: category.nume, materials: rows.map(row => ({ id: row.id, nume: String(row.nume || ''), unitate_masura: String(row.unitate_masura || ''), stock: (Number(row.stoc_curent) || 0) + ((row.expand?.formate_via_material_id || []) as Format[]).reduce((sum, format) => sum + (Number(format.stoc) || 0) * (Number(format.factor_conversie) || 1), 0) })), baseUrl: process.env.NEXT_PUBLIC_APP_URL || window.location.origin });
       return true;
     } catch (error) { setInventoryError(error instanceof Error ? error.message : 'Fișa de inventar nu a putut fi generată. Reîncearcă.'); }
     finally { inventoryLock.current = false; setInventoryCategory(null); }

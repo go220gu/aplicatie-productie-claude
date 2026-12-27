@@ -6,7 +6,7 @@ onRecordAfterCreateSuccess((e) => {
         const record = e.record;
 
         // 1. Preluare setari (Logica locala ca sa evitam not-defined)
-        let nasRoot = "\\\\192.168.0.41\\Fileserv\\!!!Test Aplicatie\\"; 
+        let nasRoot = "\\\\NAS\\Comenzi\\"; 
         try {
             const settings = $app.findFirstRecordByFilter("app_settings", "id != ''");
             if (settings) { nasRoot = settings.getString("nas_path") || nasRoot; }
@@ -40,7 +40,7 @@ onRecordAfterUpdateSuccess((e) => {
         const record = e.record;
 
         // 1. Preluare setari
-        let nasRoot = "\\\\192.168.0.41\\Fileserv\\!!!Test Aplicatie\\"; 
+        let nasRoot = "\\\\NAS\\Comenzi\\"; 
         try {
             const settings = $app.findFirstRecordByFilter("app_settings", "id != ''");
             if (settings) { nasRoot = settings.getString("nas_path") || nasRoot; }

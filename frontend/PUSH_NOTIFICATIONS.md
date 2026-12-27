@@ -73,7 +73,7 @@ Fără acestea, notificările vor fi salvate în aplicație, dar **nu** vor fi t
 
 ### 2.5 HTTPS
 
-Web Push merge **doar peste HTTPS** (în producție). Local poți folosi `localhost`. Pe server (ex: go220gu.com) trebuie SSL activ.
+Web Push merge **doar peste HTTPS** (în producție). Local poți folosi `localhost`. Pe server (ex: productie.exemplu.ro) trebuie SSL activ.
 
 ---
 

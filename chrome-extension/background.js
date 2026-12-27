@@ -10,7 +10,7 @@ chrome.action.onClicked.addListener((tab) => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "OPEN_VERTEX_TAB") {
       const targetUrl = request.url;
-      const appDomainPattern = "https://go220gu.com/*";
+      const appDomainPattern = "https://productie.exemplu.ro/*";
 
       chrome.tabs.query({ url: appDomainPattern }, (tabs) => {
           if (tabs.length > 0) {
@@ -26,7 +26,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // --- 3. FUNCTIA DE EXTRAGERE DATE (Ruleaza in pagina iBee) ---
 function scrapeIBeeFinal() {
-  const PRODUCTION_APP_URL = "https://go220gu.com/comenzi/noua";
+  const PRODUCTION_APP_URL = "https://productie.exemplu.ro/comenzi/noua";
 
   try {
     // --- A. EXTRAGERE DATE ---

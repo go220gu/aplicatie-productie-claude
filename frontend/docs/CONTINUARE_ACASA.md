@@ -10,7 +10,6 @@ apoi rulăm testele relevante și consemnăm rezultatele și limitele verificăr
 
 ## Proiect și infrastructură
 
-- Repository privat: https://github.com/go220gu/aplicatie-productie.git
 - Ramură curentă: `main`.
 - La birou: `E:\Aplicatie Productie`, aplicația Next.js în `frontend`.
 - Frontend publicat pe Vercel; PocketBase găzduit separat pe PikaPods.
