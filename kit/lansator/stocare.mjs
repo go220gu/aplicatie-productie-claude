@@ -1,6 +1,6 @@
 // Locurile de stocare ale firmei: dosar pe server, NAS, Google Drive, OneDrive/SharePoint, Nextcloud, S3.
 // Toate trec prin rclone, inclusiv NAS-ul: contul restrâns al serviciului Windows nu vede unitățile de rețea mapate.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,13 +55,22 @@ export class Stocare {
     fs.mkdirSync(this.dosar, { recursive: true, mode: 0o700 }); if (!fs.existsSync(this.fisier)) fs.writeFileSync(this.fisier, '', { mode: 0o600 });
     const env = { ...process.env, RCLONE_CONFIG: this.fisier }; return spawn(this.executabil(), [...argumente, '--contimeout', '10s', '--timeout', '60s', '--retries', '2', '--low-level-retries', '2', '--ask-password=false'], { windowsHide: true, stdio, env });
   }
-  rclone(argumente, { intrare, timp = 60e3, laPornire } = {}) {
+  /** Partajarea din Windows poate scoate serviciul din drepturile dosarului. Proprietarul și le poate reda; pentru dosarul creat de altcineva este nevoie de administrator. */
+  redaDreptul(cale) { return WINDOWS && spawnSync('icacls', [cale, '/grant', '*S-1-5-19:(OI)(CI)M', '/Q'], { windowsHide: true, timeout: 60e3 }).status === 0; }
+  async rclone(argumente, o = {}) {
+    try { return await this.executa(argumente, o); }
+    catch (e) {
+      if (!e.interzis) throw e; const redate = this.config.locuri.filter(l => l.tip === 'dosar' && argumente.some(a => String(a).startsWith(l.cale)) && this.redaDreptul(l.cale)); if (!redate.length) throw e;
+      this.server.jurnal(`[stocare] drept refăcut pentru ${redate.map(l => l.cale).join(', ')}`); return this.executa(argumente, o);
+    }
+  }
+  executa(argumente, { intrare, timp = 60e3, laPornire } = {}) {
     return new Promise((ok, nu) => {
       const p = this.proces(argumente, { stdio: ['pipe', 'pipe', 'pipe'] }); laPornire?.(p); let iesire = '', erori = '';
       const ceas = setTimeout(() => { erori += ' timed out'; p.kill('SIGKILL'); }, timp);
       p.stdout.on('data', d => { if (iesire.length < 2e7) iesire += d; }); p.stderr.on('data', d => { erori = (erori + d).slice(-4000); });
       p.on('error', e => { clearTimeout(ceas); nu(eroare(e.code === 'ENOENT' ? 'Componenta de stocare lipsește din instalare.' : 'Componenta de stocare nu a pornit.', 500)); });
-      p.on('close', cod => { clearTimeout(ceas); if (cod === 0) return ok(iesire); this.server.jurnal(`[stocare] ${argumente[0]}: ${erori.replace(/\s+/g, ' ').slice(-600)}`); nu(Object.assign(eroare(mesaj(erori), 502), { lipsa: cod === 3 })); });
+      p.on('close', cod => { clearTimeout(ceas); if (cod === 0) return ok(iesire); this.server.jurnal(`[stocare] ${argumente[0]}: ${erori.replace(/\s+/g, ' ').slice(-600)}`); nu(Object.assign(eroare(mesaj(erori), 502), { lipsa: cod === 3, interzis: /access is denied/i.test(erori) })); });
       p.stdin.on('error', () => {}); p.stdin.end(intrare);
     });
   }
@@ -103,6 +112,7 @@ export class Stocare {
     if (l.oglinda && l.tip === 'dosar') for (const y of this.config.locuri) if (y.id !== id && y.comenzi && y.tip === 'dosar' && [path.relative(y.cale, l.cale), path.relative(l.cale, y.cale)].some(r => !r || (!r.startsWith('..') && !path.isAbsolute(r)))) throw eroare('Alege pentru copie un dosar separat de cel în care lucrați.');
     if (valori) this.scrieConf(id, valori);
     try { await this.proba(l); } catch (e) { if (valori) this.scrieConf(id, vechi); throw e; }
+    if (l.tip === 'dosar') this.redaDreptul(l.cale); // drept propriu, nu doar moștenit de la disc
     if (l.comenzi) for (const y of this.config.locuri) y.comenzi = false;
     this.config.locuri = [...this.config.locuri.filter(y => y.id !== id), l];
     if (l.comenzi && !this.config.deCand) this.config.deCand = new Date().toISOString();

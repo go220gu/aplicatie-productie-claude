@@ -53,6 +53,12 @@ test('numele dosarelor sunt sigure și nu pot ieși din locul ales', () => {
 test('mesajele de stocare spun cauza', () => {
   assert.match(mesaj('mkdir \\\\?\\D:\\Comenzi\\CMD-1: Access is denied.'), /LOCAL SERVICE/); assert.match(mesaj('NT_STATUS: {Access Denied} STATUS_ACCESS_DENIED'), /refuzat/); assert.match(mesaj('googleapi: Error 403: storageQuotaExceeded'), /loc liber/);
 });
+test('dreptul pierdut după partajare se reface o singură dată, numai pentru dosarul implicat', async () => {
+  const { Stocare } = await import('../../kit/lansator/stocare.mjs'), x = new Stocare({ config: { stocare: { locuri: [{ id: 'a', tip: 'dosar', cale: '/lucru' }, { id: 'b', tip: 'dosar', cale: '/altul' }] } }, jurnal() {} }), redate = []; let rulari = 0, reusite = 1;
+  x.redaDreptul = c => { redate.push(c); return true; }; x.executa = async () => { if (++rulari <= reusite) throw Object.assign(Error('x'), { interzis: true }); return 'ok'; };
+  assert.equal(await x.rclone(['mkdir', '/lucru/c']), 'ok'); assert.deepEqual([rulari, redate], [2, ['/lucru']]); rulari = 0; reusite = 9; await assert.rejects(x.rclone(['mkdir', '/lucru/c'])); assert.equal(rulari, 2);
+  rulari = 0; x.redaDreptul = () => false; await assert.rejects(x.rclone(['mkdir', '/lucru/c'])); assert.equal(rulari, 1); rulari = 0; await assert.rejects(x.rclone(['mkdir', 'nas:c'])); assert.equal(rulari, 1);
+});
 test('cererile venite prin tunel sau proxy nu primesc drepturile calculatorului-server', async () => {
   assert.equal((await cere('/x')).j.local, '1');
   for (const h of ['cf-connecting-ip', 'x-forwarded-for', 'forwarded', 'via']) assert.equal((await cere('/x', { antete: { [h]: '203.0.113.9' } })).j.local, '0', h);
