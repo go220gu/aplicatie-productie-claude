@@ -104,6 +104,16 @@ input::placeholder, textarea::placeholder { color: #8493a8; opacity: 1; }
 .ui-breadcrumbs { font-size: 0.75rem; }
 .ui-breadcrumbs a:hover { color: var(--ui-brand); }
 
+/* Widgeturile de pe Acasă apar o dată, pe rând; barele cresc din capătul lor. */
+@keyframes widget-intra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes widget-creste { from { width: 0; } }
+@keyframes widget-urca { from { height: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .widget-intra { animation: widget-intra 320ms cubic-bezier(.2,.8,.2,1) backwards; }
+  .widget-creste { animation: widget-creste 700ms cubic-bezier(.2,.8,.2,1); }
+  .widget-urca { animation: widget-urca 600ms cubic-bezier(.2,.8,.2,1) backwards; }
+}
+
 /* Tables share a quiet hierarchy without changing cell padding or row heights. */
 :where(table thead) { background-color: #eef2f8; }
 :where(table thead th) { color: #465a74; font-weight: 600; letter-spacing: 0.025em; }
@@ -146,7 +156,7 @@ html[data-rail-wide] .ui-rail-brand > strong { font-size: 14px; font-weight: 650
 html[data-rail-wide] .ui-rail-group { display: block; padding: 14px 10px 4px; font-size: 11px; font-weight: 600; color: #7f93b3; }
 html[data-rail-wide] .ui-rail-label { display: block; }
 html[data-rail-wide] .ui-rail-bottom { left: 10px; right: 10px; }
-/* Meniul extins are deja „Ziua mea” mereu la vedere. */
+/* Meniul extins are deja „Acasă” mereu la vedere. */
 html[data-rail-wide] .ui-home-control { display: none; }
 @media print { .ui-quick-actions, .ui-rail, .ui-mobile-account { display: none !important; } body { padding-left: 0 !important; } }
 @media (prefers-reduced-motion: reduce) {

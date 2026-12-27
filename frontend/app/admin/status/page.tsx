@@ -5,6 +5,7 @@ import pb from '@/lib/pocketbase';
 import Sidebar from '@/components/Sidebar';
 import SaveFeedback from '@/components/ui/SaveFeedback';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useSetariFirma } from '@/hooks/useSetariFirma';
 import useManualSave from '@/hooks/useManualSave';
 import useSaveAction from '@/hooks/useSaveAction';
 import useUnsavedChanges from '@/hooks/useUnsavedChanges';
@@ -33,7 +34,7 @@ const input = 'mt-1 w-full min-w-0 rounded-lg border border-slate-200 bg-white p
 
 export default function AdminStatusPage() {
   const { locale } = useLanguage(), copy = COPY[locale === 'en' ? 'en' : 'ro'];
-  const { can, loading: permissionsLoading } = usePermissions(), access = can('zona_admin');
+  const { can, loading: drepturiInCurs } = usePermissions(), setari = useSetariFirma(), permissionsLoading = drepturiInCurs || !setari.incarcat, access = setari.poate('statusuri') ? 'edit' : can('zona_admin');
   const [activeTab, setActiveTab] = useState<WorkflowKind>('status');
   const [lists, setLists] = useState<Record<WorkflowKind, WorkflowDefinition[]>>({ status: [], prioritate: [] });
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState(''), [reload, setReload] = useState(0);

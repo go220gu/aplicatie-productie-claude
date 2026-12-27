@@ -18,8 +18,8 @@ import SurveyCalloutMarks from './SurveyCalloutMarks';
 import type {SurveyPhotoDetail,SurveyDetailCrop} from '@/lib/surveyPhotoDetails';
 import SurveyPhotoMode from './SurveyPhotoMode';
 type Reference={id:string;name:string;file:string};
-export default function SurveyJobsWorkspace({initialJob}:{initialJob?:string}){
-  const [jobs,setJobs]=useState<SurveyJob[]>([]),[job,setJob]=useState<SurveyJob|null>(null),[photos,setPhotos]=useState<SurveyJobPhoto[]>([]),[references,setReferences]=useState<Reference[]>([]),[photoId,setPhotoId]=useState(''),[form,setForm]=useState<'new'|'edit'|null>(null),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[canCreate,setCanCreate]=useState(false),[archive,setArchive]=useState(false),[page,setPage]=useState(1),[more,setMore]=useState(false),[reload,setReload]=useState(0);
+export default function SurveyJobsWorkspace({initialJob,nou=false}:{initialJob?:string;nou?:boolean}){
+  const [jobs,setJobs]=useState<SurveyJob[]>([]),[job,setJob]=useState<SurveyJob|null>(null),[photos,setPhotos]=useState<SurveyJobPhoto[]>([]),[references,setReferences]=useState<Reference[]>([]),[photoId,setPhotoId]=useState(''),[form,setForm]=useState<'new'|'edit'|null>(nou?'new':null),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[canCreate,setCanCreate]=useState(false),[archive,setArchive]=useState(false),[page,setPage]=useState(1),[more,setMore]=useState(false),[reload,setReload]=useState(0);
   const [detailFlow,setDetailFlow]=useState<{id:string;previousRevision?:number;viewAtStart?:PhotoView;parentId:string;points:{x:number;y:number}[];detail?:SurveyPhotoDetail;stage:'camera'|'annotate'|'crop';childId?:string}|null>(null);
   const detailGallery=useRef<HTMLInputElement>(null),detailCamera=useRef<HTMLInputElement>(null),detailRetry=useRef<{file:File;request:string}|null>(null);
   const camera=useRef<HTMLInputElement>(null),gallery=useRef<HTMLInputElement>(null),retry=useRef<{file:File;request:string}|null>(null),active=useRef('');

@@ -9,6 +9,7 @@ export const ADMIN_PAGES = [
   { path: '/admin/instalare', label: 'Instalare și copii', description: 'Copii de siguranță, adrese pentru colegi, actualizări și licență.', group: 'app', access: 'admin', icon: 'health' },
   { path: '/admin/gazduire', label: 'Găzduire și stocare', description: 'NAS sau cloud, dosarele comenzilor și accesul din afara firmei.', group: 'app', access: 'admin', icon: 'settings' },
   { path: '/admin/users', label: 'Utilizatori și permisiuni', description: 'Conturi, roluri, acces și pagini de start.', group: 'team', access: 'admin', icon: 'users' },
+  { path: '/admin/setari-roluri', label: 'Setări pe tip de utilizator', description: 'Ce setări de pe Acasă poate schimba fiecare tip de utilizator.', group: 'team', access: 'admin', icon: 'sliders' },
   { path: '/admin/team-machines', label: 'Echipă și departamente', description: 'Departamente, operatori și asocierile echipei.', group: 'team', access: 'admin', icon: 'machines' },
   { path: '/admin/pontaj', label: 'Rapoarte pontaj', description: 'Activitate, timpi înregistrați și rapoarte.', group: 'team', access: 'reports', icon: 'clock' },
   { path: '/admin/departments', label: 'Echipe și program', description: 'Departamente de personal și organizarea angajaților.', group: 'team', access: 'reports', icon: 'users' },
@@ -20,8 +21,8 @@ export const ADMIN_PAGES = [
   { path: '/admin/features', label: 'Funcții și automatizări', description: 'Activează sau dezactivează funcțiile pentru firmă.', group: 'app', access: 'admin', icon: 'settings' },
   { path: '/admin/notificari', label: 'Notificări', description: 'Reguli, destinatari, dispozitive și livrări.', group: 'app', access: 'admin', icon: 'bell' },
   { path: '/admin/cotatii-rapide', label: 'Cotații rapide · AI', description: 'Configurarea asistentului pentru estimări și cotații.', group: 'app', access: 'admin', icon: 'sparkles' },
-  { path: '/admin/procese', label: 'Configurare procese', description: 'Procese tehnologice, unități de măsură și prețuri.', group: 'business', access: 'admin', icon: 'tools' },
-  { path: '/admin/presets', label: 'Presetări', description: 'Valorile și opțiunile reutilizabile în aplicație.', group: 'business', access: 'admin', icon: 'sliders' },
+  { path: '/admin/procese', label: 'Configurare servicii', description: 'Servicii și procese tehnologice, unități de măsură și prețuri.', group: 'business', access: 'admin', icon: 'tools' },
+  { path: '/admin/presets', label: 'Workflows', description: 'Seturi de departamente și persoane, gata de aplicat pe comenzi.', group: 'business', access: 'admin', icon: 'sliders' },
   { path: '/admin/status', label: 'Statusuri și flux', description: 'Statusurile comenzilor și regulile de flux.', group: 'business', access: 'admin', icon: 'workflow' },
   { path: '/admin/settings', label: 'Setări generale', description: 'Identitatea firmei și setările comune.', group: 'business', access: 'admin', icon: 'settings' },
 ] as const;

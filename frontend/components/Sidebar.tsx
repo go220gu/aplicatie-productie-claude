@@ -204,7 +204,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
     if (!item || item.id === 'issues' && !issuesEnabled || item.id === 'orderedMaterials' && (!receiptsEnabled || !transfersEnabled) || preferences.hidden.includes(id) || item.zone && can(item.zone) === 'none' || item.id === 'gantt' && !ganttAllowed) return [];
     return [item];
   });
-  const translation: Record<string,string> = { pontaj:'nav_pontaj',orders:'nav_orders',calendar:'nav_calendar',gantt:'nav_gantt',warehouse:'nav_magazie',clients:'nav_clients',operator:'nav_operator',hall:'home_option_hala' };
+  const translation: Record<string,string> = { dashboard:'nav_dashboard',pontaj:'nav_pontaj',orders:'nav_orders',calendar:'nav_calendar',gantt:'nav_gantt',warehouse:'nav_magazie',clients:'nav_clients',operator:'nav_operator',hall:'home_option_hala' };
   const itemLabel = (item: (typeof NAV_ITEMS)[number]) => translation[item.id] ? t(translation[item.id]) : item.label;
   const groupedNotifications = notificari.reduce<Record<string, Notice[]>>((groups, notif) => {
       const key = notif.link || 'general'; 

@@ -8,6 +8,12 @@ onRecordEnrich((e) => {
   for (const camp of u.CAMPURI_COMERCIALE[e.record.collection().name] || []) e.record.hide(camp);
   e.next();
 }, 'comenzi', 'comenzi_articole', 'materiale', 'formate', 'clienti');
+// Prețul de vânzare pe articol îl văd numai vânzările, directorul de producție și administratorul.
+onRecordEnrich((e) => {
+  const u = require(`${__hooks}/ajutor.js`), auth = e.requestInfo && e.requestInfo.auth;
+  if (auth && auth.collection().name === 'users' && !['admin', 'vanzari', 'productie'].some(r => u.are(auth, r))) { e.record.hide('pret_unitar'); e.record.hide('cost_estimat'); }
+  e.next();
+}, 'comenzi_articole');
 
 onRecordUpdateRequest((e) => {
   const u = require(`${__hooks}/ajutor.js`);
@@ -35,6 +41,7 @@ onRecordUpdateRequest((e) => {
   if (!e.hasSuperuserAuth() && !u.are(auth, 'admin')) {
     const original = e.record.original();
     const nou = u.json(e.record, 'comenzi_defaults'), vechi = u.json(original, 'comenzi_defaults');
+    const tipologii = JSON.stringify(e.record.get('tipologii')) !== JSON.stringify(original.get('tipologii')) ? e.record.get('tipologii') : null;
     const alesNou = ((nou.ui_preferences || {}).customization_users || {})[auth.id];
     for (const camp of e.record.collection().fields.fieldNames()) if (camp !== 'updated') e.record.set(camp, original.get(camp));
     if (alesNou) {
@@ -42,7 +49,9 @@ onRecordUpdateRequest((e) => {
       vechi.ui_preferences.customization_users = vechi.ui_preferences.customization_users || {};
       vechi.ui_preferences.customization_users[auth.id] = alesNou;
     }
+    if (u.poateSetarea(e.app, auth, 'servicii') && (nou.processPricing || {}).currency) vechi.processPricing = Object.assign({}, vechi.processPricing, { currency: nou.processPricing.currency === 'EUR' ? 'EUR' : 'RON' });
     e.record.set('comenzi_defaults', vechi);
+    if (tipologii && u.poateSetarea(e.app, auth, 'tipologii')) e.record.set('tipologii', tipologii);
   }
   e.next();
 }, 'app_settings');
@@ -64,3 +73,26 @@ onRecordUpdateExecute((e) => {
   if (e.record.getInt('revizie') !== rand.revizie + 1) throw new ApiError(409, 'Datele s-au schimbat între timp.', { revizie: new ValidationError('revizie_veche', 'Datele s-au schimbat între timp.') });
   e.next();
 }, 'cereri', 'cereri_departamente', 'comenzi_articole', 'consumuri');
+
+// Serviciile, workflow-urile și statusurile le schimbă numai cine are dreptul ales de administrator.
+const setari = { procese_definitii: 'servicii', configuratii_productie: 'workflows', workflow_statuses: 'statusuri', workflow_priorities: 'statusuri' };
+for (const colectie of Object.keys(setari)) for (const eveniment of [onRecordCreateRequest, onRecordUpdateRequest, onRecordDeleteRequest]) eveniment((e) => {
+  const id = { procese_definitii: 'servicii', configuratii_productie: 'workflows', workflow_statuses: 'statusuri', workflow_priorities: 'statusuri' }[e.collection.name];
+  if (!e.hasSuperuserAuth() && !require(`${__hooks}/ajutor.js`).poateSetarea(e.app, e.auth, id)) throw new ForbiddenError('Rolul tău nu poate modifica această setare. Administratorul alege drepturile în Administrare → Setări pe tip de utilizator.');
+  e.next();
+}, colectie);
+
+// Istoricul cursului.
+onRecordAfterUpdateSuccess((e) => {
+  const u = require(`${__hooks}/ajutor.js`), acum = u.json(e.record, 'necesar_aprovizionare'), inainte = u.json(e.record.original(), 'necesar_aprovizionare');
+  if (Array.isArray(acum) && acum.length && JSON.stringify(acum) !== JSON.stringify(inainte)) try { u.cursIstoric(e.app, { eveniment: 'necesar_trimis', comanda: e.record.id, cerere: e.record.getString('cerere_ref'), descriere: `${acum.length} ${acum.length === 1 ? 'material' : 'materiale'}`, autor: String((u.json(e.record, 'necesar_aprovizionare_meta') || {}).de || '') }); } catch (x) { console.error('curs istoric', x); }
+  e.next();
+}, 'comenzi');
+onRecordAfterUpdateSuccess((e) => {
+  if (e.record.getString('stare') === 'completat' && e.record.original().getString('stare') !== 'completat') try { require(`${__hooks}/ajutor.js`).cursIstoric(e.app, { eveniment: 'cerere_devizata', cerere: e.record.getString('cerere'), descriere: e.record.getString('departament'), autor: e.record.getString('preluat_de') }); } catch (x) { console.error('curs istoric', x); }
+  e.next();
+}, 'cereri_departamente');
+onRecordAfterUpdateSuccess((e) => {
+  if (e.record.getString('stare') === 'trimisa' && e.record.original().getString('stare') !== 'trimisa') try { require(`${__hooks}/ajutor.js`).cursIstoric(e.app, { eveniment: 'oferta_trimisa', cerere: e.record.getString('cerere'), descriere: e.record.getString('numar'), autor: e.record.getString('autor') }); } catch (x) { console.error('curs istoric', x); }
+  e.next();
+}, 'oferte');

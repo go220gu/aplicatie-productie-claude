@@ -27,6 +27,7 @@ import ProductionRevisionCenter from '@/components/ProductionRevisionCenter';
 import AppRecovery from '@/components/AppRecovery';
 import NotificationCenterProvider from '@/components/NotificationCenterProvider';
 import MobileDesktopControls from '@/components/MobileDesktopControls';
+import GardaHala from "@/components/GardaHala";
 
 export async function generateViewport(): Promise<Viewport> {
   const preference = parseDesktopViewportCookie((await cookies()).get(MOBILE_VIEWPORT_COOKIE)?.value);
@@ -67,6 +68,7 @@ export default function RootLayout({
           <WorkflowProvider>
           <MachineAlertsProvider>
           <UiCustomizationProvider>
+          <GardaHala />
           <GlobalShortcuts />
           <CommandPalette />
           <WorkflowIssueLauncher />

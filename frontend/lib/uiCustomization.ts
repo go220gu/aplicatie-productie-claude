@@ -1,5 +1,5 @@
 export const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Ziua mea', path: '/', icon: '📊', zone: '', defaultKey: '1', group: '' },
+  { id: 'dashboard', label: 'Acasă', path: '/', icon: '📊', zone: '', defaultKey: '1', group: '' },
   { id: 'requests', label: 'Cereri și oferte', path: '/cereri', icon: '📥', zone: 'cereri', defaultKey: '', group: 'Comenzi' },
   { id: 'orders', label: 'Comenzi', path: '/comenzi', icon: '📦', zone: 'lista_comenzi', defaultKey: '3', group: 'Comenzi' },
   { id: 'calendar', label: 'Calendar', path: '/calendar', icon: '📅', zone: 'calendar', defaultKey: '', group: 'Comenzi' },

@@ -1,7 +1,21 @@
 const BIROU = ['admin', 'vanzari', 'proiectare', 'dtp', 'productie', 'aprovizionare'];
 const are = (auth, rol) => !!auth && auth.collection().name === 'users' && auth.getStringSlice('roluri').includes(rol);
+// Ce setări poate schimba fiecare tip de utilizator, până când administratorul alege altfel. Aceeași listă este în frontend/lib/setariRoluri.ts.
+const SETARI_ROL = { birou: ['aspect', 'meniu', 'servicii', 'workflows', 'statusuri', 'tipologii'], hala: ['aspect'] };
 module.exports = {
   are,
+  poateSetarea: (app, auth, id) => {
+    if (are(auth, 'admin')) return true; if (!auth || auth.collection().name !== 'users' || auth.getBool('dezactivat')) return false;
+    let alese = {}; try { alese = JSON.parse(toString(app.findRecordsByFilter('app_settings', 'id != ""', '', 1, 0)[0].get('setari_roluri'))) || {}; } catch (_) { /* nealese încă */ }
+    return auth.getStringSlice('roluri').some(r => (Array.isArray(alese[r]) ? alese[r] : BIROU.includes(r) ? SETARI_ROL.birou : SETARI_ROL.hala).includes(id));
+  },
+  /** Cursul zilei se păstrează la fiecare cerere devizată, ofertă trimisă și necesar trimis; de două ori în aceeași zi, cu același curs, rămâne un singur rând. */
+  cursIstoric: (app, rand) => {
+    let zi = {}, curs = 0; try { const s = app.findRecordsByFilter('app_settings', 'id != ""', '', 1, 0)[0]; zi = JSON.parse(toString(s.get('curs_zi'))) || {}; curs = Number(zi.curs) || s.getFloat('curs_eur'); } catch (_) { /* fără setări */ }
+    if (!(curs > 0)) return; const c = rand.comanda || '', q = rand.cerere || '', azi = new DateTime().string().slice(0, 10);
+    if (app.countRecords('curs_istoric', $dbx.exp('eveniment = {:e} AND comanda = {:c} AND cerere = {:q} AND curs = {:k} AND created >= {:z}', { e: rand.eveniment, c, q, k: curs, z: azi })) > 0) return;
+    app.save(new Record(app.findCollectionByNameOrId('curs_istoric'), Object.assign({ curs, data_curs: String(zi.data || '').slice(0, 10), sursa: String(zi.sursa || 'setări') }, rand)));
+  },
   CAMPURI_COMERCIALE: {
     comenzi: ['valoare_totala', 'moneda_valoare_totala', 'elemente_oferta', 'curs_la_data_comenzii', 'curs_preferential', 'oferta_ref'],
     comenzi_articole: ['pret_unitar', 'moneda', 'cost_estimat'],

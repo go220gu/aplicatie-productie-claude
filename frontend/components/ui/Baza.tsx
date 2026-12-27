@@ -21,9 +21,9 @@ export function Buton({ fel = 'secundar', mic, icon: Icon, ocupat, className = '
 export function ButonLink({ fel = 'secundar', mic, icon: Icon, href, children, ...p }: { fel?: Fel; mic?: boolean; icon?: LucideIcon; href: string; children: ReactNode; target?: string }) {
   return <Link prefetch={false} href={href} {...p} className={`${clasa(fel, mic)} rounded-[0.625rem]`}>{Icon && <Icon size={mic ? 14 : 16}/>}{children}</Link>;
 }
-export function Pagina({ titlu, subtitlu, inapoi, actiuni, children, lat = false }: { titlu: ReactNode; subtitlu?: ReactNode; inapoi?: { href: string; nume: string }; actiuni?: ReactNode; children: ReactNode; lat?: boolean }) {
+export function Pagina({ titlu, subtitlu, inapoi, actiuni, children, sus, lat = false }: { titlu: ReactNode; subtitlu?: ReactNode; sus?: ReactNode; inapoi?: { href: string; nume: string }; actiuni?: ReactNode; children: ReactNode; lat?: boolean }) {
   return <div className="min-h-dvh bg-slate-50"><Sidebar/><main className="min-w-0 px-4 pb-16 pt-6 sm:px-8">
-    <div className={`mx-auto ${lat ? 'max-w-[1600px]' : 'max-w-6xl'}`}>
+    <div className={`mx-auto ${lat ? 'max-w-[1600px]' : 'max-w-6xl'}`}>{sus}
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4"><div className="min-w-0">
         {inapoi && <Link prefetch={false} href={inapoi.href} className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-700">{inapoi.nume}<ChevronRight size={13}/></Link>}
         <h1 className="text-2xl font-bold text-slate-900">{titlu}</h1>{subtitlu && <div className="mt-1 text-sm text-slate-500">{subtitlu}</div>}

@@ -40,7 +40,7 @@ export default function Breadcrumbs({ items }: { items?: BreadcrumbItem[] }) {
 
   return (
     <nav className="ui-breadcrumbs flex items-center gap-1 text-sm text-slate-500 mb-4 flex-wrap">
-      <Link href="/" className="hover:text-slate-800 font-medium transition-colors duration-200">Ziua mea</Link>
+      <Link href="/" className="hover:text-slate-800 font-medium transition-colors duration-200">Acasă</Link>
       {crumbs.map((crumb, i) => (
         <span key={i} className="flex items-center gap-1">
           <ChevronRight size={14} className="text-slate-300 shrink-0" />

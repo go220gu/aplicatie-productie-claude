@@ -1,7 +1,7 @@
 import { DEPARTAMENTE, situatieLivrari, type Articol, type Departament, type Livrare, type StareCerere } from './comercial';
 import { machineDay } from './machineCalendar';
 
-/** „Ziua mea”: fiecare rol vede numai ce are de făcut, cu un singur loc de unde pleacă. Funcții pure, testate separat. */
+/** Listele de pe Acasă: fiecare rol vede numai ce are de făcut, cu un singur loc de unde pleacă. Funcții pure, testate separat. */
 export type Rand = { id: string; titlu: string; detaliu: string; href: string; ton?: 'red' | 'amber'; nota?: string };
 export type Sectiune = { id: string; nume: string; randuri: Rand[]; gol: string; toate: string };
 type Cerere = { id: string; numar: string; titlu: string; client: string; stare: StareCerere; agent: string; colaboratori?: string[]; urmarire_la?: string; deadline?: string };
@@ -21,16 +21,16 @@ const zileIntre = (a: string, b: string) => Math.round((Date.parse(zi(b)) - Date
 const cateZile = (n: number) => n === 1 ? '1 zi' : `${n} zile`;
 
 export function sectiuniZi(d: DateZi): Sectiune[] {
-  const are = (...r: string[]) => r.some(x => d.roluri.includes(x)), admin = d.roluri.includes('admin'), alMeu = (Object.keys(DEPARTAMENTE) as Departament[]).filter(x => d.roluri.includes(x));
+  const admin = d.roluri.includes('admin'), are = (...r: string[]) => admin || r.some(x => d.roluri.includes(x)), alMeu = (Object.keys(DEPARTAMENTE) as Departament[]).filter(x => admin || d.roluri.includes(x));
   const cereri = new Map(d.cereri.map(c => [c.id, c])), comenzi = new Map(d.comenzi.map(c => [c.id, c])), cod = (c: Comanda) => c.ibee_id || c.numar || '', deschisa = (c?: Cerere): c is Cerere => !!c && !['acceptata', 'refuzata', 'anulata', 'oferta_trimisa'].includes(c.stare);
   const rCerere = (c: Cerere, x: Partial<Rand> = {}): Rand => ({ id: c.id, titlu: c.titlu, detaliu: `${c.client} · ${c.numar}`, href: `/cereri/${c.id}`, ...x }), rCom = (c: Comanda, x: Partial<Rand> = {}): Rand => ({ id: c.id, titlu: c.titlu, detaliu: [c.client, cod(c)].filter(Boolean).join(' · '), href: `/comenzi/${c.id}`, ...x });
-  const active = d.comenzi.filter(c => !incheiat.includes(c.status)), aleMele = (c: Cerere) => c.agent === d.eu || !!c.colaboratori?.includes(d.eu), agentMeu = (c?: Comanda) => !!c && (!!c.agent_vanzari_ref && d.agentiMei.includes(c.agent_vanzari_ref));
+  const active = d.comenzi.filter(c => !incheiat.includes(c.status)), aleMele = (c: Cerere) => admin || c.agent === d.eu || !!c.colaboratori?.includes(d.eu), agentMeu = (c?: Comanda) => !!c && (admin || !!c.agent_vanzari_ref && d.agentiMei.includes(c.agent_vanzari_ref));
   const out: Sectiune[] = [], pune = (id: IdSectiune, vede: boolean, randuri: () => Rand[], gol: string, toate: string) => { if (vede) out.push({ id, nume: SECTIUNI_ZI[id], randuri: randuri(), gol, toate }); };
   const cer = d.module('cereri');
   pune('preluat', cer && alMeu.length > 0, () => d.randuri.filter(r => alMeu.includes(r.departament) && r.stare === 'nou' && deschisa(cereri.get(r.cerere))).map(r => rCerere(cereri.get(r.cerere)!, { id: r.cerere + r.departament, nota: DEPARTAMENTE[r.departament] })), 'Nicio cerere nouă.', '/cereri');
   pune('raspunsuri', cer && are('vanzari'), () => d.cereri.filter(c => aleMele(c) && ['feedback', 'completata'].includes(c.stare)).map(c => rCerere(c, c.stare === 'feedback' ? { nota: 'Întrebare', ton: 'amber' } : { nota: 'Prețuri gata' })), 'Nu ai cereri care așteaptă un răspuns.', '/cereri');
   pune('reamintiri', cer && are('vanzari'), () => d.cereri.filter(c => aleMele(c) && c.stare === 'oferta_trimisa' && !!c.urmarire_la && zi(c.urmarire_la) <= d.azi).map(c => rCerere(c, { nota: scurt(c.urmarire_la!), ton: 'amber' })), 'Nicio ofertă de urmărit azi.', '/cereri');
-  pune('preturi', cer && alMeu.length > 0, () => d.randuri.filter(r => r.preluat_de === d.eu && ['preluat', 'intrebare'].includes(r.stare) && deschisa(cereri.get(r.cerere))).map(r => rCerere(cereri.get(r.cerere)!, { id: r.cerere + r.departament, nota: r.stare === 'intrebare' ? 'Aștept răspuns' : undefined })), 'Nu ai prețuri în lucru.', '/cereri');
+  pune('preturi', cer && alMeu.length > 0, () => d.randuri.filter(r => (admin || r.preluat_de === d.eu) && ['preluat', 'intrebare'].includes(r.stare) && deschisa(cereri.get(r.cerere))).map(r => rCerere(cereri.get(r.cerere)!, { id: r.cerere + r.departament, nota: r.stare === 'intrebare' ? 'Aștept răspuns' : undefined })), 'Nu ai prețuri în lucru.', '/cereri');
   pune('termene', are('productie') || admin, () => active.filter(c => !!c.termen_solicitat).map(c => rCom(c, { nota: scurt(c.termen_solicitat!), ton: 'amber' })), 'Niciun termen de decis.', '/comenzi');
   pune('planificat', are('productie') || admin, () => active.filter(c => c.este_ferma && !c.termen_solicitat && ['noua', 'in_lucru'].includes(c.status) && !Object.values(c.planificare_resurse || {}).some(p => p?.start)).map(c => rCom(c, { nota: c.termen_limita ? scurt(c.termen_limita) : 'Fără termen' })), 'Toate comenzile ferme sunt în calendar.', '/calendar');
   pune('intarziate', are('productie', 'vanzari') || admin, () => active.filter(c => c.este_ferma && !!c.termen_limita && c.tip_deadline !== 'tbd' && zi(c.termen_limita) < d.azi && (are('productie') || admin || agentMeu(c))).sort((a, b) => zi(a.termen_limita).localeCompare(zi(b.termen_limita))).map(c => rCom(c, { nota: cateZile(zileIntre(c.termen_limita!, d.azi)), ton: 'red' })), 'Nicio întârziere.', '/comenzi');
@@ -43,9 +43,3 @@ export function sectiuniZi(d: DateZi): Sectiune[] {
   pune('sarcini', true, () => d.sarcini.filter(s => !s.done).sort((a, b) => (zi(a.deadline) || '9').localeCompare(zi(b.deadline) || '9')).map(s => ({ id: s.id, titlu: s.titlu || s.text || 'Sarcină', detaliu: '', href: '/personal-tasks', nota: s.deadline ? scurt(s.deadline) : undefined, ton: s.deadline && zi(s.deadline) < d.azi ? 'red' as const : undefined })), 'Nu ai sarcini personale.', '/personal-tasks');
   return out;
 }
-export type PreferinteZi = { ordine: string[]; ascunse: string[] };
-export function preferinteZi(v: unknown): PreferinteZi {
-  const x = (v && typeof v === 'object' ? (v as { zi?: { ordine?: unknown; ascunse?: unknown } }).zi : null) || {}, l = (y: unknown) => Array.isArray(y) ? [...new Set(y.filter((z): z is string => typeof z === 'string' && Object.hasOwn(SECTIUNI_ZI, z)))] : [];
-  return { ordine: l(x.ordine), ascunse: l(x.ascunse) };
-}
-export const ordoneaza = (s: Sectiune[], p: PreferinteZi) => [...s].sort((a, b) => { const i = p.ordine.indexOf(a.id), j = p.ordine.indexOf(b.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });

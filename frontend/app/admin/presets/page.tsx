@@ -3,12 +3,13 @@ import { Pencil, Trash2 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
+import PazaSetare from '@/components/PazaSetare';
 import SmartTagInput from "@/components/SmartTagInput";
 import { useLanguage } from "@/context/LanguageContext";
 
 type ProductionPreset = { id: string; nume: string; tags_utilaje?: string[]; tags_persoane?: string[] };
 
-export default function ConfiguratorWorkflow() {
+function ConfiguratorWorkflow() {
     const { t } = useLanguage();
     const [presets, setPresets] = useState<ProductionPreset[]>([]);
     const [isEditing, setIsEditing] = useState(false);
@@ -120,3 +121,5 @@ export default function ConfiguratorWorkflow() {
         </div>
     );
 }
+
+export default function Pagina() { return <PazaSetare id="workflows"><ConfiguratorWorkflow/></PazaSetare>; }
