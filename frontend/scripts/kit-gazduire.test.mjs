@@ -12,7 +12,7 @@ import Module from 'node:module';
 import { pocketbase } from './fixtures/kit.mjs';
 import { dosarDate, incarcaConfig } from '../../kit/lansator/config.mjs';
 import { Server, creeazaJurnal } from '../../kit/lansator/server.mjs';
-import { caleSigura, numeDosar, numeSigur, SABLON, verificaSablon } from '../../kit/lansator/stocare.mjs';
+import { caleSigura, mesaj, numeDosar, numeSigur, SABLON, verificaSablon } from '../../kit/lansator/stocare.mjs';
 import { curataDomeniu } from '../../kit/lansator/acces.mjs';
 
 process.env.NODE_PATH = path.resolve(import.meta.dirname, '../node_modules'); Module._initPaths();
@@ -49,6 +49,9 @@ test('numele dosarelor sunt sigure și nu pot ieși din locul ales', () => {
   assert.equal(numeDosar({ nume: '{an}/{luna}/{numar} {client} - {titlu}' }, { numar: 'CMD-1', client: '../x', titlu: 'a/b', created: '2026-03-02 10:00:00Z' }), '2026/03/CMD-1 x - a b');
   for (const x of ['../a', 'a/../../b', 'a\\..\\b', 'a/./b']) assert.throws(() => caleSigura(x)); assert.throws(() => verificaSablon({ nume: '{client}' }), /numar/); assert.throws(() => verificaSablon({ nume: '{numar} {pret}' }), /necunoscut/);
   assert.equal(curataDomeniu(' https://Productie.Firma.ro/login '), 'productie.firma.ro'); for (const x of ['firma', '1.2.3.4', 'a b.ro', '-x.ro']) assert.throws(() => curataDomeniu(x));
+});
+test('mesajele de stocare spun cauza', () => {
+  assert.match(mesaj('mkdir \\\\?\\D:\\Comenzi\\CMD-1: Access is denied.'), /LOCAL SERVICE/); assert.match(mesaj('NT_STATUS: {Access Denied} STATUS_ACCESS_DENIED'), /refuzat/); assert.match(mesaj('googleapi: Error 403: storageQuotaExceeded'), /loc liber/);
 });
 test('cererile venite prin tunel sau proxy nu primesc drepturile calculatorului-server', async () => {
   assert.equal((await cere('/x')).j.local, '1');

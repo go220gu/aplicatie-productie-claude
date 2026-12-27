@@ -41,6 +41,12 @@ Tot ce urmează se află în **Administrare, Găzduire și stocare**.
 - **Copia dosarelor de comenzi** trimite aceleași dosare și fișiere și într-un al doilea loc, de exemplu în Google Drive, la aproximativ 10 minute. Copierea merge într-un singur sens și nu șterge nimic; alegi ce subdosare se copiază. Se copiază comenzile în lucru și cele modificate în ultimele 30 de zile.
 - **Copiile datelor din aplicație** nu conțin fișierele din dosarele comenzilor. Ele pot fi trimise automat și într-unul sau mai multe dintre aceste locuri.
 
+Dacă partajezi din Windows dosarul comenzilor, Windows îi poate rescrie drepturile și Craftelis pierde accesul. Le redai din Command Prompt pornit ca administrator, cu dosarul tău:
+
+```
+icacls "D:\Comenzi" /grant "*S-1-5-19:(OI)(CI)M" /T
+```
+
 Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Craftelis; în Explorer contează drepturile date pe NAS.
 
 Pentru Google Drive apeși **Conectează Google Drive** și accepți în fereastra Google. Craftelis vede numai dosarele create de el. După restaurarea unei copii pe alt server, locurile de stocare se conectează din nou: parolele lor nu intră în copie.
