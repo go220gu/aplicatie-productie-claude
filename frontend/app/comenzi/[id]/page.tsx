@@ -498,7 +498,7 @@ function DetaliiComandaForm() {
       }
 
       let persistedId: string | null = null;
-      pb.autoCancellation(false);
+     
       try {
           const newPlan: Record<string, { start?: string; end?: string }> = { ...planificareResurse };
           const livrareCurierDB = tipLivrare === 'curier'; const montajDB = tipLivrare === 'montaj';
@@ -650,7 +650,7 @@ function DetaliiComandaForm() {
               }
           } else save.failed(ticket, 'Comanda nu a fost salvată. Datele au rămas în formular.\n' + errorMsg); 
       } finally { 
-          pb.autoCancellation(true); 
+         
           setSaving(false); 
       }
   };
@@ -1287,7 +1287,7 @@ function DetaliiComandaForm() {
   useEffect(() => {
     if (esteComandaNoua) return;
     async function loadData() {
-      pb.autoCancellation(false);
+     
       try {
         const record = await pb.collection('comenzi').getOne(comandaId);
         incarcatRef.current = record;
@@ -1335,7 +1335,7 @@ function DetaliiComandaForm() {
         const recMontaj = !!record.montaj; const recCurier = !!record.livrare_curier;
         initialDataRef.current = { status: record.status, prioritate: record.prioritate, termenLimita: record.termen_limita, descriere: record.descriere, liniiCount: (record.elemente_oferta || []).length, inProductie: !!record.in_productie, tagsUtilaje: record.tags_utilaje || [], tagsPersoane: record.tags_persoane || [], infoLivrare: record.info_livrare || '', infoMontaj: record.info_montaj || '', montaj: recMontaj, livrareCurier: recCurier };
         initialTagsRef.current = record.tags_persoane || [];
-      } catch (e) { console.error("Err load:", e); } finally { setLoading(false); pb.autoCancellation(true); }
+      } catch (e) { console.error("Err load:", e); } finally { setLoading(false);}
     }
     loadData();
     pb.collection('comenzi').subscribe(comandaId, function (e) { if(e.action === 'update') { if(e.record.path_nas) setPathNas(e.record.path_nas); if(e.record.manual_path !== undefined) setManualPath(e.record.manual_path || ""); if(e.record.path_nas_print !== undefined) setPathNasPrint(e.record.path_nas_print || ""); } }).catch(() => {});

@@ -28,7 +28,6 @@ export default function PaginaEstimari() {
     const searchParams = useSearchParams();
     const comandaId = params.id as string;
     const searchParamsTab = searchParams.get('tab');
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [viewMode, setViewMode] = useState<EstimateWorkspaceView>(searchParamsTab === 'aprovizionare' ? 'aprovizionare' : searchParamsTab === 'oferta' ? 'oferta' : 'item');
     const [loading, setLoading] = useState(true);
     const [loadingZona, setLoadingZona] = useState(false);
@@ -284,8 +283,8 @@ export default function PaginaEstimari() {
 
     return (
         <div className="flex h-screen bg-slate-50 text-slate-800 overflow-hidden">
-            <Sidebar onToggle={(open) => setIsSidebarOpen(open)} />
-            <div className={`flex flex-1 min-w-0 flex-col h-full overflow-hidden transition-all duration-300 ${isSidebarOpen ? 'ml-64' : 'ml-0'}`}>
+            <Sidebar />
+            <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
                 <header className="shrink-0 border-b border-slate-200 bg-white px-3 pt-3 md:px-6">
                     <Breadcrumbs items={[{ label: 'Comenzi', href: '/comenzi' }, { label: comandaDetalii?.titlu || 'Fișă', href: `/comenzi/${comandaId}` }, { label: 'Estimare și materiale', href: undefined }]} />
                     <div className="mt-2 flex min-w-0 items-center justify-between gap-3">

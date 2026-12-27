@@ -26,7 +26,7 @@ test('button sizes are validated and saved independently for each user',()=>{
   assert.equal(userCustomization(saved,'new-user').sidebarScale,100);
   assert.equal(saved.unrelated,'kept');
   const {sidebarLayoutStyles}=load('../lib/sidebarLayout.ts',{'./uiCustomization':customization});
-  assert(sidebarLayoutStyles(135).includes('--rail-gutter: 48.6px'));
+  assert(sidebarLayoutStyles(135).includes('--rail-gutter: 64.8px'));
   assert(sidebarLayoutStyles('untrusted').includes('--rail-scale: 1;'));
 });
 test('administration directory retains existing access restrictions',()=>{
