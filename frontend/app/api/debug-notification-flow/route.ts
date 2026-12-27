@@ -71,12 +71,11 @@ export const POST = diagnosticRoute('notification-flow', async (pb, { comandaId 
     Array.from(foundUserIds).map(async (userId) => {
       try {
         const user = await pb.collection('users').getOne<DiagnosticUser>(userId, {
-          fields: 'id,email,nume_complet,name'
+          fields: 'id,nume_complet,name'
         });
         return {
           id: user.id,
-          email: user.email,
-          nume: user.nume_complet || user.name || user.email
+          nume: user.nume_complet || user.name || user.id
         };
       } catch {
         return { id: userId, email: '???', nume: '???' };

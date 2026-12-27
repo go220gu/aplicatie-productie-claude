@@ -23,7 +23,7 @@ export function buildWorkflowPdf({ title, orderNumber, client, nodes, regions = 
   };
   const cards = nodes.map((node, index) => {
     const machine = machines.find(item => item.id === node.machineId), liveRecord = runtime.find(item => item.id === node.id), live = liveRecord ? { ...liveRecord, ...workflowNodeOptions(node) } : undefined;
-    const name = node.kind === 'dummy' ? 'DUMMY' : machine?.name || 'Utilaj indisponibil';
+    const name = node.kind === 'dummy' ? 'DUMMY' : machine?.name || 'Departament indisponibil';
     const heading = wrapped(`${index + 1}. ${name}`, 12, true, 2);
     const label = node.label.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? [] : wrapped(node.label, 11, true, 2);
     const instructions = node.instructions.trim() ? wrapped(node.instructions, 11, false, 5) : [];
@@ -100,11 +100,11 @@ export function buildWorkflowPdf({ title, orderNumber, client, nodes, regions = 
   }
   doc.addPage('a4', 'portrait'); doc.setFont('helvetica', 'bold'); doc.setTextColor(30); doc.setFontSize(14); doc.text('Operatii si instructiuni', 14, 18);
   autoTable(doc, {
-    startY: 24, margin: { top: 14, bottom: 18, left: 14, right: 14 }, head: [['Nr.', 'Utilaj / operatie', 'Instructiuni / etape anterioare', 'Programare / stare']],
+    startY: 24, margin: { top: 14, bottom: 18, left: 14, right: 14 }, head: [['Nr.', 'Departament / operatie', 'Instructiuni / etape anterioare', 'Programare / stare']],
     body: nodes.map((node, index) => {
       const machine = machines.find(item => item.id === node.machineId), liveRecord = runtime.find(item => item.id === node.id), live = liveRecord ? { ...liveRecord, ...workflowNodeOptions(node) } : undefined;
       const parents = node.incoming.map(id => { const previous = nodes.findIndex(item => item.id === id); return previous >= 0 ? `${previous + 1}. ${nodes[previous].label}` : 'Etapa disparuta - de verificat'; });
-      return [String(index + 1), text([node.kind === 'dummy' ? 'DUMMY' : machine?.name || 'Utilaj indisponibil', node.label].join('\n')), text([node.instructions || 'Fara instructiuni.', parents.length ? `Asteapta: ${parents.join('; ')}` : 'Fara etape anterioare.'].join('\n\n')), text([node.kind === 'dummy' ? `DUMMY - ${text(workflowDummyLabel(node.dummyState))}` : status(live), live?.scheduled ? `${live.start} - ${live.end}\n${live.progress}%` : ''].filter(Boolean).join('\n'))];
+      return [String(index + 1), text([node.kind === 'dummy' ? 'DUMMY' : machine?.name || 'Departament indisponibil', node.label].join('\n')), text([node.instructions || 'Fara instructiuni.', parents.length ? `Asteapta: ${parents.join('; ')}` : 'Fara etape anterioare.'].join('\n\n')), text([node.kind === 'dummy' ? `DUMMY - ${text(workflowDummyLabel(node.dummyState))}` : status(live), live?.scheduled ? `${live.start} - ${live.end}\n${live.progress}%` : ''].filter(Boolean).join('\n'))];
     }),
     styles: { fontSize: 10, cellPadding: 3, overflow: 'linebreak', valign: 'top' }, headStyles: { fillColor: [67, 56, 202] }, columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 40 }, 2: { cellWidth: 94 }, 3: { cellWidth: 38 } },
   });

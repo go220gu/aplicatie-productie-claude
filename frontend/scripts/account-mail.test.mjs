@@ -22,7 +22,14 @@ test('mail setup is explicitly enabled, administrator only, scoped to this site 
     {exports:route,URL,Response,process:{env},require:n=>n.endsWith('accountMail')?services:{workflowServerAccess:access}});
   const req=(origin='https://app.invalid')=>new Request('https://app.invalid/api/admin/account-mail',{headers:{origin}});
   assert.equal((await route.GET(req())).status,403);
+  const editor=new Request('https://app.invalid/api/admin/account-mail?view=design',{headers:{origin:'https://app.invalid'}});
+  let edits=0;
+  services.customize=async()=>{edits++};
+  assert.equal((await route.POST(editor)).status,403);
   role='admin';
+  assert.equal((await route.POST(editor)).status,200);
+  assert.equal(edits,1);
+  assert.equal(calls,0);
   assert.equal((await route.POST(req())).status,403);
   env.ALLOW_MAIL_SETUP='true';
   assert.equal((await route.POST(req('https://other.invalid'))).status,403);
@@ -53,7 +60,9 @@ await pb.collection('_superusers').authWithPassword(email,pw)
 
 const source=fs.readFileSync(new URL('../lib/server/accountMail.ts',import.meta.url),'utf8'),mod={}
 const config={ALLOW_MAIL_SETUP:'true',ACCOUNT_MAIL_APP_URL:'https://demo.invalid'}
-new Function('exports','process',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,{env:config})
+const designLib={};
+new Function('exports',ts.transpileModule(fs.readFileSync(new URL('../lib/mailDesign.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(designLib);
+new Function('exports','process','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,{env:config},()=>designLib)
 const mails=[]
 const smtp=net.createServer(socket=>{
  socket.setEncoding('utf8')
@@ -81,15 +90,43 @@ assert.equal((await mod.mailInfo(pb)).enabled,false)
 await assert.rejects(act('enable',{brand:'Test',sender:'sender@example.invalid',logo:'http://example.invalid/logo'}))
 await enable()
 assert.equal((await mod.mailInfo(pb)).enabled,true)
+const view=await mod.designInfo(pb)
+const preview=designLib.renderMail(view.design,'verificationTemplate','Company','https://demo.invalid',true)
+assert.doesNotMatch(preview.body,/href=|TOKEN|data-vertex-design/)
+assert.throws(()=>designLib.parseDesign({...view.design,logo:'javascript:alert(1)'}))
+assert.throws(()=>designLib.parseDesign({...view.design,signature:'{TOKEN}'}))
+assert.throws(()=>designLib.parseDesign({...view.design,contact:'<img src=x>'}))
+assert.ok(view.ready)
+assert.equal((await mod.mailInfo(pb)).privateEmails,true)
+await assert.rejects(mod.customize(pb,{action:'test',kind:'verificationTemplate',revision:view.revision},{verified:false,email:'test@example.invalid'}))
+view.design.resetPasswordTemplate.body='Reset-only text'
+view.design.company='Company Name'
+config.ALLOW_MAIL_SETUP='false'
+const save=()=>mod.customize(pb,{action:'save',revision:view.revision,design:view.design},{})
+view.design.color='red'
+await assert.rejects(save())
+view.design.color='#167b65'
+view.design.verificationTemplate.body='Hello {nume} from {firma}'
+await save()
+assert.deepEqual((await mod.designInfo(pb)).design,view.design)
+await assert.rejects(save())
+config.ALLOW_MAIL_SETUP='true'
 const schema=await pb.collections.getOne('users')
 schema.fields.find(f=>f.name==='email').required=false
 schema.fields.push({type:'text',name:'login_name',required:true})
 schema.indexes.push('CREATE UNIQUE INDEX idx_users_login_name ON users (login_name COLLATE NOCASE)')
 await pb.collections.update('users',{fields:schema.fields,indexes:schema.indexes,passwordAuth:{enabled:true,identityFields:['login_name']}})
-const users=pb.collection('users'),record=await users.create({login_name:'operator',email:'operator@example.invalid',password:pw,passwordConfirm:pw})
+const users=pb.collection('users'),record=await users.create({name:'Example <b>Test</b>',login_name:'operator',email:'operator@example.invalid',password:pw,passwordConfirm:pw})
 const guest=new PB(pb.baseURL),client=new PB(pb.baseURL)
 const account=client.collection('users'),publicUsers=guest.collection('users')
 await account.authWithPassword('operator',pw)
+await pb.collections.update('users',{listRule:'@request.auth.id != ""',viewRule:'@request.auth.id != ""'})
+const other=await users.create({login_name:'private2',email:'other@example.invalid',emailVisibility:true,password:pw,passwordConfirm:pw})
+assert.equal((await users.getOne(other.id)).emailVisibility,true)
+assert.equal((await account.getOne(other.id)).email,undefined)
+assert.equal((await account.getFullList()).find(r=>r.id===other.id).email,undefined)
+assert.equal((await account.getOne(record.id)).email,record.email)
+assert.equal((await account.update(record.id,{emailVisibility:true})).emailVisibility,false)
 const wait=async n=>{for(let i=0;i<60&&mails.length<n;i++)await new Promise(r=>setTimeout(r,50));assert.equal(mails.length,n)}
 const token=(i,action)=>{
  const body=mails[i].replace(/=\n/g,'').replace(/=3D/g,'=')
@@ -105,6 +142,8 @@ await new Promise(r=>setTimeout(r,150))
 assert.equal(mails.length,0)
 await account.requestVerification(record.email)
 await wait(1)
+assert.match(mails[0].replace(/=\n/g,''),/Hello Example &lt;b&gt;Test&lt;\/b&gt; from Company Name/)
+assert.ok(!mails[0].includes('Reset-only'))
 await publicUsers.confirmVerification(token(0,'verificare'))
 assert.equal((await users.getOne(record.id)).verified,true)
 await account.authWithPassword('operator',pw)
@@ -124,11 +163,13 @@ await assert.rejects(publicUsers.confirmPasswordReset(token(2,'resetare'),pw,pw)
 await account.authWithPassword('operator',next)
 await act('test',{to:'test@example.invalid'})
 await wait(4)
+for(const kind of designLib.kinds) await mod.customize(pb,{action:'test',kind,revision:(await mod.designInfo(pb)).revision},{email:'test@example.invalid',verified:true})
+await wait(7)
 const without=await users.create({login_name:'laser01',password:pw,passwordConfirm:pw})
 await account.authWithPassword('laser01',pw)
 await account.requestEmailChange('new@example.invalid')
-await wait(5)
-await publicUsers.confirmEmailChange(token(4,'asociere'),pw)
+await wait(8)
+await publicUsers.confirmEmailChange(token(7,'asociere'),pw)
 const firstMail=await users.getOne(without.id)
 assert.equal(firstMail.email,'new@example.invalid')
 assert.equal(firstMail.verified,true)
@@ -136,7 +177,7 @@ await act('disable')
 assert.equal((await mod.mailInfo(pb)).enabled,false)
 await publicUsers.requestPasswordReset(firstMail.email)
 await new Promise(r=>setTimeout(r,170))
-assert.equal(mails.length,5)
+assert.equal(mails.length,8)
 await account.authWithPassword('laser01',pw)
 await account.update(without.id,{oldPassword:pw,password:next,passwordConfirm:next})
 await assert.rejects(account.authWithPassword('laser01',pw))

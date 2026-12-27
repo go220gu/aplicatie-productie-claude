@@ -18,7 +18,7 @@ export default function SidebarRail({ items, pathname, label, admin, unread, hid
       {items.map(item => {
         const Icon = icons[item.id], name = label(item);
         return <Link key={item.id} href={item.path} prefetch={false} aria-label={name} aria-current={active === item.id ? 'page' : undefined} onClick={onNavigate} className="ui-rail-tab" data-sidebar-item={item.id} style={{ '--rail-expanded-width': `${Math.min(276,56 + name.length * 7)}px` } as CSSProperties}>
-          <span className="ui-rail-icon"><Icon size={17} aria-hidden="true"/>{item.id === 'operator' && unread > 0 && <span className="ui-rail-dot" aria-label={`${unread} utilaje cu mesaje necitite`}/>}</span>
+          <span className="ui-rail-icon"><Icon size={17} aria-hidden="true"/>{item.id === 'operator' && unread > 0 && <span className="ui-rail-dot" aria-label={`${unread} departamente cu mesaje necitite`}/>}</span>
           <span className="ui-rail-label">{name}</span>
         </Link>;
       })}

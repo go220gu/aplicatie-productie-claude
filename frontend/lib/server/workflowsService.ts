@@ -186,7 +186,7 @@ export class WorkflowsService {
       if (node.binding?.type === 'task') { const task = tasks.find(row => node.binding?.type === 'task' && row.id === node.binding.taskId); try { const actual = machines.find(item => task?.group_id === `machine-task:${item.id}`); if (!task || !actual) missing = true; else { machine = actual; missing = false; plan = object(object(JSON.parse(String(task.notes))).plan); } } catch { missing = true; } }
       if (node.binding?.type === 'order') { const binding = node.binding, order = orders.find(item => item.id === binding.orderId), candidate = object(object(order?.planificare_resurse)[binding.key]); if (!Object.keys(candidate).length || String(candidate.source_task_id || '') !== binding.sourceTaskId) missing = true; else plan = candidate; }
       const start = day(plan.start), end = day(plan.end) || start; if (start && end && end < start) missing = true;
-      return { ...node, machineId: machine?.id || node.machineId, machineName: machine?.name || 'Utilaj indisponibil', color: machine?.color || '#94a3b8', scheduled: !!node.binding && !missing && !!start && !!end, start, end, status: missing ? 'missing' : String(plan.status || 'idle'), progress: plan.status === 'finished' ? 100 : Math.max(0, Math.min(100, Number(plan.progress) || 0)), problem: plan.problem_active === true || plan.status === 'problem', missing, dependency: { state: 'none', waiting: [], missing: [] } };
+      return { ...node, machineId: machine?.id || node.machineId, machineName: machine?.name || 'Departament indisponibil', color: machine?.color || '#94a3b8', scheduled: !!node.binding && !missing && !!start && !!end, start, end, status: missing ? 'missing' : String(plan.status || 'idle'), progress: plan.status === 'finished' ? 100 : Math.max(0, Math.min(100, Number(plan.progress) || 0)), problem: plan.problem_active === true || plan.status === 'problem', missing, dependency: { state: 'none', waiting: [], missing: [] } };
     });
     const signature = hash(JSON.stringify(runtime.map(node => [node.id, node.machineId, node.binding || null, node.missing, !saved.header ? node.incoming : null]))), closed = ['livrat', 'anulata'].includes(String(linked?.status || source?.status));
     const view: WorkflowView = { target, root, signature, revision: Number(saved.header?.revision || 0), saved: !!saved.header, closed, canEdit: access.edit && !closed, title: String(linked?.titlu || source?.titlu || meta.title || tasks[0]?.text || 'Lucrare'), linkedOrderId, client: String(linked?.client || ''), number: String(linked?.ibee_id || ''), machines, nodes: workflowStatuses(runtime), regions: saved.regions };
@@ -200,7 +200,7 @@ export class WorkflowsService {
       if (node.groupId !== undefined && !validId(node.groupId) || node.locked !== undefined && typeof node.locked !== 'boolean') throw new WorkflowIssueError('Grup sau blocare invalida.');
       if (node.dummyState !== undefined && !['grey', 'yellow', 'green'].includes(String(node.dummyState))) throw new WorkflowIssueError('Stare DUMMY invalida.');
       if (node.kind !== undefined && node.kind !== 'machine' && !dummy || node.showOnCalendar !== undefined && typeof node.showOnCalendar !== 'boolean' || node.requiresScheduling !== undefined && typeof node.requiresScheduling !== 'boolean' || dummy && node.machineId !== '') throw new WorkflowIssueError('Tipul cartonașului sau vizibilitatea sa sunt invalide.');
-      if (!validId(node.id) || !dummy && (!validId(node.machineId) || !machines.some(machine => machine.id === node.machineId)) || typeof node.label !== 'string' || !node.label.trim() || node.label.length > 120 || typeof node.instructions !== 'string' || node.instructions.length > 1000 || !Number.isFinite(node.x) || !Number.isFinite(node.y) || Number(node.x) < 0 || Number(node.y) < 0 || Number(node.x) > 6000 || Number(node.y) > 6000 || !Array.isArray(node.incoming) || node.incoming.length > 16 || node.incoming.some(id => !validId(id)) || new Set(node.incoming).size !== node.incoming.length) throw new WorkflowIssueError('Operațiile trebuie să aibă un utilaj definit, titlu, poziție și legături valide.');
+      if (!validId(node.id) || !dummy && (!validId(node.machineId) || !machines.some(machine => machine.id === node.machineId)) || typeof node.label !== 'string' || !node.label.trim() || node.label.length > 120 || typeof node.instructions !== 'string' || node.instructions.length > 1000 || !Number.isFinite(node.x) || !Number.isFinite(node.y) || Number(node.x) < 0 || Number(node.y) < 0 || Number(node.x) > 6000 || Number(node.y) > 6000 || !Array.isArray(node.incoming) || node.incoming.length > 16 || node.incoming.some(id => !validId(id)) || new Set(node.incoming).size !== node.incoming.length) throw new WorkflowIssueError('Operațiile trebuie să aibă un departament definit, titlu, poziție și legături valide.');
       return { id: node.id, machineId: dummy ? '' : String(node.machineId), label: node.label.trim(), instructions: node.instructions, x: Number(node.x), y: Number(node.y), incoming: node.incoming as string[], ...workflowNodeOptions({ kind: dummy ? 'dummy' : undefined, showOnCalendar: node.showOnCalendar as boolean | undefined, requiresScheduling: node.requiresScheduling as boolean | undefined, dummyState: node.dummyState as WorkflowNode['dummyState'], groupId: node.groupId as string | undefined, locked: node.locked === true }) };
     });
     if (new Set(nodes.map(node => node.id)).size !== nodes.length || nodes.some(node => node.incoming.some(id => id === node.id || !nodes.some(parent => parent.id === id))) || workflowCycle(nodes)) throw new WorkflowIssueError('Workflow-ul conține operații duplicate, legături lipsă sau un circuit.');
@@ -294,7 +294,7 @@ export class WorkflowsService {
     if (!view.canEdit) throw new WorkflowIssueError('Ai nevoie de drept de editare în calendar sau fișa comenzii.', 403);
     if (body.revision !== view.revision || body.signature !== view.signature) throw new WorkflowIssueError('Workflow-ul sau operațiile s-au schimbat. Reîncarcă înainte de salvare.', 409);
     const draft = this.clean(body.nodes, view.machines);
-    const nodes = draft.map(node => { const previous = view.nodes.find(item => item.id === node.id); if (previous?.locked && node.locked && (previous.x !== node.x || previous.y !== node.y)) throw new WorkflowIssueError('Deblocheaza cartonasul inainte de a-l muta.'); if (node.kind === 'dummy' && (node.dummyState || 'grey') !== (previous?.dummyState || 'grey')) throw new WorkflowIssueError('Culoarea DUMMY se schimba numai prin actiunea autorizata Ctrl+click.', 403); if (previous && (previous.kind === 'dummy') !== (node.kind === 'dummy')) throw new WorkflowIssueError('Tipul unui cartonas existent nu poate fi schimbat. Creeaza alt cartonas.'); if (previous?.binding && previous.machineId !== node.machineId) throw new WorkflowIssueError('Utilajul unei operații deja programate se schimbă din calendar.'); return { ...node, ...(previous?.binding ? { binding: previous.binding } : {}) }; });
+    const nodes = draft.map(node => { const previous = view.nodes.find(item => item.id === node.id); if (previous?.locked && node.locked && (previous.x !== node.x || previous.y !== node.y)) throw new WorkflowIssueError('Deblocheaza cartonasul inainte de a-l muta.'); if (node.kind === 'dummy' && (node.dummyState || 'grey') !== (previous?.dummyState || 'grey')) throw new WorkflowIssueError('Culoarea DUMMY se schimba numai prin actiunea autorizata Ctrl+click.', 403); if (previous && (previous.kind === 'dummy') !== (node.kind === 'dummy')) throw new WorkflowIssueError('Tipul unui cartonas existent nu poate fi schimbat. Creeaza alt cartonas.'); if (previous?.binding && previous.machineId !== node.machineId) throw new WorkflowIssueError('Departamentul unei operații deja programate se schimbă din calendar.'); return { ...node, ...(previous?.binding ? { binding: previous.binding } : {}) }; });
     if (view.nodes.some(node => node.binding && !node.missing && !nodes.some(item => item.id === node.id))) throw new WorkflowIssueError('Scoate întâi operația din calendar înainte să o ștergi din workflow. Progresul existent este păstrat.');
     const regions = body.regions === undefined ? view.regions || [] : this.cleanRegions(body.regions);
     if (regions.some(region => nodes.some(node => node.id === region.id))) throw new WorkflowIssueError('Identificatori duplicati intre cartonase si zone.');
@@ -306,7 +306,7 @@ export class WorkflowsService {
   }
   async syncMachines(actor: Actor, body: Data) {
     const view = await this.read(actor, String(body.target));
-    const access = await this.rights(actor); if (!access.edit) throw new WorkflowIssueError('Nu ai drept de modificare a utilajelor.', 403);
+    const access = await this.rights(actor); if (!access.edit) throw new WorkflowIssueError('Nu ai drept de modificare a departamentelor.', 403);
     const orderId = view.linkedOrderId; if (!orderId) return { tags: [], warning: '' };
     const order = await actor.client!.collection('comenzi').getOne(orderId, { requestKey: null }), meta = object((await this.optional(idFor(`header:${view.root}`)))?.cursor);
     const selected = taggedMachineIds(order.tags_utilaje, view.machines), previous = Array.isArray(meta.machineTagIds) ? meta.machineTagIds as string[] : taggedMachineIds(body.previousTags, view.machines);
@@ -315,13 +315,13 @@ export class WorkflowsService {
     const nodes = this.clean(result.nodes, view.machines).map(node => { const previous = result.nodes.find(item => item.id === node.id)!; return { ...node, ...(previous.binding ? { binding: previous.binding } : {}) }; });
     await this.commit(view.root, view.revision, nodes, { ...meta, title: view.title, linkedOrderId: orderId }, actor, undefined, view.regions || [], true);
     const saved = await actor.client!.collection('comenzi').getOne(orderId, { requestKey: null });
-    return { tags: saved.tags_utilaje || [], warning: result.protectedIds.length ? 'Au fost pastrate utilajele cu programari, progres sau pozitii blocate: ' + result.protectedIds.map(id => view.machines.find(machine => machine.id === id)?.name || id).join(', ') : '' };
+    return { tags: saved.tags_utilaje || [], warning: result.protectedIds.length ? 'Au fost pastrate departamentele cu programari, progres sau pozitii blocate: ' + result.protectedIds.map(id => view.machines.find(machine => machine.id === id)?.name || id).join(', ') : '' };
   }
   async plan(actor: Actor, body: Data) {
     const view = await this.read(actor, String(body.target)), node = view.nodes.find(item => item.id === body.nodeId);
     if (!view.canEdit && !(body.calendarPlacement === true && (await this.rights(actor)).edit)) throw new WorkflowIssueError('Nu ai drept de planificare.', 403);
     if (node?.kind === 'dummy') throw new WorkflowIssueError('Cartonașele DUMMY sunt vizuale și nu se programează.');
-    if (node && !workflowRequiresScheduling(node)) throw new WorkflowIssueError('Bifeaza Necesita programare inainte de planificarea pe utilaj.');
+    if (node && !workflowRequiresScheduling(node)) throw new WorkflowIssueError('Bifeaza Necesita programare inainte de planificarea pe departament.');
     if (!view.saved || body.revision !== view.revision || !node || node.binding) throw new WorkflowIssueError('Salvează workflow-ul și alege o operație încă neprogramată.', 409);
     if (!validCalendarDay(body.start) || !validCalendarDay(body.end) || String(body.end) < String(body.start)) throw new WorkflowIssueError('Interval calendaristic invalid.');
     const slot = body.slot === undefined ? 0 : body.slot;
@@ -378,7 +378,7 @@ export class WorkflowsService {
       const pending = recordChanges.get(key)!;
       let old: Data;
       if (binding.type === 'task') {
-        if (pending.original.group_id !== `machine-task:${node.machineId}`) throw new WorkflowIssueError('Operația a fost mutată pe alt utilaj.', 409);
+        if (pending.original.group_id !== `machine-task:${node.machineId}`) throw new WorkflowIssueError('Operația a fost mutată pe alt departament.', 409);
         old = object(object(JSON.parse(String(pending.original.notes))).plan);
       } else {
         if (['livrat', 'anulata'].includes(String(pending.original.status))) throw new WorkflowIssueError('Comanda este închisă.', 409);
@@ -467,7 +467,7 @@ export class WorkflowsService {
     const scopeKey = quickAccessId(`scope:${collection}:${recordId}`), stateId = quickAccessId(`state:${identity}`);
     const [record, state, scope] = await Promise.all([actor.client!.collection(collection).getOne(recordId, { requestKey: null }), quickOptional(this.admin, stateId), quickOptional(this.admin, scopeKey)]);
     const planFrom = (record: Data) => {
-      if (binding.type === 'task') { if (record.group_id !== `machine-task:${node.machineId}`) throw new WorkflowIssueError('Lucrarea a fost mutată pe alt utilaj.', 409); return object(object(JSON.parse(String(record.notes))).plan); }
+      if (binding.type === 'task') { if (record.group_id !== `machine-task:${node.machineId}`) throw new WorkflowIssueError('Lucrarea a fost mutată pe alt departament.', 409); return object(object(JSON.parse(String(record.notes))).plan); }
       if (['livrat', 'anulata'].includes(String(record.status))) throw new WorkflowIssueError('Comanda este livrată sau anulată.', 409);
       const plan = object(object(record.planificare_resurse)[binding.key]);
       if (!Object.keys(plan).length || String(plan.source_task_id || '') !== binding.sourceTaskId) throw new WorkflowIssueError('Operația a fost înlocuită.', 409);

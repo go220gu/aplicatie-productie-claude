@@ -35,7 +35,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const myUser = pb.authStore.model;
-  const myName = myUser?.nume_complet || myUser?.name || myUser?.email || "Utilizator";
+  const myName = myUser?.nume_complet || myUser?.name || "Utilizator";
 
   const load = async () => {
     if (!taskId) return;
@@ -88,7 +88,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
     const q = mentionQuery.trim().toLowerCase();
     if (!q) return [];
     return users.filter((u) => {
-      const name = u.name || u.email || "";
+      const name = u.name || "";
       return String(name).toLowerCase().includes(q);
     });
   }, [users, mentionQuery]);
@@ -190,7 +190,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
             .map((m) => {
               const isMe = pb.authStore.model?.id === m.user_id;
               const userNume =
-                m.expand?.user_id?.nume_complet || m.expand?.user_id?.name || m.expand?.user_id?.email || "Anonim";
+                m.expand?.user_id?.nume_complet || m.expand?.user_id?.name || "Anonim";
               return (
                 <div key={m.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                   <div
@@ -213,7 +213,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
         <div className="absolute bottom-16 left-2 bg-white border border-slate-300 shadow-xl rounded-md w-64 max-h-48 overflow-y-auto z-50">
           <div className="text-xs font-bold text-slate-400 bg-slate-50 p-2 border-b">Menționează colegi...</div>
           {filteredUsers.map((u) => {
-            const label = u.name || u.email;
+            const label = u.name || u.id;
             return (
               <div
                 key={u.id}
@@ -221,7 +221,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
                 onClick={() => insertMention(label)}
               >
                 <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
-                  {(String(u.name || u.email || "?")[0] || "U").toUpperCase()}
+                  {(String(u.name || "?")[0] || "U").toUpperCase()}
                 </div>
                 <span className="truncate">{label}</span>
               </div>

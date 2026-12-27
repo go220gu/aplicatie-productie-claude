@@ -17,12 +17,12 @@ export default function CalendarToolbar({ children, controls, shiftDown, readOnl
         <summary className="cursor-pointer font-semibold text-indigo-700">Ajutor</summary>
         <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded border border-slate-200 bg-white p-3 text-xs leading-relaxed shadow-lg">
           <p>Shift + drag pe zi vecină creează o clonă aliniată.</p>
-          <p>Shift + drag de pe un utilaj pe altul deschide o copie pentru editare. Copia se creează când apeși Salvează.</p>
+          <p>Shift + drag de pe un departament pe altul deschide o copie pentru editare. Copia se creează când apeși Salvează.</p>
           <p>✓: livrat · 📌: fixează sus · +: arată sâmbătă și duminică.</p>
-          <p>Treci peste „În așteptare” sau un utilaj pentru a deschide sertarul.</p>
+          <p>Treci peste „În așteptare” sau un departament pentru a deschide sertarul.</p>
           <p>Click dreapta: meniu comandă · Ctrl/⌘ + hover: articole și observații.</p>
           <p>↗ pe cartonaș: trage în altă fereastră de calendar. Shift: clonă. Un slot ocupat este ocolit.</p>
-          <p>Iconița de reglaje de pe lucrare deschide progresul, Gata / Redeschide și semnalarea unei probleme. În calendarul principal alegi operația de pe utilajul dorit.</p>
+          <p>Iconița de reglaje de pe lucrare deschide progresul, Gata / Redeschide și semnalarea unei probleme. În calendarul principal alegi operația de pe departamentul dorit.</p>
           <p>Sloturile se adaugă automat când le umpli.</p>
           <p>Esc, Esc: pagina ta de start (două apăsări rapide).</p>
         </div>

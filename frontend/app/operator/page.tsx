@@ -414,7 +414,7 @@ export default function OperatorInterface() {
             const logEntry = logMessage ? `[${activeKey}] ${time}: ${logMessage}` : "";
             await updateOrderInDb(task, activeKey, newStatus, extraData, logEntry);
             if (newStatus === 'finished') await saveCompletionToHistory(task, activeKey);
-            if (logMessage && !task._standaloneTaskId) { await sendFromRule('operator_activitate', { titlu: task.titlu, client: task.client || '', utilaj: selectedUtilaj, operator: pb.authStore.model?.nume_complet || pb.authStore.model?.email || '', operatiune: logMessage }, { comandaId: task.id, link: `/comenzi/${task.id}` }); }
+            if (logMessage && !task._standaloneTaskId) { await sendFromRule('operator_activitate', { titlu: task.titlu, client: task.client || '', utilaj: selectedUtilaj, operator: pb.authStore.model?.nume_complet || '', operatiune: logMessage }, { comandaId: task.id, link: `/comenzi/${task.id}` }); }
             showToast(toastMessage || "Status actualizat!"); fetchTasks(); return true;
         } catch (e) { alert("Eroare la actualizare."); console.error(e); return false; }
         finally { postponeLock.current = false; }
@@ -486,7 +486,7 @@ export default function OperatorInterface() {
         if (postponeLock.current) return;
         const machine = machineTags.find((item) => item.nume.trim() === selectedUtilaj);
         const actor = pb.authStore.record;
-        if (!machine || !actor) { showToast("Utilajul sau sesiunea nu mai sunt disponibile."); return; }
+        if (!machine || !actor) { showToast("Departamentul sau sesiunea nu mai sunt disponibile."); return; }
         postponeLock.current = true; setPostponingTask(operatorTaskId(task));
         try { await postponeOperatorTask(task, task._machineKey || selectedUtilaj, machine, { ...actor, id: actor.id }, toLocalDateStr(currentDate)); showToast("Programul a fost actualizat. Destinatarii aleși au fost anunțați."); }
         catch (error) { alert(error instanceof Error ? error.message : "Mutarea nu a putut fi salvată."); }
@@ -620,7 +620,7 @@ export default function OperatorInterface() {
                     <div className="flex items-center gap-3 w-full md:w-auto shrink-0">
                         <Link href={userHomePage(pb.authStore.record?.home_page)} className="text-3xl hover:scale-110 transition">🏠</Link>
                         <select data-tour="operator-machine" data-ui-type="operatorHeader" value={selectedUtilaj} onChange={handleUtilajChange} disabled={isMachineLocked} className={`text-lg md:text-xl font-bold bg-slate-50 border rounded-lg px-3 py-2 min-w-0 w-full md:w-auto ${isMachineLocked ? 'text-slate-500 cursor-not-allowed bg-slate-100' : 'cursor-pointer'}`}>
-                            <option value="">-- Alege Utilajul --</option>{utilaje.map(u => <option key={u} value={u}>{u}</option>)}
+                            <option value="">-- Alege Departamentul --</option>{utilaje.map(u => <option key={u} value={u}>{u}</option>)}
                         </select>
                         <OperatorTutorial machineLocked={isMachineLocked} hasMachine={!!selectedUtilaj} dependenciesEnabled={dependenciesEnabled}/>
                         {isMachineLocked && <span className="text-xs text-slate-400 font-bold uppercase border p-1 rounded">🔒 Fixat</span>}
@@ -640,9 +640,9 @@ export default function OperatorInterface() {
                 </div>
             </div>
 
-            {!selectedUtilaj ? <div className="text-center p-10 text-slate-400 font-bold">Selectează utilajul.</div> : (
+            {!selectedUtilaj ? <div className="text-center p-10 text-slate-400 font-bold">Selectează departamentul.</div> : (
                 <>
-                    <p className="mb-2 text-xs text-slate-500">Execută lucrările în ordinea numerelor. Ordinea este stabilită din calendarul utilajului.</p>
+                    <p className="mb-2 text-xs text-slate-500">Execută lucrările în ordinea numerelor. Ordinea este stabilită din calendarul departamentului.</p>
                     <CollapsibleSection title="În Curs / Restanțe" tour="operator-pending" count={tasksInCurs.length} defaultOpen={true} color="bg-blue-50 border-blue-200 text-blue-800">
                         {tasksInCurs.length === 0 ? <div className="text-center p-8 text-slate-400 border-2 border-dashed rounded-xl bg-white">Nimic în lucru.</div> : (<div className="grid items-start grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">{tasksInCurs.map((task, position) => renderTaskCard(task, position))}</div>)}
                     </CollapsibleSection>
@@ -719,7 +719,7 @@ export default function OperatorInterface() {
                 <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setShowExportPdfModal(false)}>
                     <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in duration-200" onClick={e => e.stopPropagation()}>
                         <h3 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2"><Download className="w-5 h-5" /> Export PDF</h3>
-                        <p className="text-sm text-slate-600 mb-4">Pentru ce utilaje doriți să exportați comenzile din data <strong>{currentDate.toLocaleDateString('ro-RO')}</strong>?</p>
+                        <p className="text-sm text-slate-600 mb-4">Pentru ce departamente doriți să exportați comenzile din data <strong>{currentDate.toLocaleDateString('ro-RO')}</strong>?</p>
                         <div className="space-y-2 max-h-60 overflow-y-auto mb-6">
                             {utilaje.map(u => (
                                 <label key={u} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">

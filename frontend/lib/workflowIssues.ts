@@ -14,7 +14,7 @@ export type WorkflowIssue = {
 };
 export const ISSUE_STATES = { new: 'Nouă', claimed: 'Preluată', resolved: 'Rezolvată' };
 export const ISSUE_CATEGORIES: Record<string, string> = { material: 'Materiale', files: 'Fișiere', graphics: 'Grafică', technical: 'Tehnic', schedule: 'Programare', other: 'Altele' };
-export const issueUserName = (user?: IssueUser) => user?.nume_complet || user?.name || user?.email || user?.id || '—';
+export const issueUserName = (user?: IssueUser) => user?.nume_complet || user?.name || user?.id || '—';
 export async function workflowIssueRequest<T = unknown>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const response = await fetch(`/api/workflow-issues${path}`, {
     method: options.method || 'GET', signal: options.signal, cache: 'no-store',

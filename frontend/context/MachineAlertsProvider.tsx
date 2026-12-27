@@ -161,7 +161,7 @@ export default function MachineAlertsProvider({ children }: { children: ReactNod
         kind: "schedule" as const, group: crypto.randomUUID(), machineId: machine.id, machineName: machine.nume,
         senderId: userId, text: `${alertActorName(user)} ți-a făcut schimbări în lista de taskuri pentru ${machine.nume}.`, recipients: await machineOperatorIds(machine),
       };
-      if (!envelope.recipients.length) throw new Error("Utilajul nu are un operator asociat. Configurează asocierea în administrare.");
+      if (!envelope.recipients.length) throw new Error("Departamentul nu are un operator asociat. Configurează asocierea în administrare.");
       retries.current[machine.id] = envelope;
       await deliverMachineAlert(envelope);
       delete retries.current[machine.id];

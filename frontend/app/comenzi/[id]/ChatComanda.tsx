@@ -311,7 +311,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
   const refreshFromTimer = useEffectEvent(refreshChat);
   const showComposer = useEffectEvent(scrollComposerIntoView);
   useEffect(() => {
-    pb.collection('users').getFullList<ChatUser>({ fields: 'id,name,email', requestKey: null }).then(setUsers).catch(console.error);
+    pb.collection('users').getFullList<ChatUser>({ fields: 'id,name', requestKey: null }).then(setUsers).catch(console.error);
     pb.collection('global_tags')
       .getFullList<MentionTag>({ requestKey: null, filter: 'tip="persoana"', fields: 'nume,user_associated', sort: 'nume' })
       .then(setPersonTags)
@@ -402,7 +402,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
       const comandaDetails = await pb.collection('comenzi').getOne<{ titlu?: string; client?: string }>(comandaId, { fields: 'titlu,client' });
       const referinta = comandaDetails.titlu || `Comanda #${comandaId.slice(0,5)}`;
       const currentUser = pb.authStore.model;
-      const myName = currentUser?.name || currentUser?.email || 'Coleg';
+      const myName = currentUser?.name || 'Coleg';
 
       const clientName = comandaDetails.client || '';
 
@@ -512,13 +512,13 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
     const tagNames = new Set(fromTags.map((t) => t.label.toLowerCase()));
     const fromUsers = users
       .filter((u) => {
-        const name = (u.name || u.email || '').toLowerCase();
+        const name = (u.name || '').toLowerCase();
         return name.includes(q) && !tagNames.has(name);
       })
       .map((u) => ({
         key: u.id,
-        label: u.name || u.email,
-        sub: u.email || '',
+        label: u.name || u.id,
+        sub: '',
       }));
     return [...fromTags, ...fromUsers].slice(0, 12);
   })();

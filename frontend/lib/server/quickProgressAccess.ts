@@ -17,8 +17,8 @@ export async function quickProgressAccess(admin: PocketBase, actorId: string, in
   const userIds = Array.isArray(stored?.cursor?.userIds) ? stored.cursor.userIds.filter((id: unknown): id is string => typeof id === 'string') : [];
   const result: QuickProgressAccess = { allowed: adminUser || userIds.includes(actorId), canManage, revision: Number(stored?.revision || 0) };
   if (includeUsers && canManage) {
-    const users = await admin.collection('users').getFullList({ fields: 'id,name,nume_complet,email,username,roluri', requestKey: null });
-    result.userIds = userIds; result.users = users.map(record => ({ id: record.id, name: String(record.nume_complet || record.name || record.email || record.username || record.id), admin: isAdmin(record) }));
+    const users = await admin.collection('users').getFullList({ fields: 'id,name,nume_complet,username,roluri', requestKey: null });
+    result.userIds = userIds; result.users = users.map(record => ({ id: record.id, name: String(record.nume_complet || record.name || record.username || record.id), admin: isAdmin(record) }));
   }
   return result;
 }

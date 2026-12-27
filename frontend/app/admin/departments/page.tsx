@@ -53,7 +53,7 @@ export default function AdminDepartmentsPage() {
   const loadUsers = useCallback(async () => {
     const list = await pb.collection("users").getFullList<PontajUser>({
       sort: "email",
-      fields: "id,email,name",
+      fields: "id,name",
       requestKey: null,
     });
     setUsers(list);
@@ -392,7 +392,7 @@ export default function AdminDepartmentsPage() {
                               setMemberIds(next);
                             }}
                           />
-                          <span>{u.name || u.email}</span>
+                          <span>{u.name || u.id}</span>
                         </label>
                       ))}
                     </div>

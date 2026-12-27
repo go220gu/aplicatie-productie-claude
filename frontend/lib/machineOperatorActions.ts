@@ -37,7 +37,7 @@ export async function postponeOperatorTask(task: MachineOrder, key: string, mach
   const collection = standaloneId ? "calendar_entries" : "comenzi", id = standaloneId || task.id;
   const fresh = await pb.collection(collection).getOne(id, { requestKey: null });
   const old = standaloneId ? standaloneMetadata(fresh as unknown as StandaloneTaskRecord).plan : fresh.planificare_resurse?.[key] as MachinePlan | undefined;
-  if (standaloneId && fresh.group_id !== `machine-task:${machine.id}`) throw new Error("Taskul a fost mutat pe alt utilaj. Reîncarcă lista.");
+  if (standaloneId && fresh.group_id !== `machine-task:${machine.id}`) throw new Error("Taskul a fost mutat pe alt departament. Reîncarcă lista.");
   if (!old) throw new Error("Operația nu mai există. Reîncarcă lista.");
   if (!standaloneId && fresh.status === "livrat") throw new Error("Comanda a fost deja livrată.");
   const retry = old.pending_postpone_alert as AlertEnvelope | undefined;
@@ -71,7 +71,7 @@ export async function reportOperatorProblem(task: MachineOrder, key: string, mac
   const collection = standaloneId ? "calendar_entries" : "comenzi", id = standaloneId || task.id;
   const fresh = await pb.collection(collection).getOne(id, { requestKey: null });
   const old: MachinePlan | undefined = standaloneId ? standaloneMetadata(fresh as unknown as StandaloneTaskRecord).plan : fresh.planificare_resurse?.[key];
-  if (!old || standaloneId && fresh.group_id !== `machine-task:${machine.id}`) throw new Error("Operația nu mai există pe acest utilaj. Reîncarcă lista.");
+  if (!old || standaloneId && fresh.group_id !== `machine-task:${machine.id}`) throw new Error("Operația nu mai există pe acest departament. Reîncarcă lista.");
   const retry = old.pending_problem_alert as AlertEnvelope | undefined;
   const change = reportedProblemChange(old, description);
   // Store the problem even if settings or notification delivery are unavailable.

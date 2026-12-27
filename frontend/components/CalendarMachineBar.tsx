@@ -98,8 +98,8 @@ function MachineTaskCard({ task, surface, day, today, readOnly, busy, onEdit, on
 
       {!task.order._standaloneTaskId && <a href={`/comenzi/${task.order.id}`} className="underline">Deschide comanda</a>}
       {!readOnly && <button type="button" disabled={busy} onClick={() => onEdit(task)} className="underline disabled:opacity-40">{task.order._standaloneTaskId ? "Editează taskul" : "Perioadă"}</button>}
-      {!readOnly && <button type="button" disabled={busy} aria-label={task.order._standaloneTaskId ? "Șterge taskul de pe utilaj" : "Scoate comanda de pe utilaj"}
-        title={task.order._standaloneTaskId ? "Șterge taskul" : "Scoate de pe acest utilaj"}
+      {!readOnly && <button type="button" disabled={busy} aria-label={task.order._standaloneTaskId ? "Șterge taskul de pe departament" : "Scoate comanda de pe departament"}
+        title={task.order._standaloneTaskId ? "Șterge taskul" : "Scoate de pe acest departament"}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => { event.stopPropagation(); void onRemove(task); }}
         className="ml-auto shrink-0 rounded border border-red-200 bg-white/80 p-1.5 text-red-600 hover:bg-red-100 disabled:opacity-40"><Trash2 size={14} /></button>}
@@ -184,7 +184,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
       barDragging.current = false;
       workDragging.current = false;
       const source = event.active.data.current?.machineBarId, target = event.over?.data.current?.machineBarId;
-      if (source && target && !busy && rowFor(source) !== rowFor(target)) { try { setRow(source, rowFor(target)); } catch { setActionError('Rândul utilajului nu a putut fi memorat în browser.'); } }
+      if (source && target && !busy && rowFor(source) !== rowFor(target)) { try { setRow(source, rowFor(target)); } catch { setActionError('Rândul departamentului nu a putut fi memorat în browser.'); } }
     }, onDragCancel: () => { barDragging.current = false; workDragging.current = false; },
   });
   const [drawerPosition, setDrawerPosition] = useState({ top: 0, left: 12 });
@@ -276,7 +276,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
     if (!window.confirm(message)) return;
     setActionError("");
     try { await onRemoveTask(task.order.id, task.key); }
-    catch (err) { setActionError(err instanceof Error ? err.message : "Ștergerea din calendarul utilajului a eșuat."); }
+    catch (err) { setActionError(err instanceof Error ? err.message : "Ștergerea din calendarul departamentului a eșuat."); }
   };
 
   const reorder = onReorderTask ? async (task: MachineCalendarTask, day: string, direction: -1 | 1) => {
@@ -294,12 +294,12 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
       onOrderContextMenu(task.order.id, x, y, { task, openDetails: () => openDetails(task, true) });
     }
   } : undefined;
-  return <section aria-label="Planificare utilaje" className="min-w-0 w-full shrink-0">
+  return <section aria-label="Planificare departamente" className="min-w-0 w-full shrink-0">
     <div className="space-y-1 rounded border border-indigo-100 bg-indigo-50/60 px-1.5 py-1" data-machine-bar-density={compact ? 'compact' : 'standard'}>
       {([1, 2] as const).map(row => <div key={row} data-machine-bar-row={row} className="flex min-w-0 items-start gap-1.5">
-      <div className={`${compact ? 'w-20' : 'w-28'} shrink-0 pt-1`}><MachineBarTitle key={`${folderStorageKey}:${row}`} storageKey={`calendar-machine-bar-title:${folderStorageKey}${row === 2 ? ':row2' : ''}`} defaultTitle={row === 1 ? 'Utilaje' : 'Procese / Hală'}/></div>
+      <div className={`${compact ? 'w-20' : 'w-28'} shrink-0 pt-1`}><MachineBarTitle key={`${folderStorageKey}:${row}`} storageKey={`calendar-machine-bar-title:${folderStorageKey}${row === 2 ? ':row2' : ''}`} defaultTitle={row === 1 ? 'Departamente' : 'Procese / Hală'}/></div>
       <div data-machine-bar-items className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1">
-      {selected.filter(machine => rowFor(machine.id) === row).map((machine) => <MachineBarChip compact={compact} key={machine.id} id={machine.id} name={machine.nume} disabled={busy} dropDay={readOnly ? undefined : dayFor(machine.id)} storageKey={`calendar-machine-chip-width:${folderStorageKey}:${machine.id}`} onResizeStart={() => { keepDrawerOpen(); setExpanded(null); }} onResizeError={() => setActionError('Lățimea utilajului nu a putut fi memorată în browser.')} onEnter={(anchor) => showDrawer(machine.id, anchor)} onLeave={closeDrawerLater}>
+      {selected.filter(machine => rowFor(machine.id) === row).map((machine) => <MachineBarChip compact={compact} key={machine.id} id={machine.id} name={machine.nume} disabled={busy} dropDay={readOnly ? undefined : dayFor(machine.id)} storageKey={`calendar-machine-chip-width:${folderStorageKey}:${machine.id}`} onResizeStart={() => { keepDrawerOpen(); setExpanded(null); }} onResizeError={() => setActionError('Lățimea departamentului nu a putut fi memorată în browser.')} onEnter={(anchor) => showDrawer(machine.id, anchor)} onLeave={closeDrawerLater}>
         <button type="button" title={readOnly ? machine.nume : `${machine.nume} · Lasă lucrarea aici pentru ${dayFor(machine.id)}`} onFocus={(event) => showDrawer(machine.id, event.currentTarget)} onClick={(event) => { if (matchMedia('(hover: none)').matches) { touchOpened.current = true; drawerPinned.current = true; } showDrawer(machine.id, event.currentTarget); }} onKeyDown={(event) => { if (event.key === "Escape") setExpanded(null); }} aria-expanded={expanded === machine.id} className={`inline-flex min-w-0 flex-1 items-center gap-1 rounded border bg-white ${compact ? 'px-1.5 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'} font-bold text-slate-800`}>
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: machine.culoare || "#6366f1" }} /><span data-ui-type="calendarMachine" className="truncate">{machine.nume}</span>
         </button>
@@ -324,9 +324,9 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
           renderDay={(day) => <MachineDay machine={machine} orders={orders} names={names} day={day} today={today} surface="drawer" readOnly={readOnly} busy={busy} onEdit={editTask} onRemove={removeMachineTask} onReorder={reorder} onTaskContextMenu={openTaskContextMenu} onDetails={openDetails} onEditOperation={onEditOperation ? (task, anchor) => { keepDrawerOpen(); drawerPinned.current = true; onEditOperation(task, anchor); } : undefined} />} />}
       </MachineBarChip>)}
       </div>
-      <button type="button" disabled={busy} aria-label={`Adaugă sau organizează utilaje pe rândul ${row}`} title={`Alege utilajele de pe rândul ${row}`} onClick={() => { setExpanded(null); setAdding(row); }} className="shrink-0 rounded border border-indigo-200 bg-white p-1.5 text-indigo-700"><Plus size={16} /></button>
-      {row === 1 && <button type="button" aria-label="Mod compact pentru bara utilajelor" aria-pressed={compact} title="Etichete mai mici, cu numele complet la hover; lățimile standard sunt păstrate separat" onClick={() => { try { toggleCompact(); setExpanded(null); } catch { setActionError('Preferinta nu a putut fi memorata.'); } }} className="shrink-0 rounded border border-indigo-100 px-1.5 py-0.5 text-[10px] text-slate-500">Compact {compact ? 'ON' : 'OFF'}</button>}
-      <div className="w-6 shrink-0">{row === 1 ? <button type="button" disabled={busy} onClick={onReload} title="Reîncarcă utilajele" aria-label="Reîncarcă utilajele" className="p-1 text-slate-500"><RefreshCw size={14} /></button> : <button type="button" disabled={busy} onClick={() => { setExpanded(null); setAdding(2); }} title="Configurează rândurile" aria-label="Configurează rândurile de utilaje" className="p-1 text-slate-500"><SlidersHorizontal size={14}/></button>}</div>
+      <button type="button" disabled={busy} aria-label={`Adaugă sau organizează departamente pe rândul ${row}`} title={`Alege departamentele de pe rândul ${row}`} onClick={() => { setExpanded(null); setAdding(row); }} className="shrink-0 rounded border border-indigo-200 bg-white p-1.5 text-indigo-700"><Plus size={16} /></button>
+      {row === 1 && <button type="button" aria-label="Mod compact pentru bara departamentelor" aria-pressed={compact} title="Etichete mai mici, cu numele complet la hover; lățimile standard sunt păstrate separat" onClick={() => { try { toggleCompact(); setExpanded(null); } catch { setActionError('Preferinta nu a putut fi memorata.'); } }} className="shrink-0 rounded border border-indigo-100 px-1.5 py-0.5 text-[10px] text-slate-500">Compact {compact ? 'ON' : 'OFF'}</button>}
+      <div className="w-6 shrink-0">{row === 1 ? <button type="button" disabled={busy} onClick={onReload} title="Reîncarcă departamentele" aria-label="Reîncarcă departamentele" className="p-1 text-slate-500"><RefreshCw size={14} /></button> : <button type="button" disabled={busy} onClick={() => { setExpanded(null); setAdding(2); }} title="Configurează rândurile" aria-label="Configurează rândurile de departamente" className="p-1 text-slate-500"><SlidersHorizontal size={14}/></button>}</div>
       </div>)}
     </div>
 
@@ -345,9 +345,9 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
           <button type="button" onClick={() => setWeekStart(startOfWeekMonday(new Date()))} className="text-sm underline">Azi</button>
           <select aria-label="Număr de săptămâni" value={weekCount} onChange={(event) => setWeekCount(Number(event.target.value))} className="rounded border p-1 text-sm"><option value={1}>1 săptămână</option><option value={2}>2 săptămâni</option><option value={4}>4 săptămâni</option></select>
           {!readOnly && <button type="button" disabled={busy} onClick={() => openStandalone(calendarMachine, planDay || dayFor(calendarMachine.id))} className="flex items-center gap-1 rounded border border-indigo-200 bg-white px-2 py-1 text-xs font-bold text-indigo-700"><Plus size={14} /> Task fără comandă</button>}
-          <button type="button" disabled={busy} aria-label="Închide calendarul utilajului" onClick={() => setCalendarId(null)} className="ml-auto"><X size={22} /></button>
+          <button type="button" disabled={busy} aria-label="Închide calendarul departamentului" onClick={() => setCalendarId(null)} className="ml-auto"><X size={22} /></button>
         </div>
-        <p className="px-3 pt-2 text-xs text-slate-500">Trage cartonașele pe altă zi pentru replanificare. Shift + drag pe alt utilaj: clonă cu editare înainte de salvare. „Perioadă” stabilește începutul și sfârșitul operației. Progresul și culoarea se actualizează din modul operator.</p>
+        <p className="px-3 pt-2 text-xs text-slate-500">Trage cartonașele pe altă zi pentru replanificare. Shift + drag pe alt departament: clonă cu editare înainte de salvare. „Perioadă” stabilește începutul și sfârșitul operației. Progresul și culoarea se actualizează din modul operator.</p>
         {actionError && <p role="alert" className="px-3 pt-1 text-xs text-red-700">{actionError}</p>}
         {!readOnly && <div className="mx-3 mt-2 rounded border bg-slate-50 p-2">
           <label className="mb-2 flex items-center gap-2 text-xs">Planifică pe<input required type="date" value={planDay} onChange={(event) => setPlanDay(event.target.value)} className="rounded border p-1.5" /></label>
@@ -375,12 +375,12 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
         {!readOnly && onEditOperation && <button type="button" role="menuitem" disabled={busy} className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-indigo-700 hover:bg-indigo-50 disabled:opacity-40" onClick={event => { onEditOperation(taskContextMenu.task, event.currentTarget); setTaskContextMenu(null); }}><SlidersHorizontal size={14}/> Progres · Gata · Problemă</button>}
         {!readOnly && <WorkflowIssueResolveButton taskId={taskContextMenu.task.order._standaloneTaskId} />}
         <button type="button" role="menuitem" autoFocus disabled={busy} className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 disabled:opacity-40" onClick={() => { editTask(taskContextMenu.task); setTaskContextMenu(null); }}>{readOnly ? "Vezi detaliile taskului" : "Editează taskul și fișierele"}</button>
-        {!readOnly && <button type="button" role="menuitem" disabled={busy} className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-40" onClick={() => { void removeMachineTask(taskContextMenu.task); setTaskContextMenu(null); }}><Trash2 size={14} /> Șterge taskul de pe utilaj</button>}
+        {!readOnly && <button type="button" role="menuitem" disabled={busy} className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-40" onClick={() => { void removeMachineTask(taskContextMenu.task); setTaskContextMenu(null); }}><Trash2 size={14} /> Șterge taskul de pe departament</button>}
       </div>
     </div>, document.body)}
 
     {detailsTask && createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-      <form role="dialog" aria-modal="true" aria-label="Detalii lucrare pe utilaj" className="calendar-task-form max-h-[90vh] overflow-y-auto w-full max-w-lg space-y-3 rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
+      <form role="dialog" aria-modal="true" aria-label="Detalii lucrare pe departament" className="calendar-task-form max-h-[90vh] overflow-y-auto w-full max-w-lg space-y-3 rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
         event.preventDefault(); if (readOnly || busy || !onSaveTaskDetails) return;
         setDetailsError("");
         try { await onSaveTaskDetails(detailsTask, taskDetails, detailsTask.order._standaloneTaskId ? undefined : taskPaths); setDetailsTask(null); }
@@ -408,7 +408,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
               {!readOnly && <button type="button" disabled={busy} aria-label={`Browse ${purpose} pentru comandă`} onClick={() => { setFolderPurpose(purpose); setFolderBrowserOpen(true); }} className="flex items-center gap-1 border px-2 text-xs text-indigo-700"><FolderOpen size={15} /> Browse</button>}
             </div>
           </div>)}
-          <p className="text-xs text-slate-500">Căile se salvează pe comandă și se folosesc pe toate utilajele acesteia.</p>
+          <p className="text-xs text-slate-500">Căile se salvează pe comandă și se folosesc pe toate departamentele acesteia.</p>
         </>}
         {detailsError && <p role="alert" className="text-sm text-red-700">{detailsError}</p>}
         <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setDetailsTask(null)}>Închide</button>{!readOnly && onSaveTaskDetails && <button type="submit" disabled={busy} className="rounded bg-indigo-600 px-3 py-2 text-white disabled:opacity-40">{busy ? "Se salvează…" : "Salvează detaliile"}</button>}</div>
@@ -416,7 +416,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
     </div>, document.body)}
 
     {pdfRequest && createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-      <form role="dialog" aria-modal="true" aria-label="Export PDF utilaj" className="calendar-task-form w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
+      <form role="dialog" aria-modal="true" aria-label="Export PDF departament" className="calendar-task-form w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
         event.preventDefault(); if (pdfBusy || busy || !onExportSchedule) return;
         setPdfBusy(true); setPdfError("");
         try { await onExportSchedule(pdfRequest.machine, pdfRequest.day, pdfRequest.mode); setPdfRequest(null); }
@@ -499,9 +499,9 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
         <label className="block text-sm">Până la<input required type="date" min={editStart} value={editEnd} onChange={(event) => setEditEnd(event.target.value)} className="mt-1 w-full rounded border p-2" /></label>
         {editError && <p role="alert" className="text-sm text-red-700">{editError}</p>}
         {!readOnly && <button type="button" disabled={busy} className="text-xs text-red-700 underline" onClick={async () => {
-          if (!window.confirm("Scoți operația de pe utilaj? Comanda rămâne în calendarul principal.")) return;
+          if (!window.confirm("Scoți operația de pe departament? Comanda rămâne în calendarul principal.")) return;
           try { await onRemoveTask(editing.order.id, editing.key); setEditing(null); } catch (err) { setEditError(err instanceof Error ? err.message : "Eliminarea a eșuat."); }
-        }}>Scoate de pe utilaj</button>}
+        }}>Scoate de pe departament</button>}
         <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setEditing(null)}>Anulează</button><button disabled={busy || readOnly} className="rounded bg-indigo-600 px-3 py-2 text-white disabled:opacity-40">{busy ? "Se salvează…" : "Salvează"}</button></div>
       </form>
     </div>, document.body)}

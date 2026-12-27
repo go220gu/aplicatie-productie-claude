@@ -18,7 +18,7 @@ const ids = (v: unknown): string[] => Array.isArray(v) ? v.filter((s): s is stri
 const key = (s: string) => createHash('sha256').update('production-revision:'+s).digest('hex').slice(0, 15);
 const sections = ['files', 'technical', 'materials'] as const;
 function cut(value: string, max = 700) { let out = '', size = 0; for (const c of value) { size += Buffer.byteLength(JSON.stringify(c)) - 2; if (size > max - 3) return out+'…'; out += c; } return out; }
-const name = (u: Data) => cut(String(u.nume_complet || u.name || u.email || u.id), 160);
+const name = (u: Data) => cut(String(u.nume_complet || u.name || u.id), 160);
 const fingerprint = (type: string) => `production-revision:${type}`;
 // Only the calendar summary opts into projections; detail/edit reads keep their full records.
 const calendarFields = {
@@ -34,7 +34,7 @@ function groupBy<T>(rows: T[], key: (row: T) => unknown) {
 
 export class ProductionRevisionsService {
   constructor(private admin: PocketBase, private clock = () => Date.now()) {}
-  private async user(actor: Actor) { return this.admin.collection('users').getOne(actor.id, { fields: 'id,name,nume_complet,email,username,roluri,assigned_machines' }); }
+  private async user(actor: Actor) { return this.admin.collection('users').getOne(actor.id, { fields: 'id,name,nume_complet,username,roluri,assigned_machines' }); }
   private async editor(actor: Actor, allowView = false, order?: Data) {
     const user = await this.user(actor), roles = ids(user.roluri);
     if (user.username !== 'admin' && !roles.includes('admin')) {

@@ -628,7 +628,7 @@ function DetaliiComandaForm() {
           let syncedMachineTags = tagsUtilaje;
           if (workflowMachinesEnabled && persistedId) {
             try { const synced = await workflowRequest<{ tags: string[]; warning?: string }>({ action: 'syncMachines', target: persistedId, previousTags: initialDataRef.current.tagsUtilaje || [] }); syncedMachineTags = synced.tags; setTagsUtilaje(synced.tags); prevTagsUtilajeRef.current = synced.tags; signalWorkflow(); if (synced.warning) alert(synced.warning); }
-            catch (error) { alert('Comanda a fost salvata, dar utilajele nu au putut fi sincronizate cu workflow-ul: ' + (error instanceof Error ? error.message : 'Reincearca salvarea.')); }
+            catch (error) { alert('Comanda a fost salvata, dar departamentele nu au putut fi sincronizate cu workflow-ul: ' + (error instanceof Error ? error.message : 'Reincearca salvarea.')); }
           }
           if(isSurveyOrder&&persistedId)void surveysRequest('/order-mode',{order:persistedId}).catch(()=>{});
           initialDataRef.current = { status, prioritate, termenLimita: termenLimitaStr, descriere, liniiCount: liniiOferta.length, inProductie: nextInProductie, tagsUtilaje: syncedMachineTags || [], tagsPersoane: tagsPersoane || [], infoLivrare: infoLivrareDB, infoMontaj: infoMontajDB, montaj: montajDB, livrareCurier: livrareCurierDB };
@@ -1684,7 +1684,7 @@ function DetaliiComandaForm() {
             </div>
 <div data-tour="sheet-tags" className="grid min-w-0 gap-4 lg:grid-cols-2"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
                         <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">🏷️ Etichete</h3>
-                        <div className="mb-4"><label className="text-xs font-bold text-slate-400 block mb-1">Utilaje</label><SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder="Caută utilaj..." /></div>
+                        <div className="mb-4"><label className="text-xs font-bold text-slate-400 block mb-1">Departamente</label><SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder="Caută departament..." /></div>
                         <div><label className="text-xs font-bold text-slate-400 block mb-1">Persoane</label><SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder="Caută persoană..." /></div>
                     </div></div>
 </OrderSheetPanel>

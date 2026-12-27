@@ -54,7 +54,7 @@ export default function CustomizationPage() {
   useEffect(() => {
     if (!isAdmin) return;
     let disposed = false;
-    pb.collection('users').getFullList({ fields: 'id,name,nume_complet,email', sort: 'name', requestKey: null })
+    pb.collection('users').getFullList({ fields: 'id,name,nume_complet', sort: 'name', requestKey: null })
       .then((rows) => { if (!disposed) setPeople(rows as unknown as Person[]); }).catch(() => { if (!disposed) setError('Lista utilizatorilor nu a putut fi încărcată.'); });
     return () => { disposed = true; };
   }, [isAdmin]);
@@ -82,7 +82,7 @@ export default function CustomizationPage() {
     <p className="text-sm text-slate-600">Scurtăturile, dimensiunea butoanelor, ordinea și vizibilitatea meniului se salvează separat pentru fiecare utilizator și se aplică pe toate dispozitivele lui.</p>
     {isAdmin && <label className="block max-w-lg text-sm font-semibold">Utilizator<select disabled={saving} value={targetId} onChange={(event) => setSelected(event.target.value)} className="mt-1 w-full rounded border bg-white p-2">
       {!people.some((person) => person.id === user?.id) && user && <option value={user.id}>Contul meu</option>}
-      {people.map((person) => <option key={person.id} value={person.id}>{person.nume_complet || person.name || person.email || person.id}{person.id === user?.id ? ' (eu)' : ''}</option>)}
+      {people.map((person) => <option key={person.id} value={person.id}>{person.nume_complet || person.name || person.id}{person.id === user?.id ? ' (eu)' : ''}</option>)}
     </select></label>}
     {loading && <p>Se încarcă personalizarea…</p>}
     {error && <p role="alert" className="text-red-700">{error} <button type="button" disabled={saving} className="underline" onClick={() => setRetry((value) => value + 1)}>Reîncarcă</button></p>}

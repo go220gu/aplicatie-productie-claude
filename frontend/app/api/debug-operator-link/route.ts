@@ -3,7 +3,7 @@ import { diagnosticRoute, findTag, linkedTags, plannedMachine, type DiagnosticOr
 export const POST = diagnosticRoute('operator-link', async (pb, { comandaId, operatorEmail }) => {
   const { items } = await pb.collection('users').getList<DiagnosticUser>(1, 1, {
     filter: pb.filter('email={:email}', { email: operatorEmail }),
-    fields: 'id,email,name,nume_complet,assigned_machines',
+    fields: 'id,name,nume_complet,assigned_machines',
   });
   const operator = items[0];
   if (!operator) return { ok: false, error: 'Operatorul nu a fost găsit.' };
@@ -40,7 +40,7 @@ export const POST = diagnosticRoute('operator-link', async (pb, { comandaId, ope
 
   return {
     ok: true,
-    operator: { id: operator.id, email: operator.email, nume: operator.nume_complet || operator.name || operator.email },
+    operator: { id: operator.id, nume: operator.nume_complet || operator.name || operator.id },
     comanda: { id: comandaId, titlu: order.titlu, machineKeys, machineNames, tags_persoane: people },
     machineTagsInfo,
     tagsPersoaneInfo,

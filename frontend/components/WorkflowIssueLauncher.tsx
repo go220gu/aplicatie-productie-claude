@@ -40,7 +40,7 @@ function IssueLaunch({ orderId, onClose, onCreated }: { orderId: string; onClose
   const [users, setUsers] = useState<IssueUser[] | null>(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.all([workflowIssueRequest('/health', { signal: controller.signal }), pb.collection('users').getFullList<IssueUser>({ fields: 'id,name,nume_complet,email', requestKey: null, signal: controller.signal })]).then(([, people]) => {
+    void Promise.all([workflowIssueRequest('/health', { signal: controller.signal }), pb.collection('users').getFullList<IssueUser>({ fields: 'id,name,nume_complet', requestKey: null, signal: controller.signal })]).then(([, people]) => {
       if (!controller.signal.aborted) { setUsers(people.sort((a, b) => issueUserName(a).localeCompare(issueUserName(b), 'ro'))); setError(''); }
     }).catch(failure => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Formularul nu a putut fi deschis.'); });
     return () => controller.abort();

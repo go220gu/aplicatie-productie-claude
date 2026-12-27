@@ -14,7 +14,7 @@ export class OperationDependenciesService {
   constructor(private admin: PocketBase) {}
   private async snapshot(actor: Actor, requested: string[], detail: boolean) {
     if (!actor.client) throw new WorkflowIssueError('Autentificarea este necesară.', 401);
-    const user = await this.admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,name,nume_complet,email,assigned_machines' });
+    const user = await this.admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,name,nume_complet,assigned_machines' });
     const roles: string[] = Array.isArray(user.roluri) ? user.roluri : [], admin = user.username === 'admin' || roles.includes('admin');
     const permissions = admin ? [] : await this.admin.collection('role_permissions').getFullList({ fields: 'role_id,role_name,permissions' });
     const levels = permissions.filter(row => roles.includes(row.role_id) || roles.includes(row.role_name)).map(row => object(row.permissions));
@@ -73,7 +73,7 @@ export class OperationDependenciesService {
     const previous = view.rules!.find(item => item.target.key === body.key);
     const rules = [...view.rules!.filter(item => item.target.key !== body.key), rule];
     if (dependencyCycle(rules)) throw new WorkflowIssueError('Legătura ar crea un circuit. O operație nu poate depinde indirect de ea însăși.');
-    const audit = { actorId: actor.id, actorName: String(user.nume_complet || user.name || user.email || actor.id).slice(0, 100), at: new Date().toISOString(), key: target.key, previous: previous?.prerequisites.map(item => item.key) || [], next: rule.prerequisites.map(item => item.key) };
+    const audit = { actorId: actor.id, actorName: String(user.nume_complet || user.name || actor.id).slice(0, 100), at: new Date().toISOString(), key: target.key, previous: previous?.prerequisites.map(item => item.key) || [], next: rule.prerequisites.map(item => item.key) };
     if ([rule, audit].some(value => Buffer.byteLength(JSON.stringify(value)) > 2048)) throw new WorkflowIssueError('Denumirile etapelor sunt prea lungi pentru jurnal. Redu numărul de legături sau scurtează denumirile.');
     const batch = this.admin.createBatch(), stateId = idFor(`state:${body.orderId}:${body.key}`), versionId = idFor(`version:${body.orderId}`);
     batch.collection(STORE).create({ id: idFor(`guard:${body.orderId}:${view.revision}`), kind: 'revision', issue_key: body.orderId, fingerprint: 'operation-dependency:guard', revision: view.revision });

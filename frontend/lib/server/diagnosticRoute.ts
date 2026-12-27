@@ -7,7 +7,7 @@ export type DiagnosticOrder = MachineOrder & {
   agent_vanzari_ref?: string | { user_account?: string | { id: string } };
 };
 export type DiagnosticUser = {
-  id: string; email: string; nume_complet?: string; name?: string; roluri?: string[];
+  id: string; nume_complet?: string; name?: string; roluri?: string[];
   assigned_machines?: string[];
 };
 export type DiagnosticTag = {

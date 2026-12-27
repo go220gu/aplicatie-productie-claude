@@ -917,7 +917,7 @@ export default function CalendarPage() {
       if (cloneHeld) {
         try {
           const target = machineCalendar.machines.find((machine) => machine.id === machineDrop.machineId);
-          if (!target) throw new Error("Utilajul destinație nu mai este disponibil.");
+          if (!target) throw new Error("Departamentul destinație nu mai este disponibil.");
           setMachineClone(machineCloneDraft(machineTask, target, machineDrop.day));
         } catch (err) { alert(err instanceof Error ? err.message : "Clonarea nu a putut fi pregătită."); }
         return;
@@ -925,12 +925,12 @@ export default function CalendarPage() {
       const entry = (active.data.current?.entry || captured?.entry) as CalendarEntry | undefined;
       const orderId = machineTask?.order.id || searchOrder?.id || entry?.comanda;
       if (!orderId) { alert(String(active.id).startsWith("machine-task:")
-        ? "Lucrarea sursă nu mai este disponibilă. Reîncarcă utilajele și reîncearcă tragerea."
+        ? "Lucrarea sursă nu mai este disponibilă. Reîncarcă departamentele și reîncearcă tragerea."
         : "Acest cartonaș nu este legat de o comandă. Pentru o lucrare nouă, folosește «Task fără comandă»."); return; }
       try {
         await machineCalendar.schedule(orderId, machineDrop.machineId, machineDrop.day,
           machineTask?.machine.id === machineDrop.machineId ? machineTask.key : undefined);
-      } catch (err) { alert(err instanceof Error ? err.message : "Planificarea utilajului a eșuat."); }
+      } catch (err) { alert(err instanceof Error ? err.message : "Planificarea departamentului a eșuat."); }
       return;
     }
     if (String(active.id).startsWith('calendar-order:') && searchOrder) {

@@ -12,10 +12,10 @@ function guide(id: FieldId, title: string, lessons: Lesson[]): TourDefinition {
 
 export const fieldTours = {
   hall: guide('hall','Ghidul modului Hală',[
-    ['projects','Începe cu proiectele tale','Aici găsești lucrările asociate persoanei tale sau utilajelor tale. Deschide proiectul ca să verifici cerințele și termenul înainte de lucru.'],
+    ['projects','Începe cu proiectele tale','Aici găsești lucrările asociate persoanei tale sau departamentelor tale. Deschide proiectul ca să verifici cerințele și termenul înainte de lucru.'],
     ['clock','Înregistrează prezența','Intră în Pontaj la sosire și la plecare. Verifică ultima înregistrare înainte să apeși un buton.'],
     ['surveys','Pregătește vizita pe teren','Releveele mele reunește lucrările atribuite, fotografiile și cotele. Găsești un ghid separat în modul foto.'],
-    ['machines','Lucrează pe utilaj','Alege utilajul pentru a vedea operațiile, progresul și comenzile de lucru. În ecranul Operator poți relua explicațiile din ?.'],
+    ['machines','Lucrează pe departament','Alege departamentul pentru a vedea operațiile, progresul și comenzile de lucru. În ecranul Operator poți relua explicațiile din ?.'],
     ['signal','Trimite o observație','Intră aici dacă ai nevoie de ajutor. Identifică lucrarea și descrie ce ai observat, unde și ce te împiedică să continui.'],
     ['recent','Revino la o comandă','Proiectele deschise recent apar aici. Dacă lipsește o lucrare, caut-o în Proiectele mele.'],
   ]),

@@ -13,7 +13,7 @@ export function CalendarOrderHandle({ order, disabled = false, surface = 'table'
   });
   return <button data-tour="orders-drag-handle" ref={setNodeRef} type="button" {...attributes} {...listeners} disabled={disabled}
     aria-label={`Programează comanda ${order.ibee_id || order.titlu || order.id}`}
-    title="Trage în calendar sau pe un utilaj pentru programare"
+    title="Trage în calendar sau pe un departament pentru programare"
     onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
     className="inline-flex h-7 w-6 touch-none items-center justify-center rounded text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-default disabled:opacity-30 cursor-grab active:cursor-grabbing"
     style={{ opacity: isDragging ? 0.35 : undefined }}><GripVertical size={14}/></button>;

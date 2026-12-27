@@ -218,7 +218,7 @@ export default function PaginaEstimari() {
         let message = 'Consumurile au fost salvate.';
         try {
             const user = pb.authStore.model as { nume_complet?: string; name?: string; email?: string } | null;
-            await sendFromRule('estimari_modificate', { titlu: comandaDetalii.titlu, client: comandaDetalii.client, nume_utilizator: user?.nume_complet || user?.name || user?.email || 'Utilizator' }, { comandaId, link: `/comenzi/${comandaId}/estimari` });
+            await sendFromRule('estimari_modificate', { titlu: comandaDetalii.titlu, client: comandaDetalii.client, nume_utilizator: user?.nume_complet || user?.name || 'Utilizator' }, { comandaId, link: `/comenzi/${comandaId}/estimari` });
         } catch { message += ' Notificarea nu a putut fi trimisă.'; }
         save.saved(ticket, message);
         // Preserve any changes made while the request was running. Never switch away from them.

@@ -1,3 +1,4 @@
+import {templates,parseDesign,savedDesign,kinds,type Kind} from '../mailDesign';
 import type {AuthCollectionModel,default as PocketBase} from 'pocketbase';
 
 export class MailConfigError extends Error {}
@@ -8,7 +9,6 @@ function validUrl(value:string) {
     return url.protocol==='https:' && !url.username && !url.password && !url.search && !url.hash;
   } catch {return false;}
 }
-const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const validEmail=(s:string)=>s.length<=254 && /^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(s);
 const approvedURL=()=>{
   const value=text(process.env.ACCOUNT_MAIL_APP_URL);
@@ -18,7 +18,7 @@ const host=()=>text(process.env.ACCOUNT_SMTP_HOST);
 export const canSetupMail=()=>process.env.ALLOW_MAIL_SETUP==='true';
 const endpoint='/api/vertex-account-mail';
 async function policy(db:PocketBase) {
-  const result=await db.send<{policy:number;enabled:boolean}>(endpoint,{method:'GET',requestKey:null}).catch(()=>null);
+  const result=await db.send<{policy:number;enabled:boolean;privateEmails?:boolean}>(endpoint,{method:'GET',requestKey:null}).catch(()=>null);
   return result?.policy===1?result:null;
 }
 
@@ -27,27 +27,37 @@ export async function mailInfo(db:PocketBase) {
   const {smtp,meta}=settings;
   const logo=collection.verificationTemplate.body.match(/data-vertex-logo="1" src="([^"]+)"/)?.[1]?.replaceAll('&amp;','&')||'';
   return {
-    editable:canSetupMail(),policy:!!guard,enabled:guard?.enabled===true,smtp:!!smtp.enabled,
+    editable:canSetupMail(),privateEmails:guard?.privateEmails===true,policy:!!guard,enabled:guard?.enabled===true,smtp:!!smtp.enabled,
     host:host()||smtp.host||'',port:smtp.port||587,username:smtp.username||'',tls:!!smtp.tls,
     brand:meta.senderName||meta.appName,sender:meta.senderAddress,logo,url:approvedURL(),allowSMTP:!!host(),
     activeUrl:collection.verificationTemplate.body.match(/href="(https:\/\/[^/]+)\/confirmare-cont/)?.[1]||'',
   };
 }
 
-function templates(url:string,brand:string,logo:string) {
-  const template=(action:string,title:string,intro:string,button:string)=>({
-    subject:brand+' · '+title,
-    body:'<!-- vertex-account-mail:on --><div style="max-width:520px;margin:auto;padding:28px;font:16px/1.6 Arial;color:#17233c">'+
-      (logo?'<img data-vertex-logo="1" src="'+escape(logo)+'" alt="" style="max-width:160px;max-height:64px">':'')+
-      '<p><b>'+escape(brand)+'</b></p><h2>'+title+'</h2><p>'+intro+'</p><p style="margin:30px 0">'+
-      '<a style="color:white;background:#4338ca;padding:14px 18px;border-radius:8px" href="'+url+'/confirmare-cont#'+action+'={TOKEN}">'+button+'</a></p>'+
-      '<p>Linkul este temporar. Dacă nu ai solicitat această operațiune, ignoră mesajul și nu distribui linkul.</p></div>',
-  });
-  return {
-    verificationTemplate:template('verificare','Verifică adresa de e-mail','Confirmă că această adresă îți aparține.','Confirmă adresa'),
-    confirmEmailChangeTemplate:template('asociere','Asociază adresa de e-mail','Confirmă adresa nouă folosind parola contului tău.','Continuă asocierea'),
-    resetPasswordTemplate:template('resetare','Resetarea parolei','Ai solicitat o parolă nouă pentru contul tău.','Alege o parolă nouă'),
-  };
+
+export async function designInfo(db:PocketBase){
+  const c=await db.collections.getOne<AuthCollectionModel>('users');
+  const body=c.verificationTemplate.body;
+  const logo=body.match(/data-vertex-logo="1" src="([^"]+)"/)?.[1]?.replaceAll('&amp;','&')||'';
+  const brand=(await db.settings.getAll()).meta.senderName;
+  const url=approvedURL();
+  const ready=!!url && !!(await policy(db))?.enabled && kinds.every(k=>c[k].body.includes('href="'+url+'/confirmare-cont#'));
+  return {design:savedDesign(c,logo),revision:c.updated,brand,ready};
+}
+
+export async function customize(db:PocketBase,input:Record<string,unknown>,actor:{email?:string;verified?:boolean}){
+  const current=await designInfo(db);
+  if(!current.ready || input.revision!==current.revision)throw new MailConfigError('Verifică activarea serviciului și adresa aplicației. Reîncarcă pagina înainte de a continua.');
+  if(input.action==='test' && kinds.includes(input.kind as Kind)){
+    if(!actor.verified||!actor.email)throw new MailConfigError('Verifică mai întâi adresa ta în Contul meu.');
+    const types={verificationTemplate:'verification',confirmEmailChangeTemplate:'email-change',resetPasswordTemplate:'password-reset'};
+    await db.settings.testEmail('users',actor.email,types[input.kind as Kind]);
+    return;
+  }
+  if(input.action!=='save')throw new MailConfigError('Acțiune necunoscută.');
+  let design;
+  try {design=parseDesign(input.design);} catch {throw new MailConfigError('Verifică textele, variabilele și adresa logo-ului.');}
+  await db.collections.update('users',templates(approvedURL(),current.brand,design));
 }
 
 export async function configureMail(db:PocketBase,input:Record<string,unknown>) {
@@ -79,7 +89,8 @@ export async function configureMail(db:PocketBase,input:Record<string,unknown>) 
     if(!host() || !username || !password || ![465,587,2525].includes(Number(input.port))) throw new MailConfigError('Verifică serverul SMTP, portul și datele de conectare.');
     patch.smtp={enabled:true,host:host(),port:Number(input.port),username,password,tls:Number(input.port)===465,authMethod:'PLAIN'};
   } else if(!current.smtp.enabled) throw new MailConfigError('Activează SMTP în PocketBase sau configurează un furnizor nou.');
+  const design=savedDesign(await db.collections.getOne<AuthCollectionModel>('users'));
   await db.settings.update(patch);
-  await db.collections.update('users',templates(url,brand,logo));
+  await db.collections.update('users',templates(url,brand,{...design,logo}));
   if(!(await policy(db))?.enabled)throw new MailConfigError('Verifică starea serviciului înainte de a trimite mesaje.');
 }

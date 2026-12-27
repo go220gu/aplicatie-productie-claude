@@ -15,7 +15,7 @@ export default function MachineCloneEditor({ initial, busy, readOnly, onSave, on
   const disabled = busy || saving || readOnly;
   const change = (field: "title" | "details" | "serverPath" | "printServerPath" | "operatorDetails" | "start" | "end", value: string) => setDraft((current) => ({ ...current, [field]: value }));
   return createPortal(<div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4">
-    <form role="dialog" aria-modal="true" aria-label="Editează copia pe utilaj" className="calendar-task-form max-h-[90dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
+    <form role="dialog" aria-modal="true" aria-label="Editează copia pe departament" className="calendar-task-form max-h-[90dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
       event.preventDefault(); if (disabled) return;
       setSaving(true); setError("");
       try { await onSave(draft); onClose(); }
@@ -23,7 +23,7 @@ export default function MachineCloneEditor({ initial, busy, readOnly, onSave, on
       finally { setSaving(false); }
     }}>
       <h2 className="font-bold">Clonă · {draft.source.machine.nume} → {draft.machine.nume}</h2>
-      <p className="text-xs text-slate-500">Originalul rămâne pe utilajul sursă. Copia se creează la salvare, cu progres 0%.</p>
+      <p className="text-xs text-slate-500">Originalul rămâne pe departamentul sursă. Copia se creează la salvare, cu progres 0%.</p>
       {standalone ? <>
         <label className="block text-sm">Titlu<input autoFocus required disabled={disabled} value={draft.title} onChange={(event) => change("title", event.target.value)} className="mt-1 w-full rounded border p-2" /></label>
         <label className="block text-sm">Detalii task<textarea rows={3} disabled={disabled} value={draft.details} onChange={(event) => change("details", event.target.value)} className="mt-1 w-full rounded border p-2" /></label>

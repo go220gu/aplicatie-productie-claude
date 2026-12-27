@@ -95,7 +95,7 @@ function ProductionReadinessContent(props: Props) {
       </Card>
       <Card title={tr('Probleme și blocaje', 'Issues and blockers')}>
         {evidence.issues === null ? <p>{tr('Probleme asociate: neverificate', 'Associated issues: not checked')}</p> : evidence.issues.length ? <ul className="space-y-1">{evidence.issues.slice(0, 3).map(issue => <li key={issue.id}><Link className="break-words text-rose-700 hover:underline" href={`/probleme?issue=${encodeURIComponent(issue.id)}`} onClick={event => { if (!allowAppNavigation()) event.preventDefault(); }}>{issue.title}</Link></li>)}{evidence.issues.length > 3 && <li>{tr('Alte probleme active', 'Other active issues')}: {evidence.issues.length - 3}</li>}</ul> : <p>{tr('Nicio problemă activă asociată', 'No associated active issues')}</p>}
-        {!!untracked.length && <p className="break-words text-rose-700">{tr('Semnale pe utilaje', 'Machine signals')}: {untracked.join(', ')}</p>}
+        {!!untracked.length && <p className="break-words text-rose-700">{tr('Semnale pe departamente', 'Department signals')}: {untracked.join(', ')}</p>}
         <Link href="/probleme" className={linkClass} onClick={event => { if (!allowAppNavigation()) event.preventDefault(); }}>{tr('Deschide problemele →', 'Open issues →')}</Link>
       </Card>
     </div>

@@ -5,7 +5,7 @@ export type TeamTag = { id: string; nume: string; tip?: string; category?: strin
 export type TeamUser = { id: string; name?: string; nume_complet?: string; email?: string; assigned_machines?: string[] };
 export type TeamTagDraft = { nume: string; tip: string; activ: boolean; culoare: string; user_associated: string; linked_operators: string[] };
 export const TEAM_COLORS = ['#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#64748b','#71717a','#1e293b','#0f172a'];
-export const teamUserName = (user: TeamUser) => user.nume_complet || user.name || user.email || user.id;
+export const teamUserName = (user: TeamUser) => user.nume_complet || user.name || user.id;
 export const teamTagType = (tag: TeamTag) => tag.tip || tag.category || 'comanda';
 export function teamTagDraft(tag: TeamTag | null, type = 'utilaj'): TeamTagDraft {
   return { nume: tag?.nume || '', tip: tag ? teamTagType(tag) : type, activ: tag?.activ !== false, culoare: tag?.culoare || '#3b82f6', user_associated: tag?.user_associated || '', linked_operators: [...(tag?.linked_operators || [])] };
@@ -33,7 +33,7 @@ export async function saveDirectMachineUsers(pb: PocketBase, machineId: string, 
   if (desiredIds.some(id => !users.some(user => user.id === id))) throw new Error('Un utilizator nu mai este disponibil. Reîncarcă lista.');
   for (const user of users) {
     if (!!user.assigned_machines?.includes(machineId) === desiredIds.includes(user.id)) continue;
-    const fresh = await pb.collection('users').getOne<TeamUser>(user.id, { fields: 'id,name,nume_complet,email,assigned_machines', requestKey: null });
+    const fresh = await pb.collection('users').getOne<TeamUser>(user.id, { fields: 'id,name,nume_complet,assigned_machines', requestKey: null });
     const assigned = fresh.assigned_machines || [], wanted = desiredIds.includes(user.id);
     if (assigned.includes(machineId) === wanted) { onSaved(fresh); continue; }
     const assigned_machines = wanted ? [...assigned, machineId] : assigned.filter(id => id !== machineId);

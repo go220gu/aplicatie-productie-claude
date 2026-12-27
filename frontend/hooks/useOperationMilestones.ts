@@ -44,7 +44,7 @@ export function useOperationMilestones(target?: string, operationKey?: string, n
     } catch (error) { setState({ ...current, error: error instanceof Error ? error.message : 'Modificarea reperului a eșuat.' }); }
   };
   const refreshDefinition = async () => {
-    if (!current.operation?.canRefresh || current.busy || !window.confirm('Preiei reperele actuale definite pentru acest utilaj? Procentul de progres se păstrează.')) return;
+    if (!current.operation?.canRefresh || current.busy || !window.confirm('Preiei reperele actuale definite pentru acest departament? Procentul de progres se păstrează.')) return;
     setState({ ...current, busy: true, error: undefined });
     try {
       const operation = await workflowRequest<MilestoneOperation>({ action: 'milestonesRefresh', target, nodeId: current.operation.nodeId, revision: current.operation.revision });

@@ -21,7 +21,7 @@ export class StockReservationsService{
   private client(actor:Actor){if(!actor.client)throw new WorkflowIssueError('Autentificarea este necesară.',401);return actor.client;}
   private async access(actor:Actor){
     this.client(actor);
-    const user=await this.admin.collection('users').getOne(actor.id,{fields:'id,username,roluri,name,nume_complet,email'}),roles=Array.isArray(user.roluri)?user.roluri:[];
+    const user=await this.admin.collection('users').getOne(actor.id,{fields:'id,username,roluri,name,nume_complet'}),roles=Array.isArray(user.roluri)?user.roluri:[];
     const admin=user.username==='admin'||roles.includes('admin');
     const records=admin?[]:await this.admin.collection('role_permissions').getFullList({fields:'role_id,role_name,permissions'});
     const levels=records.filter(row=>roles.includes(row.role_id)||roles.includes(row.role_name)).map(row=>object(row.permissions));
@@ -131,7 +131,7 @@ export class StockReservationsService{
       if(stockQuantity(amount-source.available)>0)throw new WorkflowIssueError(`Stoc insuficient. Disponibil acum: ${stockQuantity(source.available)} în sursa selectată. Poți rezerva o cantitate parțială.`,409);
       next={id:key(`allocation:${orderId}:${rowId}`),orderId,rowId,materialId,formatId,quantity:stockQuantity((allocation?.quantity||0)+amount),coverageFactor,rowUnit:bounded(row!.format,80),baseUnit:bounded(material.unit,40),sourceFactor:source.factor,rowIdentity:rowIdentity(row!),sourceIdentity:sourceIdentity(material,source),materialName:bounded(material.nume,160),sourceName:bounded(source.label,160),orderLabel,rowName:bounded(row!.nume,160),revision:(allocation?.revision||0)+1};
     }
-    const event:StockReservationEvent={id:operationId,allocationId:next.id,orderId,rowId,materialId,formatId,delta:release?-amount:amount,quantity:next.quantity,coverageFactor:next.coverageFactor,sourceName:next.sourceName,reason,actorId:actor.id,actorName:bounded(access.user.nume_complet||access.user.name||access.user.email||actor.id,160),at:new Date(this.clock()).toISOString()};
+    const event:StockReservationEvent={id:operationId,allocationId:next.id,orderId,rowId,materialId,formatId,delta:release?-amount:amount,quantity:next.quantity,coverageFactor:next.coverageFactor,sourceName:next.sourceName,reason,actorId:actor.id,actorName:bounded(access.user.nume_complet||access.user.name||actor.id,160),at:new Date(this.clock()).toISOString()};
     const audit={...event,payloadHash,orderLabel:next.orderLabel,rowName:next.rowName};
     if([next,audit].some(value=>Buffer.byteLength(JSON.stringify(value))>2048))throw new WorkflowIssueError('Explicația sau identificarea materialului sunt prea lungi pentru jurnal. Scurtează explicația.');
     const batch=this.admin.createBatch(),record=(id:string,fingerprint:string,issue_key:string,cursor:unknown)=>({id,kind:'cursor',fingerprint,issue_key,cursor});

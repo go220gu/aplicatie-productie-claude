@@ -22,7 +22,7 @@ export default function AdminOperatorAlertsSettings() {
     let disposed = false;
     setLoading(true); setError("");
     Promise.all([
-      pb.collection("users").getFullList({ fields: "id,name,nume_complet,email", sort: "name", requestKey: null }),
+      pb.collection("users").getFullList({ fields: "id,name,nume_complet", sort: "name", requestKey: null }),
       pb.collection("app_settings").getList(1, 1, { fields: "id,comenzi_defaults", requestKey: null }),
     ]).then(([people, settings]) => {
       if (disposed) return;
@@ -32,7 +32,7 @@ export default function AdminOperatorAlertsSettings() {
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
   }, [reload]);
-  const filtered = users.filter((user) => `${user.nume_complet || ""} ${user.name || ""} ${user.email || ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const filtered = users.filter((user) => `${user.nume_complet || ""} ${user.name || ""} `.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <section aria-label="Destinatari alerte operatori" className="max-w-3xl space-y-4 rounded-xl border bg-white p-4 shadow-sm sm:p-6">
     <h2 className="text-xl font-bold text-slate-800">Alerte de la operatori</h2>
     <p className="text-sm text-slate-600">Bifează utilizatorii care vor primi o fereastră cu confirmare când un operator raportează o problemă sau împinge un job în ziua următoare. Pot fi aleși utilizatori cu orice combinație de roluri.</p>
@@ -40,7 +40,7 @@ export default function AdminOperatorAlertsSettings() {
     {loading ? <p>Se încarcă utilizatorii…</p> : <div className="max-h-96 space-y-1 overflow-auto rounded border p-2">
       {filtered.map((user) => <label key={user.id} className="flex cursor-pointer items-center gap-3 rounded px-2 py-3 hover:bg-slate-50">
         <input type="checkbox" checked={selected.includes(user.id)} disabled={readOnly || saving || !!error && !users.length} onChange={(event) => { setSaved(false); setSelected((ids) => event.target.checked ? [...ids, user.id] : ids.filter((id) => id !== user.id)); }} className="h-4 w-4 accent-indigo-600" />
-        <span><span className="block text-sm font-semibold">{user.nume_complet || user.name || user.email || user.id}</span>{user.email && <span className="block text-xs text-slate-500">{user.email}</span>}</span>
+        <span><span className="block text-sm font-semibold">{user.nume_complet || user.name || user.id}</span></span>
       </label>)}
       {!filtered.length && <p className="p-3 text-sm text-slate-500">Niciun utilizator găsit.</p>}
     </div>}

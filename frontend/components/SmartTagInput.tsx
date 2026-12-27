@@ -22,7 +22,7 @@ export default function SmartTagInput({category,value,onChange,placeholder,tagsP
         {tag}<button type="button" aria-label={`Elimină ${tag}`} onClick={()=>onChange(value.filter(t=>t!==tag))} className="ml-1 font-bold hover:text-red-200">×</button>
       </span>)}
     </div>
-    <SearchSuggestionInput label={category==='utilaj'?'Utilaje / departamente':category==='persoana'?'Persoane':category} value={inputValue} onChange={setInputValue} placeholder={placeholder} className="w-full rounded border p-2 text-sm outline-none focus:border-blue-500"
+    <SearchSuggestionInput label={category==='utilaj'?'Departamente':category==='persoana'?'Persoane':category} value={inputValue} onChange={setInputValue} placeholder={placeholder} className="w-full rounded border p-2 text-sm outline-none focus:border-blue-500"
       options={suggestions.map(tag=>({id:tag.id,label:tag.nume,color:tag.culoare}))} onSelect={id=>{const tag=suggestions.find(t=>t.id===id);if(tag)add(tag.nume);}} onUnmatchedEnter={()=>{if(inputValue.trim())add(inputValue.trim());}}/>
   </div>;
 }

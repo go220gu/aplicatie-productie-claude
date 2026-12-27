@@ -38,7 +38,7 @@ export function buildNecesarAprovizionareMeta(user?: {
   return {
     la: new Date().toISOString(),
     de: String(u?.id || ""),
-    nume: String(u?.nume_complet || u?.name || u?.email || "Utilizator").trim() || "Utilizator",
+    nume: String(u?.nume_complet || u?.name || "Utilizator").trim() || "Utilizator",
   };
 }
 
@@ -216,7 +216,7 @@ async function writeNecesarAprovizionare(options: PersistOptions): Promise<{ cha
   const shouldNotify = notify === true || (notify === "if_changed" && changed);
   if (shouldNotify) {
     const user = pb.authStore.model;
-    const numeUtilizator = user?.nume_complet || user?.name || user?.email || "Utilizator";
+    const numeUtilizator = user?.nume_complet || user?.name || "Utilizator";
     await sendFromRule(
       "aprovizionare_modificata",
       {

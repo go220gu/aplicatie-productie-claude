@@ -59,7 +59,7 @@ export default function ReportPage(){
     {work && <section className="mb-4 rounded-lg border bg-white p-3 text-sm"><b>{work.number?`#${work.number} · `:''}{work.client}</b><p>{work.title}</p><p className="mt-1 text-xs text-indigo-700">{work.departments.join(' · ') || 'Inclus direct în comandă'}</p></section>}
     {step===1 && <section className="space-y-3"><input autoFocus aria-label="Caută în lucrările mele" type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}} placeholder="Caută număr, client sau titlu…" className="min-h-12 w-full rounded-lg border bg-white px-3"/>
       <div className="space-y-2">{works.map(item=><button key={item.target} onClick={()=>{setWork(item);setStep(2);setError('');}} className="w-full rounded-lg border bg-white p-4 text-left"><b className="text-sm">{item.number?`#${item.number} · `:''}{item.client}</b><p>{item.title}</p><small className="text-indigo-700">{item.departments.join(' · ')}</small></button>)}</div>
-      {loading?<p>Se încarcă lucrările…</p>:!works.length?<p className="text-sm text-slate-600">Nu am găsit lucrări în care ești inclus. Verifică atribuirea utilizatorului la utilaje sau la comandă.</p>:null}
+      {loading?<p>Se încarcă lucrările…</p>:!works.length?<p className="text-sm text-slate-600">Nu am găsit lucrări în care ești inclus. Verifică atribuirea utilizatorului la departamente sau la comandă.</p>:null}
       {!loading&&hasMore&&<button className={button} onClick={()=>setPage(n=>n+1)}>Mai multe lucrări</button>}
     </section>}
     {step===2 && <section className="space-y-4"><p className="text-sm">Vrei să adaugi una sau mai multe fotografii?</p><fieldset disabled={preparing||busy} className="flex flex-wrap gap-2">

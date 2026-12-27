@@ -15,7 +15,7 @@ export async function saveProcurementList(admin: PocketBase, actor: { id: string
   if (!Array.isArray(input.baseRows) || !Array.isArray(input.rows)) throw new WorkflowIssueError('Reîncarcă formularul pentru a activa salvarea protejată.');
   const desired = input.rows, base = input.baseRows;
   if ([base, desired].some(list => list.length > 2000 || new Set(list.map(row => object(row).id)).size !== list.length || list.some(row => typeof object(row).id !== 'string' || !String(object(row).id).length || String(object(row).id).length > 100))) throw new WorkflowIssueError('Lista conține rânduri fără identificator sau duplicate.');
-  const user = await admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,nume_complet,name,email', requestKey: null });
+  const user = await admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,nume_complet,name', requestKey: null });
   const permissions = await admin.collection('role_permissions').getFullList({ fields: 'role_id,role_name,permissions', requestKey: null });
   const roles = Array.isArray(user.roluri) ? user.roluri : [];
   const isAdminName = (v: unknown) => ['admin', 'administrator'].includes(String(v).trim().toLowerCase());
@@ -29,7 +29,7 @@ export async function saveProcurementList(admin: PocketBase, actor: { id: string
   const equalsRemote = procurementListSignature(desired) === procurementListSignature(remote);
   if (!equalsRemote && procurementListSignature(base) !== procurementListSignature(remote)) return conflict();
   if (equalsRemote) return { rows: remote, meta: order.necesar_aprovizionare_meta || null, changed: false };
-  const meta = { la: new Date().toISOString(), de: actor.id, nume: String(user.nume_complet || user.name || user.email || 'Utilizator') };
+  const meta = { la: new Date().toISOString(), de: actor.id, nume: String(user.nume_complet || user.name || 'Utilizator') };
   const batch = admin.createBatch();
   batch.collection(STORE).create({ id: key(`guard:${orderId}:${revision}`), kind: 'revision', issue_key: orderId, fingerprint: 'procurement-list:guard', revision });
   batch.collection(STORE).upsert({ id: headId, kind: 'revision', issue_key: orderId, fingerprint: 'procurement-list:head', revision: revision + 1, cursor: { actorId: actor.id, at: meta.la } });

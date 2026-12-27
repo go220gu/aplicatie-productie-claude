@@ -39,7 +39,7 @@ function endOfDayIso(dateStr: string) {
 function userLabel(u: { email?: string; name?: string; id?: string } | string | undefined) {
   if (!u) return "—";
   if (typeof u === "string") return u;
-  return u.name || u.email || u.id || "—";
+  return u.name || u.id || "—";
 }
 
 function minutesBetween(startIso?: string, endIso?: string) {

@@ -31,9 +31,9 @@ export function standaloneRecordId(orderId: string) {
 }
 
 export function standaloneMetadata(record: StandaloneTaskRecord): Metadata {
-  if (!record.group_id?.startsWith(MACHINE_TASK_PREFIX)) throw new Error("Înregistrarea nu este un task de utilaj.");
+  if (!record.group_id?.startsWith(MACHINE_TASK_PREFIX)) throw new Error("Înregistrarea nu este un task de departament.");
   const parsed = JSON.parse(record.notes);
-  if (parsed?.version !== 1 || !parsed.plan || typeof parsed.plan !== "object") throw new Error("Datele taskului de utilaj sunt invalide.");
+  if (parsed?.version !== 1 || !parsed.plan || typeof parsed.plan !== "object") throw new Error("Datele taskului de departament sunt invalide.");
   return { ...parsed, details: String(parsed.details || ""), serverPath: String(parsed.serverPath || ""), printServerPath: String(parsed.printServerPath || "") };
 }
 

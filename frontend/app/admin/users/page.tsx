@@ -568,7 +568,7 @@ function UsersWorkspace() {
                                 <td className="p-4">
                                     <div className="font-bold text-slate-800">{user.name}</div>
                                     {modern && <div className="text-sm font-mono text-indigo-700">{user.login_name || 'Nume de login neatribuit'}</div>}
-                                    <div className="text-slate-500 text-xs">{user.email ? user.email+(user.verified?' · verificat':' · neverificat') : user.email===undefined?'E-mail privat':'Fără e-mail'}</div>
+                                    <div className="text-slate-500 text-xs">{user.verified ? 'E-mail verificat' : user.email===undefined ? 'E-mail privat' : user.email ? 'E-mail neverificat' : 'Fără e-mail'}</div>
                                 </td>
                                 <td className="p-4">
                                     <div className="flex flex-wrap gap-1">
@@ -755,8 +755,8 @@ function UsersWorkspace() {
                                                 onChange={() => toggleDefaultUser(user.id)}
                                             />
                                             <div className="min-w-0">
-                                                <div className="text-sm font-bold text-slate-800 truncate">{user.name || user.email}</div>
-                                                <div className="text-[10px] text-slate-400 font-mono truncate">{user.login_name || user.email}</div>
+                                                <div className="text-sm font-bold text-slate-800 truncate">{user.name || user.id}</div>
+                                                <div className="text-[10px] text-slate-400 font-mono truncate">{user.login_name || '—'}</div>
                                                 {linkedTag ? (
                                                     <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded text-white" style={{ backgroundColor: linkedTag.culoare || '#64748b' }}>
                                                         {linkedTag.nume}

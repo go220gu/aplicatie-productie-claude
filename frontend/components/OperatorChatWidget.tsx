@@ -7,11 +7,11 @@ import { Send } from "lucide-react";
 const COLLECTION = "operator_chat";
 const LIMIT = 50;
 
-type OperatorMessage = { id: string; text: string; created: string; expand?: { user_id?: { nume_complet?: string; email?: string } } };
+type OperatorMessage = { id: string; text: string; created: string; expand?: { user_id?: { nume_complet?: string; name?: string } } };
 function senderLabel(record: OperatorMessage): string {
   const u = record.expand?.user_id;
   if (u?.nume_complet) return String(u.nume_complet).trim();
-  if (u?.email) return String(u.email);
+  if (u?.name) return String(u.name);
   return "Anonim";
 }
 

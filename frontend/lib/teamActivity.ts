@@ -1,14 +1,14 @@
 import type PocketBase from 'pocketbase';
 
-export type ActivityColleague = { id: string; name?: string; nume_complet?: string; email?: string };
+export type ActivityColleague = { id: string; name?: string; nume_complet?: string };
 export type ColleagueActivity = { id: string; user: string; start?: string; expand?: { comanda?: { id: string; ibee_id?: string; client?: string; titlu?: string } } };
-export const colleagueName = (user: ActivityColleague) => user.nume_complet || user.name || user.email || user.id;
+export const colleagueName = (user: ActivityColleague) => user.nume_complet || user.name || user.id;
 const pinnedIds = (value: unknown): string[] => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === 'string' && !!id))] : [];
 
 export async function loadTeamDirectory(pb: PocketBase, userId: string, signal?: AbortSignal) {
   const options = { requestKey: null, signal };
   const [users, profile] = await Promise.all([
-    pb.collection('users').getFullList<ActivityColleague>({ ...options, fields: 'id,name,nume_complet,email' }),
+    pb.collection('users').getFullList<ActivityColleague>({ ...options, fields: 'id,name,nume_complet' }),
     pb.collection('users').getOne(userId, { ...options, fields: 'id,pinned_colleagues' }),
   ]);
   return { users: users.filter(user => user.id !== userId).sort((a, b) => colleagueName(a).localeCompare(colleagueName(b), 'ro')), pinned: pinnedIds(profile.pinned_colleagues) };

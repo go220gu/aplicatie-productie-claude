@@ -19,7 +19,7 @@ export function machineAlertLink(alert: AlertEnvelope) {
   return `/operator?${new URLSearchParams({ utilaj: alert.machineName, machine_alert: alert.kind, alert_group: alert.group, machine_sender: alert.senderId, machine_id: alert.machineId })}`;
 }
 
-export function alertActorName(actor: AlertActor) { return actor.nume_complet || actor.name || actor.email || "Un utilizator"; }
+export function alertActorName(actor: AlertActor) { return actor.nume_complet || actor.name || "Un utilizator"; }
 
 export async function machineOperatorIds(machine: MachineTag) {
   const [users, fresh] = await Promise.all([

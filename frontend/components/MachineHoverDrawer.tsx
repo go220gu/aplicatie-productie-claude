@@ -34,11 +34,11 @@ export default function MachineHoverDrawer({ name, day, top, left, before, after
     <div className="rounded border border-indigo-200 bg-white shadow-xl">
       <div className="flex flex-wrap items-center gap-2 border-b bg-indigo-50 px-2 py-2 text-xs">
         <b data-ui-type="calendarMachine" className="truncate">{name}</b>
-        <button type="button" onClick={onCalendar} className="inline-flex items-center gap-1 font-bold text-indigo-700"><CalendarDays size={14} /> Calendar utilaj</button>
-        <button type="button" aria-label="Resetează zilele utilajului" onClick={onReset} className="inline-flex items-center gap-1 text-indigo-700"><RotateCcw size={13} /> Reset</button>
+        <button type="button" onClick={onCalendar} className="inline-flex items-center gap-1 font-bold text-indigo-700"><CalendarDays size={14} /> Calendar departament</button>
+        <button type="button" aria-label="Resetează zilele departamentului" onClick={onReset} className="inline-flex items-center gap-1 text-indigo-700"><RotateCcw size={13} /> Reset</button>
         <Link href={`/operator?utilaj=${encodeURIComponent(name)}`} aria-label={`Deschide modul operator: ${name}`} title={`Mod operator · ${name}`} className="shrink-0 rounded border border-indigo-200 bg-white p-1 text-indigo-700 hover:bg-indigo-100"><UserRound size={14} /></Link>
         <button type="button" disabled={busy} aria-label={`Ascunde ${name} din bară`} onClick={onHide} className="ml-auto"><EyeOff size={14} /></button>
-        {onClose && <button type="button" aria-label="Închide fereastra utilajului" onClick={onClose}><X size={15}/></button>}
+        {onClose && <button type="button" aria-label="Închide fereastra departamentului" onClick={onClose}><X size={15}/></button>}
       </div>
       <div ref={columns} data-calendar-scrollable className="flex overflow-x-auto overscroll-contain">
         {days.map((date, index) => {

@@ -53,6 +53,7 @@ export default function AdminAccountMail(){
     <p className="text-slate-600">Opțional. Instalarea locală poate funcționa cu nume de utilizator și parolă, fără SMTP.</p>
     {config && <div key={revision} className="space-y-4">
       <p className="rounded-xl bg-slate-100 p-3 font-medium">Conturi {config.enabled?'· activ':'· oprit'} · SMTP {config.smtp?'activ':'oprit'} · Protecția recuperării {config.policy?'instalată':'neconfirmată'}</p>
+      <p className={config.privateEmails?'text-emerald-800':'text-amber-900'}>{config.privateEmails?'Protecție activă. PocketBase ascunde adresele celorlalți utilizatori, inclusiv pentru conturile vechi.':'Protecția adreselor vechi nu este confirmată. Actualizează account_mail.pb.js în PocketBase.'}</p>
       {!config.policy && <p className="text-amber-900">Instalează extensia account_mail.pb.js în PocketBase pentru a restricționa recuperarea la adrese verificate.</p>}
       {!config.editable && <p>Setările de e-mail sunt doar pentru consultare. Pentru modificări, administratorul serverului poate activa temporar ALLOW_MAIL_SETUP.</p>}
       <p className="break-all">Adresă linkuri noi <strong>{config.url||'Configurează ACCOUNT_MAIL_APP_URL pe server'}</strong></p>

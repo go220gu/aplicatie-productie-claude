@@ -17,7 +17,7 @@ export function getComentariuUserName(
   user?: { name?: string; email?: string } | null,
   fallback = "Utilizator"
 ): string {
-  return user?.name || user?.email || fallback;
+  return user?.name || fallback;
 }
 
 export function formatComentariuStergereData(iso?: string | null): string {

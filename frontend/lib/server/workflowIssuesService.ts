@@ -45,7 +45,7 @@ export class WorkflowIssuesService {
       const inspect = (value: unknown, path = '') => { for (const [key, child] of Object.entries(object(value))) { if (key === 'code' && typeof child === 'string') validation.push(`${path}: ${child}`); else if (child && typeof child === 'object') inspect(child, path ? `${path}.${key}` : key); } };
       inspect(object(object(error).response).data);
       console.error('Workflow sync failed', { step, status: status(error), validation });
-      throw new WorkflowIssueError(`Sincronizarea s-a oprit la „${step}” (PocketBase ${status(error) || 'conexiune'}).${validation.length ? ' Câmpuri: '+validation.join('; ')+'.' : ''} Nu este cauzată de lipsa problemelor pe utilaje.`, 503);
+      throw new WorkflowIssueError(`Sincronizarea s-a oprit la „${step}” (PocketBase ${status(error) || 'conexiune'}).${validation.length ? ' Câmpuri: '+validation.join('; ')+'.' : ''} Nu este cauzată de lipsa problemelor pe departamente.`, 503);
     }
   }
   async health() {
@@ -300,13 +300,13 @@ export class WorkflowIssuesService {
     const existing = await this.admin.collection(ISSUES).getFullList<WorkflowIssue>({ filter: this.admin.filter('source_collection={:c} && source_record={:id} && state!="resolved"', { c: collection, id }) });
     for (const issue of existing) {
       const plan = object(plans[issue.source_key]); if (!Object.keys(plan).length) continue;
-      const description = text(plan.problem_desc) || 'Problemă semnalată pe utilaj.';
+      const description = text(plan.problem_desc) || 'Problemă semnalată pe departament.';
       const expected = issue.revision;
       if (!activeProblem(plan)) {
-        issue.state = 'resolved'; issue.resolution = 'Rezolvată din interfața utilajului.'; issue.resolved_at = this.now(); issue.revision++; this.event(issue, '', 'Rezolvată pe utilaj');
-        await this.commit(issue, expected, this.notices(issue, 'Problemă rezolvată pe utilaj', '')).catch(error => { if (status(error) !== 409) throw error; });
+        issue.state = 'resolved'; issue.resolution = 'Rezolvată din interfața departamentului.'; issue.resolved_at = this.now(); issue.revision++; this.event(issue, '', 'Rezolvată pe departament');
+        await this.commit(issue, expected, this.notices(issue, 'Problemă rezolvată pe departament', '')).catch(error => { if (status(error) !== 409) throw error; });
       } else if (description !== issue.description) {
-        issue.description = description; issue.revision++; this.event(issue, '', 'Detalii actualizate pe utilaj', description);
+        issue.description = description; issue.revision++; this.event(issue, '', 'Detalii actualizate pe departament', description);
         await this.commit(issue, expected, []).catch(error => { if (status(error) !== 409) throw error; });
       }
     }
@@ -316,8 +316,8 @@ export class WorkflowIssuesService {
       const configured = ids(object(object(settings.items[0]?.comenzi_defaults).operator_alerts).recipient_user_ids);
       const available = await this.admin.collection('users').getFullList({ fields: 'id' });
       const recipients = configured.filter(id => available.some(user => user.id === id)), reporter = text(object(plan.pending_problem_alert).senderId, 30);
-      const issue = { id: identifier(), title: `Problemă utilaj · ${text(collection === 'comenzi' ? source.titlu : source.text, 150) || id}`, description: text(plan.problem_desc) || 'Problemă semnalată pe utilaj.', state: 'new', severity: 'critical', category: 'technical', owner: recipients[0] || '', reporter: available.some(user => user.id === reporter) ? reporter : '', watchers: recipients, order_ref: collection === 'comenzi' ? id : '', source_collection: collection, source_record: id, source_key: key, source_ref: `${collection}:${id}:${key}`, revision: 1, history: [], escalate_to: '', response_due: '', resolution: '', taken_at: '', resolved_at: '', escalated_at: '' } as WorkflowIssue;
-      this.event(issue, issue.reporter, 'Raportată pe utilaj');
+      const issue = { id: identifier(), title: `Problemă departament · ${text(collection === 'comenzi' ? source.titlu : source.text, 150) || id}`, description: text(plan.problem_desc) || 'Problemă semnalată pe departament.', state: 'new', severity: 'critical', category: 'technical', owner: recipients[0] || '', reporter: available.some(user => user.id === reporter) ? reporter : '', watchers: recipients, order_ref: collection === 'comenzi' ? id : '', source_collection: collection, source_record: id, source_key: key, source_ref: `${collection}:${id}:${key}`, revision: 1, history: [], escalate_to: '', response_due: '', resolution: '', taken_at: '', resolved_at: '', escalated_at: '' } as WorkflowIssue;
+      this.event(issue, issue.reporter, 'Raportată pe departament');
       try { await this.commit(issue, 0, []); }
       catch (error) { // The partial unique source index also protects two concurrent scanners.
         const found = await this.admin.collection(ISSUES).getList(1, 1, { filter: this.admin.filter('source_ref={:ref} && state!="resolved"', { ref: issue.source_ref }), fields: 'id' });
@@ -347,7 +347,7 @@ export class WorkflowIssuesService {
     for (const issue of open.items) {
       if (this.clock() > deadline) { openFinished = false; break; }
       if (!seen.has(`${issue.source_collection}:${issue.source_record}`)) {
-        seen.add(`${issue.source_collection}:${issue.source_record}`); await this.syncStep('actualizarea problemei utilajului', () => this.syncSource(issue.source_collection, issue.source_record)); scanned++;
+        seen.add(`${issue.source_collection}:${issue.source_record}`); await this.syncStep('actualizarea problemei departamentului', () => this.syncSource(issue.source_collection, issue.source_record)); scanned++;
       }
       openAfter = issue.id;
     }

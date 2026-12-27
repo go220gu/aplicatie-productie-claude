@@ -579,7 +579,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       else if (cmd.livrare_curier) logistica = `Curier: ${cmd.info_livrare || ''}`;
       else if (cmd.info_livrare === 'RIDICARE') logistica = 'Ridicare Sediu';
       else if (cmd.info_livrare) logistica = `Livrare: ${cmd.info_livrare}`;
-      const detailsText = `Utilaje: ${utilaje || '-'}  |  Echipa: ${oameni || '-'}  |  Logistica: ${logistica || '-'}`;
+      const detailsText = `Departamente: ${utilaje || '-'}  |  Echipa: ${oameni || '-'}  |  Logistica: ${logistica || '-'}`;
       orderRows.push([{ content: cleanText(detailsText), colSpan: 10, styles: { fontSize: 7, textColor: [80, 80, 80], fillColor: [240, 240, 240], cellPadding: 1, halign: 'left', fontStyle: 'italic' } }]);
       if (startY > pageH - 40) { doc.addPage('a4', 'landscape'); startY = 10; }
       const isFirst = index === 0;
@@ -712,7 +712,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const deliveredOnlyView=!!(views.find(v=>v.id===activeViewId)||views[0])?.rules?.archive_only||isDeliveredOnlyView((views.find(v=>v.id===activeViewId)||views[0])?.rules,statusesList);
   const deliveryDate=(value?:string)=>value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString('ro-RO'):'—';
   const restoreColumns=()=>{if(mobileConfig){setConfigMobile(m=>({...m,hiddenCols:[]}));void saveUserPrefs({listConfigMobile:{...configMobile,hiddenCols:[]}});}else{setConfigDesktop(d=>({...d,hiddenCols:[]}));void saveUserPrefs({listConfigDesktop:{...configDesktop,hiddenCols:[]}});}};
-  const columnLabels:Record<string,string>={plan:'Planificare',ibee:'IBEE',client:'Client',titlu:'Titlu',agent:'Agent',flux:'Flux',logistica:'Logistică',utilaje:'Utilaje',echipa:'Echipă',status:'Status',prioritate:'Prioritate',deadline:'Deadline',livrata_la:'Data livrare (taburi Livrate)',aprov:'Aprovizionare'};
+  const columnLabels:Record<string,string>={plan:'Planificare',ibee:'IBEE',client:'Client',titlu:'Titlu',agent:'Agent',flux:'Flux',logistica:'Logistică',utilaje:'Departamente',echipa:'Echipă',status:'Status',prioritate:'Prioritate',deadline:'Deadline',livrata_la:'Data livrare (taburi Livrate)',aprov:'Aprovizionare'};
   const historyView=(views.find(v=>v.id===activeViewId)||views[0]),archiveOnly=!!historyView?.rules?.archive_only;
   const toggleArchiveSelection=(id:string)=>setArchiveSelection(previous=>previous.includes(id)?previous.filter(value=>value!==id):[...previous,id]);
   const runArchive=async(all=false)=>{

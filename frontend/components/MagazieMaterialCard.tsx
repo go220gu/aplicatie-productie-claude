@@ -553,7 +553,7 @@ export default function MagazieMaterialCard({
                             onChange={event => onAlarmUserIds(event.target.checked
                               ? [...alarmUserIds, user.id]
                               : alarmUserIds.filter(id => id !== user.id))} />
-                          {user.nume_complet || user.email || user.id}
+                          {user.nume_complet || user.id}
                         </label>
                       ))}
                     </div>

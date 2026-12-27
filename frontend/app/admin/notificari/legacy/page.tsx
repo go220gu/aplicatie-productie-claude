@@ -124,7 +124,7 @@ export default function ConfigurareNotificari() {
                 client: "[TEST CLIENT]",
                 status: "[STATUS]",
                 prioritate: "[PRIORITATE]",
-                utilaj: "[UTILAJ]",
+                utilaj: "[DEPARTAMENT]",
                 operator: "[OPERATOR]",
                 operatiune: "[OPERATIUNE]",
                 mesaj: "[MESAJ TEST]",
@@ -492,7 +492,7 @@ export default function ConfigurareNotificari() {
                                                         >
                                                             {usersList.map((u) => (
                                                                 <option key={u.id} value={u.id}>
-                                                                    {u.nume_complet || u.email || u.id}
+                                                                    {u.nume_complet || u.id}
                                                                 </option>
                                                             ))}
                                                         </select>
@@ -540,7 +540,7 @@ export default function ConfigurareNotificari() {
                                     <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('notif_test_recipient')}</label>
                                     <select value={testUserId} onChange={e => setTestUserId(e.target.value)} className="w-full border p-2 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500">
                                         {usersList.map((u) => (
-                                            <option key={u.id} value={u.id}>{u.nume_complet || u.email || u.id}</option>
+                                            <option key={u.id} value={u.id}>{u.nume_complet || u.id}</option>
                                         ))}
                                     </select>
                                 </div>
@@ -603,7 +603,7 @@ export default function ConfigurareNotificari() {
                                                         const next = e.target.checked ? [...statusRuleForm.user_ids, u.id] : statusRuleForm.user_ids.filter((x: string) => x !== u.id);
                                                         setStatusRuleForm(prev => ({ ...prev, user_ids: next }));
                                                     }} className="accent-indigo-600" />
-                                                    <span className="text-sm">{u.nume_complet || u.email || u.id}</span>
+                                                    <span className="text-sm">{u.nume_complet || u.id}</span>
                                                 </label>
                                             ))}
                                         </div>

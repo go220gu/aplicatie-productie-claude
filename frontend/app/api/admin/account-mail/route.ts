@@ -1,14 +1,15 @@
 import {workflowServerAccess} from '@/lib/server/workflowIssuesHttp';
-import {canSetupMail,configureMail,mailInfo,MailConfigError} from '@/lib/server/accountMail';
+import {canSetupMail,configureMail,customize,designInfo,mailInfo,MailConfigError} from '@/lib/server/accountMail';
 
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 
 async function handle(request:Request,write:boolean) {
   const url=new URL(request.url);
+  const design=url.searchParams.get('view')==='design';
   const local=url.hostname==='localhost';
   const host=request.headers.get('host');
   if(write){
-    if(!canSetupMail())return reply({error:'Configurarea e-mailului este blocată pe server.'},403);
+    if(!design&&!canSetupMail())return reply({error:'Configurarea e-mailului este blocată pe server.'},403);
     const pbOrigin=(value?:string)=>{
       const raw=value?.trim();
       if(!raw)return '';
@@ -29,12 +30,13 @@ async function handle(request:Request,write:boolean) {
   try{
     const db=await workflowServerAccess.administrator();
     if(write){
-      const input=await workflowServerAccess.readBody(request,8192).catch(()=>null);
+      const input=await workflowServerAccess.readBody(request,design?24576:8192).catch(()=>null);
       if(!input)return reply({error:'Cerere invalidă.'},400);
-      await configureMail(db,input);
+      if(design)await customize(db,input,{email:actor.client.authStore.record?.email,verified:actor.client.authStore.record?.verified});
+      else await configureMail(db,input);
       return reply({ok:true});
     }
-    return reply(await mailInfo(db));
+    return reply(design?await designInfo(db):await mailInfo(db));
   }catch(error){
     if(error instanceof MailConfigError)return reply({error:error.message},409);
     return reply({error:'Operația nu a fost confirmată. Verifică setările SMTP și starea din PocketBase înainte de a reîncerca.'},503);

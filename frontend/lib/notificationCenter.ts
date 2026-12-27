@@ -1,10 +1,10 @@
 import { NOTIFICATION_SLUGS } from './notificationEvents';
-export const CENTER_EVENTS = { ...NOTIFICATION_SLUGS, programat: { label: 'Alertă programată pentru comenzi', category: 'program', placeholders: 'numar, titlu, client, status, termen' }, sistem_existent: { label: 'Push pentru alertele existente (probleme, utilaje, stoc)', category: 'sistem', placeholders: 'mesaj' } };
-export const CONDITION_FIELDS = { status: 'Status comandă', prioritate: 'Prioritate', aprovizionare: 'Flux aprovizionare', deadline_days: 'Zile până la termen', utilaj: 'Utilaj', progres: 'Progres maxim al utilajelor (%)', problema: 'Problemă semnalată' };
+export const CENTER_EVENTS = { ...NOTIFICATION_SLUGS, programat: { label: 'Alertă programată pentru comenzi', category: 'program', placeholders: 'numar, titlu, client, status, termen' }, sistem_existent: { label: 'Push pentru alertele existente (probleme, departamente, stoc)', category: 'sistem', placeholders: 'mesaj' } };
+export const CONDITION_FIELDS = { status: 'Status comandă', prioritate: 'Prioritate', aprovizionare: 'Flux aprovizionare', deadline_days: 'Zile până la termen', utilaj: 'Departament', progres: 'Progres maxim al departamentelor (%)', problema: 'Problemă semnalată' };
 export type Condition = { field: keyof typeof CONDITION_FIELDS; op: 'eq' | 'neq' | 'contains' | 'lte' | 'gte'; value: string };
 export type CenterRule = { id: string; name: string; enabled: boolean; event: keyof typeof CENTER_EVENTS; title: string; text: string; sound: boolean; push: boolean; recipients: string[]; users: string[]; includeActor: boolean; match: 'all' | 'any'; conditions: Condition[]; time: string; weekdays: number[]; delayMinutes?: number };
 export type CenterSettings = { enabled: boolean; activatedAt: string; rules: CenterRule[] };
-export const RECIPIENT_GROUPS = { agent: 'Agentul comenzii', operators: 'Operatorii utilajelor', team: 'Persoanele din comandă', admins: 'Administratorii', supplies: 'Aprovizionare', all: 'Toți utilizatorii', self: 'Utilizatorul care a făcut modificarea', mentioned: 'Utilizatorii menționați explicit' };
+export const RECIPIENT_GROUPS = { agent: 'Agentul comenzii', operators: 'Operatorii departamentelor', team: 'Persoanele din comandă', admins: 'Administratorii', supplies: 'Aprovizionare', all: 'Toți utilizatorii', self: 'Utilizatorul care a făcut modificarea', mentioned: 'Utilizatorii menționați explicit' };
 export function newCenterRule(): CenterRule { return { id: crypto.randomUUID().replace(/-/g, '').slice(0,15), name: 'Notificare nouă', enabled: false, event: 'comanda_status', title: 'Comanda {numar}', text: '{client} · {titlu}: {status}', sound: true, push: true, recipients: ['agent'], users: [], includeActor: false, match: 'all', conditions: [], time: '08:00', weekdays: [1,2,3,4,5], delayMinutes: 0 }; }
 export function validateCenterSettings(value: unknown): CenterSettings {
   const input = value as CenterSettings;
@@ -25,13 +25,13 @@ export function validateCenterSettings(value: unknown): CenterSettings {
     if(raw.event==='programat'&&!raw.conditions.length)throw Error('Alege cel puțin o condiție pentru comenzile alertei programate.');
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time) || !Array.isArray(raw.weekdays) || !raw.weekdays.length || raw.weekdays.some(n => !Number.isInteger(n) || n < 0 || n > 6)) throw Error('Oră sau zile invalide.');
     if(raw.event==='sistem_existent'&&raw.conditions.length)throw Error('Alerta existentă își păstrează logica proprie. Folosește această regulă fără condiții.');
-    for (const text of [raw.title,raw.text]) if ([...text.matchAll(/\{([^}]+)\}/g)].some(m => !['numar','titlu','client','status','prioritate','utilaj','operator','operatiune','data','mesaj','nume_utilizator','termen','data_veche','data_noua','tag','actiune'].includes(m[1]))) throw Error('Mesajul conține o variabilă necunoscută.');
+    for (const text of [raw.title,raw.text]) if ([...text.matchAll(/\{([^}]+)\}/g)].some(m => !['numar','titlu','client','status','prioritate','utilaj','departament','operator','operatiune','data','mesaj','nume_utilizator','termen','data_veche','data_noua','tag','actiune'].includes(m[1]))) throw Error('Mesajul conține o variabilă necunoscută.');
     return { ...raw, delayMinutes, recipients: [...new Set(raw.recipients)], users: [...new Set(raw.users)] };
   });
   if(rules.filter(rule=>rule.event==='sistem_existent').length>1)throw Error('Folosește o singură regulă globală pentru push-ul alertelor existente.');
   return { enabled: input.enabled, activatedAt: typeof input.activatedAt === 'string' ? input.activatedAt : '', rules };
 }
-export function centerTemplate(template: string, values: Record<string, unknown>) { return template.replace(/\{([a-z_]+)\}/g, (_,key) => String(values[key] ?? '')); }
+export function centerTemplate(template: string, values: Record<string, unknown>) { return template.replace(/\{([a-z_]+)\}/g, (_,key) => String(values[key==='departament'?'utilaj':key] ?? '')); }
 const comparable = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 export function centerMatches(rule: CenterRule, values: Record<string, unknown>) {
   const results = rule.conditions.map(c => { const raw = values[c.field]; if (raw === null || raw === undefined) return false; const a = comparable(raw), b = comparable(c.value); return c.op === 'eq' ? a === b : c.op === 'neq' ? a !== b : c.op === 'contains' ? a.includes(b) : Number.isFinite(Number(raw)) && (c.op === 'lte' ? Number(raw) <= Number(c.value) : Number(raw) >= Number(c.value)); });

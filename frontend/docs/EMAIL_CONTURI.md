@@ -47,6 +47,22 @@ ACCOUNT_SMTP_HOST=smtp.exemplu.ro
 5. Cu un cont de probă autorizat verifică asocierea din **Contul meu**, apoi recuperarea din **Am uitat parola** într-o fereastră privată. Confirmă autentificarea cu noua parolă. Nicio adresă veche nu este verificată automat în masă.
 6. Elimină `ALLOW_MAIL_SETUP` sau seteaz-o la false și repornește serverul aplicației. Serviciul configurat rămâne activ.
 
+## Personalizare după activare
+
+În **Administrare → Personalizare e-mailuri**, un administrator al firmei poate edita cele trei mesaje chiar și cu `ALLOW_MAIL_SETUP=false`. Numele din conținut se poate schimba independent de identitatea SMTP. Variabila `{firma}` folosește acest nume sau numele expeditorului. În conținut, `{nume}` folosește câmpul `name` al destinatarului, care poate fi gol. În previzualizare se folosește Alex.
+
+Previzualizarea încarcă logo-ul HTTPS indicat. Folosește o imagine publică de încredere, fără link temporar. Testul trimite șablonul deja salvat doar la adresa verificată a administratorului. Linkul este demonstrativ. Configurarea tehnică SMTP rămâne în **Securitate și autentificare**.
+
+Salvarea actualizează cele trei șabloane din colecția users pentru întreaga instanță. Un server local conectat la instanța de producție modifică aceleași mesaje. La prima salvare, editorul înlocuiește eventualele personalizări manuale din PocketBase. Păstrează în prealabil o copie. Editorul citește ulterior configurația inclusă în fiecare șablon. Nu este necesară o colecție nouă.
+
+## Confidențialitatea conturilor existente
+
+Actualizează fișierul `account_mail.pb.js` din directorul activ de extensii PocketBase. În PikaPods acesta este `hooks`. Păstrează o copie a versiunii anterioare în afara directorului și lasă intact `main.pb.js`. Dacă instanța nu reîncarcă automat extensia, repornește serviciul. Publicarea pe Vercel nu încarcă extensia.
+
+În **Securitate și autentificare → E-mail pentru conturi → Verifică și configurează**, verifică mesajul „Protecție activă”. Extensia ascunde adresa din răspunsurile standard PocketBase pentru alte conturi, inclusiv pentru administratorii aplicației. Titularul și superadministratorul PocketBase își păstrează accesul. Cererile obișnuite de creare și actualizare impun `emailVisibility=false`.
+
+Instalarea nu rescrie în masă marcajele publice ale conturilor vechi, jurnalele, mesajele sau exporturile istorice. Contorul arată marcajele stocate. La migrare, elimină și marcajele rămase pentru a beneficia de restricțiile native PocketBase inclusiv la filtrare. Verifică separat integrările care folosesc acces de superadministrator.
+
 ## Utilizare și oprire
 
 - Fără adresă sau cu adresă fictivă, utilizatorul introduce adresa reală în **Contul meu**. După confirmare cu parola actuală, adresa veche este înlocuită și sesiunile anterioare sunt invalidate.

@@ -22,7 +22,7 @@ export function exportMachineSchedulePdf({ machine, orders, names, day, mode }: 
   for (const [index, date] of days.entries()) {
     if (index) doc.addPage();
     doc.setFont("helvetica", "bold"); doc.setFontSize(16);
-    const title = doc.splitTextToSize(pdfText(`Program utilaj: ${machine.nume}`), 182);
+    const title = doc.splitTextToSize(pdfText(`Program departament: ${machine.nume}`), 182);
     doc.text(title, 14, 18);
     const y = 20 + title.length * 6;
     doc.setFont("helvetica", "normal"); doc.setFontSize(11);

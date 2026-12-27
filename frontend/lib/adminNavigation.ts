@@ -6,11 +6,12 @@ export const ADMIN_GROUPS = [
 
 export const ADMIN_PAGES = [
   { path: '/admin/users', label: 'Utilizatori și permisiuni', description: 'Conturi, roluri, acces și pagini de start.', group: 'team', access: 'admin', icon: 'users' },
-  { path: '/admin/team-machines', label: 'Echipă și utilaje', description: 'Utilaje, operatori și asocierile echipei.', group: 'team', access: 'admin', icon: 'machines' },
+  { path: '/admin/team-machines', label: 'Echipă și departamente', description: 'Departamente, operatori și asocierile echipei.', group: 'team', access: 'admin', icon: 'machines' },
   { path: '/admin/pontaj', label: 'Rapoarte pontaj', description: 'Activitate, timpi înregistrați și rapoarte.', group: 'team', access: 'reports', icon: 'clock' },
-  { path: '/admin/departments', label: 'Departamente', description: 'Organizarea echipei pe departamente.', group: 'team', access: 'reports', icon: 'users' },
+  { path: '/admin/departments', label: 'Echipe și program', description: 'Departamente de personal și organizarea angajaților.', group: 'team', access: 'reports', icon: 'users' },
   { path: '/admin/agenti', label: 'Agenți', description: 'Agenții disponibili în formularele de comandă.', group: 'team', access: 'admin', icon: 'users' },
   { path: '/admin/customization', label: 'Personalizare', description: 'Fonturi, culori, meniuri și scurtături de tastatură.', group: 'app', access: 'personal', icon: 'palette' },
+  { path: '/admin/emailuri', label: 'Personalizare e-mailuri', description: 'Logo, culori, texte și previzualizare pentru mesajele de cont.', group: 'app', access: 'admin', icon: 'mail' },
   { path: '/admin/securitate', label: 'Securitate și autentificare', description: 'Nume de utilizator, e-mail opțional, parole și trecerea la modul local.', group: 'app', access: 'admin', icon: 'security' },
   { path: '/admin/sanatate', label: 'Sănătatea aplicației', description: 'Conexiuni, erori recente, performanță și copii de siguranță.', group: 'app', access: 'admin', icon: 'health' },
   { path: '/admin/features', label: 'Funcții și automatizări', description: 'Activează sau dezactivează funcțiile pentru firmă.', group: 'app', access: 'admin', icon: 'settings' },

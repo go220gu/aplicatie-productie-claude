@@ -26,7 +26,7 @@ export class HalaOperationsService {
   constructor(private admin: PocketBase, private now = () => new Date()) {}
   private async access(actor: Actor, edit: boolean) {
     const [user, roles, tags] = await Promise.all([
-      this.admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,assigned_machines,nume_complet,name,email', requestKey: null }),
+      this.admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,assigned_machines,nume_complet,name', requestKey: null }),
       this.admin.collection('role_permissions').getFullList({ fields: 'role_id,role_name,permissions', requestKey: null }),
       this.admin.collection('global_tags').getFullList<HalaTag>({ expand: 'linked_operators', requestKey: null }),
     ]);
@@ -120,7 +120,7 @@ export class HalaOperationsService {
       const recipients = ids(object(object(settings.items[0]?.comenzi_defaults).operator_alerts).recipient_user_ids);
       const users = recipients.length ? await this.admin.collection('users').getFullList({ filter: recipients.map(id => this.admin.filter('id={:id}', { id })).join(' || '), fields: 'id', requestKey: null }) : [];
       const link = '/operator?' + new URLSearchParams({ utilaj: machine.nume, machine_alert: 'problem', alert_group: eventId, machine_sender: actor.id, machine_id: machineId });
-      for (const recipient of users) notices.push({ user_id: recipient.id, text: `${user.nume_complet || user.name || user.email} a raportat o problemă la ${machine.nume}, comanda ${order.ibee_id || ''} · ${order.titlu || ''}: ${next.problem_desc}`, link, citit: false });
+      for (const recipient of users) notices.push({ user_id: recipient.id, text: `${user.nume_complet || user.name || user.id} a raportat o problemă la ${machine.nume}, comanda ${order.ibee_id || ''} · ${order.titlu || ''}: ${next.problem_desc}`, link, citit: false });
     }
     const write = (batch: ReturnType<PocketBase['createBatch']>) => {
       batch.collection(STORE).create({ id: keyFor(`guard:${orderId}:${revision}`), kind: 'revision', issue_key: orderId, fingerprint: 'hala-operation:guard', revision });

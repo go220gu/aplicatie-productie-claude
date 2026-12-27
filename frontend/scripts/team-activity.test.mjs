@@ -9,9 +9,10 @@ const team = testModule.exports, plain = value => JSON.parse(JSON.stringify(valu
 test('directory excludes self and requests only public team fields and existing favorites', async () => {
   const reads = [], controller = new AbortController();
   const pb = { collection: name => ({ getFullList: async options => { reads.push({ name, options }); return [{ id: 'self', name: 'Me' }, { id: 'col', nume_complet: 'Colegul' }]; }, getOne: async (id, options) => { reads.push({ name, id, options }); return { id, pinned_colleagues: ['col', 'hidden', 'col'] }; } }) };
+  assert.equal(team.colleagueName({ id:'col', email:'private@example.invalid' }), 'col');
   const result = await team.loadTeamDirectory(pb, 'self', controller.signal);
   assert.deepEqual(plain(result.users.map(user => user.id)), ['col']); assert.deepEqual(plain(result.pinned), ['col', 'hidden']);
-  assert.equal(reads[0].options.fields, 'id,name,nume_complet,email'); assert(reads.every(read => read.options.signal === controller.signal && read.options.requestKey === null));
+  assert.equal(reads[0].options.fields, 'id,name,nume_complet'); assert(reads.every(read => read.options.signal === controller.signal && read.options.requestKey === null));
 });
 test('activity keeps newest work session for each user and keeps sessions without order links', async () => {
   const pb = { collection: name => ({ getFullList: async options => { assert.equal(name, 'work_sessions'); assert.equal(options.sort, '-start'); assert.equal(options.filter, 'end=""'); return [{ id: 'new', user: 'u1', expand: { comanda: { id: 'order' } } }, { id: 'old', user: 'u1' }, { id: 'custom', user: 'u2' }]; } }) };

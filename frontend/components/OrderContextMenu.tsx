@@ -1,4 +1,5 @@
 "use client";
+import OrderQuickTags from './OrderQuickTags';
 import type { ListOrder, OrderOption, OrderTag } from '@/lib/orderListModel';
 import type { Vehicle } from '@/lib/transportProgram';
 import { WorkflowButtons } from '@/components/WorkflowControls';
@@ -17,7 +18,7 @@ import { useActivity } from '@/hooks/useActivity';
 import { useLanguage } from '@/context/LanguageContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Settings, ChevronLeft, User, Tractor, Play, Square, PauseCircle, PlusCircle, Copy, RefreshCw, Trash2, ListTodo, Package, Truck, SlidersHorizontal, FileText, ChevronDown } from 'lucide-react';
+import { Settings, ChevronLeft, Play, Square, PauseCircle, PlusCircle, Copy, RefreshCw, Trash2, ListTodo, Package, Truck, SlidersHorizontal, FileText, ChevronDown } from 'lucide-react';
 import FileManager from '@/app/comenzi/[id]/FileManager';
 import { activateMachineOnOrder, getMachinesNotInGantt, getMachinesOnOrder } from '@/lib/ganttOrderActions';
 import { openWorkflowIssueForm } from '@/lib/workflowIssueLauncher';
@@ -119,10 +120,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const [priorityList, setPriorityList] = useState<OrderOption[]>([]);
     const [machineColors, setMachineColors] = useState<Record<string, string>>({});
     
-    const [tagCategories, setTagCategories] = useState<Record<string, 'utilaj' | 'persoana'>>({});
-    const [quickTag, setQuickTag] = useState("");
-    const [tagInputType, setTagInputType] = useState<'persoana' | 'utilaj'>('persoana'); 
-    const [allTagsList, setAllTagsList] = useState<string[]>([]);
+    const [allTagsList, setAllTagsList] = useState<OrderTag[]>([]);
     const [deliveryHeatmap, setDeliveryHeatmap] = useState<Record<string, DeliveryPreview[]>>({});
     const [usersList, setUsersList] = useState<MentionUser[]>([]);
     const [showMentions, setShowMentions] = useState(false);
@@ -181,7 +179,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                 try {
                     const synced = await workflowRequest<{ tags: string[]; warning?: string }>({ action: 'syncMachines', target, previousTags: current.tags_utilaje || [] });
                     tags = synced.tags; warning = synced.warning || ''; signalWorkflow();
-                } catch { warning = 'Configurația a fost salvată, dar sincronizarea utilajelor cu workflow-ul nu a reușit. Redeschide workflow-ul pentru verificare.'; }
+                } catch { warning = 'Configurația a fost salvată, dar sincronizarea departamentelor cu workflow-ul nu a reușit. Redeschide workflow-ul pentru verificare.'; }
             }
             setOrderData((previous) => previous?.id === target ? { ...previous, ...saved, tags_utilaje: tags } : previous);
             setHasChanges(true); setPresetNotice(warning || 'Workflow aplicat și salvat.'); onUpdate?.();
@@ -205,21 +203,15 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                     pb.collection('workflow_statuses').getFullList<OrderOption>({ sort: 'ordine' }),
                     pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }),
                     pb.collection('global_tags').getFullList<OrderTag>(),
-                    pb.collection('users').getFullList<MentionUser>({ sort: 'nume_complet', fields: 'id,nume_complet,email,name' }).catch(() => [])
+                    pb.collection('users').getFullList<MentionUser>({ sort: 'nume_complet', fields: 'id,nume_complet,name' }).catch(() => [])
                 ]); 
                 setStatusList(s); setPriorityList(p); setUsersList(u || []);
                 pb.collection('transport_vehicles').getFullList<Vehicle>({ sort: 'alias' }).then(setTransportVehicles).catch(() => setTransportVehicles([]));
                 
                 const colors: Record<string, string> = {}; 
-                const cats: Record<string, 'utilaj'|'persoana'> = {};
-                t.forEach((tag) => {
-                    colors[tag.nume] = tag.culoare;
-                    if (tag.tip === 'utilaj' || tag.category === 'utilaj') cats[tag.nume] = 'utilaj';
-                    else cats[tag.nume] = 'persoana';
-                });
-                setMachineColors(colors); 
-                setTagCategories(cats);
-                setAllTagsList(t.map((tag) => tag.nume));
+                t.forEach(tag => { colors[tag.nume] = tag.culoare; });
+                setMachineColors(colors);
+                setAllTagsList(t);
             } catch {} 
         }; 
         loadDefs(); 
@@ -307,7 +299,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                 if (addedToProduction) playDing();
             }
         } catch (e: unknown) {
-            const msg = e instanceof Error ? e.message : 'Nu s-a putut adăuga utilajul în Gantt.';
+            const msg = e instanceof Error ? e.message : 'Nu s-a putut adăuga departamentul în Gantt.';
             alert(msg);
         } finally {
             setActivatingGanttMachine(null);
@@ -322,7 +314,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         if (!msg.trim() || !orderData) return;
         setIsSending(true);
         const user = pb.authStore.model;
-        const myName = user?.nume_complet || user?.name || user?.email || 'Coleg';
+        const myName = user?.nume_complet || user?.name || 'Coleg';
         
         // Verificăm dacă mesajul conține @mention (whisper = privat)
         const mentionedUserIds = new Set<string>();
@@ -338,7 +330,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
             const namePart = part.slice(1).trim().toLowerCase();
             if (!namePart) continue;
             const found = usersList.find((u) => {
-                const full = (u.nume_complet || u.name || u.email || '').toLowerCase();
+                const full = (u.nume_complet || u.name || '').toLowerCase();
                 return full && (full === namePart || full.includes(namePart) || namePart.includes(full));
             });
             if (found && found.id !== user?.id) mentionedUserIds.add(found.id);
@@ -359,7 +351,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     };
     const insertMention = (name: string) => { const newVal = msg.replace(/@[^@]*$/, `@${name} `); setMsg(newVal); setShowMentions(false); setMentionDropdownRect(null); };
     const handleMsgChange = (val: string) => { setMsg(val); const m = val.match(/@([^@]*)$/); if (m) { setShowMentions(true); setMentionQuery(m[1].trim().toLowerCase()); } else { setShowMentions(false); setMentionDropdownRect(null); } };
-    const filteredMentionUsers = mentionQuery ? usersList.filter((u) => (u.nume_complet || u.name || u.email || '').toLowerCase().includes(mentionQuery)).slice(0, 6) : usersList.slice(0, 6);
+    const filteredMentionUsers = mentionQuery ? usersList.filter((u) => (u.nume_complet || u.name || '').toLowerCase().includes(mentionQuery)).slice(0, 6) : usersList.slice(0, 6);
 
     useEffect(() => {
         if (showMentions && filteredMentionUsers.length > 0 && chatInputRef.current) {
@@ -409,13 +401,10 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     };
     const cycleLed = async (key: string) => { if(isReadOnly || !orderData) return; const states = ['nepornit', 'in_curs', 'terminat', 'oprit']; const nextVal = states[(states.indexOf(orderData.status_flux?.[key] || 'nepornit') + 1) % states.length]; const newFlux = { ...orderData.status_flux, [key]: nextVal }; setOrderData(prev => prev ? { ...prev, status_flux: newFlux } : prev); await pb.collection('comenzi').update(orderId!, { status_flux: newFlux }); setHasChanges(true); };
     const getLedColor = (val: string) => { switch(val) { case 'terminat': return 'bg-green-500 border-green-600'; case 'in_curs': return 'bg-yellow-400 border-yellow-500'; case 'oprit': return 'bg-red-500 border-red-600'; default: return 'bg-slate-200 border-slate-300'; } };
-    const handleAddTag = async (tagToAdd: string) => { if(!tagToAdd || !orderData) return; const targetField = tagInputType === 'utilaj' ? 'tags_utilaje' : 'tags_persoane'; const currentTags = orderData[targetField] || []; if(!currentTags.includes(tagToAdd)) { const newTags = [...currentTags, tagToAdd]; await pb.collection('comenzi').update(orderId!, { [targetField]: newTags }); setOrderData({...orderData, [targetField]: newTags}); setHasChanges(true); } setQuickTag(""); };
-    const toggleTagType = () => { setTagInputType(prev => prev === 'persoana' ? 'utilaj' : 'persoana'); };
     const toggleGantt = async () => { if (!orderData) return; if (!orderData.in_productie) { if (orderData.tip_deadline === 'tbd' || (!orderData.termen_limita && orderData.tip_deadline !== 'in_transe')) { alert("⛔ " + t('cannot_plan_tbd')); return; } } const newVal = !orderData.in_productie; await pb.collection('comenzi').update(orderId!, { in_productie: newVal }); setOrderData({...orderData, in_productie: newVal}); setHasChanges(true); };
     const updateLogisticsType = async (type: string) => { if (isReadOnly || !orderData) return; const updates: Partial<ListOrder> = { montaj: false, livrare_curier: false }; if (type === 'montaj') updates.montaj = true; else if (type === 'curier') updates.livrare_curier = true; else if (type === 'ridicare') updates.info_livrare = 'RIDICARE'; else if (type === 'livrare' && orderData.info_livrare === 'RIDICARE') updates.info_livrare = ''; await pb.collection('comenzi').update(orderId!, updates); setOrderData({...orderData, ...updates}); setHasChanges(true); };
     const updateLogisticsDetails = async (text: string) => { if (isReadOnly || !orderData) return; const field = orderData.montaj ? 'info_montaj' : 'info_livrare'; await pb.collection('comenzi').update(orderId!, { [field]: text }); setOrderData({...orderData, [field]: text}); setHasChanges(true); };
     const currentLogisticsType = orderData?.montaj ? 'montaj' : orderData?.livrare_curier ? 'curier' : (orderData?.info_livrare === 'RIDICARE' ? 'ridicare' : 'livrare');
-    const filteredTags = quickTag ? allTagsList.filter(t => t.toLowerCase().includes(quickTag.toLowerCase())).slice(0, 5) : [];
     const machinesOnOrder = orderData ? getMachinesOnOrder(orderData) : [];
     const machinesNotInGantt = orderData ? getMachinesNotInGantt(orderData) : [];
 
@@ -619,16 +608,19 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
 
                                 {!isMachine && !isReadOnly && (
                                     <MenuSection id="tags" title={"🏷️ " + t('quick_tags')} defaultOpen={false} visible={visibleSections.tags}>
-                                            <div className="flex gap-1 mb-2 relative">
-                                                <input className="flex-1 border p-1 rounded text-xs" placeholder={t('tag_placeholder')} value={quickTag} onChange={e => setQuickTag(e.target.value)} />
-                                                <button onClick={toggleTagType} className={`px-2 rounded border font-bold flex items-center justify-center transition-colors ${tagInputType === 'persoana' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`} title={tagInputType === 'persoana' ? t('add_as_person') : t('add_as_machine')}> {tagInputType === 'persoana' ? <User size={14}/> : <Tractor size={14}/>} </button>
-                                                <button onClick={() => handleAddTag(quickTag)} className="bg-blue-600 text-white px-3 rounded font-bold">+</button>
-                                                {quickTag && filteredTags.length > 0 && (
-                                                    <div className="absolute top-full left-0 w-full bg-white border shadow-lg rounded z-50 max-h-32 overflow-y-auto">
-                                                        {filteredTags.map(t => ( <div key={t} className="p-1 hover:bg-blue-50 cursor-pointer text-xs flex justify-between" onClick={() => handleAddTag(t)}> <span>{t}</span> <span className="text-[9px] text-slate-400 uppercase">{tagCategories[t] || 'pers'}</span> </div> ))}
-                                                    </div>
-                                                )}
-                                            </div>
+                                            <OrderQuickTags key={orderData.id} order={orderData} tags={allTagsList}
+                                                save={async (field, name) => {
+                                                    const target = orderData.id;
+                                                    if (!target || target !== orderId || isReadOnly) throw Error('Invalid order');
+                                                    const orders = pb.collection('comenzi');
+                                                    const latest = await orders.getOne<ListOrder>(target, { fields: field, requestKey: null });
+                                                    const existing = latest[field] || [];
+                                                    const duplicate = existing.some(tag => tag.trim().toLocaleLowerCase('ro') === name.toLocaleLowerCase('ro'));
+                                                    const updated = duplicate ? existing : [...existing, name];
+                                                    if (!duplicate) await orders.update(target, { [field]: updated });
+                                                    setOrderData(previous => previous?.id === target ? { ...previous, [field]: updated } : previous);
+                                                    setHasChanges(true);
+                                                }} />
                                             <div className="flex flex-wrap gap-1">
                                                 {orderData.tags_utilaje?.map((t:string) => <span key={t} className="bg-amber-100 text-amber-800 text-[9px] px-1 rounded">{t}</span>)}
                                                 {orderData.tags_persoane?.map((t:string) => <span key={t} className="bg-indigo-100 text-indigo-800 text-[9px] px-1 rounded">{t}</span>)}
@@ -716,8 +708,8 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                             {showMentions && filteredMentionUsers.length > 0 && mentionDropdownRect && typeof document !== 'undefined' && createPortal(
                                                 <div className="fixed z-[100000] bg-white border border-slate-200 rounded-md shadow-xl max-h-32 overflow-y-auto min-w-[160px]" style={{ left: mentionDropdownRect.left, top: mentionDropdownRect.top, width: Math.max(mentionDropdownRect.width, 160) }} onClick={e => e.stopPropagation()}>
                                                     {filteredMentionUsers.map((u) => (
-                                                        <button key={u.id} type="button" onClick={() => insertMention(u.nume_complet || u.name || u.email || '')} className="w-full text-left px-2 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-1.5">
-                                                            <span className="font-medium text-slate-700">{u.nume_complet || u.name || u.email || ''}</span>
+                                                        <button key={u.id} type="button" onClick={() => insertMention(u.nume_complet || u.name || '')} className="w-full text-left px-2 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-1.5">
+                                                            <span className="font-medium text-slate-700">{u.nume_complet || u.name || ''}</span>
                                                         </button>
                                                     ))}
                                                 </div>,

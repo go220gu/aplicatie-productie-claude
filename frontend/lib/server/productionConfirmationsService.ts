@@ -60,7 +60,7 @@ export class ProductionConfirmationsService {
   private async access(actor: Actor, orderId: string) {
     if (!productionTargetValid(orderId)) throw new WorkflowIssueError('Comandă invalidă.');
     if (!actor.client) throw new WorkflowIssueError('Autentificarea este necesară.', 401);
-    const user = await this.admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,name,nume_complet,email,assigned_machines' });
+    const user = await this.admin.collection('users').getOne(actor.id, { fields: 'id,username,roluri,name,nume_complet,assigned_machines' });
     const roles = Array.isArray(user.roluri) ? user.roluri : [];
     const admin = user.username === 'admin' || roles.includes('admin');
     const records = admin ? [] : await this.admin.collection('role_permissions').getFullList({ fields: 'role_id,role_name,permissions' });
@@ -99,7 +99,7 @@ export class ProductionConfirmationsService {
     const section = body.section as ConfirmationSection, current = view.sections[section];
     if (!Number.isInteger(body.revision) || current.revision !== body.revision || current.signature !== body.signature) throw new WorkflowIssueError('Datele sau confirmarea au fost modificate. Reverifică înainte de a confirma.', 409);
     const event: ConfirmationEvent = { section, status: body.status as ConfirmationEvent['status'], revision: current.revision + 1, signature: current.signature,
-      actorId: actor.id, actorName: text(access.user.nume_complet || access.user.name || access.user.email || actor.id).slice(0, 160), at: new Date(this.clock()).toISOString() };
+      actorId: actor.id, actorName: text(access.user.nume_complet || access.user.name || actor.id).slice(0, 160), at: new Date(this.clock()).toISOString() };
     const batch = this.admin.createBatch();
     // Unique revision guards serialize two Vercel instances; state and audit event commit together.
     batch.collection(COLLECTION).create({ id: idFor(`guard:${orderId}:${section}:${current.revision}`), kind: 'revision', issue_key: orderId, revision: current.revision, fingerprint: 'production-readiness:guard' });

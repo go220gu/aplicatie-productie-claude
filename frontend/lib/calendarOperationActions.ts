@@ -20,7 +20,7 @@ export async function editCalendarOperation(task:MachineCalendarTask,action:Cale
   const collection=standaloneId?'calendar_entries':'comenzi',id=standaloneId||task.order.id;
   const fresh=await pb.collection(collection).getOne(id,{requestKey:null});
   const old:MachinePlan|undefined=standaloneId?standaloneMetadata(fresh as unknown as StandaloneTaskRecord).plan:fresh.planificare_resurse?.[task.key];
-  if(!old||standaloneId&&fresh.group_id!==`machine-task:${task.machine.id}`)throw new Error('Lucrarea nu mai există pe acest utilaj. Reîncarcă planificarea.');
+  if(!old||standaloneId&&fresh.group_id!==`machine-task:${task.machine.id}`)throw new Error('Lucrarea nu mai există pe acest departament. Reîncarcă planificarea.');
   if(!standaloneId&&(fresh.status==='livrat'||fresh.status==='anulata'))throw new Error('Comanda este deja livrată sau anulată.');
   if(action.type==='problem'||action.type==='retryProblem') {
     const description=action.type==='problem'?action.description:old.problem_desc||'';

@@ -42,7 +42,7 @@ function Configuration({settings:s,onSaved}:{settings:Settings;onSaved:()=>void}
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{labels[s.mode]}</h2>
       <span className="break-all rounded-lg bg-slate-100 px-3 py-1 text-sm">{s.host}</span></div>
       <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {([['Conturi',s.total],['Fără nume de login',s.missing],['E-mailuri verificate',s.verified],['E-mailuri vizibile',s.publicEmails]] as const).map(([label,count])=>
+        {([['Conturi',s.total],['Fără nume de login',s.missing],['E-mailuri verificate',s.verified],['Marcaj public în baza de date',s.publicEmails]] as const).map(([label,count])=>
           <div key={label} className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-1 text-2xl font-semibold">{count}</dd></div>)}
       </dl>
       <p className="mt-4 text-sm">Parolă de minimum {s.min} caractere · MFA {s.mfa?'activ':'inactiv'} · Alerte de conectare {s.mailAlerts?'active':'inactive'}</p>
@@ -98,6 +98,7 @@ function SecuritySettings(){
   return <div className="mx-auto max-w-3xl space-y-5">
     <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-indigo-700"><ArrowLeft size={16}/>Administrare</Link>
     <h1 className="flex items-center gap-3 text-2xl font-semibold"><ShieldCheck className="shrink-0 text-indigo-600"/>Securitate și autentificare</h1>
+    <Link href="/admin/emailuri" className="block font-semibold text-indigo-700">Personalizează e-mailurile →</Link>
     <AdminAccountMail/>
     {saved && <p role="status" className="rounded-xl bg-emerald-50 p-4">Configurația a fost salvată. Redeschide formularul de utilizatori pentru a vedea modificările.</p>}
     {error?<div role="alert" className={card}>{error} <button className="text-indigo-700" onClick={()=>{setError('');reload(n=>n+1);}}>Reîncearcă</button></div>:

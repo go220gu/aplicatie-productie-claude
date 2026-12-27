@@ -43,11 +43,11 @@ export function MachineBarSettings({ machines, selectedIds, rowFor, onChange, on
   useEffect(() => { const current = dialog.current; current?.showModal(); return () => current?.close(); }, []);
   const change = (id: string, row: 0 | 1 | 2) => { try { onChange(id, row); setError(''); } catch { setError('Configurația nu a putut fi memorată în browser.'); } };
   const visible = machines.filter(machine => machine.nume.toLocaleLowerCase('ro').includes(query.trim().toLocaleLowerCase('ro')));
-  return <dialog ref={dialog} aria-label="Utilaje și rânduri" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }} onKeyDown={event => event.stopPropagation()} className="m-auto w-[min(95vw,520px)] max-h-[85dvh] overflow-y-auto rounded-xl border bg-white p-0 shadow-2xl backdrop:bg-slate-950/40">
+  return <dialog ref={dialog} aria-label="Departamente și rânduri" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }} onKeyDown={event => event.stopPropagation()} className="m-auto w-[min(95vw,520px)] max-h-[85dvh] overflow-y-auto rounded-xl border bg-white p-0 shadow-2xl backdrop:bg-slate-950/40">
     <div className="sticky top-0 z-10 space-y-2 border-b bg-white p-3">
-      <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">Utilaje și rânduri</h2><button type="button" aria-label="Închide configurarea rândurilor" onClick={onClose} className="rounded border p-1"><X size={16}/></button></div>
+      <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">Departamente și rânduri</h2><button type="button" aria-label="Închide configurarea rândurilor" onClick={onClose} className="rounded border p-1"><X size={16}/></button></div>
       <p className="text-xs text-slate-500">Alege ce apare pe fiecare rând. Modificările se memorează imediat.</p>
-      <input autoFocus aria-label="Caută utilaj în configurarea barei" placeholder="Caută un utilaj sau proces…" value={query} onChange={event => setQuery(event.target.value)} className="w-full rounded border px-2 py-1.5 text-sm"/>
+      <input autoFocus aria-label="Caută departament în configurarea barei" placeholder="Caută un departament sau proces…" value={query} onChange={event => setQuery(event.target.value)} className="w-full rounded border px-2 py-1.5 text-sm"/>
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
     </div>
     <div className="space-y-1 p-3">{visible.map(machine => {
@@ -57,6 +57,6 @@ export function MachineBarSettings({ machines, selectedIds, rowFor, onChange, on
         <select aria-label={`Rând pentru ${machine.nume}`} disabled={busy} value={selected ? rowFor(machine.id) : 0} onChange={event => change(machine.id, Number(event.target.value) as 0 | 1 | 2)} className="shrink-0 rounded border bg-white px-1.5 py-1 text-xs"><option value={0}>Ascuns</option><option value={1}>Rândul 1</option><option value={2}>Rândul 2</option></select>
         {!selected && <button type="button" disabled={busy} aria-label={`Adaugă ${machine.nume} pe rândul ${initialRow}`} onClick={() => change(machine.id, initialRow)} className="rounded border border-indigo-200 px-2 py-1 text-xs text-indigo-700">+</button>}
       </div>;
-    })}{!visible.length && <p className="py-4 text-center text-xs text-slate-500">Niciun utilaj găsit.</p>}</div>
+    })}{!visible.length && <p className="py-4 text-center text-xs text-slate-500">Niciun departament găsit.</p>}</div>
   </dialog>;
 }

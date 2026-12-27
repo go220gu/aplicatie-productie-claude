@@ -4,8 +4,29 @@ routerAdd("GET", "/api/vertex-account-mail", (e) => {
   const c = e.app.findCollectionByNameOrId("users");
   const enabled = e.app.settings().smtp.enabled && c.resetPasswordTemplate.body.includes("vertex-account-mail:on");
   e.response.header().set("Cache-Control", "no-store");
-  return e.json(200, { policy: 1, enabled });
+  return e.json(200, { policy: 1, enabled, privateEmails: true });
 });
+
+// Old accounts may still have emailVisibility=true. Protect responses without
+// rewriting existing accounts. Only the owner and PocketBase superusers need it.
+onRecordEnrich((e) => {
+  const viewer = e.requestInfo.auth;
+  if (!e.requestInfo.hasSuperuserAuth() &&
+      !(viewer && viewer.collection().name === "users" && viewer.id === e.record.id)) {
+    e.record.hide("email");
+  }
+  return e.next();
+}, "users");
+
+onRecordCreateRequest((e) => {
+  if (!e.hasSuperuserAuth()) e.record.set("emailVisibility", false);
+  return e.next();
+}, "users");
+
+onRecordUpdateRequest((e) => {
+  if (!e.hasSuperuserAuth()) e.record.set("emailVisibility", false);
+  return e.next();
+}, "users");
 
 onRecordRequestPasswordResetRequest((e) => {
   if (!e.app.settings().smtp.enabled || !e.collection.resetPasswordTemplate.body.includes("vertex-account-mail:on")

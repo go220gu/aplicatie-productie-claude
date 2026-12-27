@@ -39,7 +39,7 @@ export class OperatorReportsService {
   }
   private async catalog(actor: Actor) {
     const [user,tags] = await Promise.all([
-      this.admin.collection('users').getOne(actor.id,{fields:'id,name,nume_complet,email,assigned_machines',requestKey:null}),
+      this.admin.collection('users').getOne(actor.id,{fields:'id,name,nume_complet,assigned_machines',requestKey:null}),
       this.admin.collection('global_tags').getFullList<HalaTag>({expand:'linked_operators',requestKey:null}),
     ]);
     return {user,tags,machines:halaUserMachines(tags,actor.id,user.assigned_machines)};
@@ -98,7 +98,7 @@ export class OperatorReportsService {
     const old = await replay(); if (old) return old;
     const {work,user} = await this.target(actor,input.target);
     const form = new FormData();
-    for (const [key,value] of Object.entries({id,reporter:actor.id,target:work.target,status:'new',submitted:new Date().toISOString(),revision:1,data:JSON.stringify({work,author:String(user.nume_complet || user.name || user.email || actor.id),text,signature})})) form.set(key,String(value));
+    for (const [key,value] of Object.entries({id,reporter:actor.id,target:work.target,status:'new',submitted:new Date().toISOString(),revision:1,data:JSON.stringify({work,author:String(user.nume_complet || user.name || actor.id),text,signature})})) form.set(key,String(value));
     photos.forEach((photo,i) => form.append('images',photo,`foto-${i+1}.${photo.type === 'image/png' ? 'png' : photo.type === 'image/webp' ? 'webp' : 'jpg'}`));
     try { const saved = await this.admin.collection(STORE).create(form,{requestKey:null}); return {id:saved.id}; }
     catch (e) { const result = await replay(); if (result) return result; throw e; }
@@ -131,8 +131,8 @@ export class OperatorReportsService {
     if (!validId(input.id) || !['resolved','not_needed'].includes(String(input.status))) throw new WorkflowIssueError('Acțiune invalidă.');
     const row = await this.admin.collection(STORE).getOne<OperatorReport>(input.id,{requestKey:null});
     if (row.status !== 'new' || row.revision !== input.revision) throw new WorkflowIssueError('Semnalarea a fost deja verificată. Reîncarcă lista.',409);
-    const user = await this.admin.collection('users').getOne(actor.id,{fields:'id,nume_complet,name,email',requestKey:null});
-    const reviewerName = String(user.nume_complet || user.name || user.email || actor.id);
+    const user = await this.admin.collection('users').getOne(actor.id,{fields:'id,nume_complet,name',requestKey:null});
+    const reviewerName = String(user.nume_complet || user.name || actor.id);
     const authorExists = input.status === 'resolved' && await optional(this.admin.collection('users').getOne(row.reporter,{fields:'id',requestKey:null}));
     const batch = this.admin.createBatch();
     batch.collection('workflow_issue_commits').create({id:hash(`review:${row.id}:${row.revision}`),kind:'revision',issue_key:row.id,fingerprint:'operator-reports:review',revision:row.revision});

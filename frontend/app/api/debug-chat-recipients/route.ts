@@ -12,11 +12,10 @@ export const POST = diagnosticRoute('chat-recipients', async (pb, { comandaId })
   const usersDetails = await Promise.all(
     recipients.map(async (userId) => {
       try {
-        const user = await pb.collection('users').getOne<DiagnosticUser>(userId, { fields: 'id,email,nume_complet,name,roluri' });
+        const user = await pb.collection('users').getOne<DiagnosticUser>(userId, { fields: 'id,nume_complet,name,roluri' });
         return {
           id: user.id,
-          email: user.email,
-          nume: user.nume_complet || user.name || user.email,
+          nume: user.nume_complet || user.name || user.id,
           roluri: user.roluri || []
         };
       } catch {

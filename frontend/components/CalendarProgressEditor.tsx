@@ -59,10 +59,10 @@ export default function CalendarProgressEditor({ target, onClose, inline = false
   });
   const content = (
     <div className={inline ? "rounded-lg border border-indigo-100 bg-white" : "flex max-h-[85dvh] flex-col"}>
-      {inline ? <p className="border-b border-indigo-100 px-2 py-1.5 text-[11px] font-semibold text-indigo-700">Utilaje și progres</p> : (<header className="flex items-start gap-2 border-b px-3 py-2"><div className="min-w-0 flex-1"><h2 data-ui-type="calendarWindowHeading" className="text-sm font-bold">Progresul utilajelor</h2><p className="truncate text-[11px] text-slate-500">{view ? [view.number && `#${view.number}`, view.client, view.title].filter(Boolean).join(' · ') : 'Se încarcă…'}</p></div><button type="button" aria-label="Închide progresele" disabled={busy} onClick={close} className="rounded border p-1"><X size={14}/></button></header>)}
+      {inline ? <p className="border-b border-indigo-100 px-2 py-1.5 text-[11px] font-semibold text-indigo-700">Departamente și progres</p> : (<header className="flex items-start gap-2 border-b px-3 py-2"><div className="min-w-0 flex-1"><h2 data-ui-type="calendarWindowHeading" className="text-sm font-bold">Progresul departamentelor</h2><p className="truncate text-[11px] text-slate-500">{view ? [view.number && `#${view.number}`, view.client, view.title].filter(Boolean).join(' · ') : 'Se încarcă…'}</p></div><button type="button" aria-label="Închide progresele" disabled={busy} onClick={close} className="rounded border p-1"><X size={14}/></button></header>)}
       {error && <div role="alert" className="bg-red-50 px-3 py-2 text-xs text-red-700">{error}<button type="button" disabled={busy} onClick={() => { if (!changes.length || window.confirm('Reîncarci și renunți la ajustările nesalvate?')) setAttempt(value => value + 1); }} className="ml-2 underline">Reîncarcă</button></div>}
       <div className={inline ? "max-h-64 space-y-1 overflow-y-auto overscroll-contain p-2" : "min-h-0 space-y-2 overflow-y-auto overscroll-contain p-3"}>
-        {view && !view.nodes.length && <p className="text-xs text-slate-500">Nu există utilaje sau repere asociate acestei lucrări.</p>}
+        {view && !view.nodes.length && <p className="text-xs text-slate-500">Nu există departamente sau repere asociate acestei lucrări.</p>}
         {view && orderedWorkflowNodes(view.nodes).map(node => {
           const dummy = node.kind === 'dummy', value = draft[node.id] ?? 0;
           const task = operations.find(task => node.binding?.type === 'task' ? task.order._standaloneTaskId === node.binding.taskId : node.binding?.type === 'order' && task.order.id === node.binding.orderId && task.key === node.binding.key);
@@ -89,7 +89,7 @@ export default function CalendarProgressEditor({ target, onClose, inline = false
     </div>
   );
   if (inline) return content;
-  return createPortal(<dialog ref={dialog} aria-label="Progresul utilajelor" onCancel={event => { event.preventDefault(); close(); }} onPointerDown={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} onKeyDown={event => { event.stopPropagation(); if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void save(); } }} className="m-auto w-[min(94vw,520px)] max-h-[85dvh] overflow-hidden rounded-xl border bg-white p-0 shadow-2xl backdrop:bg-slate-950/40">
+  return createPortal(<dialog ref={dialog} aria-label="Progresul departamentelor" onCancel={event => { event.preventDefault(); close(); }} onPointerDown={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} onKeyDown={event => { event.stopPropagation(); if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void save(); } }} className="m-auto w-[min(94vw,520px)] max-h-[85dvh] overflow-hidden rounded-xl border bg-white p-0 shadow-2xl backdrop:bg-slate-950/40">
     {content}
   </dialog>, document.body);
 }

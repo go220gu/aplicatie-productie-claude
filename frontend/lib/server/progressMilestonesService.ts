@@ -36,9 +36,9 @@ export class ProgressMilestonesService {
   }
   async saveProfile(actor: Actor, body: Data) {
     if (!(await quickProgressAccess(this.admin, actor.id)).canManage) throw new WorkflowIssueError('Ai nevoie de drept de administrare.', 403);
-    if (!validId(body.machineId) || !Number.isInteger(body.revision) || Number(body.revision) < 0) throw new WorkflowIssueError('Utilaj sau versiune invalidă.');
+    if (!validId(body.machineId) || !Number.isInteger(body.revision) || Number(body.revision) < 0) throw new WorkflowIssueError('Departament sau versiune invalidă.');
     const machine = await this.admin.collection('global_tags').getOne(body.machineId);
-    if (machine.tip !== 'utilaj' || machine.activ === false) throw new WorkflowIssueError('Alege un utilaj activ.');
+    if (machine.tip !== 'utilaj' || machine.activ === false) throw new WorkflowIssueError('Alege un departament activ.');
     const points = this.points(body.points), key = idFor(`profile:${body.machineId}`), old = await quickOptional(this.admin, key);
     if (Number(old?.revision || 0) !== body.revision) throw new WorkflowIssueError('Reperele au fost modificate de alt coleg. Reîncarcă înainte de salvare.', 409);
     const batch = this.admin.createBatch();
@@ -86,7 +86,7 @@ export class ProgressMilestonesService {
     if (!operation?.canRefresh) throw new WorkflowIssueError('Nu ai drept să actualizezi definiția reperelor.', 403);
     if (body.revision !== operation.revision) throw new WorkflowIssueError('Reperele s-au schimbat. Reîncarcă înainte de modificare.', 409);
     const profile = (await this.catalog(actor)).profiles.find(profile => profile.machineId === operation.machineId);
-    if (!profile) throw new WorkflowIssueError('Utilajul nu mai este activ.', 409);
+    if (!profile) throw new WorkflowIssueError('Departamentul nu mai este activ.', 409);
     return this.writeOperation(actor, result.root, operation, profile.points, operation.skipped.filter(id => profile.points.some(point => point.id === id)));
   }
   private async writeOperation(actor: Actor, root: string, operation: MilestoneOperation, points: ProgressMilestone[], skipped: string[]) {

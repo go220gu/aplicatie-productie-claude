@@ -3,9 +3,9 @@ import type { NotificationRule } from '@/lib/notifications';
 
 export const POST = diagnosticRoute('test-mention', async (pb, { body }) => {
   const mesaj = String(body.mesaj);
-  const users = await pb.collection('users').getFullList<DiagnosticUser>({ fields: 'id,email,name,nume_complet' });
+  const users = await pb.collection('users').getFullList<DiagnosticUser>({ fields: 'id,name,nume_complet' });
   const mentionedUsers = users.flatMap(user => {
-    const matchedWith = user.name || user.nume_complet || user.email;
+    const matchedWith = user.name || user.nume_complet || user.id;
     return matchedWith && mesaj.includes('@' + matchedWith) ? [{ ...user, matchedWith }] : [];
   });
   const { items } = await pb.collection('notification_rules').getList<NotificationRule>(1, 1, {

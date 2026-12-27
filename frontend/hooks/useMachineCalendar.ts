@@ -69,7 +69,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
       setMachines(previous => JSON.stringify(previous) === JSON.stringify(nextMachines) ? previous : nextMachines);
       setOrders(previous => JSON.stringify(previous) === JSON.stringify(nextOrders) ? previous : nextOrders);
       setError("");
-    } catch (err) { if (isCurrent() && version === loadVersion.current) setError(err instanceof Error ? err.message : "Nu s-a putut încărca planificarea utilajelor."); }
+    } catch (err) { if (isCurrent() && version === loadVersion.current) setError(err instanceof Error ? err.message : "Nu s-a putut încărca planificarea departamentelor."); }
   }, [enabled, userId]);
   const load = useCallback(() => loadWork.current?.refresh() || Promise.resolve(), []);
 
@@ -85,7 +85,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
         clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { if (!disposed) void work.refresh(); }, 160);
       })
         .then((unsubscribe) => { if (disposed) unsubscribe(); else unsubscribers.push(unsubscribe); })
-        .catch(() => { setError("Actualizarea în timp real nu este disponibilă. Folosește Reîncarcă utilajele."); });
+        .catch(() => { setError("Actualizarea în timp real nu este disponibilă. Folosește Reîncarcă departamentele."); });
     }
     return () => { disposed = true; clearTimeout(refreshTimer); work.stop(); if (loadWork.current === work) loadWork.current = null; unsubscribers.forEach((unsubscribe) => unsubscribe()); };
   }, [enabled, userId, read]);
@@ -93,7 +93,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
   const schedule = async (orderId: string, machineId: string, day: string, key?: string, slot?: number) => {
     if (saving.current) throw new Error("O altă planificare se salvează. Încearcă din nou.");
     const machine = machines.find((item) => item.id === machineId);
-    if (!machine) throw new Error("Utilajul nu mai este disponibil.");
+    if (!machine) throw new Error("Departamentul nu mai este disponibil.");
     saving.current = true;
     setBusy(true);
     try {
@@ -103,7 +103,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
         if (!workflow) throw new Error('Workflow-ul nu a putut fi verificat. Reîncearcă planificarea.');
         if (workflow.saved) {
           const matches = workflow.nodes.filter(node => node.kind !== 'dummy' && node.machineId === machineId);
-          if (matches.length > 1) throw new Error(`Workflow-ul are mai multe etape pentru ${machine.nume}. Alege etapa din Workflow pentru programare sau mută operația din calendarul utilajului.`);
+          if (matches.length > 1) throw new Error(`Workflow-ul are mai multe etape pentru ${machine.nume}. Alege etapa din Workflow pentru programare sau mută operația din calendarul departamentului.`);
           const node = matches[0];
           if (node?.missing) throw new Error('Operația din workflow nu mai este disponibilă. Verifică etapa înainte de programare.');
           if (node && !node.binding) {
@@ -132,8 +132,8 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
       const plan = { ...(record.planificare_resurse || {}) };
       const names = machines.map((item) => item.nume.trim());
       const keys = machinePlanKeys(plan, machine.nume.trim(), names);
-      if (key && !keys.includes(key)) throw new Error("Operația nu mai este disponibilă pe acest utilaj. Reîncarcă planificarea.");
-      if (!key && keys.length > 1) throw new Error("Comanda are mai multe operații pe acest utilaj. Mută cartonașul operației din calendarul dedicat.");
+      if (key && !keys.includes(key)) throw new Error("Operația nu mai este disponibilă pe acest departament. Reîncarcă planificarea.");
+      if (!key && keys.length > 1) throw new Error("Comanda are mai multe operații pe acest departament. Mută cartonașul operației din calendarul dedicat.");
       const targetKey = key || keys[0] || machine.nume.trim();
       const nextSlot = slot ?? (Math.max(-1, ...machineTasksForDay(orders, machine, day, names).map((task) => task.plan.calendar_slot ?? 0)) + 1);
       plan[targetKey] = moveMachinePlan(plan[targetKey] || { status: "idle", progress: 0 }, day, nextSlot, record.data_start?.slice(0, 10));
@@ -153,7 +153,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
   const saveClone = async (draft: MachineCloneDraft) => {
     if (saving.current) throw new Error("O altă modificare se salvează. Încearcă din nou.");
     const machine = machines.find((item) => item.id === draft.machine.id);
-    if (!machine) throw new Error("Utilajul destinație nu mai este disponibil.");
+    if (!machine) throw new Error("Departamentul destinație nu mai este disponibil.");
     saving.current = true; setBusy(true);
     try {
       const position = Math.max(-1, ...machineTasksForDay(orders, machine, draft.start, machines.map((item) => item.nume)).map((task) => machineExecutionRank(task.plan, draft.start))) + 1;
@@ -162,7 +162,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
       if (sourceId) {
         const original = await pb.collection("calendar_entries").getOne(sourceId) as unknown as StandaloneTaskRecord;
         standaloneMetadata(original);
-        if (original.group_id !== `${MACHINE_TASK_PREFIX}${draft.source.machine.id}`) throw new Error("Taskul sursă a fost mutat pe alt utilaj. Reîncepe clonarea.");
+        if (original.group_id !== `${MACHINE_TASK_PREFIX}${draft.source.machine.id}`) throw new Error("Taskul sursă a fost mutat pe alt departament. Reîncepe clonarea.");
         const payload = standaloneTaskPayload({ machineId: machine.id, title: draft.title, details: draft.details, serverPath: draft.serverPath, printServerPath: draft.printServerPath, start: draft.start, end: draft.end });
         const metadata = JSON.parse(payload.notes);
         metadata.plan = clonedPlan;
@@ -235,7 +235,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
 
   const saveStandalone = async (input: StandaloneTaskInput, id?: string) => {
     if (saving.current) throw new Error("O altă planificare se salvează. Încearcă din nou.");
-    if (!machines.some((machine) => machine.id === input.machineId)) throw new Error("Utilajul nu mai este disponibil.");
+    if (!machines.some((machine) => machine.id === input.machineId)) throw new Error("Departamentul nu mai este disponibil.");
     saving.current = true; setBusy(true);
     try {
       const collection = pb.collection("calendar_entries");
@@ -290,7 +290,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
       const standaloneId = standaloneRecordId(task.order.id);
       if (standaloneId) {
         const record = await pb.collection("calendar_entries").getOne(standaloneId) as unknown as StandaloneTaskRecord;
-        if (record.group_id !== `${MACHINE_TASK_PREFIX}${task.machine.id}`) throw new Error("Taskul a fost mutat pe alt utilaj. Reîncarcă lista.");
+        if (record.group_id !== `${MACHINE_TASK_PREFIX}${task.machine.id}`) throw new Error("Taskul a fost mutat pe alt departament. Reîncarcă lista.");
         await pb.collection("calendar_entries").update(standaloneId, standalonePlanPayload(record, { operator_details: details.trim() }));
       } else {
         const record = await pb.collection("comenzi").getOne(task.order.id);
@@ -307,14 +307,14 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
   const linkStandalone = async (id: string, orderId: string, input: StandaloneTaskInput) => {
     if (saving.current) throw new Error("O altă modificare se salvează. Încearcă din nou.");
     const machine = machines.find((item) => item.id === input.machineId);
-    if (!machine) throw new Error("Utilajul nu mai este disponibil.");
+    if (!machine) throw new Error("Departamentul nu mai este disponibil.");
     saving.current = true; setBusy(true);
     try {
       const workflowLink = workflowsEnabled ? await workflowRequest<{handled:boolean}>({action:'link',target:'machine-task:'+id,orderId}) : {handled:false};
       if(workflowLink.handled){signalWorkflow();await load();return;}
       const source = await pb.collection("calendar_entries").getOne(id) as unknown as StandaloneTaskRecord;
       const original = standaloneMetadata(source);
-      if (source.group_id !== `${MACHINE_TASK_PREFIX}${machine.id}`) throw new Error("Taskul a fost mutat pe alt utilaj. Reîncarcă lista.");
+      if (source.group_id !== `${MACHINE_TASK_PREFIX}${machine.id}`) throw new Error("Taskul a fost mutat pe alt departament. Reîncarcă lista.");
       if (original.linkTargetId && original.linkTargetId !== orderId) throw new Error("Legarea a început deja către altă comandă. Selectează aceeași comandă pentru a finaliza.");
       const record = await pb.collection("comenzi").getOne(orderId);
       if (!record || record.status === "livrat" || record.status === "anulata") throw new Error("Selectează o comandă activă, nelivrată.");
