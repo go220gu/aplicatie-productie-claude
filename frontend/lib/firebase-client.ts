@@ -1,9 +1,9 @@
+'use client';
 import pb from '@/lib/pocketbase';
 /**
  * Firebase client (browser) – FCM token și înregistrare.
  * Env: NEXT_PUBLIC_FIREBASE_* și NEXT_PUBLIC_FIREBASE_VAPID_KEY (Web Push key din Firebase Console).
  */
-'use client';
 
 import { getApps, initializeApp } from 'firebase/app';
 import { getMessaging, getToken, onMessage, type Messaging } from 'firebase/messaging';

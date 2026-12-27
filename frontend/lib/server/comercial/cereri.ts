@@ -184,11 +184,12 @@ export class Cereri {
     const c = await this.cerere(id); this.poateComercial(c); if (idValid(c.comanda)) return { id: c.comanda as string }; this.deschisa(c);
     const oferte = await this.oferte(c.id), acceptata = oferte.find(o => o.stare === 'acceptata'), curenta = acceptata || (i.fara_acceptare === true ? oferte.find(o => ['trimisa', 'ciorna'].includes(String(o.stare))) : undefined);
     if (!curenta && i.fara_oferta !== true) throw eroare('Marchează întâi oferta ca acceptată sau confirmă că lucrezi fără ofertă.', 422);
-    const s = await setari(this.db), linii = curenta ? lista(curenta.linii) as LinieOferta[] : [], nou = idNou(), agenti = await this.db.collection('agenti_vanzari').getFullList({ requestKey: null }), agent = agenti.find(a => a.user_account === c.agent);
+    const s = await setari(this.db), linii = curenta ? lista(curenta.linii) as LinieOferta[] : [], nou = idNou(), agenti = await this.db.collection('agenti_vanzari').getFullList({ requestKey: null }), existent = agenti.find(a => a.user_account === c.agent), agentUser = existent || !idValid(c.agent) ? null : await this.db.collection('users').getOne(c.agent, { requestKey: null }).catch(() => null), agent = existent || (agentUser ? { id: idNou(), nou: true } : null);
     const numarNou = await cuNumar(this.db, 'comenzi', 'CMD', async numar => {
-      const b = this.db.createBatch(), faraTermen = ['tbd', 'asap'].includes(String(c.deadline_tip));
+      const b = this.db.createBatch(); if (agentUser && agent) b.collection('agenti_vanzari').create({ id: agent.id, nume: agentUser.nume_complet || agentUser.name || agentUser.login_name, activ: true, user_account: agentUser.id });
+      const faraTermen = ['tbd', 'asap'].includes(String(c.deadline_tip));
       b.collection('comenzi').create({
-        id: nou, numar, titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, agent_vanzari_ref: agent?.id || null, descriere: String(c.detalii || '').split('\n').map(p => `<p>${p.replace(/[&<>]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[x]!)}</p>`).join(''),
+        id: nou, numar, titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, agent_vanzari_ref: agent?.id || null, descriere: c.detalii,
         status: 'noua', prioritate: c.deadline_tip === 'asap' ? 'urgenta' : 'normala', este_ferma: true, data_start: new Date().toISOString(), termen_limita: null, tip_deadline: 'tbd', termen_solicitat: faraTermen ? null : c.deadline || null, termen_solicitat_motiv: c.deadline ? `Termen cerut de client (${DEADLINE[String(c.deadline_tip) as keyof typeof DEADLINE]?.toLowerCase()})` : '',
         valoare_totala: curenta ? curenta.total_net : 0, moneda_valoare_totala: curenta?.moneda || s.moneda, moneda: curenta?.moneda || s.moneda, curs_la_data_comenzii: Number(curenta?.curs) || s.curs || 0, cerere_ref: c.id, oferta_ref: curenta?.id || null, tags_utilaje: [], tags_persoane: [], planificare_resurse: {},
         status_flux: { aprobare_grafica: 'nepornit', proiectare: 'nepornit', dtp: 'nepornit', aprovizionare: 'nepornit' },

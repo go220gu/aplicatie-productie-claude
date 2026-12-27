@@ -1,7 +1,8 @@
 "use client";
 import PreviewImage from 'next/image';
 import { normalizeGrid, normalizeFormulaConfig, offerRowPrice } from '@/lib/offerData';
-import React, { useState, useEffect, useImperativeHandle, forwardRef, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useImperativeHandle, forwardRef, useRef } from 'react';
+import { useSetariFirma } from '@/lib/setariFirma';
 import pb from '@/lib/pocketbase';
 import { evaluate } from 'mathjs';
 import { PDFDownloadLink } from '@react-pdf/renderer';
@@ -40,7 +41,9 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
     const [costProductieTotal, setCostProductieTotal] = useState<number>(0); 
     
     // Configurare (State Local Editor)
-    const [offerConfig, setOfferConfig] = useState<OfferConfig>({ currency: 'EUR', includeVAT: false });
+    const firma = useSetariFirma(), cotaTva = firma?.tva ?? 21;
+    const [offerConfigBrut, setOfferConfig] = useState<OfferConfig>({ currency: 'EUR', includeVAT: false });
+    const offerConfig = useMemo(() => ({ ...offerConfigBrut, vatRate: cotaTva }), [offerConfigBrut, cotaTva]);
     const [deliveryData, setDeliveryData] = useState<DeliveryData>({ hasSample: false, sampleDays: 2, productionDays: 5, isStaggered: false, firstDeliveryDays: 3, notes: "" });
     const [multiplicator, setMultiplicator] = useState(1.0);
     const [rebate, setRebate] = useState(0);
@@ -268,7 +271,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
 
         // Snapshot Logic (Calculat doar live)
         const unitCostBrut = base / (activeItem.tiraj_calcul || 1);
-        const finalRate = (offerConfig.currency === 'RON' ? cursGlobal : 1) * (offerConfig.includeVAT ? 1.19 : 1);
+        const finalRate = (offerConfig.currency === 'RON' ? cursGlobal : 1) * (offerConfig.includeVAT ? 1 + cotaTva / 100 : 1);
         const finalPriceUnit = unitCostBrut * finalRate;
         const finalPriceTotal = finalPriceUnit * activeItem.tiraj_dorit;
 
@@ -484,8 +487,8 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                             <div className="mt-4 flex justify-between items-center bg-green-50 p-4 rounded-xl border border-green-100 shadow-sm">
                                 <div className="text-sm text-green-800 font-bold">Total Calculat (Live):</div>
                                 <div className="text-right">
-                                    <div className="text-3xl font-bold text-green-700 font-mono tracking-tight flex items-center gap-2 justify-end">= {(() => { let val = costProductieTotal; if(offerConfig.currency === 'RON') val = val * cursGlobal; if(offerConfig.includeVAT) val = val * 1.19; return val.toFixed(2); })()} <span className="text-lg text-green-600">{offerConfig.currency}</span></div>
-                                    {offerConfig.includeVAT && <div className="text-xs text-green-600 font-bold opacity-70">Preț cu TVA (19%)</div>}
+                                    <div className="text-3xl font-bold text-green-700 font-mono tracking-tight flex items-center gap-2 justify-end">= {(() => { let val = costProductieTotal; if(offerConfig.currency === 'RON') val = val * cursGlobal; if(offerConfig.includeVAT) val = val * (1 + cotaTva / 100); return val.toFixed(2); })()} <span className="text-lg text-green-600">{offerConfig.currency}</span></div>
+                                    {offerConfig.includeVAT && <div className="text-xs text-green-600 font-bold opacity-70">Preț cu TVA ({cotaTva}%)</div>}
                                 </div>
                             </div>
                         </div>

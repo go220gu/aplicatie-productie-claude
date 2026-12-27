@@ -18,6 +18,7 @@ function LoginContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [appLogo, setAppLogo] = useState<string | null>(null);
+  const [firma, setFirma] = useState("");
   
   // Datele din formular
   const [identity,setIdentity]=useState("");
@@ -42,18 +43,15 @@ function LoginContent() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Încărcăm Logo-ul
+  // Identitatea firmei; o instalare nouă merge întâi la asistentul de configurare.
   useEffect(() => {
-    const fetchLogo = async () => {
-        try {
-            const list = await pb.collection('app_settings').getList(1, 1, { requestKey: null });
-            if (list.items.length > 0 && list.items[0].logo) {
-                const url = pb.files.getUrl(list.items[0], list.items[0].logo);
-                setAppLogo(url);
-            }
-        } catch {}
-    };
-    fetchLogo();
+    let activ = true;
+    fetch('/api/identitate', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(date => {
+      if (!activ || !date) return;
+      if (!date.configurat) return window.location.replace('/instalare');
+      setFirma(date.firma); setAppLogo(date.sigla);
+    }).catch(() => {});
+    return () => { activ = false; };
   }, []);
 
  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -77,7 +75,7 @@ function LoginContent() {
       }
 
       // 5. Redirect: pagina de start a userului dacă e setată și validă, altfel returnUrl sau /
-      const ALLOWED_HOME_ROUTES = ['/', '/comenzi', '/calendar', '/productie', '/magazie', '/clienti', '/operator', '/hala', '/pontaj'];
+      const ALLOWED_HOME_ROUTES = ['/', '/cereri', '/aprovizionare', '/livrari', '/comenzi', '/calendar', '/productie', '/magazie', '/clienti', '/operator', '/hala', '/pontaj'];
       const userHome = authData?.record?.home_page;
       // The reporting shortcut must resume its one-tap flow after authentication.
       const reportReturn = searchParams.get('returnUrl') || '';
@@ -109,14 +107,14 @@ function LoginContent() {
               <div className="mb-4 rounded-2xl bg-indigo-600 p-4 text-white shadow-lg shadow-indigo-200"><Factory size={30}/></div>
           )}
           
-          <h1 className="text-2xl font-bold text-slate-800">{t("login_title")}</h1>
-          <p className="text-slate-400 text-xs mt-1 uppercase tracking-wide font-bold">{t("login_subtitle")}</p>
+          <h1 className="text-2xl font-bold text-slate-800">{firma || t("login_title")}</h1>
+          <p className="text-slate-400 text-xs mt-1 ">{t("login_subtitle")}</p>
         </div>
 
         {searchParams.get('parola')==='schimbata' && <p role="status" className="mb-4 text-sm text-emerald-700">Parolă schimbată. Autentifică-te din nou.</p>}
         {error && (
-          <div role="alert" className="bg-red-50 text-red-600 p-3 rounded-md text-sm mb-6 border border-red-200 text-center font-medium animate-pulse">
-            ⚠️ {error}
+          <div role="alert" className="bg-red-50 text-red-600 p-3 rounded-md text-sm mb-6 border border-red-200 text-center font-medium ">
+            {error}
           </div>
         )}
 

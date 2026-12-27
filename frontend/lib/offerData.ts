@@ -4,7 +4,7 @@ export function offerRowPrice(row: PriceGridRow, total: number, tiraj: number | 
     const unitCost = total / (tiraj || 1);
     const qty = row.isSample || row.id === 'base_unit' ? 1 : row.qty;
     const price = unitCost * qty * (1 + row.adjustmentPercent / 100);
-    const finalRate = (config.currency === 'RON' ? rate : 1) * (config.includeVAT ? 1.19 : 1);
+    const finalRate = (config.currency === 'RON' ? rate : 1) * (config.includeVAT ? 1 + (config.vatRate ?? 19) / 100 : 1);
     return price * finalRate;
 }
 

@@ -40,6 +40,13 @@ export function administrareInstalare(server) {
     if (metoda === 'GET' && cale === 'certificat') { if (!server.autoritate) throw eroare('Conexiunea sigură nu este disponibilă.', 404); res.writeHead(200, { 'content-type': 'application/x-x509-ca-cert', 'content-disposition': 'attachment; filename="vertex-certificat.crt"' }); return fs.createReadStream(server.autoritate).pipe(res); }
     if (metoda === 'POST' && cale === 'opreste') { if (!local || !egal(req.headers['x-kit-secret'], server.config.secretProgramator)) throw eroare('Nepermis.', 403); raspuns(res, 200, { ok: true }); setTimeout(() => process.emit('SIGTERM'), 100); return; }
 
+    // Mutarea pe alt calculator: înainte de configurare nu există cont, deci restaurarea se acceptă numai de pe server.
+    if (metoda === 'POST' && cale === 'restaureaza' && local && !req.headers.authorization && !req.headers['x-kit-secret']) {
+      const i = await fetch(`http://127.0.0.1:${server.porturi.aplicatie}/api/identitate`).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!i) throw eroare('Aplicația pornește. Încearcă din nou în câteva secunde.', 503); if (i.configurat) throw eroare('Autentificarea este necesară.', 401);
+      return server.exclusiv('restaurarea', async () => { const f = await primeste(req, '.zip'); try { try { verificaCopie(f, server.versiune); } catch (e) { throw eroare(e.message); } server.jurnal('Restaurare la prima configurare'); await server.restaureaza(f); } finally { fs.rmSync(f, { force: true }); } raspuns(res, 200, { ok: true }); });
+    }
+
     // Licența se poate citi de oricine are cont, pentru mesajul din aplicație; restul cere administrator.
     const actor = await administrator(req, local), scrie = text => server.jurnal(`${text} (${actor.login_name || actor.nume || actor.id})`);
     if (metoda === 'GET' && cale === 'stare') return raspuns(res, 200, server.stare());

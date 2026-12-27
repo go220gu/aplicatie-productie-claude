@@ -56,7 +56,7 @@ test('S3 V1 cu 5 articole, acceptare parțială, V2 cu 3, comandă fără iBee �
   assert.equal((await una('oferte', o1.id)).linii.length, 5); assert.equal((await una('oferte', o1.id)).total_net, 500);
   await refuz(422, p.ana, `cereri/${id}/comanda`); await ok(p.ana, `oferte/${oferta}/trimite`); await ok(p.ana, `oferte/${oferta}/raspuns`, { rezultat: 'acceptata' });
   const [a, b] = await Promise.all([cere(p.dan, `cereri/${id}/comanda`), cere(p.ana, `cereri/${id}/comanda`)]); assert.ok([a.s, b.s].includes(200)); assert.equal((await toate('comenzi', `cerere_ref="${id}"`)).length, 1);
-  const c = (await toate('comenzi', `cerere_ref="${id}"`))[0]; assert.match(c.numar, /^CMD-/); assert.equal(c.ibee_id, ''); assert.equal(c.este_ferma, true); assert.equal(c.valoare_totala, 300); assert.equal(c.termen_limita, ''); assert.match(c.termen_solicitat, /^2027-03-01/); assert.match(c.descriere, /&lt;b&gt;/);
+  const c = (await toate('comenzi', `cerere_ref="${id}"`))[0]; assert.match(c.numar, /^CMD-/); assert.equal(c.ibee_id, ''); assert.equal(c.este_ferma, true); assert.equal(c.valoare_totala, 300); assert.equal(c.termen_limita, ''); assert.match(c.termen_solicitat, /^2027-03-01/); assert.equal(c.descriere, 'Text\nDoua randuri <b>'); assert.ok(c.agent_vanzari_ref);
   const art = await toate('comenzi_articole', `comanda="${c.id}"`); assert.equal(art.length, 3); assert.equal(art.find(x => x.nume === 'Articol 1').bt_stare, 'nu_necesita');
   // termenul cerut nu mută calendarul până nu decide producția
   await refuz(403, p.ana, `comenzi/${c.id}/termen-decizie`, { accepta: true }); await ok(p.sef, `comenzi/${c.id}/termen-decizie`, { accepta: true }); assert.match((await una('comenzi', c.id)).termen_limita, /^2027-03-01/);

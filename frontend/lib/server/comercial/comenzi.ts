@@ -19,6 +19,21 @@ export class Comenzi {
   private eticheta(c: Rand) { return `${c.ibee_id || c.numar || ''} ${c.titlu}`.trim(); }
 
   // ——— Articole ———
+  /** Comenzile scrise direct în fișă primesc articolele urmărite la BT și livrare, o singură dată. */
+  async articoleDinFisa(comanda: unknown) {
+    const c = await this.comanda(comanda);
+    return peRand(`articole:${c.id}`, async () => {
+      const linii = (Array.isArray(c.elemente_oferta) ? c.elemente_oferta as Intrare[] : []).map(l => ({ nume: text(l.denumire || l.nume, 300), descriere: text(l.descriere, 5000), cantitate: Number(l.cantitate) || 0, um: text(l.um, 20) || 'buc' })).filter(l => l.nume && l.cantitate > 0);
+      if (!linii.length || (await this.toate('comenzi_articole', c.id)).length) return { create: 0 };
+      const b = this.db.createBatch(); linii.slice(0, 95).forEach((l, k) => b.collection('comenzi_articole').create({ comanda: c.id, ordine: k + 1, ...l, etapa: 'de_facut', bt_necesar: true, bt_stare: 'de_trimis', bt_versiune: 0, revizie: 1 }));
+      await trimite(b); await this.sincronizeazaBt(c.id); return { create: linii.length };
+    });
+  }
+  /** Fișa, calendarul și modul operator citesc lista din comandă; ea urmează articolele active. */
+  private async oglindeste(comanda: string) {
+    const art = (await this.toate('comenzi_articole', comanda, 'ordine')).filter(a => !a.exclus);
+    await this.db.collection('comenzi').update(comanda, { elemente_oferta: art.map(a => ({ id: a.ordine, denumire: a.nume, descriere: a.descriere, cantitate: a.cantitate, um: a.um })) }, { requestKey: null });
+  }
   async articol(comanda: unknown, i: Intrare) {
     this.rol('Articolele se modifică de vânzări, proiectare sau producție.', 'vanzari', 'productie', 'proiectare');
     const c = await this.comanda(comanda), camp = { nume: text(i.nume, 300), descriere: text(i.descriere, 5000), cantitate: cat(i.cantitate, 'Cantitatea', { min: 0.000001 }), um: text(i.um, 20) || 'buc' };
@@ -36,13 +51,13 @@ export class Comenzi {
       b.collection('comenzi_articole').create({ comanda: c.id, ordine: Number(n?.ordine || 0) + 1, ...camp, etapa: 'de_facut', bt_necesar: necesar, bt_stare: necesar ? 'de_trimis' : 'nu_necesita', revizie: 1 });
       jurnal(b, this.actor, 'comanda', c.id, 'articol', `Articol adăugat: ${camp.nume}`);
     }
-    await trimite(b); await this.sincronizeazaBt(c.id); return { ok: true };
+    await trimite(b); await this.oglindeste(c.id); await this.sincronizeazaBt(c.id); return { ok: true };
   }
   async exclude(id: unknown, i: Intrare) {
     this.rol('Articolele se modifică de vânzări sau producție.', 'vanzari', 'productie');
     const a = await this.una('comenzi_articole', id, 'Articolul'), s = situatieLivrari([a as unknown as Articol], await this.toate('livrari', String(a.comanda)) as unknown as Livrare[])[0];
     if (s && s.livrat + s.planificat > 0 && !a.exclus) throw eroare('Articolul are livrări. Anulează întâi livrările.', 409);
-    const b = this.db.createBatch(); b.collection('comenzi_articole').update(a.id, { exclus: !a.exclus, revizie: cat(i.revizie, 'Revizia') + 1 }); jurnal(b, this.actor, 'comanda', String(a.comanda), 'articol', `${a.exclus ? 'Reintrodus' : 'Scos din comandă'}: ${a.nume}`); await trimite(b); await this.sincronizeazaBt(String(a.comanda)); return { ok: true };
+    const b = this.db.createBatch(); b.collection('comenzi_articole').update(a.id, { exclus: !a.exclus, revizie: cat(i.revizie, 'Revizia') + 1 }); jurnal(b, this.actor, 'comanda', String(a.comanda), 'articol', `${a.exclus ? 'Reintrodus' : 'Scos din comandă'}: ${a.nume}`); await trimite(b); await this.oglindeste(String(a.comanda)); await this.sincronizeazaBt(String(a.comanda)); return { ok: true };
   }
   async etapa(id: unknown, i: Intrare) {
     const a = await this.una('comenzi_articole', id, 'Articolul'), etapa = String(i.etapa); if (!['de_facut', 'in_lucru', 'gata'].includes(etapa)) throw eroare('Etapă necunoscută.');

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import pb from "@/lib/pocketbase";
+import { comercial } from "@/lib/apel";
 import { checkMaterialStockAlerts } from "@/lib/notifications";
 
 type Format = { id: string; nume: string; factor_conversie: number; stoc: number };
@@ -107,15 +108,7 @@ export default function OperatorScanPage() {
     setSaving(true);
     setError("");
     try {
-      await pb.collection("formate").update(formatId, { 'stoc+': -qty });
-      await pb.collection("stoc_miscari").create({
-        tip: "iesire",
-        material_id: material.id,
-        format_id: formatId,
-        cantitate: qty,
-        comanda_id: orderId,
-        user_id: pb.authStore.model?.id || undefined,
-      });
+      await comercial('stoc/scade', { comanda: orderId, format: formatId, cantitate: qty });
       // Verificare alarmă stoc după scădere – refetch material ca să avem total corect
       try {
         const fresh = await pb.collection("materiale").getOne<Material>(material.id, { expand: "formate_via_material_id", requestKey: null });

@@ -121,7 +121,7 @@ export const OfferPDF = ({ data, clientInfo, offerConfig, cursValutar, dataOfert
                     </View>
                 ))}
             </View>
-            {offerConfig?.includeVAT && <Text style={{fontSize: 7, color: '#64748b', marginTop: 3, textAlign: 'right'}}>(Prețurile includ TVA 19%)</Text>}
+            {offerConfig?.includeVAT && <Text style={{fontSize: 7, color: '#64748b', marginTop: 3, textAlign: 'right'}}>(Prețurile includ TVA {offerConfig.vatRate ?? 19}%)</Text>}
         </View>
       )})}
 

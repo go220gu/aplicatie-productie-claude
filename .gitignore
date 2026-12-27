@@ -40,3 +40,6 @@ pb_data/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Kiturile construite
+/livrare/

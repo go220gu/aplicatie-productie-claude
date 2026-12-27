@@ -1,11 +1,11 @@
 {
-  "name": "Sistem Productie",
-  "short_name": "Productie",
-  "description": "Aplicatie management productie",
+  "name": "Vertex",
+  "short_name": "Vertex",
+  "description": "Managementul producției publicitare",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "theme_color": "#14253f",
   "shortcuts": [
     {
       "name": "Semnalează / mențiune",

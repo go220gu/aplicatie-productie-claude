@@ -16,7 +16,14 @@ import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
 import { usePermissions } from "@/hooks/usePermissions"; 
 
-import FileManager from "./FileManager"; 
+import FileManager from "./FileManager";
+import ArticoleComanda from "@/components/comercial/ArticoleComanda";
+import CosturiComanda from "@/components/comercial/CosturiComanda";
+import TermenComanda from "@/components/comercial/TermenComanda";
+import FisiereComanda from "@/components/comercial/FisiereComanda";
+import Istoric from "@/components/comercial/Istoric";
+import { comercial } from "@/lib/apel";
+import { doarModificarile } from "@/lib/doarModificarile";
 import TransformaInFerma from "./TransformaInFerma";
 import ChatComanda from "./ChatComanda";
 import OperatorReportsButton from "@/components/OperatorReportsButton";
@@ -243,7 +250,9 @@ function DetaliiComandaForm() {
   const { can, loading: permLoading, homePage } = usePermissions();
   const { t, locale } = useLanguage();
   const sheetText = orderSheetText(locale);
+  const incarcatRef = useRef<Record<string, unknown> | null>(null);
   const { section: activeSection, setSection: setActiveSection } = useOrderSheetSection(comandaId);
+  useEffect(() => { const s = searchParams.get('sectiune'); if (s === 'articole' || s === 'costuri' || s === 'fisiere') setActiveSection(s); }, [searchParams, comandaId, setActiveSection]);
   const accessLevel = can('fise_comanda'); 
 
   const [loading, setLoading] = useState(!esteComandaNoua);
@@ -456,7 +465,7 @@ function DetaliiComandaForm() {
       if (!prioritate) errors.push("Prioritate"); 
       if (esteFerma && !termenLimitaDate && tipDeadline !== 'tbd' && tipDeadline !== 'in_transe') errors.push("Deadline (Obligatoriu la Comandă Fermă)"); 
       // if (!descriere.trim()) errors.push("Detalii"); // OPTIONAL ACUM
-      if (surveyRequirements.articles && liniiOferta.length === 0) errors.push("Articole"); 
+      if (esteComandaNoua && surveyRequirements.articles && liniiOferta.length === 0) errors.push("Articole"); 
       if (surveyRequirements.logistics && !tipLivrare) errors.push("Logistică");
       if (errors.length > 0) { if (!prioritate || liniiOferta.length === 0) setActiveSection('general'); else if (surveyRequirements.logistics && !tipLivrare) setActiveSection('logistica'); save.failed(null, "⚠️ " + t("missing_fields_alert") + " " + errors.join(", ")); return; }
 
@@ -498,16 +507,9 @@ function DetaliiComandaForm() {
 
           let termenLimitaStr = "";
           if (termenLimitaDate) {
-              console.log('[Salvare Deadline] termenLimitaDate din DatePicker:', termenLimitaDate);
-              console.log('[Salvare Deadline] toISOString():', termenLimitaDate.toISOString());
-              console.log('[Salvare Deadline] toLocaleDateString():', termenLimitaDate.toLocaleDateString('ro-RO'));
-              console.log('[Salvare Deadline] getTimezoneOffset():', termenLimitaDate.getTimezoneOffset());
               
               const offsetDate = new Date(termenLimitaDate.getTime() - (termenLimitaDate.getTimezoneOffset() * 60000));
               termenLimitaStr = offsetDate.toISOString();
-              
-              console.log('[Salvare Deadline] După offset, termenLimitaStr:', termenLimitaStr);
-              console.log('[Salvare Deadline] ---');
           }
 
           // PREPARE TRANSE FOR SAVE
@@ -519,7 +521,6 @@ function DetaliiComandaForm() {
                       data: t.data ? new Date(t.data.getTime() - (t.data.getTimezoneOffset() * 60000)).toISOString() : "",
                       detalii: t.detalii || ""
                   }));
-                  console.log("✅ Tranșe serializate:", JSON.stringify(transeSerialized));
               } catch (err) {
                   console.error("❌ Eroare la serializare tranșe:", err);
                   transeSerialized = [];
@@ -554,12 +555,11 @@ function DetaliiComandaForm() {
               dataPayload.manual_path = manualPath || undefined;
               dataPayload.path_nas_print = pathNasPrint || undefined;
           }
-          
-          console.log("✅ Payload final salvare:", JSON.stringify(dataPayload, null, 2));
 
           if (esteComandaNoua) { 
               const record = quoteTransfer ? await saveQuoteOrder(pb, quoteTransfer, dataPayload) : await pb.collection('comenzi').create(dataPayload);
               persistedId = record.id;
+              void comercial(`comenzi/${record.id}/articole-din-fisa`).catch(() => {});
               const surveyId=searchParams.get('survey');
               if(surveyId){try{await surveysRequest('/link',{project:surveyId,order:record.id,surveyOrder:true});}catch{alert('Comanda a fost creată, dar asocierea releveului nu a reușit. O poți face din pagina Relevee, fără a recrea comanda.');}}
               await sendFromRule('comanda_noua', { titlu, client }, { comandaId: record.id, link: `/comenzi/${record.id}` }); 
@@ -571,7 +571,9 @@ function DetaliiComandaForm() {
                 const latest = await pb.collection('comenzi').getOne(comandaId), before = (initialDataRef.current.tagsUtilaje || []) as string[];
                 dataPayload.tags_utilaje = mergeMachineTagEdits(Array.isArray(latest.tags_utilaje) ? latest.tags_utilaje : [], before, tagsUtilaje);
               }
-              await pb.collection('comenzi').update(comandaId, dataPayload);
+              const modificari = doarModificarile(incarcatRef.current, dataPayload);
+              if (modificari.status_flux) { const acum = await pb.collection('comenzi').getOne(comandaId, { fields: 'id,status_flux', requestKey: null }); modificari.status_flux = { ...acum.status_flux, ...doarModificarile(incarcatRef.current?.status_flux, statusFlux) }; }
+              if (Object.keys(modificari).length) incarcatRef.current = await pb.collection('comenzi').update(comandaId, modificari);
               persistedId = comandaId;
               setInProductie(nextInProductie); 
               if (initialDataRef.current.status !== status) {
@@ -1287,6 +1289,7 @@ function DetaliiComandaForm() {
       pb.autoCancellation(false);
       try {
         const record = await pb.collection('comenzi').getOne(comandaId);
+        incarcatRef.current = record;
         setTitlu(record.titlu); setClient(record.client);
         if(record.client_ref) { setClientId(record.client_ref); try { const cData = await pb.collection('clienti').getOne(record.client_ref); if(cData.info_extra) setClientInfoExtra(cData.info_extra); } catch {} }
         if(record.agent_vanzari_ref) setAgentId(record.agent_vanzari_ref);
@@ -1345,6 +1348,8 @@ function DetaliiComandaForm() {
 
   if (permLoading) return <div className="p-10 text-slate-500">{t('checking_permissions')}</div>;
   if (accessLevel === 'none') return null;
+  // Termenul unei comenzi existente îl stabilește producția; agentul îl poate cere.
+  const termenProductie = !esteComandaNoua && !(pb.authStore.record?.roluri as string[] | undefined)?.some(r => ['admin', 'productie'].includes(r));
   const isReadOnly = accessLevel === 'view';
   if (!mounted) return null;
   if (loading) return <div className="p-10 text-slate-500">{t('loading_folder')}</div>;
@@ -1410,7 +1415,7 @@ function DetaliiComandaForm() {
                                 <DatePicker
                                     selected={termenLimitaDate}
                                     onChange={(date: Date | null) => setTermenLimitaDate(date)}
-                                    disabled={isReadOnly || tipDeadline === 'tbd'}
+                                    disabled={isReadOnly || tipDeadline === 'tbd' || termenProductie}
                                     locale="ro"
                                     dateFormat="dd/MM/yyyy"
                                     placeholderText={tipDeadline === 'in_transe' ? t('date_final') : t('select_date')}
@@ -1421,7 +1426,7 @@ function DetaliiComandaForm() {
                             </div>
                             <select 
                                 value={tipDeadline} 
-                                disabled={isReadOnly} 
+                                disabled={isReadOnly || termenProductie} 
                                 onChange={e => {
                                     const newVal = e.target.value;
                                     setTipDeadline(newVal);
@@ -1442,7 +1447,8 @@ function DetaliiComandaForm() {
                         </div>
                     </div></div>
 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{ibeeId && <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">#{ibeeId}</span>}<span>{inProductie ? sheetText.inProduction : sheetText.outsideProduction}</span>{tipDeadline === 'in_transe' && <button type="button" onClick={() => setActiveSection('general')} className="font-semibold text-indigo-700 underline">{sheetText.tranches} ({transeLivrare.length})</button>}</div>
-<OrderSheetTabs hiddenSections={isSurveyOrder?surveyOrderHiddenSections:[]} active={activeSection} onChange={setActiveSection} locale={locale} fileCount={simulari.length}
+{!esteComandaNoua && <TermenComanda comanda={comandaId} onSchimbat={() => window.location.reload()}/>}
+<OrderSheetTabs hiddenSections={isSurveyOrder?[...surveyOrderHiddenSections,'articole','costuri']:esteComandaNoua?['articole','costuri']:can('costuri')==='none'?['costuri']:[]} active={activeSection} onChange={setActiveSection} locale={locale} fileCount={simulari.length}
   actions={!isReadOnly && <select data-tour="sheet-preset" aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-44 max-w-[60vw] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select>}/>
 {isSurveyOrder&&<span className="rounded border border-cyan-300 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">Comandă de releveu · formular simplificat</span>}{!esteComandaNoua&&<OrderSurveyLink order={comandaId}/>}
 </div>
@@ -1561,7 +1567,7 @@ function DetaliiComandaForm() {
                     </div>
                 )}
             </div>{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}</div></details>
-<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4">{!isSurveyOrder&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
+<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4">{!isSurveyOrder&&esteComandaNoua&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b"><span className="font-bold text-slate-700">📋 Articole <span className="text-red-500">*</span></span></div>
                         {/* Mobil: listă carduri */}
                         <div className="md:hidden p-3 space-y-3">
@@ -1654,8 +1660,10 @@ function DetaliiComandaForm() {
                                 </div>
                             )}
                         </div>
-                    </div></div><div className="min-w-0">{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">💬 Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}</div></div>
+                    </div></div><div className="min-w-0">{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">💬 Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}{!esteComandaNoua && <div className="mt-4"><Istoric entitate="comanda" id={comandaId}/></div>}</div></div>
 </OrderSheetPanel>
+{!isSurveyOrder&&!esteComandaNoua&&<OrderSheetPanel section="articole" active={activeSection}><ArticoleComanda comanda={comandaId} client={client} adresa={detaliiLivrare}/></OrderSheetPanel>}
+{!isSurveyOrder&&!esteComandaNoua&&can('costuri')!=='none'&&<OrderSheetPanel section="costuri" active={activeSection}><CosturiComanda comanda={comandaId}/></OrderSheetPanel>}
 {!isSurveyOrder&&<OrderSheetPanel section="estimare" active={activeSection}>
 <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-6"><h2 className="text-base font-semibold text-slate-800">{sheetText.estimateTitle}</h2><p className="mt-2 max-w-2xl text-sm text-slate-500">{sheetText.estimateDescription}</p>{esteComandaNoua ? <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">{sheetText.saveFirst}</p> : <div className="mt-5 flex flex-wrap gap-3"><Link href={`/comenzi/${comandaId}/estimari`} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">{sheetText.openEstimate}</Link></div>}</div>
 </OrderSheetPanel>}
@@ -1705,8 +1713,8 @@ function DetaliiComandaForm() {
                     </div></div></OrderSheetPanel>}
 <OrderSheetPanel section="fisiere" active={activeSection}>{esteComandaNoua && <p data-tour="sheet-files" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">{sheetText.saveFirst}</p>}{!esteComandaNoua && (
                     <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
-                        <div data-tour="sheet-files">
-                            <h3 className="font-bold text-slate-700 mb-4 border-b pb-2 flex items-center gap-2">📂 Gestionare Fișiere <span className="text-xs font-normal text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">Cloud & NAS</span></h3>
+                        <div data-tour="sheet-files" className="space-y-4">
+                            <FisiereComanda comanda={comandaId} blocat={isReadOnly}/>
                             {/* MODIFICARE: Folosim FileManager-ul nou cu props pentru path manual */}
                             <FileManager 
                                 comandaId={comandaId}

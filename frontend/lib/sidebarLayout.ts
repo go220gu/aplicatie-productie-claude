@@ -8,6 +8,7 @@ export function sidebarLayoutStyles(value: unknown = 100) {
   const scale = normalizeSidebarScale(value) / 100;
   return `
     :root { --rail-scale: ${scale}; --rail-gutter: ${36 * scale}px; }
+    html[data-rail-wide] { --rail-gutter: ${212 * scale}px; }
     main:not(main main) { margin-left: var(--rail-gutter) !important; width: auto !important; }
     main[data-sidebar-page-gutter] { margin-left: var(--rail-gutter) !important; padding-left: 20px !important; padding-right: 24px !important; }
     @media ${SIDEBAR_PHONE_QUERY} {

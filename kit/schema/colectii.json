@@ -278,6 +278,17 @@
     "required": false,
     "system": false,
     "type": "bool"
+   },
+   {
+    "help": "",
+    "hidden": false,
+    "id": "json1800000099",
+    "maxSize": 5000000,
+    "name": "preferinte",
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "json"
    }
   ],
   "indexes": [

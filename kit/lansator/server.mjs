@@ -127,7 +127,7 @@ export class Server {
     const port = await portLiber(), { email, parola } = this.config.administratorBaza;
     const mediu = {
       ...process.env, ...this.config.mediu, NODE_ENV: 'production', PORT: String(port), HOSTNAME: '127.0.0.1',
-      POCKETBASE_URL: `http://127.0.0.1:${this.portBaza}`, POCKETBASE_ADMIN_EMAIL: email, POCKETBASE_ADMIN_PASSWORD: parola,
+      POCKETBASE_URL: `http://127.0.0.1:${this.portBaza}`, NEXT_PUBLIC_POCKETBASE_URL: `http://127.0.0.1:${this.portBaza}`, ALLOW_AUTH_SETUP: 'true', ALLOW_MAIL_SETUP: 'true', POCKETBASE_ADMIN_EMAIL: email, POCKETBASE_ADMIN_PASSWORD: parola,
       CRON_SECRET: this.config.secretProgramator, WORKFLOW_ISSUES_ENABLED: 'true', NOTIFICATIONS_V2_ENABLED: 'true', NEXT_TELEMETRY_DISABLED: '1',
       VERTEX_VERSIUNE: this.versiune, VERTEX_COD_INSTALARE: this.config.codInstalare, ...(this.config.fusOrar ? { TZ: this.config.fusOrar } : {}),
     };

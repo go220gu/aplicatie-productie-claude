@@ -78,7 +78,7 @@ export type FormulaConfig = {
     vat?: boolean;
 };
 
-export type OfferConfig = { currency: 'EUR' | 'RON'; includeVAT: boolean; activePresetId?: string };
+export type OfferConfig = { currency: 'EUR' | 'RON'; includeVAT: boolean; vatRate?: number; activePresetId?: string };
 export type FormulaPart = Omit<FormulaToken, 'value' | 'id'> & { id?: string; value?: string | number };
 export type FormulaPreset = { id: string; name: string; tokens: FormulaPart[] };
 export type OfferCard = {

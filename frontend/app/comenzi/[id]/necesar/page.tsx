@@ -217,20 +217,21 @@ export default function PaginaNecesar() {
   const fetchCursBNR = async () => {
       setLoadingCurs(true);
       try {
-          const res = await fetch('/api/curs');
+          const res = await fetch('/api/curs', { headers: { Authorization: `Bearer ${pb.authStore.token}` } });
           const data = await res.json();
           
           if (data.rate) {
+              const nume = data.source === 'BNR' ? `Curs BNR din ${data.date}` : `Ultimul curs salvat de firmă (${data.date})`;
+              if (!confirm(`${nume}: 1 EUR = ${data.rate} RON.\nÎl folosești pentru această comandă?`)) return;
               setCursValutar(data.rate);
               // Salvam in DB
               if (comandaId) {
                   await pb.collection('comenzi').update(comandaId, { curs_la_data_comenzii: data.rate });
               }
-              alert(`✅ Curs BNR actualizat: 1 EUR = ${data.rate} RON`);
           } else {
               console.error("Eroare API:", data);
               // Afisam preview-ul ca sa intelegem de ce nu merge (ex: "Access Denied")
-              alert("⚠️ Eroare BNR: " + (data.error || "Necunoscută") + "\n\nRaspuns server: " + (data.preview || "N/A"));
+              alert(data.error || "Cursul nu este disponibil. Introdu-l manual.");
           }
       } catch (e) {
           console.error("Eroare fetch:", e);

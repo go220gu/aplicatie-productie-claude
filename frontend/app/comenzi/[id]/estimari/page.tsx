@@ -10,6 +10,8 @@ import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
 import { Save, Plus, Layers, RefreshCw, Trash2, Link as LinkIcon, X, Calculator } from 'lucide-react';
 import TabProiectare from './TabProiectare';
+import { apel, mesajEroare } from '@/lib/apel';
+import { citesteSetariFirma } from '@/lib/setariFirma';
 import TabOfertare, { TabOfertareHandle } from './TabOfertare';
 import TabAprovizionare from './TabAprovizionare';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -107,33 +109,22 @@ export default function PaginaEstimari() {
             
             if ((cmdRes.curs_preferential || cmdRes.curs_la_data_comenzii) > 0) {
                 setCursGlobal(cmdRes.curs_preferential || cmdRes.curs_la_data_comenzii);
-            }
+            } else { const firma = await citesteSetariFirma().catch(() => null); if (firma?.curs) setCursGlobal(firma.curs); }
 
             if (cmdRes.client_ref) { try { const cData = await pb.collection('clienti').getOne<EstimateClient>(cmdRes.client_ref); setClientInfo(cData); } catch {} }
             await refreshArticole();
         } catch (e) { console.error(e); } finally { setLoading(false); }
     };
 
-    const updateCursBNR = async () => { 
-        try { 
-            // API Stabil JSON
-            const res = await fetch('https://api.exchangerate-api.com/v4/latest/EUR');
-            if(!res.ok) throw new Error("Eroare rețea");
-            const data = await res.json();
-            
-            if(data && data.rates && data.rates.RON) {
-                const val = parseFloat(data.rates.RON.toFixed(4));
-                setCursGlobal(val);
-                // Salvam automat
-                await pb.collection('comenzi').update(comandaId, { curs_preferential: val });
-                alert(`Curs BNR Actualizat: ${val} RON`); 
-            } else {
-                throw new Error("Format necunoscut");
-            }
-        } catch(e) { 
-            console.error(e);
-            alert("Nu s-a putut prelua cursul automat. Te rugăm să introduci manual."); 
-        } 
+    // Preluarea completează câmpul; valoarea devine a comenzii numai când utilizatorul o confirmă.
+    const updateCursBNR = async () => {
+        try {
+            const { rate, date, source } = await apel<{ rate: number; date: string; source: string }>('/api/curs');
+            const nume = source === 'BNR' ? `Curs BNR din ${date}` : `Ultimul curs salvat de firmă (${date})`;
+            if (!confirm(`${nume}: 1 EUR = ${rate} RON.\nÎl folosești pentru această comandă?`)) return;
+            setCursGlobal(rate);
+            await pb.collection('comenzi').update(comandaId, { curs_preferential: rate });
+        } catch (e) { alert(mesajEroare(e)); }
     };
 
     const handleCursChange = (val: number) => { setCursGlobal(val); };

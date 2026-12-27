@@ -1,11 +1,11 @@
 "use client";
 import { useState, type ReactNode } from 'react';
 
-export const ORDER_SHEET_SECTIONS = ['general', 'estimare', 'productie', 'logistica', 'fisiere'] as const;
+export const ORDER_SHEET_SECTIONS = ['general', 'articole', 'estimare', 'costuri', 'productie', 'logistica', 'fisiere'] as const;
 export type OrderSheetSection = typeof ORDER_SHEET_SECTIONS[number];
 const LABELS = {
-  ro: { general: 'General', estimare: 'Estimare și materiale', productie: 'Producție', logistica: 'Logistică', fisiere: 'Fișiere' },
-  en: { general: 'General', estimare: 'Estimates and materials', productie: 'Production', logistica: 'Logistics', fisiere: 'Files' },
+  ro: { general: 'General', articole: 'Articole, BT și livrări', costuri: 'Consumuri și costuri', estimare: 'Estimare și materiale', productie: 'Producție', logistica: 'Logistică', fisiere: 'Fișiere' },
+  en: { general: 'General', articole: 'Items, proofs and deliveries', costuri: 'Consumption and costs', estimare: 'Estimates and materials', productie: 'Production', logistica: 'Logistics', fisiere: 'Files' },
 };
 const COPY = {
   ro: { sections: 'Secțiunile comenzii', commercial: 'Date comerciale', identification: 'Identificare și valoare', production: 'Planificare și producție', estimateTitle: 'Estimare și materiale', estimateDescription: 'Calculează consumurile, pregătește oferta și gestionează materialele necesare comenzii.', openEstimate: 'Deschide estimarea și materialele', openSupply: 'Deschide aprovizionarea', saveFirst: 'Salvează comanda pentru a accesa această secțiune.', outsideProduction: 'În afara producției', inProduction: 'În producție', tranches: 'Editează tranșele' },
