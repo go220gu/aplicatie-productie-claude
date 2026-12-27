@@ -7,6 +7,8 @@ import { Server, creeazaJurnal } from './server.mjs';
 import { citesteCurent, scrieCurent, REPORNESTE } from './actualizare.mjs';
 import { inlocuiesteBaza, pregatesteBaza, verificaCopie } from './copii.mjs';
 
+// Închiderea ferestrei în care se afișează mesajele nu oprește aplicația; jurnalul rămâne în fișier.
+for (const f of [process.stdout, process.stderr]) f.on('error', () => {});
 const dosar = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), radacina = path.resolve(dosar, '..', '..');
 const produs = JSON.parse(fs.readFileSync(path.join(dosar, 'produs.json'), 'utf8')), versiune = path.basename(dosar);
 const date = dosarDate(radacina), [comanda = 'porneste', ...argumente] = process.argv.slice(2);
