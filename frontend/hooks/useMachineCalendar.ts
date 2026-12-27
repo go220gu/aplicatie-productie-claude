@@ -5,7 +5,7 @@ import { workflowRequest, signalWorkflow } from '@/lib/workflowClient';
 import type { WorkflowView } from '@/lib/workflows';
 import { createRefreshWork } from '@/lib/refreshWork';
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import pb from "@/lib/pocketbase";
 import { configuredServerRoot, DEFAULT_PRINT_RECENT_DAYS, printBrowseRecentDays } from "@/lib/serverPaths";
 import { machineExecutionRank, machinePlanKeys, machineTasksForDay, moveMachinePlan, reorderMachineBar, type MachineCalendarTask, type MachineOrder, type MachineTag } from "@/lib/machineCalendar";
@@ -17,7 +17,9 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
   const workflowsEnabled = useAppFeature('operationDependencies');
   const [machines, setMachines] = useState<MachineTag[]>([]);
   const [orders, setOrders] = useState<MachineOrder[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [savedIds, setSelectedIds] = useState<string[] | null>(null);
+  // Până la prima alegere proprie se văd toate departamentele firmei.
+  const selectedIds = useMemo(() => savedIds ?? machines.map(machine => machine.id), [savedIds, machines]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [browseRecentDays, setBrowseRecentDays] = useState(DEFAULT_PRINT_RECENT_DAYS);
@@ -37,9 +39,9 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      setSelectedIds(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
-    } catch { setSelectedIds([]); }
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      setSelectedIds(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : null);
+    } catch { setSelectedIds(null); }
   }, [storageKey]);
 
   const selectMachines = (ids: string[]) => {

@@ -122,7 +122,7 @@ function calendar(records, options = {}) {
   };
   const react = {
     useState: (initial) => { const index = stateIndex++; return [states[index] ?? initial, (value) => { states[index] = typeof value === "function" ? value(states[index]) : value; }]; },
-    useRef: (value) => ({ current: value }), useEffect: (effect) => { effects.push(effect); }, useCallback: (fn) => fn,
+    useRef: (value) => ({ current: value }), useEffect: (effect) => { effects.push(effect); }, useCallback: (fn) => fn, useMemo: (fn) => fn(),
   };
   const { useMachineCalendar: initializeCalendar } = load("hooks/useMachineCalendar.ts", { "@/lib/refreshWork": refreshWork, react, "@/lib/pocketbase": { default: api }, "@/lib/machineCalendar": helpers, "@/lib/machineStandaloneTasks": standalone, "@/lib/serverPaths": serverPaths, "@/lib/machineClone": machineClones, "@/lib/calendarOperationActions": {}, '@/context/AppFeaturesProvider': { useAppFeature: id => id === 'operationDependencies' && !!options.workflow }, '@/lib/workflowClient': { signalWorkflow: () => {}, workflowRequest: async body => { workflowRequests.push(body); if (body.action === 'read') return [structuredClone(options.workflow)]; if (options.workflowRequest) return options.workflowRequest(body, standaloneDatabase); throw Error('Unexpected workflow action'); } } });
   const hook = initializeCalendar(true, "operator");
