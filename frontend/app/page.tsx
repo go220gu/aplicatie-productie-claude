@@ -8,6 +8,7 @@ import { useDate } from '@/hooks/useDate';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useCalendarToday } from '@/hooks/useCalendarToday';
 import { ordoneaza, preferinteZi, sectiuniZi, type DateZi, type PreferinteZi } from '@/lib/ziuaMea';
+import { machinesForOperator, type MachineTag } from '@/lib/machineCalendar';
 import { Avertizare, Buton, ButonLink, Dialog, Eticheta, Pagina, SeIncarca } from '@/components/ui/Baza';
 
 const LIMITA = 6;
@@ -24,11 +25,10 @@ export default function ZiuaMea() {
       pb.collection('comenzi_articole').getFullList<DateZi['articole'][number]>({ filter: 'comanda.status!="livrat" && comanda.status!="anulata"', fields: 'id,comanda,nume,cantitate,um,exclus,bt_necesar,bt_stare,etapa', ...o }),
       pb.collection('livrari').getFullList<DateZi['livrari'][number]>({ filter: 'stare!="anulata" && comanda.status!="livrat"', fields: 'id,comanda,data,stare,linii,adresa', ...o }),
       pb.collection('personal_tasks').getFullList<DateZi['sarcini'][number]>({ filter: pb.filter('user={:u} && done=false', { u: user.id }), fields: 'id,titlu,text,done,deadline', ...o }).catch(() => []),
-      pb.collection('global_tags').getFullList<{ id: string; nume: string; linked_operators: string[] | string }>({ filter: 'tip="utilaj"', fields: 'id,nume,linked_operators', ...o }),
+      pb.collection('global_tags').getFullList<MachineTag>({ filter: 'tip="utilaj" && activ=true', expand: 'linked_operators.user_associated', ...o }),
       pb.collection('agenti_vanzari').getFullList<{ id: string }>({ filter: pb.filter('user_account={:u}', { u: user.id }), fields: 'id', ...o }),
     ]);
-    const asociate = new Set((user.assigned_machines as string[] | undefined) || []);
-    return { cereri: c, randuri: r, comenzi, articole, livrari, sarcini, departamente: departamente.filter(d => asociate.has(d.id) || d.linked_operators?.includes(user.id)).map(d => d.nume), agentiMei: agenti.map(a => a.id) };
+    return { cereri: c, randuri: r, comenzi, articole, livrari, sarcini, departamente: machinesForOperator(departamente, user.id, user.assigned_machines || []), agentiMei: agenti.map(a => a.id) };
   } : null, ['cereri', 'cereri_departamente', 'comenzi', 'comenzi_articole', 'livrari', 'personal_tasks'], user?.id);
   const pref = preferinteZi(user?.preferinte);
   const sectiuni = useMemo(() => date && user ? ordoneaza(sectiuniZi({ ...date, azi, eu: user.id, roluri, module: z => can(z) !== 'none' }), preferinteZi(user.preferinte)) : [], [date, user, azi, roluri, can]);
@@ -47,7 +47,7 @@ export default function ZiuaMea() {
         <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3"><h2 className="text-sm font-semibold text-slate-900">{s.nume}<span className="ml-2 text-slate-500">{s.randuri.length}</span></h2><Link prefetch={false} href={s.toate} className="text-xs font-medium text-indigo-700 hover:underline">Vezi toate</Link></header>
         <ul className="divide-y divide-slate-100">{s.randuri.slice(0, tot ? undefined : LIMITA).map(r => <li key={r.id}><Link prefetch={false} href={r.href} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-slate-50"><span className="min-w-0"><span className="block truncate text-sm font-medium text-slate-900">{r.titlu}</span>{r.detaliu && <span className="block truncate text-xs text-slate-500">{r.detaliu}</span>}</span>{r.nota && <Eticheta ton={r.ton || 'slate'}>{r.nota}</Eticheta>}</Link></li>)}</ul>
         {s.randuri.length > LIMITA && <button type="button" className="w-full border-t border-slate-100 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50" onClick={() => setExtinse(e => tot ? e.filter(x => x !== s.id) : [...e, s.id])}>{tot ? 'Arată mai puține' : `Încă ${s.randuri.length - LIMITA}`}</button>}</section>; })}</div>
-      {libere.length > 0 && cuLucru.length > 0 && <p className="mt-1 flex items-start gap-2 text-sm text-slate-500"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600"/><span>Fără restanțe la: {libere.map(s => s.nume.charAt(0).toLowerCase() + s.nume.slice(1)).join(', ')}.</span></p>}
+      {libere.length > 0 && cuLucru.length > 0 && <p className="mt-4 flex items-start gap-2 text-sm text-slate-500"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600"/><span>Fără restanțe la: {libere.map(s => /^\p{Lu}\p{Ll}/u.test(s.nume) ? s.nume.charAt(0).toLowerCase() + s.nume.slice(1) : s.nume).join(', ')}.</span></p>}
       <footer className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-4"><Buton mic fel="discret" icon={SlidersHorizontal} onClick={() => setDialog({ ...pref, ordine: sectiuni.map(s => s.id) })}>Personalizează pagina</Buton><ButonLink mic fel="discret" icon={LayoutDashboard} href="/panou">Panoul echipei</ButonLink>{can('lista_comenzi') !== 'none' && <ButonLink mic fel="discret" icon={ClipboardList} href="/comenzi">Toate comenzile</ButonLink>}</footer></>}
     {dialog && <Dialog titlu="Personalizează „Ziua mea”" descriere="Alege ce vezi și în ce ordine. Setarea este numai pentru contul tău." onInchide={() => setDialog(null)} actiuni={<><Buton onClick={() => setDialog(null)}>Renunță</Buton><Buton fel="principal" onClick={() => void salveaza()}>Salvează</Buton></>}><ul className="space-y-1.5">{ordoneaza(sectiuni, dialog).map((s, i, l) => <li key={s.id} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2"><label className="flex flex-1 items-center gap-2.5 text-sm"><input type="checkbox" checked={!dialog.ascunse.includes(s.id)} onChange={() => setDialog(v => ({ ...v!, ascunse: v!.ascunse.includes(s.id) ? v!.ascunse.filter(x => x !== s.id) : [...v!.ascunse, s.id] }))}/>{s.nume}</label><button type="button" aria-label={`Mută ${s.nume} mai sus`} disabled={!i} className="p-1 text-slate-500 disabled:opacity-25" onClick={() => muta(i, -1)}><ArrowUp size={16}/></button><button type="button" aria-label={`Mută ${s.nume} mai jos`} disabled={i === l.length - 1} className="p-1 text-slate-500 disabled:opacity-25" onClick={() => muta(i, 1)}><ArrowDown size={16}/></button></li>)}</ul></Dialog>}
   </Pagina>;

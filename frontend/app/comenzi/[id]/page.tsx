@@ -467,7 +467,7 @@ function DetaliiComandaForm() {
       // if (!descriere.trim()) errors.push("Detalii"); // OPTIONAL ACUM
       if (esteComandaNoua && surveyRequirements.articles && liniiOferta.length === 0) errors.push("Articole"); 
       if (surveyRequirements.logistics && !tipLivrare) errors.push("Logistică");
-      if (errors.length > 0) { if (!prioritate || liniiOferta.length === 0) setActiveSection('general'); else if (surveyRequirements.logistics && !tipLivrare) setActiveSection('logistica'); save.failed(null, "⚠️ " + t("missing_fields_alert") + " " + errors.join(", ")); return; }
+      if (errors.length > 0) { if (!prioritate || liniiOferta.length === 0) setActiveSection('general'); else if (surveyRequirements.logistics && !tipLivrare) setActiveSection('logistica'); save.failed(null, "" + t("missing_fields_alert") + " " + errors.join(", ")); return; }
 
       const nextInProductie = forceInProduction !== undefined ? forceInProduction : inProductie;
       const ticket = save.begin({ ...formSnapshot, inProductie: nextInProductie });
@@ -478,7 +478,7 @@ function DetaliiComandaForm() {
           if (ibeeId.trim() && !isIbeeDuplicateCheckSkipped(ibeeId)) {
               const conflict = await findIbeeDuplicate(ibeeId, esteComandaNoua ? undefined : comandaId);
               if (conflict) {
-                  save.failed(ticket, `⛔ ${t("duplicate_ibee_msg")} #${ibeeId}!\n\n${t("client")}: ${conflict.client}\n${t("title")}: ${conflict.titlu}`);
+                  save.failed(ticket, `${t("duplicate_ibee_msg")} #${ibeeId}!\n\n${t("client")}: ${conflict.client}\n${t("title")}: ${conflict.titlu}`);
                   setSaving(false); return;
               }
           } else if (!ibeeId.trim()) {
@@ -486,7 +486,7 @@ function DetaliiComandaForm() {
               const existing = await pb.collection('comenzi').getList(1, 1, { filter: duplicateFilter });
               if (existing.totalItems > 0) {
                   const conflict = existing.items[0];
-                  save.failed(ticket, `⛔ ${t("duplicate_title_msg")} "${titlu}"!\n\n${t("client")}: ${conflict.client}\n\n${t("change_title_or_ibee")}`);
+                  save.failed(ticket, `${t("duplicate_title_msg")} "${titlu}"!\n\n${t("client")}: ${conflict.client}\n\n${t("change_title_or_ibee")}`);
                   setSaving(false); return;
               }
           }
@@ -522,7 +522,7 @@ function DetaliiComandaForm() {
                       detalii: t.detalii || ""
                   }));
               } catch (err) {
-                  console.error("❌ Eroare la serializare tranșe:", err);
+                  console.error("Eroare la serializare tranșe:", err);
                   transeSerialized = [];
               }
           } else {
@@ -1399,9 +1399,9 @@ function DetaliiComandaForm() {
                 </div>
 <div className="flex flex-wrap items-center justify-end gap-2"><OrderSheetTutorial key={comandaId} newOrder={esteComandaNoua} readOnly={isReadOnly} surveyOrder={isSurveyOrder}/><button onClick={() => { if (allowAppNavigation()) router.push('/comenzi'); }} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-300 hover:border-slate-400 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">← {t('back_btn')}</button>{!esteComandaNoua && (
                     <button data-tour="sheet-pdf" onClick={genereazaFisaComanda} disabled={generatingPdf} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-400 hover:border-slate-500 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">
-                        {generatingPdf ? '⏳...' : '📄 ' + t('sheet_btn')}
+                        {generatingPdf ? '⏳...' : '' + t('sheet_btn')}
                     </button>
-                )}{!isReadOnly && (<button data-tour="sheet-save" onClick={() => handleSave()} disabled={saving} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-blue-500 hover:border-blue-600 hover:bg-blue-50/50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">{saving ? '⏳...' : '💾 ' + t('save_btn')}</button>)}</div>
+                )}{!isReadOnly && (<button data-tour="sheet-save" onClick={() => handleSave()} disabled={saving} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-blue-500 hover:border-blue-600 hover:bg-blue-50/50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">{saving ? '⏳...' : '' + t('save_btn')}</button>)}</div>
 </div>
 <div data-tour="sheet-deadline" className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:grid-cols-2"><div>
                         <LabelReq text={t('status')} />
@@ -1473,7 +1473,7 @@ function DetaliiComandaForm() {
                     </div></div>{tipDeadline === 'in_transe' && (
                     <div className="mt-4 pt-4 border-t border-slate-200">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold text-slate-600 uppercase">📦 {t('transe_intermediate')}</span>
+                            <span className="text-xs font-bold text-slate-600 uppercase">{t('transe_intermediate')}</span>
                             {!isReadOnly && (
                                 <button 
                                     type="button"
@@ -1535,14 +1535,14 @@ function DetaliiComandaForm() {
                     <>
                         {isReadOnly ? (
                             ibeeId ? (
-                                <div className="flex items-center gap-1"><span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded border border-green-200 font-bold">✅ {ibeeId}</span>{ibeeLink && (<a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="bg-blue-50 text-blue-600 p-1 rounded border border-blue-200 hover:bg-blue-100 transition" title={t('open_ibee')}><ExternalLink size={14} /></a>)}</div>
+                                <div className="flex items-center gap-1"><span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded border border-green-200 font-bold">{ibeeId}</span>{ibeeLink && (<a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="bg-blue-50 text-blue-600 p-1 rounded border border-blue-200 hover:bg-blue-100 transition" title={t('open_ibee')}><ExternalLink size={14} /></a>)}</div>
                             ) : (
-                                <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded border border-yellow-200 font-bold">📄 {t('quote_badge')}</span>
+                                <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded border border-yellow-200 font-bold">{t('quote_badge')}</span>
                             )
                         ) : (
                             <div className="flex items-center gap-1 flex-wrap">
                                 <label className="text-xs font-bold text-slate-500 uppercase">IBEE</label>
-                                <input type="text" placeholder={t('quote_badge')} value={ibeeId} onChange={e => setIbeeId(e.target.value)} className="border border-slate-300 bg-white rounded px-2 py-1 w-24 text-sm font-mono font-bold text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" title={t('edit_ibee_hint') || 'Modifică numărul IBEE; salvează cu butonul 💾 pentru a actualiza peste tot (Gantt, operator, listă)'} />
+                                <input type="text" placeholder={t('quote_badge')} value={ibeeId} onChange={e => setIbeeId(e.target.value)} className="border border-slate-300 bg-white rounded px-2 py-1 w-24 text-sm font-mono font-bold text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" title={t('edit_ibee_hint') || 'Modifică numărul IBEE; salvează cu butonul pentru a actualiza peste tot (Gantt, operator, listă)'} />
                                 {ibeeId && <span className="text-slate-400 text-xs">→ Gantt, operator, listă se actualizează la Salvare</span>}
                                 {ibeeLink && <a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="bg-blue-50 text-blue-600 p-1 rounded border border-blue-200 hover:bg-blue-100 transition" title={t('open_ibee')}><ExternalLink size={14} /></a>}
                             </div>
@@ -1568,7 +1568,7 @@ function DetaliiComandaForm() {
                 )}
             </div>{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}</div></details>
 <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4">{!isSurveyOrder&&esteComandaNoua&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
-                        <div className="bg-slate-100 p-3 border-b"><span className="font-bold text-slate-700">📋 Articole <span className="text-red-500">*</span></span></div>
+                        <div className="bg-slate-100 p-3 border-b"><span className="font-bold text-slate-700">Articole <span className="text-red-500">*</span></span></div>
                         {/* Mobil: listă carduri */}
                         <div className="md:hidden p-3 space-y-3">
                             {liniiOferta.map((l, i) => (
@@ -1623,7 +1623,7 @@ function DetaliiComandaForm() {
                             {!isReadOnly && <button onClick={adaugaLinie} className="mt-4 text-sm text-blue-600 font-bold hover:underline">+ Adaugă rând</button>}
                         </div>
                     </div>}<div data-tour="sheet-details" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
-                        <div className="bg-slate-100 p-3 border-b font-bold text-slate-700 text-sm">📝 Detalii (Text Liber)</div>
+                        <div className="bg-slate-100 p-3 border-b font-bold text-slate-700 text-sm">Detalii (Text Liber)</div>
                         <div className="p-4 space-y-3">
                             <textarea 
                                 disabled={isReadOnly} 
@@ -1660,7 +1660,7 @@ function DetaliiComandaForm() {
                                 </div>
                             )}
                         </div>
-                    </div></div><div className="min-w-0">{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">💬 Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}{!esteComandaNoua && <div className="mt-4"><Istoric entitate="comanda" id={comandaId}/></div>}</div></div>
+                    </div></div><div className="min-w-0">{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}{!esteComandaNoua && <div className="mt-4"><Istoric entitate="comanda" id={comandaId}/></div>}</div></div>
 </OrderSheetPanel>
 {!isSurveyOrder&&!esteComandaNoua&&<OrderSheetPanel section="articole" active={activeSection}><ArticoleComanda comanda={comandaId} client={client} adresa={detaliiLivrare}/></OrderSheetPanel>}
 {!isSurveyOrder&&!esteComandaNoua&&can('costuri')!=='none'&&<OrderSheetPanel section="costuri" active={activeSection}><CosturiComanda comanda={comandaId}/></OrderSheetPanel>}
@@ -1669,12 +1669,12 @@ function DetaliiComandaForm() {
 </OrderSheetPanel>}
 <OrderSheetPanel section="productie" active={activeSection}>
 {!isSurveyOrder&&<ProductionReadiness orderId={comandaId} active={activeSection === 'productie'} draft={save.dirty} locale={locale} productionPath={manualPath} printPath={pathNasPrint} description={descriere} articleCount={liniiOferta.length} flux={statusFlux} plans={planificareResurse} onSection={setActiveSection} />}
-<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.production}</h2>{!isReadOnly && (<button disabled={saving} onClick={() => handleSave(!inProductie)} className={`rounded-full min-h-[2.25rem] md:min-h-[2.75rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ${inProductie ? 'border-amber-400 hover:border-amber-500 hover:bg-amber-50/50' : 'border-slate-400 hover:border-slate-500 hover:bg-slate-100'}`}>{inProductie ? '✅ ' + t('prod_btn') : '📅 ' + t('plan_btn')}</button>)}</div>
+<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.production}</h2>{!isReadOnly && (<button disabled={saving} onClick={() => handleSave(!inProductie)} className={`rounded-full min-h-[2.25rem] md:min-h-[2.75rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ${inProductie ? 'border-amber-400 hover:border-amber-500 hover:bg-amber-50/50' : 'border-slate-400 hover:border-slate-500 hover:bg-slate-100'}`}>{inProductie ? '' + t('prod_btn') : '' + t('plan_btn')}</button>)}</div>
 <div data-tour="sheet-flux" id="production-workflow-controls" className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 overflow-x-auto transition-shadow duration-200 hover:shadow-card-hover">
                 <div className="flex flex-col md:flex-row gap-4">
                     {/* ZONA 1: FLUX */}
                     <div className="flex-1 min-w-0">
-                        <h3 className="text-xs font-bold text-slate-400 uppercase mb-3 border-b pb-2 tracking-wider">🚦 {t('control_flux')}</h3>
+                        <h3 className="text-xs font-bold text-slate-400 uppercase mb-3 border-b pb-2 tracking-wider">{t('control_flux')}</h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-3 min-w-0">
                             <TaskLed nume={t('flux_grafica')} status={statusFlux['aprobare_grafica']} onChange={(s: StatusLed) => setStatusFlux({...statusFlux, 'aprobare_grafica': s})} comandaId={comandaId} titlu={titlu} isReadOnly={isReadOnly} t={t} />
                             <TaskLed nume={t('flux_proiectare')} status={statusFlux['proiectare']} onChange={(s: StatusLed) => setStatusFlux({...statusFlux, 'proiectare': s})} comandaId={comandaId} titlu={titlu} isReadOnly={isReadOnly} t={t} />
@@ -1691,13 +1691,13 @@ function DetaliiComandaForm() {
                 </div>
             </div>
 <div data-tour="sheet-tags" className="grid min-w-0 gap-4 lg:grid-cols-2"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
-                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">🏷️ Etichete</h3>
+                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Etichete</h3>
                         <div className="mb-4"><label className="text-xs font-bold text-slate-400 block mb-1">Departamente</label><SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder="Caută departament..." /></div>
                         <div><label className="text-xs font-bold text-slate-400 block mb-1">Persoane</label><SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder="Caută persoană..." /></div>
                     </div></div>
 </OrderSheetPanel>
 {!isSurveyOrder&&<OrderSheetPanel section="logistica" active={activeSection}><div className="max-w-4xl"><div className="bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 overflow-hidden min-w-0">
-                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">🚚 Logistică <span className="text-red-500">*</span></h3>
+                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Logistică <span className="text-red-500">*</span></h3>
                         <div className="flex flex-col gap-3 min-w-0">
                             <label className={`flex items-center cursor-pointer min-w-0 ${isReadOnly ? 'cursor-not-allowed' : ''}`}><input disabled={isReadOnly} type="radio" name="logistica" className="mr-2 shrink-0" checked={tipLivrare === 'livrare'} onChange={() => setTipLivrare('livrare')} /><span className="text-sm font-bold text-slate-700">Livrare</span></label>
                             {tipLivrare === 'livrare' && <div className="min-w-0 w-full pl-6 flex items-start gap-2"><textarea disabled={isReadOnly} className={`flex-1 min-w-0 max-w-full border p-2 text-sm bg-slate-50 box-border ${isReadOnly ? 'cursor-not-allowed' : ''}`} rows={2} value={detaliiLivrare} onChange={e => setDetaliiLivrare(e.target.value)} placeholder="Detalii livrare..." />{!isReadOnly && <button type="button" onClick={() => setAddressModalType('livrare')} className="shrink-0 p-2 text-slate-500 hover:bg-slate-100 rounded-lg border border-slate-200" title="Adresă pe hartă"><MapPin size={18} /></button>}</div>}

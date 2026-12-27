@@ -19,7 +19,7 @@ import Link from "next/link";
 import { usePermissions } from "@/hooks/usePermissions";
 import PageSkeleton from "@/components/ui/PageSkeleton";
 import { useLanguage } from "@/context/LanguageContext";
-import { FileDown } from 'lucide-react';
+import { FileDown, Search } from 'lucide-react';
 import { inferFactorFromFormatName } from "@/lib/magazieFormate";
 import { alertMaterialId, type StockAlert, type StockUser, type StockMovement, type StockLog } from '@/lib/warehouseRecords';
 import MagazieMaterialCard from "@/components/MagazieMaterialCard";
@@ -889,7 +889,7 @@ export default function PaginaMagazie() {
         {/* Header: pe mobil stivuit (titlu apoi butoane), pe desktop rând */}
         <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-4 md:mb-6 border-b border-slate-200 pb-4 md:pb-6">
           <div>
-            <div className="mb-1 flex items-center gap-2"><h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">📦 {t('magazie_title')}</h1><WarehouseTutorial readOnly={isReadOnly} editing={!!materialEditat} ready={!loading && !loadError && !bulkBusy}/></div>
+            <div className="mb-1 flex items-center gap-2"><h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">{t('magazie_title')}</h1><WarehouseTutorial readOnly={isReadOnly} editing={!!materialEditat} ready={!loading && !loadError && !bulkBusy}/></div>
             <p className="text-xs md:text-sm text-slate-500">{t('formats_stocks')}</p>
           </div>
           {!isReadOnly && (
@@ -911,7 +911,7 @@ export default function PaginaMagazie() {
                     value={searchTerm}
                     onChange={(e) => changeSearch(e.target.value)}
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">🔍</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg"><Search size={16} aria-hidden="true"/></span>
                 {searchTerm && (
                   <button 
                     onClick={() => changeSearch("")}
@@ -929,7 +929,7 @@ export default function PaginaMagazie() {
                 {!isReadOnly && (
                     <Link href="/setari/materiale" className="w-full md:w-auto">
                         <button className="w-full md:w-auto flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-lg shadow transition text-sm font-bold">
-                            ⚙️ {t('config_btn')}
+                            {t('config_btn')}
                         </button>
                     </Link>
                 )}
@@ -963,7 +963,7 @@ export default function PaginaMagazie() {
         {modAdaugare && !isReadOnly && (
           <div className="bg-gradient-to-br from-blue-50 to-white p-6 rounded-2xl shadow-card border-2 border-blue-200/80 mb-8 transition-shadow duration-200">
             <h3 className="text-lg font-bold mb-4 text-blue-900 flex items-center gap-2">
-              {modAdaugare === 'categorie' ? '📁 ' + t('add_category_title') : '📦 ' + t('add_material_title')}
+              {modAdaugare === 'categorie' ? '' + t('add_category_title') : '' + t('add_material_title')}
             </h3>
             <SaveFeedback {...creationSave} onDismiss={creationSave.clearMessage} />
             <fieldset disabled={creationSave.saving || partialCreated} className="min-w-0 disabled:opacity-70">
@@ -1005,7 +1005,7 @@ export default function PaginaMagazie() {
                 </div>
 
                 <div className="border-t border-blue-200 pt-4 mb-4">
-                  <h4 className="text-sm font-bold text-slate-700 mb-2">📏 Formate noi (opțional)</h4>
+                  <h4 className="text-sm font-bold text-slate-700 mb-2">Formate noi (opțional)</h4>
                   <p className="text-xs text-slate-500 mb-3">
                     Dimensiuni ca în aprovizionare (ex. 2050x3050). Factorul = câte {unitateNou} are un format; se poate completa automat la editare.
                   </p>
@@ -1021,7 +1021,7 @@ export default function PaginaMagazie() {
                 </div>
 
                 <div className="border-t border-blue-200 pt-4 mb-4">
-                  <h4 className="text-sm font-bold text-slate-700 mb-2">🔗 Asociere formate existente (opțional)</h4>
+                  <h4 className="text-sm font-bold text-slate-700 mb-2">Asociere formate existente (opțional)</h4>
                   <p className="text-xs text-slate-500 mb-3">Bifează formatele care se aplică acestui material (la fel ca în Configurare formate).</p>
                   {loadingFormatGroups ? <p className="text-slate-500 text-sm">Se încarcă formatele...</p> : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto p-2 bg-white rounded border border-slate-200">

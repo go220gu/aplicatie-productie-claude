@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera, Trash2, Settings } from 'lucide-react';
 import Image from "next/image";
 import React, { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -287,7 +288,7 @@ export default function MagazieMaterialCard({
                 title={isEditing ? t("close_edit") : t("edit_btn")}
                 className="px-1.5 py-1 text-[10px] border border-slate-200 text-slate-600 rounded hover:bg-blue-50 hover:text-blue-700"
               >
-                {isEditing ? "✕" : "⚙️"}
+                {isEditing ? "✕" : <Settings size={15} aria-hidden="true"/>}
               </button>
             )}
             <div
@@ -301,7 +302,7 @@ export default function MagazieMaterialCard({
               ) : m.imagine ? (
                 <Image unoptimized width={96} height={96} src={pb.files.getUrl(m, m.imagine)} alt="" className="w-full h-full object-cover" />
               ) : (
-                <span className="text-[8px] text-slate-300">📷</span>
+                <span className="text-[8px] text-slate-300"><Camera size={16} aria-hidden="true"/></span>
               )}
             </div>
           </div>
@@ -339,7 +340,7 @@ export default function MagazieMaterialCard({
                 title={t("delete_title")}
                 className="px-1.5 py-1 text-[10px] border border-red-100 text-red-600 rounded hover:bg-red-50"
               >
-                🗑️
+                <Trash2 size={16} aria-hidden="true"/>
               </button>
             )}
           </div>
@@ -426,7 +427,7 @@ export default function MagazieMaterialCard({
                                 aria-label={`Șterge formatul ${fmtNume}`} onClick={() => onDeleteFormat(f.id)}
                                 className="text-red-400 hover:text-red-600 text-xs"
                               >
-                                🗑️
+                                <Trash2 size={16} aria-hidden="true"/>
                               </button>)}</div>
                         <div className="text-[10px] text-slate-400 truncate">
                           {describeFormatFactor(fmtNume, factor, um)}

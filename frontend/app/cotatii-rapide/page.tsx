@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetariFirma } from '@/lib/setariFirma';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles, Send, Paperclip, FolderOpen, Save, SlidersHorizontal, RotateCcw, Settings, LoaderCircle, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -56,7 +57,8 @@ function Workspace({ userId }: { userId: string }) {
   const [sidebarOpen, setSidebarOpen] = useState(true), [chatOpen, setChatOpen] = useState(true);
   const [draft, setDraft] = useState<QuickDraft>(EMPTY_QUICK_DRAFT), [history, setHistory] = useState<QuoteMessage[]>([]), [ready, setReady] = useState(false);
   const [prompt, setPrompt] = useState(''), [files, setFiles] = useState<File[]>([]), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true);
-  const [currency, setCurrency] = useState<Currency>('EUR'), [rate, setRate] = useState(4.97), [reviewed, setReviewed] = useState(false);
+  const firma = useSetariFirma();
+  const [currency, setCurrency] = useState<Currency>('EUR'), [rateLocal, setRate] = useState<number | null>(null), rate = rateLocal ?? (firma?.curs || 4.97), [reviewed, setReviewed] = useState(false);
   const [quoteProducts, setQuoteProducts] = useState<StandardProduct[] | null>(null), [logo, setLogo] = useState(''), [costs, setCosts] = useState({ total: 0, requests: 0, unknown: 0 });
   const [textExport, setTextExport] = useState(false), [exporting, setExporting] = useState(false);
   const [rules, setRules] = useState<QuickQuoteRules>(DEFAULT_QUOTE_RULES), [rulesOpen, setRulesOpen] = useState(false);

@@ -2648,7 +2648,7 @@
     "help": "",
     "hidden": false,
     "id": "relation2539918609",
-    "maxSelect": 1,
+    "maxSelect": 999,
     "minSelect": 0,
     "name": "linked_operators",
     "presentable": false,

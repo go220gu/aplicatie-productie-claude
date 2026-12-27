@@ -16,6 +16,14 @@ onRecordUpdateRequest((e) => {
     for (const camp of u.CAMPURI_PROTEJATE_COMANDA) {
       if (JSON.stringify(e.record.get(camp)) !== JSON.stringify(original.get(camp))) throw new ForbiddenError('Rolul tău nu poate modifica datele comerciale ale comenzii.');
     }
+    // Operatorul își ordonează lucrul și raportează progresul; zilele le stabilește producția.
+    // Excepția este „Împinge”: lucrarea se mută mai târziu numai împreună cu alerta către responsabili.
+    const nou = u.json(e.record, 'planificare_resurse'), vechi = u.json(original, 'planificare_resurse');
+    for (const cheie of new Set([...Object.keys(nou), ...Object.keys(vechi)])) {
+      const a = nou[cheie], b = vechi[cheie], aceleasi = !!a && !!b && (a.start || '') === (b.start || '') && (a.end || '') === (b.end || '');
+      const impinsa = !!a && !!b && !!a.pending_postpone_alert && !!a.pending_postpone_alert.senderId && Date.parse(a.start) > Date.parse(b.start || 0);
+      if (!aceleasi && !impinsa) throw new ForbiddenError('Zilele lucrării sunt stabilite de producție.');
+    }
   }
   e.next();
 }, 'comenzi');

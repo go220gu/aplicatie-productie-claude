@@ -5,7 +5,7 @@ import { Comenzi } from '../comercial/comenzi';
 import type { Actor } from '../comercial/nucleu';
 
 /** Firmă fictivă, creată prin aceleași operații ca datele reale. Se recomandă numai pe o instalare de probă. */
-export async function dateDemonstrative(db: PocketBase) {
+export async function dateDemonstrative(db: PocketBase, departamente: string[]) {
   const parola = `Proba-${randomInt(1000, 9999)}${randomInt(1000, 9999)}`, zi = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
   const actori: Record<string, Actor> = {}, conturi: { nume: string; utilizator: string; rol: string }[] = [];
   for (const [utilizator, nume, rol, eticheta] of [['ana.popa', 'Ana Popa', 'vanzari', 'Vânzări'], ['mihnea.ene', 'Mihnea Ene', 'vanzari', 'Vânzări'], ['radu.stan', 'Radu Stan', 'proiectare', 'Proiectare'], ['ioana.dinu', 'Ioana Dinu', 'dtp', 'DTP'], ['victor.lupu', 'Victor Lupu', 'productie', 'Director producție'], ['maria.rusu', 'Maria Rusu', 'aprovizionare', 'Aprovizionare'], ['dan.matei', 'Dan Matei', 'operator', 'Operator'], ['sorin.toma', 'Sorin Toma', 'productie_hala', 'Producție hală']]) {
@@ -13,8 +13,8 @@ export async function dateDemonstrative(db: PocketBase) {
     actori[utilizator] = { id: u.id, nume, roluri: [rol], pb: db }; conturi.push({ nume, utilizator, rol: eticheta });
   }
   const ana = actori['ana.popa'], mihnea = actori['mihnea.ene'], radu = actori['radu.stan'], ioana = actori['ioana.dinu'], victor = actori['victor.lupu'], maria = actori['maria.rusu'], dan = actori['dan.matei'];
-  const etichete = await db.collection('global_tags').getFullList({ filter: 'tip="utilaj"', requestKey: null }), dep = (i: number) => etichete[i % Math.max(1, etichete.length)]?.nume as string | undefined;
-  if (etichete[0]) { for (const t of etichete.slice(0, 2)) await db.collection('global_tags').update(t.id, { linked_operators: [dan.id] }); await db.collection('users').update(dan.id, { assigned_machines: etichete.slice(0, 2).map(t => t.id) }); }
+  const etichete = (await db.collection('global_tags').getFullList({ filter: 'tip="utilaj"', requestKey: null })).sort((a, b) => departamente.indexOf(a.nume) - departamente.indexOf(b.nume)), dep = (i: number) => etichete[i % Math.max(1, etichete.length)]?.nume as string | undefined;
+  if (etichete[0]) await db.collection('users').update(dan.id, { assigned_machines: etichete.slice(0, 2).map(t => t.id) }, { requestKey: null });
   const clienti: Record<string, string> = {};
   for (const [nume, persoana_contact, telefon, adresa] of [['Cafeneaua Miraj', 'Elena Voicu', '0700 000 101', 'Str. Exemplu 12, Bucuresti'], ['Farmacia Verde Demo', 'Paul Iancu', '0700 000 102', 'Bd. Fictiv 8, Ploiesti'], ['AutoService Orion', 'Cristi Neagu', '0700 000 103', 'Str. Test 45, Pitesti'], ['Librăria Cuvântul', 'Oana Marin', '0700 000 104', 'Piata Model 3, Brasov'], ['Hotel Panorama Demo', 'Andrei Sava', '0700 000 105', 'Str. Proba 1, Sinaia']]) clienti[nume] = (await db.collection('clienti').create({ nume, persoana_contact, telefon, adresa }, { requestKey: null })).id;
   const materiale: Record<string, { id: string; format?: string }> = {};
@@ -54,6 +54,8 @@ export async function dateDemonstrative(db: PocketBase) {
   await plan(k2, [[2, 1, 1, 'idle', 0], [0, 2, 0, 'idle', 0]], 'in_lucru', 8); const a2 = await art(k2); await bt(a2[0].id); await bt(a2[1].id, false, 'Fontul trebuie să fie cel din manualul de identitate.');
   const k3 = await comanda(ana, 'AutoService Orion', 'Colantare două autoutilitare', [{ id: 'a', nume: 'Colantare parțială autoutilitară', cantitate: 2, um: 'buc', pret: 1450, cost: 820 }], 6, ['Colantări']); await db.collection('comenzi').update(k3, { status: 'in_lucru' }, { requestKey: null });
   const k4 = await comanda(mihnea, 'Farmacia Verde Demo', 'Afișe campanie sezon rece', [{ id: 'a', nume: 'Afiș A2 blueback', cantitate: 250, um: 'buc', pret: 6.5, cost: 3.1 }], 3, ['Print']); await plan(k4, [[0, -2, 1, 'running', 80]], 'in_productie', -1); await bt((await art(k4))[0].id, true);
+  const nevoi = (id: string, randuri: [string, string, number, string, number, string?][]) => db.collection('comenzi').update(id, { status_flux: { aprovizionare: 'in_curs' }, necesar_aprovizionare: randuri.map(([nume, format, cantitate, status, pret_unitate, furnizor], i) => ({ id: `${id.slice(0, 8)}${i}`, nume, format, cantitate, status, pret_unitate, furnizor: furnizor || '', observatii: '', link_achizitie: [] })) }, { requestKey: null });
+  await nevoi(k1, [['Profil aluminiu cant 100 mm', 'rolă 50 m', 1, 'comandat', 240, 'Plastic Distribuție Demo'], ['Sursă 12 V 100 W', 'buc', 2, 'stoc', 68]]); await nevoi(k2, [['Plexiglas opal 3 mm', '3050 × 2050', 2, 'necomandat', 750, 'Plastic Distribuție Demo'], ['Distanțiere inox', 'buc', 336, 'necomandat', 2.1]]); await nevoi(k3, [['Folie auto turnată', 'rolă 1,52 × 25 m', 1, 'comandat', 1850, 'Plastic Distribuție Demo']]);
   await sV.delegare({ rol: 'productie', delegat: radu.id, de_la: zi(20), pana_la: zi(27), motiv: 'Concediu' });
   await db.collection('personal_tasks').create({ user: ana.id, titlu: 'Trimite mostre de folie la Hotel Panorama', done: false, deadline: `${zi(1)} 12:00:00.000Z` }, { requestKey: null });
   await db.collection('notificari').getFullList({ requestKey: null }).then(async n => { for (let i = 0; i < n.length; i += 80) { const b = db.createBatch(); n.slice(i, i + 80).forEach((x, k) => { if ((i + k) % 3) b.collection('notificari').update(x.id, { citit: true }); }); await b.send({ requestKey: null }); } });

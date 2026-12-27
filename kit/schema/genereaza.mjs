@@ -29,7 +29,7 @@ migrate((app) => {
   const date = ${JSON.stringify(DATE_INITIALE)};
   app.importCollections(colectii, false);
   const s = app.settings();
-  s.batch.enabled = true; s.batch.maxRequests = 100; s.batch.timeout = 10;
+  s.batch.enabled = true; s.batch.maxRequests = 200; s.batch.timeout = 10;
   s.logs.maxDays = 14;
   app.save(s);
   for (const nume of Object.keys(date)) {

@@ -44,7 +44,7 @@ try {
   const schemas = JSON.parse(fs.readFileSync(path.join(root, 'pocketbase/workflow-issues/collection.json'), 'utf8').replace(/^\uFEFF/, ''));
   await admin.collections.create(schemas.find(item => item.name === 'workflow_issue_commits'));
   const manager = await admin.collection('users').create({ email: 'manager@example.invalid', password, passwordConfirm: password, roluri: ['sales', 'admin'] });
-  const planner = await admin.collection('users').create({ email: 'planner@example.invalid', password, passwordConfirm: password, roluri: ['sales', 'planner'] });
+  const planner = await admin.collection('users').create({ email: 'planner@example.invalid', name: 'Planificator', password, passwordConfirm: password, roluri: ['sales', 'planner'] });
   const viewer = await admin.collection('users').create({ email: 'viewer@example.invalid', password, passwordConfirm: password, roluri: ['viewer'] });
   await admin.collection('role_permissions').create({ role_id: 'planner', permissions: { calendar: 'edit' } });
   await admin.collection('role_permissions').create({ role_id: 'viewer', permissions: { calendar: 'view' } });
@@ -62,7 +62,7 @@ try {
   const change = async (key, prerequisites, view, actor = editor) => { view ||= await get(actor); return service.save(actor, { orderId: order.id, key, prerequisites, revision: view.revision, signature: view.signature }); };
   let view = await get(); assert.equal(view.revision, 0); assert.equal(view.states.Zund.state, 'none'); assert.equal(view.canEdit, true);
   const before = (await admin.collection('comenzi').getOne(order.id)).planificare_resurse;
-  view = await change('Zund', ['Epson']); assert.equal(view.states.Zund.state, 'waiting'); assert.equal(view.history[0].actorName, planner.email);
+  view = await change('Zund', ['Epson']); assert.equal(view.states.Zund.state, 'waiting'); assert.equal(view.history[0].actorName, 'Planificator');
   assert.deepEqual((await admin.collection('comenzi').getOne(order.id)).planificare_resurse, before, 'Dependency saves never replace scheduling/progress JSON');
   view = await change('Ambalare', ['Zund'], view); assert.equal(view.states.Ambalare.state, 'waiting'); assert.equal(view.states.Ambalare.waiting.length, 2, 'All upstream operations are checked');
   await assert.rejects(change('Epson', ['Ambalare'], view), error => error.status === 400 && error.message.includes('circuit'));

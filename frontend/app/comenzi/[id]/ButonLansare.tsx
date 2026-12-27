@@ -47,7 +47,7 @@ export default function ButonLansare({ comandaId, titlu }: { comandaId: string, 
       disabled={loading}
       className="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition flex items-center gap-2"
     >
-      {loading ? "Se procesează..." : "🚀 Lansează în Producție"}
+      {loading ? "Se procesează..." : "Lansează în Producție"}
     </button>
   );
 }

@@ -113,14 +113,12 @@ test('operator scanner ignores a late import and duplicate frames, then releases
 test('operator scan rejects invalid or unavailable quantities before changing stock', async () => {
   const writes = [], errors = [], events = [];
   const material = { id:'m', expand:{formate_via_material_id:[{id:'f',stoc:3,factor_conversie:2}]} };
-  const pb = {authStore:{model:{id:'u'}},collection:name=>({
-    update:async(id,data)=>writes.push([name,id,data['stoc+']]),
-    create:async data=>writes.push([name,data.format_id,data.cantitate]),
-    getOne:async()=>({...material,stoc_curent:1}),
-  })};
+  // Stocul se scade numai pe server, într-o singură tranzacție.
+  const pb = {authStore:{model:{id:'u'}},collection:()=>({getOne:async()=>({...material,stoc_curent:1})})};
+  const comercial = async (path,body)=>{writes.push([path,{...body}]);return {total:7};};
   async function submit(cantitate, saving=false) {
     const { handleSubmit } = handlers('app/operator/scan/page.tsx',['handleSubmit'],{
-      pb,material,formatId:'f',orderId:'order',cantitate,saving,
+      pb,comercial,material,formatId:'f',orderId:'order',cantitate,saving,
       setError:value=>errors.push(value),setStep:step=>events.push(step),setSaving:()=>{},
       checkMaterialStockAlerts:async(id,total)=>events.push([id,total]),
     });
@@ -131,7 +129,7 @@ test('operator scan rejects invalid or unavailable quantities before changing st
   assert.equal(writes.length,0);
   assert.equal(errors.filter(Boolean).length,5);
   await submit('2');
-  assert.deepEqual(writes,[['formate','f',-2],['stoc_miscari','f',2]]);
+  assert.deepEqual(writes,[['stoc/scade',{comanda:'order',format:'f',cantitate:2}]]);
   assert.deepEqual(events,[['m',7],'done']);
 });
 

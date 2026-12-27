@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const f = await request.formData(), date = JSON.parse(String(f.get('date') || '{}')), s = f.get('sigla'), db = await workflowServerAccess.administrator();
     const r = await configureaza(db, date, s instanceof File && s.size ? s : null);
     // Firma este deja configurată; o problemă la datele de probă nu anulează instalarea.
-    const demo = date.demo === true ? await dateDemonstrative(db).catch(e => { console.error('[demo]', e?.message, JSON.stringify(e?.response || '').slice(0, 1500)); return { eroare: 'Datele demonstrative nu au putut fi create complet.' }; }) : null;
-    return raspuns({ utilizator: r.utilizator, demo, adresa: request.headers.get('x-kit-adresa') || '' });
+    const demo = date.demo === true ? await dateDemonstrative(db, r.departamente).catch(e => { console.error('[demo]', e?.message, JSON.stringify(e?.response || '').slice(0, 1500)); return { eroare: 'Datele demonstrative nu au putut fi create complet.' }; }) : null;
+    return raspuns({ utilizator: r.utilizator, demo, adresa: request.headers.get('x-kit-retea') || '' });
   } catch (e) { return esec(e); }
 }

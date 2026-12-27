@@ -173,7 +173,7 @@ function LoginContent() {
             disabled={loading}
             className="flex items-center justify-center gap-2 w-full bg-indigo-600 text-white py-3 rounded-xl hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] transition-all duration-200 font-bold shadow-md shadow-blue-200/50 disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            {loading ? "⏳ " + t("checking") : t("log_in_btn")}{!loading && <ArrowRight size={17}/>}
+            {loading ? "" + t("checking") : t("log_in_btn")}{!loading && <ArrowRight size={17}/>}
           </button>
         </form>
         <AccountRecovery/>

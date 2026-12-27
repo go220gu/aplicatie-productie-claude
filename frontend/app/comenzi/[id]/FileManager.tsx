@@ -113,7 +113,7 @@ export default function FileManager({
             </div>
 
             <div className={compact ? "" : "pt-1 border-t border-slate-100"}>
-                <p className={labelClass}>🖨️ Adresă NAS fișiere print</p>
+                <p className={labelClass}>Adresă NAS fișiere print</p>
                 <div className="flex gap-2">
                     <input
                         type="text"

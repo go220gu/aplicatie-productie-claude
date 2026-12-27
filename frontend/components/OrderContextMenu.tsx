@@ -401,7 +401,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     };
     const cycleLed = async (key: string) => { if(isReadOnly || !orderData) return; const states = ['nepornit', 'in_curs', 'terminat', 'oprit']; const nextVal = states[(states.indexOf(orderData.status_flux?.[key] || 'nepornit') + 1) % states.length]; const newFlux = { ...orderData.status_flux, [key]: nextVal }; setOrderData(prev => prev ? { ...prev, status_flux: newFlux } : prev); await pb.collection('comenzi').update(orderId!, { status_flux: newFlux }); setHasChanges(true); };
     const getLedColor = (val: string) => { switch(val) { case 'terminat': return 'bg-green-500 border-green-600'; case 'in_curs': return 'bg-yellow-400 border-yellow-500'; case 'oprit': return 'bg-red-500 border-red-600'; default: return 'bg-slate-200 border-slate-300'; } };
-    const toggleGantt = async () => { if (!orderData) return; if (!orderData.in_productie) { if (orderData.tip_deadline === 'tbd' || (!orderData.termen_limita && orderData.tip_deadline !== 'in_transe')) { alert("⛔ " + t('cannot_plan_tbd')); return; } } const newVal = !orderData.in_productie; await pb.collection('comenzi').update(orderId!, { in_productie: newVal }); setOrderData({...orderData, in_productie: newVal}); setHasChanges(true); };
+    const toggleGantt = async () => { if (!orderData) return; if (!orderData.in_productie) { if (orderData.tip_deadline === 'tbd' || (!orderData.termen_limita && orderData.tip_deadline !== 'in_transe')) { alert("" + t('cannot_plan_tbd')); return; } } const newVal = !orderData.in_productie; await pb.collection('comenzi').update(orderId!, { in_productie: newVal }); setOrderData({...orderData, in_productie: newVal}); setHasChanges(true); };
     const updateLogisticsType = async (type: string) => { if (isReadOnly || !orderData) return; const updates: Partial<ListOrder> = { montaj: false, livrare_curier: false }; if (type === 'montaj') updates.montaj = true; else if (type === 'curier') updates.livrare_curier = true; else if (type === 'ridicare') updates.info_livrare = 'RIDICARE'; else if (type === 'livrare' && orderData.info_livrare === 'RIDICARE') updates.info_livrare = ''; await pb.collection('comenzi').update(orderId!, updates); setOrderData({...orderData, ...updates}); setHasChanges(true); };
     const updateLogisticsDetails = async (text: string) => { if (isReadOnly || !orderData) return; const field = orderData.montaj ? 'info_montaj' : 'info_livrare'; await pb.collection('comenzi').update(orderId!, { [field]: text }); setOrderData({...orderData, [field]: text}); setHasChanges(true); };
     const currentLogisticsType = orderData?.montaj ? 'montaj' : orderData?.livrare_curier ? 'curier' : (orderData?.info_livrare === 'RIDICARE' ? 'ridicare' : 'livrare');
@@ -440,7 +440,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 <>
                                     <div className="flex justify-between items-start gap-2 mb-1.5">
                                         <div className="flex flex-col overflow-hidden flex-1 min-w-0">
-                                            <span className="font-bold truncate text-sm">{isMachine ? `🚜 ${machineKey}` : orderData.client}</span>
+                                            <span className="font-bold truncate text-sm">{isMachine ? `${machineKey}` : orderData.client}</span>
                                             {!isMachine && <span className="text-[10px] text-slate-300 truncate">{orderData.titlu}</span>}
                                             {orderData.ibee_id && <span className="text-[9px] font-mono text-yellow-400">#{orderData.ibee_id}</span>}
                                         </div>
@@ -530,7 +530,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
 
                                 {/* SECTIUNE GANTT */}
                                 {isMachine && !isReadOnly && (
-                                    <MenuSection id="gantt_actions" title={"🔧 " + t('gantt_actions')} defaultOpen={true} visible={visibleSections.gantt_actions}>
+                                    <MenuSection id="gantt_actions" title={"" + t('gantt_actions')} defaultOpen={true} visible={visibleSections.gantt_actions}>
                                         <div className="grid grid-cols-2 gap-2">
                                             {onSplitMachine && (
                                                 <button onClick={() => { onSplitMachine(machineKey!); onClose(); }} className="flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-1.5 rounded text-xs font-bold hover:bg-blue-100 border border-blue-100 justify-center">
@@ -550,14 +550,14 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 )}
 
                                 {showMoveControls && visibleSections.time && (
-                                    <MenuSection id="time" title={"📅 " + t('time_change')} defaultOpen={false} visible={visibleSections.time}>
+                                    <MenuSection id="time" title={"" + t('time_change')} defaultOpen={false} visible={visibleSections.time}>
                                             <div className="grid grid-cols-2 gap-2 mb-2"><button onClick={() => shiftTime(-1)} className="bg-white border hover:bg-slate-100 rounded py-1 text-xs font-bold text-slate-700">« {t('day_back')}</button><button onClick={() => shiftTime(1)} className="bg-white border hover:bg-slate-100 rounded py-1 text-xs font-bold text-slate-700">{t('day_forward')} »</button></div>
                                             <div className="grid grid-cols-2 gap-2"><button onClick={() => extendTime(-1)} className="bg-white border hover:bg-red-50 rounded py-1 text-xs font-bold text-red-600 border-red-100">{t('shorten')}</button><button onClick={() => extendTime(1)} className="bg-white border hover:bg-green-50 rounded py-1 text-xs font-bold text-green-600 border-green-100">{t('extend')}</button></div>
                                     </MenuSection>
                                 )}
 
                                 {!isMachine && inactiveMachines.length > 0 && !isReadOnly && onActivateMachine && (
-                                    <MenuSection id="available_machines" title={`🚜 ${t('machines_available')} (${inactiveMachines.length})`} defaultOpen={false} visible={visibleSections.available_machines}>
+                                    <MenuSection id="available_machines" title={`${t('machines_available')} (${inactiveMachines.length})`} defaultOpen={false} visible={visibleSections.available_machines}>
                                             <div className="flex flex-wrap gap-1">
                                                 {inactiveMachines.map(m => ( <button key={m} onClick={() => handleActivate(m)} className="px-2 py-1 rounded text-white text-[10px] font-bold shadow-sm flex items-center gap-1 hover:opacity-80" style={{ backgroundColor: machineColors[m] || '#94a3b8' }}> + {m} </button> ))}
                                             </div>
@@ -565,7 +565,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 )}
 
                                 {!isMachine && !isReadOnly && (
-                                    <MenuSection id="gantt_quick_machine" title={`📅 ${t('gantt_quick_machine')}`} defaultOpen={false} visible={visibleSections.gantt_quick_machine}>
+                                    <MenuSection id="gantt_quick_machine" title={`${t('gantt_quick_machine')}`} defaultOpen={false} visible={visibleSections.gantt_quick_machine}>
                                         {machinesNotInGantt.length === 0 ? (
                                             <p className="text-[10px] text-slate-400 leading-snug">
                                                 {machinesOnOrder.length === 0
@@ -595,7 +595,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 )}
 
                                 {!isMachine && visibleSections.file_storage && (
-                                    <MenuSection id="file_storage" title={`📂 ${t('file_storage_section')}`} defaultOpen={false} visible={visibleSections.file_storage}>
+                                    <MenuSection id="file_storage" title={`${t('file_storage_section')}`} defaultOpen={false} visible={visibleSections.file_storage}>
                                         <FileManager
                                             comandaId={orderId}
                                             initialManualPath={orderData?.manual_path || ''}
@@ -607,7 +607,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 )}
 
                                 {!isMachine && !isReadOnly && (
-                                    <MenuSection id="tags" title={"🏷️ " + t('quick_tags')} defaultOpen={false} visible={visibleSections.tags}>
+                                    <MenuSection id="tags" title={"" + t('quick_tags')} defaultOpen={false} visible={visibleSections.tags}>
                                             <OrderQuickTags key={orderData.id} order={orderData} tags={allTagsList}
                                                 save={async (field, name) => {
                                                     const target = orderData.id;
@@ -628,7 +628,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                     </MenuSection>
                                 )}
 
-                                <MenuSection id="planning" title={"📝 " + t('planning_info')} defaultOpen={false} visible={visibleSections.planning}>
+                                <MenuSection id="planning" title={"" + t('planning_info')} defaultOpen={false} visible={visibleSections.planning}>
                                     <div className="space-y-2">
                                             <div className="flex justify-between items-center"><span className="text-xs font-bold text-slate-500">{t('status')}:</span><select disabled={isReadOnly} value={orderData.status} onChange={(e) => updateField('status', e.target.value)} className="border rounded text-xs p-1 w-32 bg-white outline-none disabled:opacity-50">{statusList.map(s => <option key={s.id} value={s.slug}>{s.nume}</option>)}</select></div>
                                             <div className="flex justify-between items-center"><span className="text-xs font-bold text-slate-500">{t('priority')}:</span><select disabled={isReadOnly} value={orderData.prioritate} onChange={(e) => updateField('prioritate', e.target.value)} className="border rounded text-xs p-1 w-32 bg-white outline-none disabled:opacity-50">{priorityList.map(p => <option key={p.id} value={p.slug}>{p.nume}</option>)}</select></div>
@@ -646,7 +646,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
 
                                 {!isMachine && (
                                     <>
-                                    <MenuSection id="logistics" title={"🚚 " + t('logistics')} defaultOpen={false} visible={visibleSections.logistics}>
+                                    <MenuSection id="logistics" title={"" + t('logistics')} defaultOpen={false} visible={visibleSections.logistics}>
                                             <div className="space-y-2">
                                                 <select disabled={isReadOnly} value={currentLogisticsType} onChange={(e) => updateLogisticsType(e.target.value)} className="w-full border rounded text-xs p-1 bg-white outline-none font-bold">
                                                     <option value="livrare">{t('delivery_client')}</option>
@@ -660,7 +660,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                             </div>
                                     </MenuSection>
                                     {!isMachine && (
-                                    <MenuSection id="transport" title={"🚚 Transport"} defaultOpen={false} visible={visibleSections.transport}>
+                                    <MenuSection id="transport" title={"Transport"} defaultOpen={false} visible={visibleSections.transport}>
                                         <div className="space-y-2">
                                             <select value={transportVehicleId} onChange={(e) => setTransportVehicleId(e.target.value)} className="w-full border rounded text-xs p-1.5 bg-white outline-none font-medium">
                                                 <option value="">— Mașină —</option>
@@ -685,7 +685,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                         </div>
                                     </MenuSection>
                                     )}
-                                    <MenuSection id="flux" title={"🚦 " + t('flux_status')} defaultOpen={false} visible={visibleSections.flux}>
+                                    <MenuSection id="flux" title={"" + t('flux_status')} defaultOpen={false} visible={visibleSections.flux}>
                                             <div className="grid grid-cols-4 gap-2 text-center">
                                                 {LED_KEYS.map((led) => ( <div key={led.key} onClick={() => cycleLed(led.key)} className={`flex flex-col items-center p-1 rounded ${isReadOnly ? 'opacity-70 cursor-default' : 'cursor-pointer hover:bg-slate-100'}`}> <div className={`w-4 h-4 rounded-full border mb-1 ${getLedColor(orderData.status_flux?.[led.key])}`}></div> <span className="text-[9px] font-bold text-slate-600">{t(led.labelKey)}</span> </div> ))}
                                             </div>
@@ -693,7 +693,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                     </>
                                 )}
 
-                                <MenuSection id="quick_task" title={"⚡ " + t('quick_task')} defaultOpen={false} visible={visibleSections.quick_task}>
+                                <MenuSection id="quick_task" title={"" + t('quick_task')} defaultOpen={false} visible={visibleSections.quick_task}>
                                     <div className="flex gap-1 items-center">
                                         <input type="text" className="flex-1 border p-1 rounded text-xs outline-none focus:border-blue-400" placeholder={t('task_placeholder')} value={taskText} onChange={e => setTaskText(e.target.value)} onKeyDown={e => e.key === 'Enter' && !isSavingTask && handleAddTask()} disabled={isSavingTask} />
                                         <button onClick={handleAddTask} disabled={isSavingTask} className="px-2 rounded text-xs bg-green-500 text-white font-bold transition-all duration-300 w-8 h-7 flex justify-center items-center hover:bg-green-600"> {isSavingTask ? '...' : <PlusCircle size={14}/>} </button>
@@ -701,7 +701,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                     <p className="text-[9px] text-slate-400 mt-1">{t('quick_task_hint')}</p>
                                 </MenuSection>
 
-                                <MenuSection id="chat" title={"💬 " + t('communication')} defaultOpen={false} visible={visibleSections.chat}>
+                                <MenuSection id="chat" title={"" + t('communication')} defaultOpen={false} visible={visibleSections.chat}>
                                     <div className="flex gap-1 relative">
                                             <input ref={chatInputRef} type="text" className="flex-1 border border-slate-200 p-1.5 rounded-md text-xs outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200" placeholder={t('quick_message_placeholder')} value={msg} onChange={e => handleMsgChange(e.target.value)} onKeyDown={e => e.key === 'Enter' && !isSending && !messageSent && handleQuickMessage()} disabled={isSending || messageSent} />
                                             <button onClick={handleQuickMessage} disabled={isSending || messageSent} className={`px-2 rounded-md text-xs text-white font-bold transition w-8 flex justify-center items-center shrink-0 ${messageSent ? 'bg-green-500' : 'bg-blue-600 hover:bg-blue-700'}`}> {messageSent ? '✓' : '➤'} </button>
@@ -729,7 +729,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                       <button onClick={() => window.open(`/comenzi/${orderData.id}`, '_self')} className="text-blue-600 text-xs font-bold hover:underline">↗ {t('open_order')}</button>
                       {!isMachine && !isReadOnly && (source !== 'calendar_machine' || moreActions) && (
                           <button onClick={toggleGantt} className={`flex-1 text-xs font-bold px-2 py-1 rounded border text-center ${orderData.in_productie ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-600 border-green-200'}`}>
-                              {orderData.in_productie ? '⛔ ' + t('stop_gantt') : '📅 ' + t('start_gantt')}
+                              {orderData.in_productie ? '' + t('stop_gantt') : '' + t('start_gantt')}
                           </button>
                       )}
                 </div>

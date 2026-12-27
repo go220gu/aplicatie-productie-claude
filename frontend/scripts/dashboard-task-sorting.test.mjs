@@ -4,7 +4,7 @@ import ts from 'typescript';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const source = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/panou/page.tsx', import.meta.url), 'utf8');
 const start = source.indexOf("      if (taskSortMode === 'custom' && taskCustomOrder.length > 0)");
 const end = source.indexOf('      // Elimină duplicate după id', start);
 assert(start > 0 && end > start);

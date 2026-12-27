@@ -12,11 +12,11 @@
     'use strict';
 
     // --- CONFIGURARE ---
-    const PRODUCTION_APP_URL = "https://go220gu.com/comenzi/noua";
+    const PRODUCTION_APP_URL = "__VERTEX_ADRESA__/comenzi/noua";
 
     // --- CREARE BUTON PLUTITOR ---
     const btn = document.createElement('button');
-    btn.innerText = "Trimite în Vertex 🚀";
+    btn.innerText = "Trimite în Vertex";
     btn.style.position = 'fixed';
     btn.style.bottom = '20px';
     btn.style.right = '20px';

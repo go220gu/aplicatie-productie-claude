@@ -105,3 +105,28 @@ test('nimic din fluxul comercial nu se poate scrie direct în bază', async () =
   const c = await comanda(); for (const [col, id] of [['comenzi_articole', c.articol.id]]) await assert.rejects(p.ana.pb.collection(col).update(id, { cantitate: 1, revizie: 2 }));
   await assert.rejects(p.ana.pb.collection('oferte').create({ cerere: 'x' })); assert.equal((await p.opi.pb.collection('comenzi').getOne(c.id)).valoare_totala, undefined); assert.equal((await p.opi.pb.collection('comenzi_articole').getOne(c.articol.id)).pret_unitar, undefined);
 });
+
+test('S5 operatorul schimbă ordinea și progresul, dar nu zilele stabilite de producție', async () => {
+  const c = await comanda(), op = k.db.constructor, pb = new op(k.db.baseURL), plan = { CNC: { start: '2027-03-01T00:00:00.000Z', end: '2027-03-03T00:00:00.000Z', status: 'idle', calendar_slot: 2 } };
+  await k.db.collection('comenzi').update(c.id, { planificare_resurse: plan }); pb.authStore.save(p.opi.token, { id: p.opi.id, collectionName: 'users' });
+  await pb.collection('comenzi').update(c.id, { planificare_resurse: { CNC: { ...plan.CNC, status: 'running', progress: 30, day_order: { '2027-03-02': -1 } } } });
+  assert.equal((await una('comenzi', c.id)).planificare_resurse.CNC.day_order['2027-03-02'], -1);
+  for (const gresit of [{ CNC: { ...plan.CNC, end: '2027-03-09T00:00:00.000Z' } }, {}, { ...plan, Laser: plan.CNC }]) await assert.rejects(pb.collection('comenzi').update(c.id, { planificare_resurse: gresit }), e => e.status === 403);
+  // „Împinge” rămâne disponibil: mută mai târziu, cu alertă, niciodată mai devreme
+  const alerta = { senderId: p.opi.id }; await assert.rejects(pb.collection('comenzi').update(c.id, { planificare_resurse: { CNC: { ...plan.CNC, start: '2027-02-27T00:00:00.000Z', pending_postpone_alert: alerta } } }), e => e.status === 403);
+  await pb.collection('comenzi').update(c.id, { planificare_resurse: { CNC: { ...plan.CNC, start: '2027-03-02T00:00:00.000Z', end: '2027-03-04T00:00:00.000Z', pending_postpone_alert: alerta } } });
+  await assert.rejects(pb.collection('comenzi').update(c.id, { valoare_totala: 1 }), e => e.status === 403);
+});
+test('S6 necesar 16, comandat 20, recepții 12 și 8 fără pierderi la retrimitere', async () => {
+  const c = await comanda(), rand = { id: 'rand1', nume: 'Forex alb', format: 'buc', cantitate: 16, status: 'comandat' }; await k.db.collection('comenzi').update(c.id, { necesar_aprovizionare: [rand], status_flux: { aprovizionare: 'in_curs' } });
+  const { createProcurementReceiptsHandlers } = await import('../lib/server/procurementReceiptsHttp.ts'), h = createProcurementReceiptsHandlers(), semn = JSON.stringify(['rand1', 'Forex alb', 'buc', 16]);
+  const trimite = async (quantity, revision, operationId) => { const r = await h.POST(new Request(`http://localhost/api/procurement-receipts/${c.id}`, { method: 'POST', headers: { authorization: `Bearer ${p.sef.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ operationId, rowId: 'rand1', rowSignature: semn, revision, ordered: 20, quantity, reason: '' }) }), { params: Promise.resolve({ id: c.id }) }); return { s: r.status, d: await r.json() }; };
+  const a = await trimite(12, 0, 'a'.repeat(15)); assert.equal(a.s, 200, JSON.stringify(a.d)); const st = x => x.d.states?.rand1 || x.d.view?.states?.rand1; assert.equal(st(a).received, 12); assert.equal(st(a).ordered, 20);
+  assert.equal(st(await trimite(12, 0, 'a'.repeat(15))).received, 12); const b = await trimite(8, 1, 'b'.repeat(15)); assert.equal(b.s, 200, JSON.stringify(b.d)); assert.equal(st(b).received, 20);
+});
+test('S9 comanda urgentă pornește fără estimare și primește costurile ulterior', async () => {
+  const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [], deadline_tip: 'asap', deadline: '' })), o = await ok(p.ana, `cereri/${id}/oferta`);
+  await ok(p.ana, `oferte/${o.id}/salveaza`, { linii: [{ id: 'x', nume: 'Urgent', cantitate: 1, um: 'buc', pret: 500 }], cota_tva: 21, moneda: 'RON', versiune: 1 }); await ok(p.ana, `oferte/${o.id}/trimite`); await ok(p.ana, `oferte/${o.id}/raspuns`, { rezultat: 'acceptata' });
+  const c = await ok(p.ana, `cereri/${id}/comanda`); assert.equal((await una('comenzi', c.id)).prioritate, 'urgenta');
+  await ok(p.sef, `comenzi/${c.id}/cost`, { tip: 'manopera', nume: 'Montaj', cantitate: 2, um: 'ore', cost_unitar: 60 }); assert.equal((await toate('costuri_comanda', `comanda="${c.id}"`)).length, 1);
+});

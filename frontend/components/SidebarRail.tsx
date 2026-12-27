@@ -11,8 +11,10 @@ const icons = { dashboard: LayoutDashboard, requests: Inbox, deliveries: Truck, 
 // Meniul cu denumiri este implicit pe ecrane late; alegerea se ține minte pe calculator.
 const CHEIE = 'vertex-meniu-lat', EVENIMENT = 'vertex-meniu';
 const ascultaMeniu = (f: () => void) => { window.addEventListener(EVENIMENT, f); window.addEventListener('resize', f); return () => { window.removeEventListener(EVENIMENT, f); window.removeEventListener('resize', f); }; };
-function meniuLat() { if (window.innerWidth < 1100) return false; try { const v = localStorage.getItem(CHEIE); if (v) return v === '1'; } catch { /* preferință opțională */ } return window.innerWidth >= 1360; }
-function schimbaMeniul(lat: boolean) { try { localStorage.setItem(CHEIE, lat ? '1' : '0'); } catch { /* preferință opțională */ } window.dispatchEvent(new Event(EVENIMENT)); }
+// Calendarul și listele dense au nevoie de lățime: acolo meniul rămâne îngust până când utilizatorul alege altfel.
+const cheie = () => /^\/(calendar|productie|operator|hala|aprovizionare)(\/|$)|^\/comenzi\/?$/.test(window.location.pathname) ? `${CHEIE}-planificare` : CHEIE;
+function meniuLat() { if (window.innerWidth < 1100) return false; try { const v = localStorage.getItem(cheie()); if (v) return v === '1'; } catch { /* preferință opțională */ } return window.innerWidth >= (cheie() === CHEIE ? 1360 : 1720); }
+function schimbaMeniul(lat: boolean) { try { localStorage.setItem(cheie(), lat ? '1' : '0'); } catch { /* preferință opțională */ } window.dispatchEvent(new Event(EVENIMENT)); }
 
 export default function SidebarRail({ firma, sigla, items, pathname, label, admin, unread, hidden, onNavigate, scope, onAccount, accountOpen = false }: {
   firma?: string; sigla?: string | null; items: Item[]; pathname: string; label: (item: Item) => string; admin: boolean; unread: number; hidden: boolean; onNavigate: () => void; scope: string; onAccount?: (event: MouseEvent<HTMLButtonElement>) => void; accountOpen?: boolean;

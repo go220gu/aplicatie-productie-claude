@@ -1,4 +1,5 @@
 "use client";
+import { Folder } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import OpenExplorerButton from '@/components/OpenExplorerButton';
 
@@ -15,7 +16,7 @@ export default function ListaFisiereNAS(props: Props) {
     return <OrderFiles key={JSON.stringify([props.orderId,props.folderName,pb.authStore.record?.id])} {...props} editable={level === 'edit'} />;
 }
 
-function OrderFiles({orderId, folderName, nasIp = "192.168.0.41", editable}: Props & {editable:boolean}) {
+function OrderFiles({orderId, folderName, nasIp = "", editable}: Props & {editable:boolean}) {
     const [files, setFiles] = useState<{id:string;name:string;url:string}[]>([]);
     const [failure,setFailure] = useState(false);
     const [revision,refresh] = React.useReducer(n=>n+1,0);
@@ -32,8 +33,7 @@ function OrderFiles({orderId, folderName, nasIp = "192.168.0.41", editable}: Pro
     const activePath = currentSubfolder ? `${folderName}/${currentSubfolder}` : folderName;
     const normalizedFolder = activePath.replace(/\//g, '\\');
     
-    // Calea default (din imaginea ta)
-    const defaultLocalPath = `\\\\${nasIp}\\Fileserv\\!!!Test Aplicatie\\${normalizedFolder}`;
+    const defaultLocalPath = nasIp ? `\\\\${nasIp}\\${normalizedFolder}` : normalizedFolder;
     
     // Calea finala folosita pentru afisare si deschidere
     const finalLocalPath = useCustomPath ? customPathInput : defaultLocalPath;
@@ -79,7 +79,7 @@ function OrderFiles({orderId, folderName, nasIp = "192.168.0.41", editable}: Pro
         formData.append("path", currentSubfolder);
         try {
             const res = await fetch('/api/nas', { method: 'POST', headers:{Authorization:'Bearer ' + pb.authStore.token}, body: formData });
-            if (res.ok) { alert("✅ Fișier încărcat cu succes!"); refresh(); } else { alert("❌ Eroare la upload."); }
+            if (res.ok) { alert("Fișier încărcat cu succes!"); refresh(); } else { alert("Eroare la upload."); }
         } catch (err) { console.error(err); alert("Eroare conexiune."); } 
         finally { setUploading(false); e.target.value = ''; }
     };
@@ -87,22 +87,22 @@ function OrderFiles({orderId, folderName, nasIp = "192.168.0.41", editable}: Pro
     return (
         <div className="bg-slate-800 rounded-lg p-4 text-white text-sm shadow-inner flex flex-col h-full min-h-[300px]">
             <div className="flex justify-between items-center mb-4">
-                {currentSubfolder ? <button onClick={() => setCurrentSubfolder("")} className="text-xs bg-slate-600 hover:bg-slate-500 px-3 py-1 rounded flex items-center gap-1">⬅️ Înapoi</button> : <span className="text-xs font-bold text-slate-400">Structură Dosar</span>}
+                {currentSubfolder ? <button onClick={() => setCurrentSubfolder("")} className="text-xs bg-slate-600 hover:bg-slate-500 px-3 py-1 rounded flex items-center gap-1">Înapoi</button> : <span className="text-xs font-bold text-slate-400">Structură Dosar</span>}
                 <div className="bg-slate-700 p-1 rounded-lg inline-flex">
-                    <button onClick={() => setMode('web')} className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${mode === 'web' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}>🌍 Internet</button>
-                    <button onClick={() => setMode('local')} className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${mode === 'local' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}>🏢 Rețea</button>
+                    <button onClick={() => setMode('web')} className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${mode === 'web' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Internet</button>
+                    <button onClick={() => setMode('local')} className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${mode === 'local' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Rețea</button>
                 </div>
             </div>
             {mode === 'web' && (
                 <div className="flex flex-col flex-1 min-h-0 animate-in fade-in">
-                    {!currentSubfolder && <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">{SUBFOLDERS.map(sub => <button key={sub} onClick={() => {setFiles([]);setCurrentSubfolder(sub);}} className="bg-slate-700 hover:bg-blue-600 p-4 rounded-xl flex flex-col items-center gap-2 transition-all border border-slate-600 hover:border-blue-400"><span className="text-3xl">📁</span><span className="font-bold text-sm">{sub}</span></button>)}</div>}
+                    {!currentSubfolder && <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">{SUBFOLDERS.map(sub => <button key={sub} onClick={() => {setFiles([]);setCurrentSubfolder(sub);}} className="bg-slate-700 hover:bg-blue-600 p-4 rounded-xl flex flex-col items-center gap-2 transition-all border border-slate-600 hover:border-blue-400"><span className="text-3xl"><Folder size={16} aria-hidden="true"/></span><span className="font-bold text-sm">{sub}</span></button>)}</div>}
                     {currentSubfolder && (
                         <>
                             <div className="text-center text-slate-400 text-xs mb-2 font-mono border-b border-slate-700 pb-2">/{currentSubfolder}</div>
                             <div className="flex-1 overflow-y-auto custom-scrollbar mb-3 border border-slate-700 rounded p-2 bg-slate-900/50">
-                                {loading ? <div className="text-slate-400 text-center py-4">⏳ Se caută fișiere...</div> : failure ? <button onClick={refresh}>Lista nu a putut fi încărcată. Reîncearcă</button> : files.length === 0 ? <div className="text-slate-500 italic text-center py-4">Folder gol.</div> : <ul className="space-y-1">{files.map(f => <li key={f.id} className="p-1.5 truncate">{f.url?.startsWith('https://') ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-300">{f.name}</a> : f.name}</li>)}</ul>}
+                                {loading ? <div className="text-slate-400 text-center py-4">Se caută fișiere...</div> : failure ? <button onClick={refresh}>Lista nu a putut fi încărcată. Reîncearcă</button> : files.length === 0 ? <div className="text-slate-500 italic text-center py-4">Folder gol.</div> : <ul className="space-y-1">{files.map(f => <li key={f.id} className="p-1.5 truncate">{f.url?.startsWith('https://') ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-300">{f.name}</a> : f.name}</li>)}</ul>}
                             </div>
-                            {editable && <div className="pt-2 border-t border-slate-700"><label className={`block w-full text-center border-2 border-dashed border-slate-600 rounded-lg p-3 cursor-pointer hover:border-blue-500 hover:bg-slate-700 transition ${uploading ? 'opacity-50 pointer-events-none' : ''}`}><input type="file" className="hidden" onChange={handleFileUpload} /><span className="text-slate-400 text-xs font-bold">{uploading ? '⏳ Se încarcă...' : `📤 Upload în ${currentSubfolder}`}</span></label></div>}
+                            {editable && <div className="pt-2 border-t border-slate-700"><label className={`block w-full text-center border-2 border-dashed border-slate-600 rounded-lg p-3 cursor-pointer hover:border-blue-500 hover:bg-slate-700 transition ${uploading ? 'opacity-50 pointer-events-none' : ''}`}><input type="file" className="hidden" onChange={handleFileUpload} /><span className="text-slate-400 text-xs font-bold">{uploading ? 'Se încarcă...' : `Upload în ${currentSubfolder}`}</span></label></div>}
                         </>
                     )}
                 </div>
@@ -145,7 +145,7 @@ function OrderFiles({orderId, folderName, nasIp = "192.168.0.41", editable}: Pro
 
                     <div className="flex gap-3">
                         <button onClick={copyToClipboard} className={`px-4 py-2 rounded-lg font-bold shadow-md transition-all active:scale-95 flex items-center gap-2 ${copied ? 'bg-green-500' : 'bg-slate-600 hover:bg-slate-500'}`}>
-                            {copied ? '✅ Copiat!' : '📋 Copiază Calea'}
+                            {copied ? 'Copiat!' : 'Copiază Calea'}
                         </button>
                         
                         <OpenExplorerButton value={finalLocalPath} />

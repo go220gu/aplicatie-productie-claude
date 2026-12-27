@@ -6,7 +6,9 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 
 export function adreseRetea() {
-  return Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')).map(a => a.address);
+  // Întâi plăcile de rețea reale; adaptoarele mașinilor virtuale și VPN-urile nu sunt adresa căutată de colegi.
+  const virtual = /virtual|vethernet|vbox|vmware|hyper-v|docker|wsl|^br-|^veth|tailscale|zerotier|^tun|^tap|loopback/i, rang = a => (virtual.test(a.nume) ? 10 : 0) + (a.address.startsWith('192.168.') ? 0 : a.address.startsWith('10.') ? 1 : 2);
+  return Object.entries(os.networkInterfaces()).flatMap(([nume, l]) => (l || []).map(a => ({ ...a, nume }))).filter(a => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')).sort((a, b) => rang(a) - rang(b)).map(a => a.address);
 }
 export function certificat(date) {
   let forge; try { forge = createRequire(import.meta.url)('node-forge'); } catch { return null; }

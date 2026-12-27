@@ -46,7 +46,7 @@ test('all groups remain visible at independent limits, with order metadata and r
   const f = fixture(), value = await search.searchRecords(f.pb, ' PVC ', { orders: true, clients: true, materials: true });
   assert.equal(value.results.length, 35); assert.deepEqual(plain(value.errors), []);
   const groups = search.groupedResults([...value.results, ...search.searchPages(() => 'view', false)]);
-  assert.deepEqual(plain(groups.map(group => group.items.length)), [15, 10, 10, 15]);
+  assert.deepEqual(plain(groups.map(group => group.items.length)), [15, 10, 10, 17]);
   assert(groups.flatMap(group => group.items).some(item => item.url === '/aprovizionare/materiale-comandate'));
   const order = value.results[0]; assert.equal(order.number, '100'); assert.equal(order.status, 'În lucru'); assert.equal(order.subtitle, 'Client');
   assert.equal(value.results[15].url, '/clienti?client=client0');

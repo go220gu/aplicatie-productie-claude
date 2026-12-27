@@ -55,7 +55,7 @@ export default function AdminSettingsPage() {
             } else {
                 await pb.collection('app_settings').create(formData);
             }
-            alert("✅ " + t('admin_settings_saved'));
+            alert("" + t('admin_settings_saved'));
             window.location.reload(); 
         } catch (err) {
             alert(t('error_prefix') + ": " + (err instanceof Error ? err.message : String(err)));
@@ -66,7 +66,7 @@ export default function AdminSettingsPage() {
         <div className="flex min-h-screen bg-slate-50">
             <Sidebar />
             <main className="w-full md:ml-64 p-8">
-                <h1 className="text-2xl font-bold text-slate-800 mb-6">⚙️ {t('admin_settings_title')}</h1>
+                <h1 className="text-2xl font-bold text-slate-800 mb-6">{t('admin_settings_title')}</h1>
                 
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-2xl">
                     <form onSubmit={handleSave} className="space-y-6">

@@ -120,7 +120,7 @@ function OrderMaterials({ comandaId }: { comandaId: string }) {
       
       {/* --- COLOANA STANGA: NECESAR (Planificare) --- */}
       <div className="bg-white p-4 rounded shadow border border-slate-200">
-        <h3 className="font-bold text-slate-700 border-b pb-2 mb-4">📋 Necesar Estimativ</h3>
+        <h3 className="font-bold text-slate-700 border-b pb-2 mb-4">Necesar Estimativ</h3>
         
         {/* Lista Necesar */}
         <div className="mb-4 space-y-2">
@@ -173,7 +173,7 @@ function OrderMaterials({ comandaId }: { comandaId: string }) {
       {/* --- COLOANA DREAPTA: CONSUM (Executie) --- */}
       <div className="bg-white p-4 rounded shadow border border-red-100">
         <h3 className="font-bold text-slate-700 border-b pb-2 mb-4 flex justify-between">
-          ✂️ Consum Real
+          Consum Real
           <span className="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">Scade din Stoc!</span>
         </h3>
 

@@ -175,7 +175,7 @@ export const TableAprovizionare = ({
         setTransferringIdx(idx);
         try {
             const res = await transferPretToMagazie(row.nume, row.format || '', Number(row.pret_unitate), monedaPreturi);
-            if (res.ok) alert(`✅ ${res.message}`);
+            if (res.ok) alert(`${res.message}`);
             else alert(res.message);
         } catch (e) {
             console.error(e);

@@ -8,7 +8,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
-import { Save, Plus, Layers, RefreshCw, Trash2, Link as LinkIcon, X, Calculator } from 'lucide-react';
+import { Save, Plus, Layers, RefreshCw, Trash2, Link as LinkIcon, X, Calculator, LoaderCircle } from 'lucide-react';
 import TabProiectare from './TabProiectare';
 import { apel, mesajEroare } from '@/lib/apel';
 import { citesteSetariFirma } from '@/lib/setariFirma';
@@ -164,7 +164,7 @@ export default function PaginaEstimari() {
         } catch {}
     };
 
-    // ✅ FIX: Salvare Robusta Tiraj Calculat (Y)
+    // FIX: Salvare Robusta Tiraj Calculat (Y)
     const updateTirajEstimareDB = async (artId: string, val: number) => {
         try {
             // Actualizam UI instant
@@ -316,8 +316,8 @@ export default function PaginaEstimari() {
                         <div className="bg-white border-b border-slate-200 px-3 md:px-5 py-2 flex flex-wrap justify-between items-center gap-2 shrink-0">
                             <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto">
                                 {viewMode === 'item' && activeArticolId && (<><span className="text-xs font-bold text-slate-400 uppercase mr-2">Versiuni:</span><div className="flex items-center gap-1">{variante.map(v => (<div key={v.id} onClick={() => schimbaVarianta(v)} onDoubleClick={() => redenumesteVarianta(v.id, v.nume_varianta)} className={`group relative px-3 py-1.5 rounded-md text-xs font-bold border transition whitespace-nowrap flex items-center gap-1 cursor-pointer select-none ${currentVariantaId === v.id ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{v.selectata && <span>⭐</span>} {v.nume_varianta}{variante.length > 1 && (<span onClick={(e) => stergeVarianta(v.id, e)} className={`ml-2 p-0.5 rounded-full hover:bg-red-500 hover:text-white transition opacity-0 group-hover:opacity-100 ${currentVariantaId === v.id ? 'text-indigo-200' : 'text-slate-400'}`}><X size={10}/></span>)}</div>))}</div><button onClick={creeazaVariantaNoua} className="text-green-600 hover:bg-green-50 p-1 rounded"><Plus size={16}/></button></>)}
-                                {viewMode === 'oferta' && <span className="font-bold text-green-700 text-lg">💰 Centralizator Ofertă</span>}
-                                {viewMode === 'aprovizionare' && <span className="font-bold text-orange-700 text-lg">📦 Centralizator Aprovizionare</span>}
+                                {viewMode === 'oferta' && <span className="font-bold text-green-700 text-lg">Centralizator Ofertă</span>}
+                                {viewMode === 'aprovizionare' && <span className="font-bold text-orange-700 text-lg">Centralizator Aprovizionare</span>}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex items-center bg-yellow-50 px-2 py-1 rounded border border-yellow-200 text-xs gap-1"><span className="font-bold text-slate-500 hidden xl:inline">Curs:</span><input type="number" className="w-16 bg-transparent font-bold border-b border-slate-300 outline-none text-center" value={cursGlobal} onChange={(e) => handleCursChange(parseFloat(e.target.value))} onBlur={saveCursDB} /><button onClick={updateCursBNR} title="Actualizează Curs (API)" className="hover:text-blue-600 p-1 rounded hover:bg-yellow-100"><RefreshCw size={12}/></button><button onClick={copyLink} title="Copiază Link" className="hover:text-blue-600 p-1 rounded hover:bg-yellow-100 ml-1 border-l border-yellow-200"><LinkIcon size={12}/></button></div>
@@ -329,7 +329,7 @@ export default function PaginaEstimari() {
                         </div>
                         {viewMode === 'item' && activeArticolId && <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-2"><SaveFeedback {...save} onDismiss={save.clearMessage} cleanLabel="Consumuri fără modificări nesalvate" /></div>}
                         <div className="flex-1 min-h-0 overflow-hidden relative">
-                            {loadingZona && <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center"><div className="animate-spin text-indigo-600">⏳</div></div>}
+                            {loadingZona && <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center"><div className="animate-spin text-indigo-600"><LoaderCircle size={16} aria-hidden="true"/></div></div>}
                             {viewMode === 'item' && activeArticolId && (<TabProiectare data={estimareCurenta} updateData={setEstimareCurenta} stocMateriale={stocMateriale} stocFormate={stocFormate} proceseDefinite={proceseDefinite} clientInfo={clientInfo} numeArticol={currentArticolName} comandaDetalii={comandaDetalii} onMaterialAdded={refetchMateriale} />)}
                             {viewMode === 'oferta' && (<TabOfertare onEditArticle={id => void selecteazaArticol(id)} ref={tabOfertareRef} comandaId={comandaId} clientInfo={clientInfo} cursGlobal={cursGlobal} />)}
                             {viewMode === 'aprovizionare' && <TabAprovizionare />}

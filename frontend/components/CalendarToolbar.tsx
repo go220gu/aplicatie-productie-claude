@@ -18,7 +18,7 @@ export default function CalendarToolbar({ children, controls, shiftDown, readOnl
         <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded border border-slate-200 bg-white p-3 text-xs leading-relaxed shadow-lg">
           <p>Shift + drag pe zi vecină creează o clonă aliniată.</p>
           <p>Shift + drag de pe un departament pe altul deschide o copie pentru editare. Copia se creează când apeși Salvează.</p>
-          <p>✓: livrat · 📌: fixează sus · +: arată sâmbătă și duminică.</p>
+          <p>✓: livrat · pin: fixează sus · +: arată sâmbătă și duminică.</p>
           <p>Treci peste „În așteptare” sau un departament pentru a deschide sertarul.</p>
           <p>Click dreapta: meniu comandă · Ctrl/⌘ + hover: articole și observații.</p>
           <p>↗ pe cartonaș: trage în altă fereastră de calendar. Shift: clonă. Un slot ocupat este ocolit.</p>

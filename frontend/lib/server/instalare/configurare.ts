@@ -26,7 +26,7 @@ export async function configureaza(db: PocketBase, d: Record<string, unknown>, s
     if (parola.length < 8 || Buffer.byteLength(parola) > 71) throw eroare('Parola trebuie să aibă între 8 și 71 de caractere.');
     if (sigla && (sigla.size > 2 * 1048576 || !/^image\/(png|jpeg|webp|svg\+xml)$/.test(sigla.type))) throw eroare('Sigla trebuie să fie o imagine de cel mult 2 MB.');
     const alese = MODULE.map(m => m.id as string).filter(id => (Array.isArray(d.module) ? d.module : MODULE_IMPLICITE).includes(id) || id === 'comenzi');
-    const departamente = [...new Map(lista(d.departamente).map(x => text(x, 60).replace(/_/g, ' ')).filter(Boolean).map(x => [x.toLowerCase(), x])).values()].slice(0, 40);
+    const departamente = lista(d.departamente).map(x => text(x, 60).replace(/_/g, ' ')).filter((x, i, l) => x && l.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 40);
     const b = db.createBatch();
     b.collection('users').create({ login_name: utilizator, name: numeAdmin, nume_complet: numeAdmin, roluri: ['admin'], password: parola, passwordConfirm: parola, emailVisibility: false });
     departamente.forEach((x, i) => b.collection('global_tags').create({ nume: x, tip: 'utilaj', culoare: CULORI[i % CULORI.length], activ: true }));

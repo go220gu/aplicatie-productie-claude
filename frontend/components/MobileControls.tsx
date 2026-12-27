@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft, House } from 'lucide-react';
 import { allowAppNavigation } from '@/lib/saveFeedback';
 import { useRouter, usePathname } from "next/navigation";
 import NotificariBell from "./NotificariBell";
@@ -13,7 +14,7 @@ export default function MobileControls() {
   const { preferences } = useUiCustomization();
 
   // Nu arătăm butoanele pe login
-  if (pathname === "/login") return null;
+  if (pathname === "/login" || pathname === "/instalare" || pathname.endsWith("/tipar")) return null;
 
   return (
     // AM SCOS "md:hidden" -> Acum apare si pe PC, si pe Mobil
@@ -31,7 +32,7 @@ export default function MobileControls() {
         className="ui-home-control w-12 h-12 bg-blue-600 text-white rounded-full shadow-xl border-2 border-blue-500 flex items-center justify-center text-xl active:scale-95 transition-transform hover:scale-100 hover:bg-blue-700"
         title={`Pagina de start${preferences.shortcuts.home ? ` · ${shortcutLabel(preferences.shortcuts.home)}` : ''}`}
       >
-        🏠
+        <House size={16} aria-hidden="true"/>
       </button>
 
       {/* 3. Buton BACK (Jos) */}
@@ -40,7 +41,7 @@ export default function MobileControls() {
         className="ui-back-control w-12 h-12 bg-slate-700 text-white rounded-full shadow-xl border-2 border-slate-600 flex items-center justify-center text-xl active:scale-95 transition-transform hover:scale-100 hover:bg-slate-800"
         title={`Înapoi${preferences.shortcuts.back ? ` · ${shortcutLabel(preferences.shortcuts.back)}` : ''}`}
       >
-        ⬅️
+        <ArrowLeft size={16} aria-hidden="true"/>
       </button>
 
     </div>

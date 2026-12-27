@@ -169,7 +169,7 @@ export default function ConfigurareMateriale() {
                 
                 <div className="mb-6 flex justify-between items-center">
                     <div>
-                        <h1 className="text-2xl font-bold text-slate-800">⚙️ Configurare Formate</h1>
+                        <h1 className="text-2xl font-bold text-slate-800">Configurare Formate</h1>
                         <p className="text-sm text-slate-500">
                             Afișăm formatele unice. Duplicatele sunt grupate automat.
                         </p>
@@ -249,7 +249,7 @@ export default function ConfigurareMateriale() {
                                     disabled={saving}
                                     className="bg-green-600 hover:bg-green-700 text-white px-6 py-1 rounded text-sm font-bold shadow transition"
                                 >
-                                    {saving ? 'Se salvează...' : '💾 Salvează Modificări'}
+                                    {saving ? 'Se salvează...' : 'Salvează Modificări'}
                                 </button>
                             )}
                         </div>

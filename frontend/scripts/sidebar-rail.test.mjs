@@ -40,7 +40,7 @@ test('administration directory retains existing access restrictions',()=>{
 });
 
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'fragment'};
-const react={useCallback:fn=>fn,useState:value=>[value,()=>{}],useRef:()=>({current:null}),useEffect:()=>{},useLayoutEffect:()=>{}};
+const react={useCallback:fn=>fn,useState:value=>[value,()=>{}],useRef:()=>({current:null}),useEffect:()=>{},useLayoutEffect:()=>{},useSyncExternalStore:(_,read,server)=>server()};
 const {default:Rail}=load('../components/SidebarRail.tsx',{
   react,'react/jsx-runtime':jsx,'next/link':'a',
   '@/hooks/useSidebarScroll':{useSidebarScroll:()=>({scrollRef:{current:null},contentRef:{current:null}})},
@@ -74,6 +74,7 @@ test('mobile navigation and rail share filtering without restoring the large sid
     '@/hooks/usePermissions':{usePermissions:()=>({loading:false,can:zone=>zone==='magazie'?'none':'view'})},
     '@/context/LanguageContext':{useLanguage:()=>({t:key=>key,locale:'ro'})},
     '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences,ganttAllowed:false})},
+    '@/hooks/useIdentitate':{useIdentitate:()=>null},
     '@/hooks/useNotificationPermission':{useNotificationPermission:()=> 'default'},
     '@/hooks/useOperatorChatUnread':{useOperatorChatUnread:()=>({unreadUtilaje:[]})},
     '@/lib/uiCustomization':{NAV_ITEMS},

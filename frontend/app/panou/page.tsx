@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import pb, { safeUnsubscribe } from "@/lib/pocketbase";
 import Sidebar from "@/components/Sidebar";
 import OrderContextMenu from "@/components/OrderContextMenu";
-import { Plus, Filter, Briefcase, User, Clock, GripHorizontal, Users, History, Calendar, Trash2, ChevronDown, ChevronUp, ChevronLeft, Package, MoreVertical, Truck, Globe, AlertTriangle, Store, MapPin, Hammer, Layers, Settings, Highlighter, ListTodo, CheckSquare, Square } from 'lucide-react';
+import { Plus, Filter, Briefcase, User, Clock, GripHorizontal, Users, History, Calendar, Trash2, ChevronDown, ChevronUp, ChevronLeft, Package, MoreVertical, Truck, Globe, AlertTriangle, Store, MapPin, Hammer, Layers, Settings, Highlighter, ListTodo, CheckSquare, Square, Eye } from 'lucide-react';
 
 import MachineCalendarModal from "@/components/MachineCalendarModal";
 import PersonalTasks from "@/components/PersonalTasks";
@@ -905,8 +905,8 @@ export default function Dashboard() {
         
         <header className="ui-page-header ui-dashboard-header flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-slate-200 pb-6 mb-6 p-4 md:p-8 pt-16 md:pt-8">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1"><span>📅 {dateString}</span><span className="text-slate-300">|</span><span>⌚ {timeString}</span></div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{t('hello')}, {currentUser?.name || t('colleague')}! 👋</h1>
+            <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1"><span>{dateString}</span><span className="text-slate-300">|</span><span>⌚ {timeString}</span></div>
+            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{t('hello')}, {currentUser?.name || t('colleague')}</h1>
             <ActiveOnStrip />
           </div>
           <div className="flex gap-2 w-full md:w-auto">
@@ -939,7 +939,7 @@ export default function Dashboard() {
                                 <div className="flex justify-between items-center mb-4">
                                     <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 cursor-pointer hover:text-slate-700 transition" onClick={() => setIsCardsCollapsed(true)}><Globe size={16}/> {t('global_situation')} <span className="text-[10px]">▲</span></h3>
                                     <div className="flex gap-2">
-                                        {hiddenCardIds.length > 0 && (<button onClick={unhideAllCards} className="text-xs text-blue-600 hover:underline font-semibold">👁️ {t('show_all')} ({hiddenCardIds.length} {t('hidden')})</button>)}
+                                        {hiddenCardIds.length > 0 && (<button onClick={unhideAllCards} className="text-xs text-blue-600 hover:underline font-semibold">{t('show_all')} ({hiddenCardIds.length} {t('hidden')})</button>)}
                                         <button onClick={openNewCardModal} className="text-xs bg-white border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 shadow-sm transition">+ {t('new_card')}</button>
                                     </div>
                                 </div>
@@ -951,7 +951,7 @@ export default function Dashboard() {
                                                     <SortableItem key={card.id} id={card.id} className="h-full">
                                                         <div onClick={() => handleCardClick(card.id)} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 hover:shadow-card-hover transition-all duration-200 cursor-pointer group relative overflow-hidden select-none h-full pl-6">
                                                             <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500 rounded-l-xl"></div>
-                                                            <button onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleCardVisibility(e, card.id)} className="absolute top-2 right-6 text-slate-300 hover:text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('hide')}>👁️</button>
+                                                            <button onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleCardVisibility(e, card.id)} className="absolute top-2 right-6 text-slate-300 hover:text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('hide')}><Eye size={16} aria-hidden="true"/></button>
                                                             <button onClick={(e) => openEditCardModal(e, card)} className="absolute top-2 right-1 text-slate-300 hover:text-blue-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('configure')}><Settings size={14}/></button>
                                                             <div className="ml-2">
                                                                 <h4 className="text-slate-500 text-xs font-bold uppercase mb-1 flex items-center gap-2 truncate pr-6">{card.name || card.id}</h4>
@@ -978,7 +978,7 @@ export default function Dashboard() {
                                     <button type="button" onClick={() => setTasksSectionTab('done')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${tasksSectionTab === 'done' ? 'bg-green-600 text-white' : 'text-slate-300 hover:text-white'}`}>Done {doneTasks.length > 0 && <span className="ml-1 opacity-80">({doneTasks.length})</span>}</button>
                                 </div>
                                 <div className="flex flex-wrap gap-2 items-center">
-                                    {myTagName ? (<span className="text-[10px] bg-indigo-500 text-white px-2 py-0.5 rounded border border-indigo-400 font-bold flex items-center gap-1">👤 {myTagName}</span>) : (<span className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded">Fără Tag</span>)}
+                                    {myTagName ? (<span className="text-[10px] bg-indigo-500 text-white px-2 py-0.5 rounded border border-indigo-400 font-bold flex items-center gap-1">{myTagName}</span>) : (<span className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded">Fără Tag</span>)}
                                 </div>
                                 <div className="relative" ref={sortDropdownRef}>
                                     <button type="button" onClick={(e) => { e.stopPropagation(); setShowSortDropdown(!showSortDropdown); setShowStatusFilter(false); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-600/80 text-slate-200 hover:bg-slate-500 text-xs font-semibold transition" title="Sortează">
@@ -1018,7 +1018,7 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        {!myTagName && extraTrackedTags.length === 0 && pinnedOrderIds.size === 0 ? (<div className="bg-blue-50 border border-blue-100 rounded-lg p-6 text-center text-blue-800"><p>Nu ai un Tag asociat și nu urmărești niciun alt tag. Poți adăuga comenzi din Lista comenzi (meniu contextual → Sarcinile mele).</p></div>) : (tasksSectionTab === 'active' ? activeTasks : doneTasks).length === 0 ? (<div className="bg-green-50 border border-green-100 rounded-lg p-8 text-center text-green-800">{tasksSectionTab === 'done' ? '✓ Nicio comandă marcată ca terminată. Bifează comenzile din „Sarcinile mele” când le termini.' : '🎉 Ești liber! Nu sunt comenzi active pentru tag-urile selectate.'}</div>) : (
+                        {!myTagName && extraTrackedTags.length === 0 && pinnedOrderIds.size === 0 ? (<div className="bg-blue-50 border border-blue-100 rounded-lg p-6 text-center text-blue-800"><p>Nu ai un Tag asociat și nu urmărești niciun alt tag. Poți adăuga comenzi din Lista comenzi (meniu contextual → Sarcinile mele).</p></div>) : (tasksSectionTab === 'active' ? activeTasks : doneTasks).length === 0 ? (<div className="bg-green-50 border border-green-100 rounded-lg p-8 text-center text-green-800">{tasksSectionTab === 'done' ? '✓ Nicio comandă marcată ca terminată. Bifează comenzile din „Sarcinile mele” când le termini.' : 'Ești liber! Nu sunt comenzi active pentru tag-urile selectate.'}</div>) : (
                             <>
                                 {/* DESKTOP GRID */}
                                 <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -1045,7 +1045,7 @@ export default function Dashboard() {
                                                                 <div className="flex justify-between items-start gap-1 mb-1.5">
                                                                     <div className="flex gap-1 flex-wrap min-w-0">
                                                                         {task.ibee_id && (<span className="text-[9px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">#{task.ibee_id}</span>)}
-                                                                        {task.prioritate === 'urgent' && (<span className="text-[9px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase border border-red-200">🔥</span>)}
+                                                                        {task.prioritate === 'urgent' && (<span className="text-[9px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase border border-red-200">Urgent</span>)}
                                                                     </div>
                                                                     <div className="flex flex-col items-end shrink-0">
                                                                         {task.in_productie && (<span className="text-[8px] bg-emerald-100 text-emerald-700 px-1 py-0.5 rounded font-bold uppercase mb-0.5 border border-emerald-200">Planificat</span>)}

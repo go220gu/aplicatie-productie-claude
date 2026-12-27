@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- PocketBase files and local upload previews use runtime URLs. */
 "use client";
 
+import { citesteSetariFirma } from '@/lib/setariFirma';
 import { useEffect, useMemo, useState } from 'react';
 import { Save, X, ImagePlus } from 'lucide-react';
 import StandardProductConsumption from '@/components/StandardProductConsumption';
@@ -11,6 +12,7 @@ export default function StandardProductEditor({product,readOnly,materials,format
   imageUrl:(product:StandardProduct,name:string)=>string;onClose:()=>void;onSave:(data:ProductData,keep:string[],files:File[])=>Promise<void>;
 }) {
   const [data,setData]=useState<ProductData>(()=>product?structuredClone(product):newProduct());
+  useEffect(()=>{if(product)return;let viu=true;void citesteSetariFirma().then(f=>{if(viu&&f.curs)setData(d=>d.exchangeRate===newProduct().exchangeRate?{...d,exchangeRate:f.curs}:d);}).catch(()=>{});return()=>{viu=false;};},[product]);
   const [keep,setKeep]=useState(product?.images||[]);
   const [files,setFiles]=useState<File[]>([]);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[dirty,setDirty]=useState(false);

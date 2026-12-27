@@ -14,7 +14,7 @@ import { useOperatorChatUnread } from "@/hooks/useOperatorChatUnread";
 import { NAV_ITEMS } from "@/lib/uiCustomization";
 import { useUiCustomization } from "@/context/UiCustomizationProvider";
 import { machineAlertInfo } from "@/lib/machineAlerts";
-import { Settings, UserCheck, UserRound, Wrench, LogOut, X } from "lucide-react";
+import { Settings, UserCheck, UserRound, Wrench, LogOut, X, ArrowDown, ArrowUp } from "lucide-react";
 import SidebarRail from "./SidebarRail";
 import { useIdentitate } from "@/hooks/useIdentitate";
 import { sidebarLayoutStyles } from '@/lib/sidebarLayout';
@@ -239,7 +239,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
             <button type="button" aria-pressed={locale === 'en'} onClick={() => setLocale('en')} className={`flex-1 px-2 py-1.5 text-xs font-medium ${locale === 'en' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:bg-white'}`}>{t('lang_en')}</button>
           </div>
           <details className="ui-account-navigation" open><summary className="cursor-pointer px-2 py-2 text-xs font-semibold text-slate-500">Navigație</summary><nav aria-label="Navigație mobilă" className="grid grid-cols-2 gap-1">{visibleItems.map(item => <Link prefetch={false} key={item.id} href={item.path} onClick={closeOnMobile} data-sidebar-item={item.id} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-700 hover:bg-indigo-50"><span aria-hidden="true">{item.icon}</span><span>{itemLabel(item)}</span></Link>)}</nav></details>
-          <div className="flex items-center justify-between rounded-lg px-2 text-xs font-medium text-slate-600"><span>Notificări</span>{notificationCenter.enabled ? <NotificationCenterBell/> : <button type="button" aria-label="Notificări" onClick={() => { setShowNotifications(!showNotifications); setShowHistory(false); setIsOpen(false); }} className="rounded p-2 text-indigo-600">🔔 {notificari.filter(n => !n.citit).length || ''}</button>}</div>
+          <div className="flex items-center justify-between rounded-lg px-2 text-xs font-medium text-slate-600"><span>Notificări</span>{notificationCenter.enabled ? <NotificationCenterBell/> : <button type="button" aria-label="Notificări" onClick={() => { setShowNotifications(!showNotifications); setShowHistory(false); setIsOpen(false); }} className="rounded p-2 text-indigo-600">{notificari.filter(n => !n.citit).length || ''}</button>}</div>
           {unreadUtilaje.length > 0 && <details className="rounded-lg bg-amber-50 px-2 py-1 text-xs"><summary className="cursor-pointer py-1 font-medium text-amber-800">Mesaje necitite · {unreadUtilaje.length} departamente</summary><div className="flex flex-wrap gap-1 py-1">{unreadUtilaje.map(machine => <Link prefetch={false} key={machine} href={`/operator?utilaj=${encodeURIComponent(machine)}`} onClick={closeOnMobile} className="rounded border border-amber-200 bg-white px-2 py-1 text-amber-800">{machine}</Link>)}</div></details>}
           <div className="space-y-0.5 border-t border-slate-100 pt-1">
             <Link prefetch={false} href="/cont" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><UserRound size={16}/>{locale==='en'?'My account':'Contul meu'}</Link>
@@ -262,26 +262,26 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                             <button onClick={() => {setShowHistory(true);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('history')}</button>
                         </div>
                         <div className="flex gap-1 ml-auto mr-2">
-                            <button onClick={expandAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('expand_all')}>⬇️</button>
-                            <button onClick={collapseAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('collapse_all')}>⬆️</button>
+                            <button onClick={expandAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('expand_all')}><ArrowDown size={16} aria-hidden="true"/></button>
+                            <button onClick={collapseAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('collapse_all')}><ArrowUp size={16} aria-hidden="true"/></button>
                         </div>
                         <button onClick={() => setShowNotifications(false)} className="text-slate-500 p-1 text-lg font-bold">✕</button>
                     </div>
                     <div className="flex gap-2 pt-2 border-t border-slate-200">
-                        <button onClick={handleRequestPermission} className={`flex-1 text-[9px] font-bold py-2 rounded-xl border flex items-center justify-center gap-1 transition-all duration-200 ${permStatus==='granted' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100'}`}>{permStatus==='granted' ? '🔔 ' + t('notifications_active') : '🔔 ' + t('activate_notifications')}</button>
-                        <button onClick={deleteAllHistory} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-red-50 text-red-600 border-red-200 hover:bg-red-100 flex items-center justify-center gap-1 transition-all duration-200">🗑️ {t('delete_all_history')}</button>
+                        <button onClick={handleRequestPermission} className={`flex-1 text-[9px] font-bold py-2 rounded-xl border flex items-center justify-center gap-1 transition-all duration-200 ${permStatus==='granted' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100'}`}>{permStatus==='granted' ? '' + t('notifications_active') : '' + t('activate_notifications')}</button>
+                        <button onClick={deleteAllHistory} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-red-50 text-red-600 border-red-200 hover:bg-red-100 flex items-center justify-center gap-1 transition-all duration-200">{t('delete_all_history')}</button>
                         <button disabled={pushTestLoading || !userModel?.id} onClick={async () => {
                           setPushTestLoading(true);
                           try {
                             const origin = typeof window !== 'undefined' ? window.location.origin : '';
-                            const res = await fetch(origin + '/api/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token }, body: JSON.stringify({ notifications: [{ userId: userModel?.id, text: '📲 Test notificare push – dacă vezi asta pe ecran, push-urile funcționează.', link: '/' }] }) });
+                            const res = await fetch(origin + '/api/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token }, body: JSON.stringify({ notifications: [{ userId: userModel?.id, text: 'Test notificare push – dacă vezi asta pe ecran, push-urile funcționează.', link: '/' }] }) });
                             const data = await res.json();
                             if (data.error && res.status !== 200) alert(data.detail || data.error);
-                            else if (data.sent > 0) alert(`✅ Trimis pe ${data.sent} dispozitiv(e). Verifică telefonul (și ecranul de blocare).`);
-                            else alert(`⚠️ 0 push-uri trimise. Abonamente găsite: ${data.subscriptionsFound ?? '?'}. Deschide app-ul pe telefon, acordă permisiunea la notificări, reîncarcă pagina, apoi încearcă din nou.`);
+                            else if (data.sent > 0) alert(`Trimis pe ${data.sent} dispozitiv(e). Verifică telefonul (și ecranul de blocare).`);
+                            else alert(`0 push-uri trimise. Abonamente găsite: ${data.subscriptionsFound ?? '?'}. Deschide app-ul pe telefon, acordă permisiunea la notificări, reîncarcă pagina, apoi încearcă din nou.`);
                           } catch (e) { alert('Eroare: ' + (e instanceof Error ? e.message : String(e))); }
                           setPushTestLoading(false);
-                        }} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-1 transition-all duration-200 disabled:opacity-50" title={t('push_test_tooltip')}>📲 {t('push_test')}</button>
+                        }} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-1 transition-all duration-200 disabled:opacity-50" title={t('push_test_tooltip')}>{t('push_test')}</button>
                         {!showHistory && notificari.length > 0 && (<button onClick={markAllRead} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-white text-blue-600 border-blue-200 hover:bg-blue-50 flex items-center justify-center gap-1 transition-all duration-200">✓✓ {t('mark_all_read')}</button>)}
                     </div>
                 </div>

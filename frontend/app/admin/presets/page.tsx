@@ -1,4 +1,5 @@
 "use client";
+import { Pencil, Trash2 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
@@ -68,7 +69,7 @@ export default function ConfiguratorWorkflow() {
             <Sidebar />
             <main className="w-full md:ml-64 p-4 md:p-8 transition-all duration-300 pt-16 md:pt-8">
                 <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold text-slate-800">🛠️ {t('admin_presets_title')}</h1>
+                    <h1 className="text-2xl font-bold text-slate-800">{t('admin_presets_title')}</h1>
                     {!isEditing && <button onClick={handleNew} className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 font-bold">+ {t('preset_new_config')}</button>}
                 </div>
 
@@ -81,11 +82,11 @@ export default function ConfiguratorWorkflow() {
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">🏭 {t('preset_machines_processes')}</label>
+                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">{t('preset_machines_processes')}</label>
                                 <SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder={t('preset_add_machines')} />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">👤 {t('preset_people_included')}</label>
+                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">{t('preset_people_included')}</label>
                                 <SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder={t('preset_add_people')} />
                             </div>
                         </div>
@@ -100,8 +101,8 @@ export default function ConfiguratorWorkflow() {
                         {presets.map(p => (
                             <div key={p.id} className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 hover:shadow-md transition group relative">
                                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition flex gap-2">
-                                    <button onClick={() => handleEdit(p)} className="p-1 text-blue-500 bg-blue-50 rounded">✏️</button>
-                                    <button onClick={() => handleDelete(p.id)} className="p-1 text-red-500 bg-red-50 rounded">🗑️</button>
+                                    <button onClick={() => handleEdit(p)} className="p-1 text-blue-500 bg-blue-50 rounded"><Pencil size={16} aria-hidden="true"/></button>
+                                    <button onClick={() => handleDelete(p.id)} className="p-1 text-red-500 bg-red-50 rounded"><Trash2 size={16} aria-hidden="true"/></button>
                                 </div>
                                 <h3 className="font-bold text-lg text-slate-800 mb-2">{p.nume}</h3>
                                 <div className="flex flex-wrap gap-1 mb-2">

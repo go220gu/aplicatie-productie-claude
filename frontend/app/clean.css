@@ -149,7 +149,9 @@ html[data-rail-wide] .ui-rail-tab:is(:hover, :focus-visible) { background: #2134
 html[data-rail-wide] .ui-rail-tab[aria-current="page"] { background: #3659e3; color: #fff; }
 html[data-rail-wide] .ui-rail-label { opacity: 1; font-size: calc(13px * var(--rail-scale, 1)); }
 html[data-rail-wide] .ui-rail-bottom { left: 10px; right: 10px; align-items: stretch; gap: 1px; pointer-events: auto; padding-top: 8px; border-top: 1px solid #24385a; }
-@media print { .ui-rail, .ui-mobile-account { display: none !important; } main:not(main main) { margin-left: 0 !important; } }
+/* Meniul extins are deja „Ziua mea” mereu la vedere. */
+html[data-rail-wide] .ui-home-control { display: none; }
+@media print { .ui-quick-actions, .ui-rail, .ui-mobile-account { display: none !important; } main:not(main main) { margin-left: 0 !important; } }
 @media (prefers-reduced-motion: reduce) {
   .ui-rail-tab, .ui-rail-label, .ui-sidebar { transition: none !important; }
 }

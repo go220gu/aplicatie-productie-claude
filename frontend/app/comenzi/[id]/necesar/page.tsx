@@ -1,4 +1,5 @@
 "use client";
+import { Image as ImageIcon } from 'lucide-react';
 import PreviewImage from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -235,7 +236,7 @@ export default function PaginaNecesar() {
           }
       } catch (e) {
           console.error("Eroare fetch:", e);
-          alert("❌ Eroare de conexiune la serverul intern.");
+          alert("Eroare de conexiune la serverul intern.");
       } finally {
           setLoadingCurs(false);
       }
@@ -523,14 +524,14 @@ export default function PaginaNecesar() {
            </div>
         </div>
         <div className="flex gap-2">
-           <button onClick={genereazaPDF} className="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded text-sm font-bold shadow flex gap-2 items-center">🖨️ PDF</button>
+           <button onClick={genereazaPDF} className="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded text-sm font-bold shadow flex gap-2 items-center">PDF</button>
            
            {/* BUTON INAPOI/INCHIDE MODIFICAT */}
            <button onClick={handleCloseOrBack} className="px-3 py-2 text-slate-500 hover:bg-slate-100 rounded">
                 ← Înapoi / Esc
            </button>
 
-           <button onClick={handleSave} disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold shadow transition">{loading ? '⏳' : '💾 Salvează'}</button>
+           <button onClick={handleSave} disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold shadow transition">{loading ? 'Se salvează…' : 'Salvează'}</button>
         </div>
       </div>
 
@@ -618,7 +619,7 @@ export default function PaginaNecesar() {
                  <div key={`consum-${index}`} className="border border-slate-300 bg-white/80 rounded-md shadow-sm">
                      <div className="bg-slate-50 p-3 border-b border-slate-200 flex justify-between items-center">
                          <div className="text-sm font-bold text-slate-700">{item.nume || 'Item fără nume'}</div>
-                         <button onClick={()=>cloneazaNecesarInConsum(index)} className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded border border-orange-200 hover:bg-orange-200 font-bold">📋 Clonează</button>
+                         <button onClick={()=>cloneazaNecesarInConsum(index)} className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded border border-orange-200 hover:bg-orange-200 font-bold">Clonează</button>
                      </div>
                      <div className="p-2">
                         <table className="w-full text-sm mb-2">
@@ -676,7 +677,7 @@ export default function PaginaNecesar() {
                     </>
                 ) : (
                     <div className="text-center text-slate-500 select-none">
-                        <div className="text-5xl mb-4 opacity-30">🖼️</div>
+                        <div className="text-5xl mb-4 opacity-30"><ImageIcon size={16} aria-hidden="true"/></div>
                         <p className="font-bold">Nu există simulări</p>
                         <p className="text-sm">Dă click aici și apasă <span className="text-white border border-slate-600 px-1 rounded bg-slate-800">Ctrl+V</span></p>
                     </div>

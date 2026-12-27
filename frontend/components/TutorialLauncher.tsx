@@ -26,6 +26,10 @@ function TutorialInvitation({anchor,title,message,onStart,onLater,onRetry,allowP
   </aside>,document.body);
 }
 
+// „Mai târziu” la un ghid oprește invitațiile și pe celelalte pagini; semnul ? rămâne disponibil peste tot.
+const cheieAmanate=(userId:string)=>`ghiduri-amanate:${userId}`;
+const ghiduriAmanate=(userId:string)=>{try{return localStorage.getItem(cheieAmanate(userId))==='1';}catch{return false;}};
+
 export default function TutorialLauncher({tour,userId,enabled,anchorSelector,autoOffer=true,allowParentDialog=false}:{tour:TourDefinition;userId:string;enabled:boolean;anchorSelector?:string;autoOffer?:boolean;allowParentDialog?:boolean}){
   const button=useRef<HTMLButtonElement>(null);
   const [host,setHost]=useState<HTMLElement|null>(null);
@@ -44,7 +48,7 @@ export default function TutorialLauncher({tour,userId,enabled,anchorSelector,aut
     if(!enabled||!userId)return;
     let canceled=false;
     void requestTutorialProgress(userId,tour.id).then(progress=>{
-      if(!canceled)setState(previous=>({owner:userId,open:previous.owner===userId&&previous.open,offer:autoOffer&&!progress.dismissed&&!(previous.owner===userId&&previous.open),message:'',pending:null}));
+      if(!canceled)setState(previous=>({owner:userId,open:previous.owner===userId&&previous.open,offer:autoOffer&&!ghiduriAmanate(userId)&&!progress.dismissed&&!(previous.owner===userId&&previous.open),message:'',pending:null}));
     }).catch(()=>{if(!canceled)setState(previous=>previous.owner===userId?previous:{owner:userId,open:false,offer:false,message:'',pending:null});});
     const storage=(event:StorageEvent)=>{if(event.key===tutorialStorageKey(userId,tour.id)&&localTutorialProgress(userId,tour.id).dismissed)setState(previous=>previous.owner===userId?{...previous,offer:false}:previous);};
     window.addEventListener('storage',storage);

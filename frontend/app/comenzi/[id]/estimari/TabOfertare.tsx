@@ -110,10 +110,10 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                     formula_config: finalFormulaConfig
                 };
 
-                console.log("💾 SAVING PAYLOAD:", payload);
+                console.log("SAVING PAYLOAD:", payload);
 
                 await pb.collection('estimari').update(selectedCardId, payload);
-                alert("✅ Oferta salvată cu succes!");
+                alert("Oferta salvată cu succes!");
                 
                 // Refresh complet
                 await loadData(); 

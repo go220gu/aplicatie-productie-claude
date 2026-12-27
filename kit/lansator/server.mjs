@@ -33,7 +33,7 @@ export class Server {
     this.fisierProcese = path.join(date, 'procese.json');
   }
   async asculta() {
-    const poarta = { porturi: () => this.porturi, administrare: administrareInstalare(this) };
+    const poarta = { porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
     this.http = http.createServer({ requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
     await new Promise((ok, nu) => { this.http.once('error', nu); this.http.listen(this.config.port, () => ok()); });
     try {
@@ -48,7 +48,7 @@ export class Server {
   adrese() { return ['localhost', ...adreseRetea()].map(a => ({ adresa: `http://${a}:${this.config.port}`, sigura: this.https ? `https://${a}:${this.config.portSigur}` : null })); }
 
   executabil(nume) { return path.join(this.dosar, 'baza', WINDOWS ? `${nume}.exe` : nume); }
-  optiuniBaza() { return ['--dir', path.join(this.date, 'pb_data'), '--migrationsDir', path.join(this.dosar, 'baza', 'migrari')]; }
+  optiuniBaza() { return ['--dev=false', '--dir', path.join(this.date, 'pb_data'), '--migrationsDir', path.join(this.dosar, 'baza', 'migrari')]; }
   ruleazaBaza(...argumente) {
     return new Promise((ok, nu) => {
       const p = spawn(this.executabil('pocketbase'), [...argumente, ...this.optiuniBaza()], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); let text = '';
@@ -100,12 +100,13 @@ export class Server {
   async pornesteBaza() {
     this.jurnal('Pregătesc baza de date.');
     await this.ruleazaBaza('migrate', 'up');
+    // Contul serverului există înainte de pornire; altfel baza de date ar scrie în jurnal un link public de instalare.
+    { const { email, parola } = this.config.administratorBaza; await this.ruleazaBaza('superuser', 'upsert', email, parola); }
     const port = await portLiber();
     this.lanseaza('baza', this.executabil('pocketbase'), ['serve', '--http', `127.0.0.1:${port}`, '--hooksDir', path.join(this.dosar, 'baza', 'reguli'), '--automigrate=false', '--hooksWatch=false', ...this.optiuniBaza()], {});
     await this.asteapta('baza', `http://127.0.0.1:${port}/api/health`, 60);
     this.portBaza = port; this.token = null;
-    try { await this.autentificare(); }
-    catch { const { email, parola } = this.config.administratorBaza; await this.ruleazaBaza('superuser', 'upsert', email, parola); await this.autentificare(); }
+    await this.autentificare();
     this.porturi.baza = port;
   }
   async autentificare() {

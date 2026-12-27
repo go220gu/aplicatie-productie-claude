@@ -385,7 +385,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
             applyRangeBorder(31, 50, 'A', 'H');
             applyRangeBorder(55, 74, 'A', 'H');
 
-            // 4. ✅ INJECTARE DATE EXISTENTE
+            // 4. INJECTARE DATE EXISTENTE
             if (includeDataInTemplate) {
                 const writeData = (startRow: number, items: MaterialEstimare[], isProcess = false) => {
                     items.forEach((item, idx) => {
@@ -487,13 +487,13 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
             });
 
             updateData({ ...data, materiale: [...data.materiale, ...newMats], procese: [...data.procese, ...newProcs], ambalare: [...data.ambalare, ...newAmb] });
-            alert(`✅ Importat: ${newMats.length} mat, ${newProcs.length} proc, ${newAmb.length} amb.`);
+            alert(`Importat: ${newMats.length} mat, ${newProcs.length} proc, ${newAmb.length} amb.`);
         };
         reader.readAsBinaryString(file);
         }).catch(error => { console.error(error); alert('Importul Excel nu a putut fi incarcat. Reincearca.'); });
     };
 
-    // ✅ FIX: AICI ESTE MODIFICAREA PENTRU UPLOAD POZE
+    // FIX: AICI ESTE MODIFICAREA PENTRU UPLOAD POZE
     const handleFile = (file: File) => {
         if (!file.type.startsWith('image/')) return;
         
@@ -501,7 +501,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
         reader.onload = (e) => updateData({ 
             ...data, 
             imagine_referinta: e.target?.result as string, // Preview (Base64)
-            fisier_nou: file // ✅ Trimitem și fișierul brut către părinte pentru FormData
+            fisier_nou: file // Trimitem și fișierul brut către părinte pentru FormData
         });
         reader.readAsDataURL(file);
     };
@@ -555,7 +555,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
                 </div>
                 
                 <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
-                    <h3 className="text-sm font-bold text-slate-700 mb-2 uppercase">📝 Descriere Tehnică</h3>
+                    <h3 className="text-sm font-bold text-slate-700 mb-2 uppercase">Descriere Tehnică</h3>
                     <textarea 
                         className="shape-card w-full bg-slate-50 border p-2 text-sm min-h-[100px] outline-none focus:border-blue-400" 
                         placeholder="Detalii tehnice specifice..." 
@@ -573,7 +573,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
                     {data.imagine_referinta ? (
                         <>
                             <PreviewImage unoptimized width={1024} height={768} alt={numeArticol} src={data.imagine_referinta} className="w-auto h-auto max-h-60 object-contain rounded" />
-                            {/* ✅ FIX: Curățăm și fisierul brut la ștergere */}
+                            {/* FIX: Curățăm și fisierul brut la ștergere */}
                             <button onClick={() => updateData({...data, imagine_referinta: null, fisier_nou: null})} className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded shadow opacity-0 group-hover:opacity-100 transition"><Trash2 size={14}/></button>
                         </>
                     ) : (
@@ -588,15 +588,15 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
 
             <div className="flex-1 flex flex-col overflow-y-auto pr-2 pb-10">
                 <div className="mb-6">
-                    <TableSection title="📦 Materiale (MP / ML / Buc)" type="materiale" rows={data.materiale} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="blue" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
+                    <TableSection title="Materiale (MP / ML / Buc)" type="materiale" rows={data.materiale} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="blue" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.materiale, monedaTotalMat)} {monedaTotalMat}</div>
                 </div>
                 <div className="mb-6">
-                    <TableSection title="⚙️ Procese Tehnologice" type="procese" rows={data.procese} optionsMain={optiuniProcese} optionsSecondary={() => []} color="orange" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} />
+                    <TableSection title="Procese Tehnologice" type="procese" rows={data.procese} optionsMain={optiuniProcese} optionsSecondary={() => []} color="orange" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.procese, monedaTotalProc)} {monedaTotalProc}</div>
                 </div>
                 <div className="mb-6">
-                    <TableSection title="📦 Ambalare & Logistică" type="ambalare" rows={data.ambalare} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="slate" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
+                    <TableSection title="Ambalare & Logistică" type="ambalare" rows={data.ambalare} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="slate" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.ambalare, monedaTotalAmb)} {monedaTotalAmb}</div>
                 </div>
             </div>

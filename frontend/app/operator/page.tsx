@@ -14,12 +14,12 @@ import Link from 'next/link';
 import { markOperatorChatReadForAll } from '@/hooks/useOperatorChatUnread';
 import FileManager from '../comenzi/[id]/FileManager';
 import { sendFromRule } from '@/lib/notifications';
-import { Calendar as CalendarIcon, MessageSquare, AlertCircle, Download } from 'lucide-react';
+import { Calendar as CalendarIcon, MessageSquare, AlertCircle, Download, ChevronLeft, ChevronRight, House, TriangleAlert } from 'lucide-react';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import { useLanguage } from '@/context/LanguageContext';
 
 import OperatorChatWidget from "@/components/OperatorChatWidget";
-import { machineCarryoverInfo, machineHasProblem, operatorCompletionHistory, machinesForOperator, tasksForMachineOperator, type MachineOrder, type MachinePlan, type MachineTag } from "@/lib/machineCalendar";
+import { machineCarryoverInfo, machineExecutionRank, machineHasProblem, operatorCompletionHistory, machinesForOperator, tasksForMachineOperator, type MachineOrder, type MachinePlan, type MachineTag } from "@/lib/machineCalendar";
 import { useCalendarToday } from "@/hooks/useCalendarToday";
 import { postponeOperatorTask, reportOperatorProblem, resolvedProblemChange } from "@/lib/machineOperatorActions";
 import OperatorProgressControl from "@/components/OperatorProgressControl";
@@ -407,7 +407,7 @@ export default function OperatorInterface() {
                 for (const runningTask of tasksInCurs) {
                     const runningKey = runningTask._machineKey || selectedUtilaj;
                     if ((runningTask.id !== task.id || runningKey !== activeKey) && runningTask.planificare_resurse?.[runningKey]?.status === 'running') {
-                        await updateOrderInDb(runningTask, runningKey, 'paused', {}, `⏸️ Pauză automată (Operator a pornit altceva)`);
+                        await updateOrderInDb(runningTask, runningKey, 'paused', {}, `Pauză automată (Operator a pornit altceva)`);
                     }
                 }
             }
@@ -456,9 +456,9 @@ export default function OperatorInterface() {
     };
 
     const dependenciesEnabled=useAppFeature('operationDependencies');
-    const handleStart = (task: OperatorTask) => updateTaskStatus(task, 'running', {}, `▶️ Start lucru`);
-    const handlePause = (task: OperatorTask) => updateTaskStatus(task, 'paused', {}, `⏸️ Pauză`);
-    const handleFinish = (task: OperatorTask) => updateTaskStatus(task, 'finished', { progress: 100 }, `✅ Finalizat`);
+    const handleStart = (task: OperatorTask) => updateTaskStatus(task, 'running', {}, `Start lucru`);
+    const handlePause = (task: OperatorTask) => updateTaskStatus(task, 'paused', {}, `Pauză`);
+    const handleFinish = (task: OperatorTask) => updateTaskStatus(task, 'finished', { progress: 100 }, `Finalizat`);
     const handleReopen = (task: OperatorTask) => { if(confirm("Redeschizi?")) updateTaskStatus(task, 'paused', { progress: 90 }, `↩️ Redeschis`); }
     const handleProgress = (task: OperatorTask, delta: number) => { const plan = task.planificare_resurse || {}; const key = task._machineKey || Object.keys(plan).find(k => k === selectedUtilaj || k.startsWith(`${selectedUtilaj}_`)) || selectedUtilaj; const currentProg = Number(plan[key]?.progress) || 0; const newProg = Math.min(100, Math.max(0, currentProg + delta)); return updateTaskStatus(task, plan[key]?.status, { progress: newProg }, `Progres: ${newProg}%`); };
     const handleProblemReport = async (task: OperatorTask, description: string) => {
@@ -495,6 +495,13 @@ export default function OperatorInterface() {
     const getFolderActiv = (cmd: OperatorTask) => { const prefix = cmd.este_ferma ? (safeText(cmd.ibee_id) || 'IBEE') : 'Cotatie'; return `${prefix}_${safeText(cmd.client)}_${safeText(cmd.titlu)}`; };
     const getDisplayPath = (task: OperatorTask) => { if (task._standaloneTaskId) return task.manual_path || ''; if (task.manual_path) return task.manual_path; if (task.path_nas) return task.path_nas; if (!nasRoot || !task.client) return ''; return `${nasRoot}\\${task.client}\\${getFolderActiv(task)}`; };
     const getDisplayPathPrint = (task: OperatorTask) => (task.path_nas_print || '').trim();
+    // Ordinea din zi este la alegerea operatorului; zilele rămân cele stabilite de producție.
+    const faPrima = async (task: OperatorTask) => {
+        const zi = toLocalDateStr(currentDate), ranguri = tasksInCurs.map(t => { const p = t.planificare_resurse?.[t._machineKey || selectedUtilaj]; return p ? machineExecutionRank(p, zi) : 0; }), cheie = task._machineKey || selectedUtilaj, plan = task.planificare_resurse?.[cheie];
+        if (!plan) return;
+        try { await updateOrderInDb(task, cheie, plan.status, { day_order: { ...(plan.day_order || {}), [zi]: Math.min(0, ...ranguri) - 1 } }, `[${cheie}] Operatorul a pus lucrarea prima în ${zi.split('-').reverse().join('.')}`); showToast('Lucrarea este prima în listă.'); fetchTasks(); }
+        catch (e) { console.error(e); alert('Ordinea nu a putut fi salvată.'); }
+    };
     const changeDate = (d: number) => { const n = new Date(currentDate); n.setDate(n.getDate() + d); setCurrentDate(n); }
     const getStatusColor = (s?: string) => { if(s==='running') return 'border-l-green-500 bg-green-50'; if(s==='paused') return 'border-l-yellow-400 bg-yellow-50'; if(s==='problem') return 'border-l-red-600 bg-red-50'; if(s==='finished') return 'border-l-blue-500 bg-blue-50 opacity-60'; return 'border-l-slate-300'; };
     const getTaskInfo = (task: OperatorTask) => {
@@ -523,8 +530,8 @@ export default function OperatorInterface() {
                     <div className="absolute top-4 right-4 text-xs font-bold uppercase tracking-wider flex flex-col items-end gap-1">
                         {isHistory && <span className="text-slate-500">ISTORIC</span>}
                         {status === 'running' && !isHistory && <span data-ui-type="operatorStatus" className="text-green-600 animate-pulse">● RULEAZĂ</span>}
-                        {status === 'paused' && <span data-ui-type="operatorStatus" className="text-yellow-600">⏸ PAUZĂ</span>}
-                        {problemActive && <span data-ui-type="operatorStatus" className="text-red-600">⚠️ PROBLEMĂ</span>}
+                        {status === 'paused' && <span data-ui-type="operatorStatus" className="text-yellow-600">PAUZĂ</span>}
+                        {problemActive && <span data-ui-type="operatorStatus" className="text-red-600">PROBLEMĂ</span>}
                         {status === 'finished' && <span data-ui-type="operatorStatus" className="text-blue-600">✓ GATA</span>}
                     </div>
                     <div className="flex flex-wrap gap-2 mb-2 pr-16">
@@ -532,7 +539,7 @@ export default function OperatorInterface() {
                         <span data-ui-type="operatorNumber" className="bg-slate-200 text-slate-700 px-2 py-1 rounded text-xs font-mono font-bold"><WorkflowReference target={isHistory?undefined:task.id} fallback={task._standaloneTaskId ? 'TASK FĂRĂ COMANDĂ' : task.ibee_id || 'COTAȚIE'}/></span>
                         {viewOrderId&&<CalendarProductionIndicator orderId={viewOrderId} preferPendingRevision/>}
                         {!isHistory&&machineProductionTarget(task,activeKey)!==viewOrderId&&<CalendarProductionIndicator orderId={machineProductionTarget(task,activeKey)} preferPendingRevision scopeLabel="Task inițial"/>}
-                        {task.termen_limita && <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold" title="Deadline">📅 {new Date(task.termen_limita).toLocaleDateString('ro-RO')}</span>}
+                        {task.termen_limita && <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold" title="Deadline">{new Date(task.termen_limita).toLocaleDateString('ro-RO')}</span>}
                         {isRestanta && carryover && <span data-machine-carryover title={`Ultima zi planificată: ${carryover.plannedEnd}`} className="bg-orange-100 text-orange-800 border border-orange-300 px-2 py-1 rounded text-xs font-bold">{carryover.finished ? "Terminat cu întârziere" : "Reportată automat"} · {carryover.days} {carryover.days === 1 ? "zi" : "zile"} întârziere</span>}
                     </div>
                     <div className="my-2"><WorkflowJobHeading variant="operator" target={isHistory?undefined:task.id} title={task.titlu} client={task.client} number={task.ibee_id} standalone={!!task._standaloneTaskId}/></div>
@@ -560,7 +567,7 @@ export default function OperatorInterface() {
                     {isHistory ? (
                         <div className="col-span-4 flex gap-2">
                             {viewOrderId ? (
-                                <Link href={`/comenzi/${viewOrderId}`} className="flex-1 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 py-3 rounded-lg font-bold text-sm flex items-center justify-center gap-1">👁️ Vizualizează comanda</Link>
+                                <Link href={`/comenzi/${viewOrderId}`} className="flex-1 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 py-3 rounded-lg font-bold text-sm flex items-center justify-center gap-1">Vizualizează comanda</Link>
                             ) : (
                                 <span className="flex-1 py-3 text-center text-slate-400 text-sm">Comandă scoasă din planificare</span>
                             )}
@@ -568,8 +575,8 @@ export default function OperatorInterface() {
                     ) : (
                         <>
                             {status !== 'running' && status !== 'finished' && <button data-tour="operator-start-pause" onClick={() => handleStart(task)} className="bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-md text-xs font-bold">▶ START</button>}
-                            {status === 'running' && <button data-tour="operator-start-pause" onClick={() => handlePause(task)} className="bg-yellow-500 hover:bg-yellow-600 text-white py-1.5 rounded-md text-xs font-bold">⏸ PAUZĂ</button>}
-                            {status === 'finished' ? <button data-tour="operator-reopen" onClick={() => handleReopen(task)} className="col-span-2 bg-slate-200 text-slate-600 rounded-md py-1.5 font-bold text-xs">↩️ REDESCHIDE</button> : <><button aria-label="Marchează terminat" onClick={() => handleFinish(task)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-1.5 font-bold text-xs">Gata</button><button data-tour="operator-problem" aria-label={problemActive ? "Rezolvă problema" : "Raportează o problemă"} aria-pressed={problemActive} title={problemActive ? "Problema este activă; apasă pentru a o rezolva" : "Raportează o problemă"} onClick={() => { void toggleProblem(task); }} className={`rounded-md py-1 text-base font-bold ${problemActive ? "bg-red-600 text-white ring-2 ring-red-300" : "bg-red-100 text-red-600"}`}>⚠️</button></>}
+                            {status === 'running' && <button data-tour="operator-start-pause" onClick={() => handlePause(task)} className="bg-yellow-500 hover:bg-yellow-600 text-white py-1.5 rounded-md text-xs font-bold">PAUZĂ</button>}
+                            {status === 'finished' ? <button data-tour="operator-reopen" onClick={() => handleReopen(task)} className="col-span-2 bg-slate-200 text-slate-600 rounded-md py-1.5 font-bold text-xs">↩️ REDESCHIDE</button> : <><button aria-label="Marchează terminat" onClick={() => handleFinish(task)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-1.5 font-bold text-xs">Gata</button><button data-tour="operator-problem" aria-label={problemActive ? "Rezolvă problema" : "Raportează o problemă"} aria-pressed={problemActive} title={problemActive ? "Problema este activă; apasă pentru a o rezolva" : "Raportează o problemă"} onClick={() => { void toggleProblem(task); }} className={`rounded-md py-1 text-base font-bold ${problemActive ? "bg-red-600 text-white ring-2 ring-red-300" : "bg-red-100 text-red-600"}`}><TriangleAlert size={16} aria-hidden="true"/></button></>}
                             <details data-tour="operator-task-actions" className={`${status === 'finished' ? 'col-span-2' : ''} relative min-w-0 self-start rounded-md border border-slate-200 bg-white text-xs`}>
                                 <summary className="cursor-pointer select-none px-1.5 py-1.5 font-semibold text-slate-600">Acțiuni</summary>
                                 <div className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[calc(100vw-24px)] space-y-1 rounded-lg border border-slate-200 bg-white p-2 shadow-xl">
@@ -587,10 +594,11 @@ export default function OperatorInterface() {
                     </div>
                     )}
 
+                                    {status !== 'finished' && !!position && <button type="button" onClick={() => { void faPrima(task); }} className="block w-full rounded-lg px-2 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Fă-o prima azi</button>}
                                     {status !== 'finished' && !pendingPostpone && <button type="button" onClick={() => { void handlePostpone(task); }} className="block w-full rounded-lg bg-amber-50 px-2 py-2 text-left text-xs font-semibold text-amber-900 hover:bg-amber-100">Împinge în ziua următoare →</button>}
                                     {!task._standaloneTaskId && <>
                                         <button type="button" onClick={() => setSelectedOrderForFiles(task)} className="block w-full rounded-lg px-2 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Gestionare fișiere</button>
-                                        <Link href={`/operator/scan?orderId=${task.id}`} className="block rounded-lg px-2 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">📷 Scanează QR</Link>
+                                        <Link href={`/operator/scan?orderId=${task.id}`} className="block rounded-lg px-2 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Scanează QR</Link>
                                         <Link href={`/comenzi/${task.id}`} className="block rounded-lg px-2 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Vizualizează comanda</Link>
                                     </>}
                                     {task._standaloneTaskId && status === 'finished' && <p className="px-2 py-1 text-xs text-slate-500">Fișierele și detaliile sunt disponibile pe cartonaș.</p>}
@@ -618,12 +626,12 @@ export default function OperatorInterface() {
             <div className="flex flex-col gap-3 mb-6 bg-white p-3 md:p-4 rounded-xl shadow-sm border border-slate-200 sticky top-0 z-20">
                 <div className="flex flex-col md:flex-row md:flex-wrap xl:flex-nowrap justify-between items-stretch gap-3">
                     <div className="flex items-center gap-3 w-full md:w-auto shrink-0">
-                        <Link href={userHomePage(pb.authStore.record?.home_page)} className="text-3xl hover:scale-110 transition">🏠</Link>
+                        <Link href={userHomePage(pb.authStore.record?.home_page)} className="text-3xl hover:scale-110 transition"><House size={16} aria-hidden="true"/></Link>
                         <select data-tour="operator-machine" data-ui-type="operatorHeader" value={selectedUtilaj} onChange={handleUtilajChange} disabled={isMachineLocked} className={`text-lg md:text-xl font-bold bg-slate-50 border rounded-lg px-3 py-2 min-w-0 w-full md:w-auto ${isMachineLocked ? 'text-slate-500 cursor-not-allowed bg-slate-100' : 'cursor-pointer'}`}>
                             <option value="">-- Alege Departamentul --</option>{utilaje.map(u => <option key={u} value={u}>{u}</option>)}
                         </select>
                         <OperatorTutorial machineLocked={isMachineLocked} hasMachine={!!selectedUtilaj} dependenciesEnabled={dependenciesEnabled}/>
-                        {isMachineLocked && <span className="text-xs text-slate-400 font-bold uppercase border p-1 rounded">🔒 Fixat</span>}
+                        {isMachineLocked && <span className="text-xs text-slate-400 font-bold uppercase border p-1 rounded">Fixat</span>}
                     </div>
                     {selectedUtilaj && (
                         <div data-tour="operator-chat" className="w-full flex-1 min-w-[180px] max-w-[720px]">
@@ -631,9 +639,9 @@ export default function OperatorInterface() {
                         </div>
                     )}
                     <div data-tour="operator-date" className="flex items-center bg-slate-100 rounded-lg p-1 border w-full md:w-auto justify-between md:justify-start shrink-0">
-                        <button onClick={() => changeDate(-1)} className="px-4 py-2 hover:bg-white rounded-md text-xl">◀️</button>
+                        <button onClick={() => changeDate(-1)} className="px-4 py-2 hover:bg-white rounded-md text-xl"><ChevronLeft size={16} aria-hidden="true"/></button>
                         <div className="px-6 text-center"><div className="text-[10px] text-slate-400 font-bold uppercase">Data</div><div className="font-bold cursor-pointer" onClick={() => setCurrentDate(new Date())}>{currentDate.toDateString() === new Date().toDateString() ? "AZI" : currentDate.toLocaleDateString('ro-RO')}</div></div>
-                        <button onClick={() => changeDate(1)} className="px-4 py-2 hover:bg-white rounded-md text-xl">▶️</button>
+                        <button onClick={() => changeDate(1)} className="px-4 py-2 hover:bg-white rounded-md text-xl"><ChevronRight size={16} aria-hidden="true"/></button>
                         <div className="border-l pl-2 ml-2"><button onClick={() => setShowCalendar(true)} className="p-2 hover:bg-white rounded-md text-slate-500" title="Program săptămânal"><CalendarIcon /></button></div>
                         <div className="border-l pl-2 ml-2"><button onClick={() => { setExportPdfUtilaje(selectedUtilaj ? new Set([selectedUtilaj]) : new Set(utilaje)); setShowExportPdfModal(true); }} className="p-2 hover:bg-white rounded-md text-slate-600 flex items-center gap-1.5" title="Export PDF comenzi zi"><Download className="w-5 h-5" /><span className="text-xs font-semibold hidden sm:inline">Export PDF</span></button></div>
                     </div>
@@ -642,7 +650,7 @@ export default function OperatorInterface() {
 
             {!selectedUtilaj ? <div className="text-center p-10 text-slate-400 font-bold">Selectează departamentul.</div> : (
                 <>
-                    <p className="mb-2 text-xs text-slate-500">Execută lucrările în ordinea numerelor. Ordinea este stabilită din calendarul departamentului.</p>
+                    <p className="mb-2 text-xs text-slate-500">Ordinea vine din calendarul departamentului. O poți schimba din Acțiuni, fără să muți ziua.</p>
                     <CollapsibleSection title="În Curs / Restanțe" tour="operator-pending" count={tasksInCurs.length} defaultOpen={true} color="bg-blue-50 border-blue-200 text-blue-800">
                         {tasksInCurs.length === 0 ? <div className="text-center p-8 text-slate-400 border-2 border-dashed rounded-xl bg-white">Nimic în lucru.</div> : (<div className="grid items-start grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">{tasksInCurs.map((task, position) => renderTaskCard(task, position))}</div>)}
                     </CollapsibleSection>
@@ -656,7 +664,7 @@ export default function OperatorInterface() {
             {selectedOrderForFiles && (
                 <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setSelectedOrderForFiles(null)}>
                     <div role="dialog" aria-modal="true" aria-label="Fișierele lucrării" className="bg-white rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
-                        <div className="bg-slate-800 text-white p-4 flex justify-between items-center rounded-t-xl"><h3 className="font-bold flex items-center gap-2">📂 Fișiere: {selectedOrderForFiles.client}</h3><button aria-label="Închide fișierele lucrării" onClick={() => setSelectedOrderForFiles(null)} className="text-slate-400 hover:text-white text-xl">✕</button></div>
+                        <div className="bg-slate-800 text-white p-4 flex justify-between items-center rounded-t-xl"><h3 className="font-bold flex items-center gap-2">Fișiere: {selectedOrderForFiles.client}</h3><button aria-label="Închide fișierele lucrării" onClick={() => setSelectedOrderForFiles(null)} className="text-slate-400 hover:text-white text-xl">✕</button></div>
                         <div className="p-4 bg-slate-100 flex-1 overflow-auto">{selectedOrderForFiles._standaloneTaskId ? <div className="space-y-4">
                             <p className="text-sm font-semibold text-slate-700">{selectedOrderForFiles.titlu}</p>
                             {([['Fișiere producție', getDisplayPath(selectedOrderForFiles)], ['Fișiere print', getDisplayPathPrint(selectedOrderForFiles)]] as const).map(([label, path]) => <div key={label} className="rounded-lg border border-slate-200 bg-white p-3"><p className="mb-2 text-xs font-semibold text-slate-500">{label}</p>{path ? <><p className="mb-2 break-all font-mono text-xs">{path}</p><OpenExplorerButton value={path} label={`Explorer: ${label}`} /></> : <p className="text-xs text-slate-400">Nu este definită o cale.</p>}</div>)}
@@ -665,7 +673,7 @@ export default function OperatorInterface() {
                 </div>
             )}
 
-            {showProblemModal && <div className="fixed inset-0 bg-red-900/40 z-50 flex items-center justify-center p-4"><div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6"><h3 className="text-xl font-bold text-red-600 mb-4">⚠️ Raportează Problema</h3><textarea className="w-full border-2 border-red-100 rounded-lg p-3 h-32" placeholder="Descrie..." value={problemText} onChange={e => setProblemText(e.target.value)} /><div className="flex gap-3 mt-4"><button onClick={() => setShowProblemModal(null)} className="flex-1 py-3 text-slate-500 bg-slate-100 rounded-lg">Anulează</button><button onClick={submitProblem} className="flex-1 py-3 bg-red-600 text-white rounded-lg shadow">Trimite</button></div></div></div>}
+            {showProblemModal && <div className="fixed inset-0 bg-red-900/40 z-50 flex items-center justify-center p-4"><div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6"><h3 className="text-xl font-bold text-red-600 mb-4">Raportează Problema</h3><textarea className="w-full border-2 border-red-100 rounded-lg p-3 h-32" placeholder="Descrie..." value={problemText} onChange={e => setProblemText(e.target.value)} /><div className="flex gap-3 mt-4"><button onClick={() => setShowProblemModal(null)} className="flex-1 py-3 text-slate-500 bg-slate-100 rounded-lg">Anulează</button><button onClick={submitProblem} className="flex-1 py-3 bg-red-600 text-white rounded-lg shadow">Trimite</button></div></div></div>}
 
             {mentiuniModalTask && (
                 <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setMentiuniModalTask(null)}>

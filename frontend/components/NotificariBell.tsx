@@ -1,4 +1,5 @@
 "use client";
+import { Bell, Trash2, Wrench, BellOff, CircleCheck, Smartphone, Inbox } from 'lucide-react';
 import { useNotificationPermission, refreshNotificationPermission } from "@/hooks/useNotificationPermission";
 
 import { useNotificationCenter } from './NotificationCenterProvider';
@@ -228,12 +229,12 @@ function LegacyNotificariBell() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token },
         body: JSON.stringify({
-          notifications: [{ userId: myId, text: "📲 Test notificare push – funcționează!", link: "/" }]
+          notifications: [{ userId: myId, text: "Test notificare push – funcționează!", link: "/" }]
         })
       });
       const data = await res.json();
       if (res.ok && data.sent > 0) {
-        setPushTestResult({ type: 'success', text: `✅ Trimis cu succes la ${data.sent} dispozitiv(e)!` });
+        setPushTestResult({ type: 'success', text: `Trimis cu succes la ${data.sent} dispozitiv(e)!` });
       } else {
         setPushTestResult({ type: 'error', text: data.error || 'Eroare la trimitere' });
       }
@@ -254,7 +255,7 @@ function LegacyNotificariBell() {
           onClick={() => setShowDropdown(!showDropdown)} 
           className={`w-12 h-12 flex items-center justify-center transition-all rounded-full hover:scale-110 ${showDropdown ? 'text-blue-600 bg-blue-50' : 'text-slate-500 hover:text-blue-600 hover:bg-slate-50'}`}
       >
-        <span className="ui-bell-icon text-2xl">🔔</span>
+        <span className="ui-bell-icon text-2xl"><Bell size={16} aria-hidden="true"/></span>
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 bg-gradient-to-br from-red-500 to-red-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 flex items-center justify-center rounded-full animate-pulse border-2 border-white shadow-lg">
             {unreadCount}
@@ -280,7 +281,7 @@ function LegacyNotificariBell() {
                 {/* ICONIȚE */}
                 <div className="flex items-center gap-1.5">
                     <button type="button" onClick={toggleSoundMuted} className={`w-8 h-8 flex items-center justify-center rounded-full transition-all text-sm hover:scale-110 ${soundMuted ? 'bg-slate-100 text-slate-400 hover:bg-slate-200' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'}`} title={soundMuted ? 'Activează sunet' : 'Dezactivează sunet'}>
-                        {soundMuted ? '🔇' : '🔔'}
+                        {soundMuted ? <BellOff size={15}/> : <Bell size={15}/>}
                     </button>
                     <div className="relative">
                         <button 
@@ -289,18 +290,18 @@ function LegacyNotificariBell() {
                             className={`w-8 h-8 flex items-center justify-center rounded-full transition-all text-sm hover:scale-110 ${showSettings ? 'bg-blue-500 text-white shadow-lg' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                             title="Settings"
                         >
-                            🔧
+                            <Wrench size={16} aria-hidden="true"/>
                         </button>
                         {showSettings && (
                             <div className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 w-72 z-50 animate-in fade-in zoom-in-95 duration-150" onClick={(e) => e.stopPropagation()}>
                                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 px-1">Setări notificări</div>
                                 <div className="space-y-2">
                                     <button type="button" onClick={handleRequestPermission} className={`w-full text-xs font-bold py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 transition-all ${permStatus === 'granted' ? 'bg-green-50 text-green-700 border border-green-200 cursor-default' : 'bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 shadow-md hover:shadow-lg'}`}>
-                                        <span className="text-base">{permStatus === 'granted' ? '✅' : '🔔'}</span>
+                                        <span className="text-base">{permStatus === 'granted' ? <CircleCheck size={17}/> : <Bell size={17}/>}</span>
                                         {permStatus === 'granted' ? 'Notificări active' : 'Permite notificări'}
                                     </button>
                                     <button disabled={pushTestLoading || !myId} onClick={handleTestPush} className="w-full bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold py-2.5 px-3 rounded-lg border border-purple-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:shadow-md">
-                                        <span className="text-base">📲</span>
+                                        <Smartphone size={17}/>
                                         Test push
                                     </button>
                                 </div>
@@ -332,7 +333,7 @@ function LegacyNotificariBell() {
                      </div>
                 ) : (
                     <button onClick={handleDeleteHistory} className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-[11px] font-bold px-4 py-2 rounded-full transition-all shadow-md hover:shadow-lg hover:scale-[1.02] flex items-center justify-center gap-1.5">
-                        <span className="text-sm">🗑️</span>
+                        <span className="text-sm"><Trash2 size={16} aria-hidden="true"/></span>
                         Șterge istoric
                     </button>
                 )}
@@ -343,7 +344,7 @@ function LegacyNotificariBell() {
           <div className="flex-1 min-h-0 overflow-y-auto max-h-[70vh] bg-gradient-to-b from-slate-50 to-slate-100/50 p-3 space-y-2.5">
             {Object.keys(groupedNotificari).length === 0 ? (
               <div className="p-12 text-center text-slate-400 flex flex-col items-center gap-3 h-full justify-center">
-                <span className="text-5xl opacity-20">{activeTab === 'unread' ? '🎉' : '📭'}</span>
+                <Inbox size={36} className="opacity-30"/>
                 <p className="text-sm font-medium">{activeTab === 'unread' ? 'Totul citit!' : 'Istoric gol'}</p>
               </div>
             ) : (

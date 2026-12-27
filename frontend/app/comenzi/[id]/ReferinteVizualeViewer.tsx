@@ -3,7 +3,7 @@
 import PreviewImage from 'next/image';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { getReferintaDisplayName, downloadReferintaFile } from '@/lib/referinteVizualeFiles';
-import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, Download, Presentation } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, Download, Presentation, Trash2 } from 'lucide-react';
 
 type Simulare = { id: string; imagine: string; nume_original?: string; [key: string]: unknown };
 
@@ -105,7 +105,7 @@ export default function ReferinteVizualeViewer({ items, initialIndex, getFileUrl
           )}
           <button type="button" onClick={() => void download()} disabled={downloading} className="p-2 rounded-lg hover:bg-white/10 transition text-white disabled:opacity-40" title="Descarcă cu numele original" aria-label="Descarcă cu numele original"><Download size={20} /></button>
           {onDelete && (
-            <button onClick={() => { if (confirm('Ștergi această referință?')) { onDelete(sim.id); onClose(); } }} className="p-2 rounded-lg hover:bg-red-500/20 text-red-400 transition" title="Șterge">🗑️</button>
+            <button onClick={() => { if (confirm('Ștergi această referință?')) { onDelete(sim.id); onClose(); } }} className="p-2 rounded-lg hover:bg-red-500/20 text-red-400 transition" title="Șterge"><Trash2 size={16} aria-hidden="true"/></button>
           )}
         </div>
       </div>

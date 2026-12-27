@@ -47,14 +47,14 @@ test('an obsolete auth cookie cannot erase a valid local PocketBase session', ()
   pb.authStore.save(token, { id: 'user00000000001' });
   const document = { cookie: 'pb_auth=invalid' };
   function MockPocketBase() { return pb; }
-  const lib = load('pocketbase.ts', { document, window: { location: { protocol: 'https:' } }, localStorage: { getItem: () => '1' }, process: { env: {} } }, { pocketbase: { default: MockPocketBase, BaseAuthStore }, './productionRevisionTracking': { installProductionRevisionTracking: () => {} }, './orderDeliveryTracking': { installOrderDeliveryTracking: () => {} } });
+  const lib = load('pocketbase.ts', { document, window: { location: { protocol: 'https:' } }, localStorage: { getItem: () => '1' }, process: { env: {} } }, { pocketbase: { default: MockPocketBase, BaseAuthStore }, './pocketbaseAddress': { pocketbaseAddress: () => 'http://local.invalid' }, './productionRevisionTracking': { installProductionRevisionTracking: () => {} }, './orderDeliveryTracking': { installOrderDeliveryTracking: () => {} } });
   assert.equal(lib.default.authStore.token, token); assert(lib.default.authStore.isValid); assert.match(document.cookie, /pb_auth=/);
 });
 test('localhost login writes a readable HTTP session cookie and logout expires it', () => {
   const pb = new PocketBase('http://local.invalid');
   const document = { cookie: '' };
   function MockPocketBase() { return pb; }
-  load('pocketbase.ts', { document, window: { location: { protocol: 'http:' } }, localStorage: { getItem: () => '0' }, process: { env: {} } }, { pocketbase: { default: MockPocketBase, BaseAuthStore }, './productionRevisionTracking': { installProductionRevisionTracking: () => {} }, './orderDeliveryTracking': { installOrderDeliveryTracking: () => {} } });
+  load('pocketbase.ts', { document, window: { location: { protocol: 'http:' } }, localStorage: { getItem: () => '0' }, process: { env: {} } }, { pocketbase: { default: MockPocketBase, BaseAuthStore }, './pocketbaseAddress': { pocketbaseAddress: () => 'http://local.invalid' }, './productionRevisionTracking': { installProductionRevisionTracking: () => {} }, './orderDeliveryTracking': { installOrderDeliveryTracking: () => {} } });
   const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.sig';
   pb.authStore.save(token, { id: 'user00000000001' });
   assert.doesNotMatch(document.cookie, /;\s*(Secure|Expires|Max-Age)/i);

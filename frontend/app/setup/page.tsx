@@ -1,8 +1,8 @@
 "use client";
-import PreviewImage from 'next/image';
 import React, { useState } from 'react';
+import { descarcaExtensiaChrome, descarcaScriptulSafari } from '@/lib/extensieIbee';
 import Sidebar from "@/components/Sidebar";
-import { Download, Monitor, Puzzle, AlertTriangle, FileJson, FileCog, Command } from 'lucide-react';
+import { Download, Monitor, Puzzle, AlertTriangle, FileJson, FileCog, Command, Compass } from 'lucide-react';
 
 export default function SetupPage() {
   const [osTab, setOsTab] = useState<'win' | 'mac'>('win');
@@ -13,8 +13,8 @@ export default function SetupPage() {
       <main className="w-full md:ml-64 p-8 pt-20 md:pt-8 transition-all duration-300">
         
         <div className="max-w-4xl mx-auto">
-            <h1 className="text-3xl font-bold text-slate-800 mb-2">🛠️ Setup Stație de Lucru</h1>
-            <p className="text-slate-500 mb-8">Urmează acești pași pe fiecare calculator nou pentru a activa funcțiile avansate (NAS & iBee).</p>
+            <h1 className="text-3xl font-bold text-slate-800 mb-2">Pregătirea calculatorului</h1>
+            <p className="text-slate-500 mb-8">Urmează acești pași pe fiecare calculator nou dacă folosești importul din iBee sau deschiderea folderelor din aplicație. Nu sunt necesari pentru restul aplicației.</p>
 
             <div className="grid gap-8">
                 
@@ -49,9 +49,9 @@ export default function SetupPage() {
                                         <div>
                                             <p className="font-bold text-sm text-slate-700">Descarcă Arhiva</p>
                                             <p className="text-xs text-slate-500 mb-2">Salvează fișierul .zip pe Desktop.</p>
-                                            <a href="/downloads/ibee-extension.zip" download className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded text-sm font-bold transition-transform active:scale-95">
+                                            <button type="button" onClick={() => void descarcaExtensiaChrome().catch(e => alert(e.message))} className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded text-sm font-bold transition-transform active:scale-95">
                                                 <Download size={16} /> Descarcă Extensia (.zip)
-                                            </a>
+                                            </button>
                                         </div>
                                     </div>
 
@@ -78,11 +78,11 @@ export default function SetupPage() {
                                 </div>
                                 <div className="md:w-1/3 bg-slate-50 rounded-lg border border-slate-200 p-4 flex flex-col items-center justify-center text-center">
                                     <div className="mb-3 p-3 bg-white rounded-full shadow-sm">
-                                        <PreviewImage unoptimized width={48} height={48} src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Google_Chrome_icon_%28February_2022%29.svg" alt="Chrome" className="w-12 h-12" />
+                                        <Puzzle size={32} className="text-indigo-600" aria-hidden="true"/>
                                     </div>
                                     <p className="text-xs font-bold text-slate-700 mb-1">Cum se folosește?</p>
                                     <p className="text-[10px] text-slate-500">
-                                        Intră pe o comandă în iBee, apoi apasă iconița <span className="font-bold">🧩 (Puzzle)</span> din bara Chrome și selectează extensia noastră.
+                                        Intră pe o comandă în iBee, apoi apasă iconița <span className="font-bold">(Puzzle)</span> din bara Chrome și selectează extensia noastră.
                                     </p>
                                 </div>
                             </div>
@@ -90,7 +90,7 @@ export default function SetupPage() {
                             <div className="flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-right-4 duration-300">
                                 <div className="flex-1 space-y-4">
                                     <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 text-xs text-blue-800 mb-4">
-                                        ℹ️ Pe macOS (Safari), extensiile funcționează prin aplicația <b>Userscripts</b>.
+                                        Pe macOS (Safari), extensiile funcționează prin aplicația <b>Userscripts</b>.
                                     </div>
 
                                     <div className="flex items-start gap-3">
@@ -117,19 +117,19 @@ export default function SetupPage() {
                                         <div>
                                             <p className="font-bold text-sm text-slate-700">Instalează Scriptul</p>
                                             <p className="text-xs text-slate-500 mb-2">Descarcă fișierul .js și adaugă-l în Userscripts.</p>
-                                            <a href="/downloads/ibee-safari.js" download className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded text-sm font-bold transition-transform active:scale-95">
+                                            <button type="button" onClick={() => void descarcaScriptulSafari().catch(e => alert(e.message))} className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded text-sm font-bold transition-transform active:scale-95">
                                                 <FileJson size={16} /> Descarcă Script (.js)
-                                            </a>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="md:w-1/3 bg-slate-50 rounded-lg border border-slate-200 p-4 flex flex-col items-center justify-center text-center">
                                     <div className="mb-3 p-3 bg-white rounded-full shadow-sm">
-                                        <PreviewImage unoptimized width={48} height={48} src="https://upload.wikimedia.org/wikipedia/commons/5/52/Safari_browser_logo.svg" alt="Safari" className="w-12 h-12" />
+                                        <Compass size={32} className="text-indigo-600" aria-hidden="true"/>
                                     </div>
                                     <p className="text-xs font-bold text-slate-700 mb-1">Cum se folosește?</p>
                                     <p className="text-[10px] text-slate-500">
-                                        Când intri pe iBee, vei vedea un buton albastru plutitor <b>&quot;Trimite în Vertex 🚀&quot;</b> în colțul dreapta-jos.
+                                        Când intri pe iBee, vei vedea un buton albastru plutitor <b>&quot;Trimite în Vertex&quot;</b> în colțul dreapta-jos.
                                     </p>
                                 </div>
                             </div>
@@ -190,7 +190,7 @@ export default function SetupPage() {
                                                 </a>
                                             </div>
                                             <div className="mt-2 bg-slate-900 text-slate-300 p-3 rounded text-[10px] font-mono border border-slate-700">
-                                                <p className="text-emerald-400 mb-1">⚠️ Instrucțiuni critice:</p>
+                                                <p className="text-emerald-400 mb-1">Instrucțiuni critice:</p>
                                                 1. Creează folderul <span className="text-white font-bold">C:\VertexApps</span> pe discul C.<br/>
                                                 2. Mută fișierul <span className="text-white font-bold">vertex_opener.bat</span> descărcat în acel folder.
                                             </div>
@@ -220,7 +220,7 @@ export default function SetupPage() {
                             <div className="flex flex-col md:flex-row gap-6 animate-in fade-in slide-in-from-right-4 duration-300">
                                 <div className="flex-1 space-y-6">
                                     <div className="bg-orange-50 border border-orange-100 p-4 rounded-lg text-sm text-orange-800">
-                                        🚧 <b>Suportul macOS pentru NAS</b> este momentan în lucru.<br/>
+                                        <b>Suportul macOS pentru NAS</b> este momentan în lucru.<br/>
                                         Te rugăm să folosești versiunea Windows pentru a crea și șterge foldere.
                                     </div>
                                     <div className="opacity-50 pointer-events-none grayscale">

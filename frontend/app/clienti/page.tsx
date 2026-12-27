@@ -1,4 +1,5 @@
 "use client";
+import { Pencil, Trash2 } from 'lucide-react';
 import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import pb from '@/lib/pocketbase';
@@ -201,13 +202,13 @@ function ClientiContent() {
                         <div className="flex justify-between items-start mb-2">
                             <h3 className="font-bold text-lg text-slate-800">{client.nume}</h3>
                             <div className="flex gap-1">
-                                <button onClick={() => handleOpenEdit(client)} className="text-blue-500 hover:bg-blue-50 p-1 rounded">✏️</button>
-                                <button onClick={() => handleDelete(client.id)} className="text-red-500 hover:bg-red-50 p-1 rounded">🗑️</button>
+                                <button onClick={() => handleOpenEdit(client)} className="text-blue-500 hover:bg-blue-50 p-1 rounded"><Pencil size={16} aria-hidden="true"/></button>
+                                <button onClick={() => handleDelete(client.id)} className="text-red-500 hover:bg-red-50 p-1 rounded"><Trash2 size={16} aria-hidden="true"/></button>
                             </div>
                         </div>
-                        {client.persoana_contact && <p className="text-sm text-slate-600">👤 {client.persoana_contact}</p>}
-                        {client.email && <p className="text-sm text-slate-500">✉️ {client.email}</p>}
-                        {client.telefon && <p className="text-sm text-slate-500">📞 {client.telefon}</p>}
+                        {client.persoana_contact && <p className="text-sm text-slate-600">{client.persoana_contact}</p>}
+                        {client.email && <p className="text-sm text-slate-500">{client.email}</p>}
+                        {client.telefon && <p className="text-sm text-slate-500">{client.telefon}</p>}
                         
                         {/* Afisare preview campuri extra */}
                         {client.info_extra && Object.keys(client.info_extra).length > 0 && (

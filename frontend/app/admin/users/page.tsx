@@ -43,13 +43,16 @@ const ROLE_COLORS: Record<string, string> = {
   operator: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
-const APP_ZONE_IDS = ['dashboard', 'zona_admin', 'lista_comenzi', 'fise_comanda', 'gantt', 'calendar', 'produse_standard', 'cotatii_rapide', 'magazie', 'aprovizionare', 'clienti', 'mod_operator', 'mod_hala', 'meniu_contextual', 'coloana_aprov', 'pontaj', 'pontaj_admin'] as const;
+const APP_ZONE_IDS = ['dashboard', 'zona_admin', 'cereri', 'oferte', 'lista_comenzi', 'fise_comanda', 'calendar', 'gantt', 'livrari', 'transport', 'costuri', 'produse_standard', 'cotatii_rapide', 'magazie', 'aprovizionare', 'clienti', 'mod_operator', 'mod_hala', 'meniu_contextual', 'coloana_aprov', 'pontaj', 'pontaj_admin'] as const;
 
 /** Rute valide pentru pagina de start (după login). Folosit și la redirect la acces interzis. */
 export const HOME_PAGE_OPTIONS = [
   { value: '', labelKey: 'home_option_default' as const },
   { value: '/', labelKey: 'home_option_dashboard' as const },
+  { value: '/cereri', labelKey: 'home_option_cereri' as const },
   { value: '/comenzi', labelKey: 'home_option_orders' as const },
+  { value: '/aprovizionare', labelKey: 'home_option_aprovizionare' as const },
+  { value: '/livrari', labelKey: 'home_option_livrari' as const },
   { value: '/calendar', labelKey: 'home_option_calendar' as const },
   { value: '/productie', labelKey: 'home_option_gantt' as const },
   { value: '/magazie', labelKey: 'home_option_magazie' as const },
@@ -371,7 +374,7 @@ function UsersWorkspace() {
         const rec = await pb.collection('app_settings').create(payload);
         setSettingsId(rec.id);
       }
-      alert(`✅ ${t('order_defaults_saved')}`);
+      alert(`${t('order_defaults_saved')}`);
     } catch (err) {
       alert(t('error_prefix') + ': ' + (err instanceof Error ? err.message : String(err)));
     } finally {
@@ -433,7 +436,7 @@ function UsersWorkspace() {
                     className={`px-4 py-2 rounded-md flex items-center gap-2 font-bold text-sm transition-all ${activeTab === 'order_defaults' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     <ClipboardList size={16} /> {t('tab_order_defaults')}</button>
-                <button type="button" onClick={() => setActiveTab('operator_alerts')} className={`px-4 py-2 rounded-md font-bold text-sm ${activeTab === 'operator_alerts' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>🔔 Alerte operatori</button>
+                <button type="button" onClick={() => setActiveTab('operator_alerts')} className={`px-4 py-2 rounded-md font-bold text-sm ${activeTab === 'operator_alerts' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Alerte operatori</button>
                 <button type="button" onClick={() => setActiveTab('operator_reports')} className={`rounded-md px-4 py-2 text-sm font-bold ${activeTab === 'operator_reports' ? 'bg-white text-red-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Semnalări și mențiuni</button>
                 <button type="button" onClick={() => setActiveTab('surveys')} className={`rounded-md px-4 py-2 text-sm font-bold ${activeTab === 'surveys' ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500'}`}>Relevee</button>
             </div>
