@@ -1,10 +1,12 @@
 {
   "domeniu": "craftelis.app",
+  "tip": "persoana",
   "denumire": "",
+  "localitate": "",
   "cui": "",
   "registru": "",
   "adresa": "",
-  "email": "",
+  "email": "contact@craftelis.app",
   "emailConfidentialitate": "",
   "actualizat": "2026-12-27"
 }

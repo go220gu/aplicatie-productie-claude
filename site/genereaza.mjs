@@ -1,11 +1,12 @@
 // Construiește site-ul static craftelis.app: node site/genereaza.mjs → site/public/
-// Datele firmei se completează în firma.json. Până atunci paginile sunt marcate drept ciornă și ascunse motoarelor de căutare.
+// Proprietarul se completează în firma.json: „tip” este „persoana” (nume, localitate) sau „firma” (denumire, CUI, registru, sediu). Până atunci paginile sunt marcate drept ciornă și ascunse motoarelor de căutare.
 import fs from 'node:fs';
 import path from 'node:path';
 const aici = import.meta.dirname, iesire = path.join(aici, 'public'), f = JSON.parse(fs.readFileSync(path.join(aici, 'firma.json'), 'utf8'));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const NUME = { denumire: 'denumirea firmei', cui: 'CUI', registru: 'nr. registrul comerțului', adresa: 'sediul', email: 'e-mail de contact' }, lipsa = Object.keys(NUME).filter(k => !f[k]);
+const firma = f.tip === 'firma', NUME = firma ? { denumire: 'denumirea firmei', cui: 'CUI', registru: 'nr. registrul comerțului', adresa: 'sediul', email: 'e-mail de contact' } : { denumire: 'numele tău', localitate: 'localitatea', email: 'e-mail de contact' }, lipsa = Object.keys(NUME).filter(k => !f[k]);
 const v = k => f[k] ? esc(f[k]) : `<mark>[${NUME[k]}]</mark>`, posta = (k = 'email') => { const a = f[k] || f.email; return a ? `<a href="mailto:${esc(a)}">${esc(a)}</a>` : v('email'); };
+const identitate = { ro: () => firma ? `${v('denumire')}, CUI ${v('cui')}, ${v('registru')}, cu sediul în ${v('adresa')}` : `${v('denumire')}, persoană fizică, din ${v('localitate')}, România`, en: () => firma ? `${v('denumire')}, tax ID ${v('cui')}, ${v('registru')}, registered at ${v('adresa')}` : `${v('denumire')}, an individual based in ${v('localitate')}, Romania` };
 const T = {
   ro: { baza: '/', politica: '/confidentialitate/', alta: 'English', nav: ['Ce face', 'Unde rulează', 'Confidențialitate'], ciorna: 'Ciornă. Nu publica înainte de a completa datele marcate.', subsol: 'Politica de confidențialitate',
     titlu: 'Craftelis: comenzi și producție pentru firme de publicitate', descriere: 'Craftelis urmărește comenzile unei firme de producție publicitară de la cererea clientului până la livrare. Rulează pe serverul firmei.',
@@ -36,7 +37,7 @@ const cadru = (l, t, politica, corp) => { const o = l === 'ro' ? 'en' : 'ro', ca
 <link rel="canonical" href="${u}${cale}"><link rel="alternate" hreflang="${l}" href="${u}${cale}"><link rel="alternate" hreflang="${o}" href="${u}${alta}"><meta property="og:title" content="${t.titlu}"><meta property="og:description" content="${t.descriere}"><meta property="og:image" content="${u}/resurse/icon.png"><link rel="icon" href="/resurse/icon-192.png"><link rel="stylesheet" href="/resurse/stil.css"></head><body>
 ${lipsa.length ? `<div class="ciorna">${t.ciorna}</div>` : ''}<header><div class="c"><a class="sigla" href="${t.baza}"><img src="/resurse/icon-192.png" alt="" width="32" height="32">Craftelis</a><nav><a href="${t.baza}#flux">${t.nav[0]}</a><a href="${t.baza}#gazduire">${t.nav[1]}</a><a href="${alta}" lang="${o}">${t.alta}</a></nav></div></header>
 <main>${corp}</main>
-<footer><div class="c"><span>© ${f.actualizat.slice(0, 4)} ${v('denumire')}, ${v('cui')}, ${v('registru')}, ${v('adresa')}</span><a href="${t.politica}">${t.subsol}</a>${posta()}</div></footer></body></html>
+<footer><div class="c"><span>© ${f.actualizat.slice(0, 4)} ${firma ? ['denumire', 'cui', 'registru', 'adresa'].map(v).join(', ') : v('denumire')}</span><a href="${t.politica}">${t.subsol}</a>${posta()}</div></footer></body></html>
 `; };
 const img = (n, alt, w, h, prima) => `<div class="ecran ${n}"><img src="/resurse/${n}.webp" alt="${alt}" width="${w}" height="${h}"${prima ? '' : ' loading="lazy"'}></div>`;
 const buton = t => `<a class="buton" href="${f.email ? `mailto:${esc(f.email)}?subject=Craftelis` : '#contact'}">${t.cta}</a>`;
@@ -49,5 +50,5 @@ const acasa = t => `<div class="erou"><div class="c"><h1>${t.h1}</h1><p>${t.intr
 const politici = { ro: () => fs.readFileSync(path.join(aici, 'confidentialitate.ro.html'), 'utf8'), en: () => fs.readFileSync(path.join(aici, 'confidentialitate.en.html'), 'utf8') };
 fs.rmSync(iesire, { recursive: true, force: true }); fs.cpSync(path.join(aici, 'resurse'), path.join(iesire, 'resurse'), { recursive: true });
 const scrie = (cale, html) => { const d = path.join(iesire, cale); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'index.html'), html); };
-for (const l of ['ro', 'en']) { const t = T[l], data = new Intl.DateTimeFormat(l === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(f.actualizat)); scrie(t.baza, cadru(l, t, false, acasa(t))); scrie(t.politica, cadru(l, t, true, `<div class="c text">${politici[l]().replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'data' ? data : k === 'posta' ? posta('emailConfidentialitate') : v(k))}</div>`)); }
+for (const l of ['ro', 'en']) { const t = T[l], data = new Intl.DateTimeFormat(l === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(f.actualizat)); scrie(t.baza, cadru(l, t, false, acasa(t))); scrie(t.politica, cadru(l, t, true, `<div class="c text">${politici[l]().replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'data' ? data : k === 'identitate' ? identitate[l]() : k === 'posta' ? posta('emailConfidentialitate') : v(k))}</div>`)); }
 console.log(lipsa.length ? `Ciornă. De completat în firma.json: ${lipsa.map(k => NUME[k]).join(', ')}.` : 'Gata de publicat: site/public');
