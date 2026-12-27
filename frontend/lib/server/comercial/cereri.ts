@@ -115,7 +115,7 @@ export class Cereri {
     anunta(b, this.actor, (await this.departamente(c.id)).map(r => r.preluat_de as string), `${c.numar} · ${STARI_CERERE[stare].nume.toLowerCase()}`, link(c.id)); await trimite(b); return { ok: true };
   }
   async redeschide(id: unknown) {
-    const c = await this.cerere(id); this.poateComercial(c); if (!['refuzata', 'anulata'].includes(String(c.stare))) throw eroare('Cererea nu este închisă.', 409);
+    const c = await this.cerere(id); this.poateComercial(c); if (!['refuzata', 'anulata'].includes(String(c.stare)) && !(c.stare === 'acceptata' && !c.comanda)) throw eroare('Cererea nu este închisă.', 409);
     const r = await this.departamente(c.id), stare = r.length ? stareDinDepartamente(r.map(x => ({ departament: String(x.departament), stare: String(x.stare) })), 'lansata') : 'preluata';
     const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv: '', revizie: Number(c.revizie) + 1 }); jurnal(b, this.actor, 'cerere', c.id, 'redeschisa', 'Cererea a fost redeschisă'); await trimite(b); return { ok: true };
   }

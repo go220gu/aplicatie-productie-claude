@@ -38,7 +38,7 @@ export function verificaSablon(x) {
 }
 const mesaj = text => {
   const t = String(text);
-  const r = [[/logon|authentication|access.?denied|STATUS_ACCESS|401|403|InvalidAccessKey|SignatureDoesNotMatch/i, 'Accesul a fost refuzat. Verifică utilizatorul, parola și dreptul de scriere în dosarul ales.'], [/bad network name|share|not find the network/i, 'Dosarul partajat nu există pe NAS. Verifică numele lui.'], [/no such host|lookup|i\/o timeout|refused|unreachable|no route|deadline|timed out/i, 'Serverul de stocare nu răspunde. Verifică adresa și dacă este pornit.'], [/token|oauth|invalid_grant/i, 'Conectarea la cont a expirat. Reconectează contul.'], [/quota|insufficient|no space|disk full/i, 'Nu mai este loc liber în stocarea aleasă.'], [/permission denied|operation not permitted/i, 'Serverul nu are drept de scriere în dosarul ales.'], [/not found|no such file/i, 'Dosarul nu a fost găsit.']].find(([x]) => x.test(t));
+  const r = [[/used by another process|source file is being updated|locked a portion/i, 'Un fișier era deschis sau încă se scria. Se reia singur.'], [/storageQuota|no space|disk full/i, 'Nu mai este loc liber în stocarea aleasă.'], [/logon|authentication|access.?denied|STATUS_ACCESS|401|403|InvalidAccessKey|SignatureDoesNotMatch/i, 'Accesul a fost refuzat. Verifică utilizatorul, parola și dreptul de scriere în dosarul ales.'], [/bad network name|share|not find the network/i, 'Dosarul partajat nu există pe NAS. Verifică numele lui.'], [/no such host|lookup|i\/o timeout|refused|unreachable|no route|deadline|timed out/i, 'Serverul de stocare nu răspunde. Verifică adresa și dacă este pornit.'], [/token|oauth|invalid_grant/i, 'Conectarea la cont a expirat. Reconectează contul.'], [/quota|insufficient|no space|disk full/i, 'Nu mai este loc liber în stocarea aleasă.'], [/permission denied|operation not permitted/i, 'Serverul nu are drept de scriere în dosarul ales.'], [/not found|no such file/i, 'Dosarul nu a fost găsit.']].find(([x]) => x.test(t));
   return r ? r[1] : 'Operația cu stocarea nu a reușit. Detaliile sunt în jurnalul tehnic.';
 };
 
@@ -55,9 +55,9 @@ export class Stocare {
     fs.mkdirSync(this.dosar, { recursive: true, mode: 0o700 }); if (!fs.existsSync(this.fisier)) fs.writeFileSync(this.fisier, '', { mode: 0o600 });
     const env = { ...process.env, RCLONE_CONFIG: this.fisier }; return spawn(this.executabil(), [...argumente, '--contimeout', '10s', '--timeout', '60s', '--retries', '2', '--low-level-retries', '2', '--ask-password=false'], { windowsHide: true, stdio, env });
   }
-  rclone(argumente, { intrare, timp = 60e3 } = {}) {
+  rclone(argumente, { intrare, timp = 60e3, laPornire } = {}) {
     return new Promise((ok, nu) => {
-      const p = this.proces(argumente, { stdio: ['pipe', 'pipe', 'pipe'] }); let iesire = '', erori = '';
+      const p = this.proces(argumente, { stdio: ['pipe', 'pipe', 'pipe'] }); laPornire?.(p); let iesire = '', erori = '';
       const ceas = setTimeout(() => { erori += ' timed out'; p.kill('SIGKILL'); }, timp);
       p.stdout.on('data', d => { if (iesire.length < 2e7) iesire += d; }); p.stderr.on('data', d => { erori = (erori + d).slice(-4000); });
       p.on('error', e => { clearTimeout(ceas); nu(eroare(e.code === 'ENOENT' ? 'Componenta de stocare lipsește din instalare.' : 'Componenta de stocare nu a pornit.', 500)); });
@@ -99,13 +99,14 @@ export class Stocare {
     let cale = curat(x.cale, 500);
     if (x.tip === 'dosar') { if (/^(\\\\|\/\/)/.test(cale)) throw eroare('Pentru un dosar din rețea alege varianta NAS sau server de fișiere.'); if (!path.isAbsolute(cale)) throw eroare(WINDOWS ? 'Scrie calea completă, de exemplu D:\\Comenzi.' : 'Scrie calea completă, de exemplu /srv/comenzi.'); cale = path.resolve(cale); const d = path.resolve(this.server.date), r = path.relative(d, cale); if (!r || (!r.startsWith('..') && !path.isAbsolute(r))) throw eroare('Alege un dosar în afara celui cu datele aplicației.'); }
     else { cale = caleSigura(cale); if (x.tip === 'nas' && !cale) throw eroare('Alege dosarul partajat de pe NAS.'); if (x.tip === 's3' && !cale) throw eroare('Scrie numele spațiului (bucket).'); if (['google', 'microsoft'].includes(x.tip) && !cale) cale = 'Craftelis'; }
-    const l = { id, tip: x.tip, nume: curat(x.nume, 80) || { dosar: 'Dosar pe server', nas: 'NAS', google: 'Google Drive', microsoft: 'OneDrive / SharePoint', webdav: 'Nextcloud', s3: 'Stocare S3' }[x.tip], cale, comenzi: !!x.comenzi, copii: !!x.copii, dosarCopii: existent ? existent.dosarCopii : 'Copii Craftelis', adresaColegi: curat(x.adresaColegi, 300), ...(valori?.host ? { gazda: valori.host, utilizator: valori.user, domeniu: valori.domain, port: valori.port } : valori?.url || valori?.endpoint ? { url: valori.url || valori.endpoint, utilizator: valori.user || valori.access_key_id, regiune: valori.region } : {}), ...(existent?.cont || x.cont ? { cont: curat(x.cont || existent?.cont, 200) } : {}) };
+    const l = { id, tip: x.tip, nume: curat(x.nume, 80) || { dosar: 'Dosar pe server', nas: 'NAS', google: 'Google Drive', microsoft: 'OneDrive / SharePoint', webdav: 'Nextcloud', s3: 'Stocare S3' }[x.tip], cale, comenzi: !!x.comenzi, oglinda: !!x.oglinda && !x.comenzi, faraDosare: (Array.isArray(x.faraDosare) ? x.faraDosare : []).map(caleSigura).filter(Boolean).slice(0, 40), copii: !!x.copii, dosarCopii: existent ? existent.dosarCopii : 'Copii Craftelis', adresaColegi: curat(x.adresaColegi, 300), ...(valori?.host ? { gazda: valori.host, utilizator: valori.user, domeniu: valori.domain, port: valori.port } : valori?.url || valori?.endpoint ? { url: valori.url || valori.endpoint, utilizator: valori.user || valori.access_key_id, regiune: valori.region } : {}), ...(existent?.cont || x.cont ? { cont: curat(x.cont || existent?.cont, 200) } : {}) };
+    if (l.oglinda && l.tip === 'dosar') for (const y of this.config.locuri) if (y.id !== id && y.comenzi && y.tip === 'dosar' && [path.relative(y.cale, l.cale), path.relative(l.cale, y.cale)].some(r => !r || (!r.startsWith('..') && !path.isAbsolute(r)))) throw eroare('Alege pentru copie un dosar separat de cel în care lucrați.');
     if (valori) this.scrieConf(id, valori);
     try { await this.proba(l); } catch (e) { if (valori) this.scrieConf(id, vechi); throw e; }
     if (l.comenzi) for (const y of this.config.locuri) y.comenzi = false;
     this.config.locuri = [...this.config.locuri.filter(y => y.id !== id), l];
     if (l.comenzi && !this.config.deCand) this.config.deCand = new Date().toISOString();
-    this.stari[id] = { la: new Date().toISOString(), eroare: '' }; this.salveaza(); return l;
+    this.stari[id] = { la: new Date().toISOString(), eroare: '' }; this.oglindaDupa = 0; this.salveaza(); return l;
   }
   sterge(id) { const l = this.loc(id); this.config.locuri = this.config.locuri.filter(x => x !== l); this.scrieConf(id, null); delete this.stari[id]; this.salveaza(); return l; }
   /** Proba este reală: creează dosarul, scrie, citește înapoi și șterge. */
@@ -166,7 +167,7 @@ export class Stocare {
     const existent = await this.dosarComanda(c.id); if (existent) return existent;
     const cale = numeDosar(this.config.sablon, c), dosare = this.config.sablon.dosare; await this.rclone(['mkdir', this.tinta(l, cale)]);
     for (const d of dosare) await this.rclone(['mkdir', this.tinta(l, cale, d.nume)]);
-    const r = await this.server.cere('POST', '/api/collections/dosare_comenzi/records', { comanda: c.id, loc: l.id, cale });
+    const r = await this.server.cere('POST', '/api/collections/dosare_comenzi/records', { comanda: c.id, loc: l.id, cale }); this.oglindaDupa = 0;
     // Adresele folosite deja în fișă, calendar și Mod Operator se completează numai dacă sunt goale.
     if (this.adresa(l)) { const completare = {}; for (const [rol, camp] of [['productie', 'manual_path'], ['print', 'path_nas_print']]) { const d = dosare.find(x => x.rol === rol); if (d && !c[camp]) completare[camp] = this.adresa(l, `${cale}/${d.nume}`); } if (Object.keys(completare).length) await this.server.cere('PATCH', `/api/collections/comenzi/records/${c.id}`, completare); }
     return r;
@@ -199,7 +200,28 @@ export class Stocare {
     cale = caleSigura(cale); if (!birou && this.deBirou(cale)) throw eroare('Dosarul este rezervat biroului.', 403);
     const m = curat(nume, 200).match(/^(.*?)(\.[A-Za-z0-9]{1,8})?$/), baza = numeSigur(m[1], 120), ext = m[2] || ''; if (!baza) throw eroare('Nume de fișier invalid.'); const l = this.loc(d.loc), ocupate = new Set((await this.lista(d, cale, true)).map(f => f.nume.toLowerCase()));
     let n = `${baza}${ext}`; for (let i = 2; ocupate.has(n.toLowerCase()); i++) n = `${baza} (${i})${ext}`; // nimic nu se suprascrie
-    await this.rclone(['copyto', fisier, this.tinta(l, d.cale, cale, n)], { timp: 60 * 60e3 }); return n;
+    await this.rclone(['copyto', fisier, this.tinta(l, d.cale, cale, n)], { timp: 60 * 60e3 }); this.oglindaDupa = 0; return n;
+  }
+
+  // ---- Copia dosarelor în al doilea loc ----
+  /** Trimite într-un singur sens fișierele noi și modificate. Nu șterge nimic și nu trece peste un fișier mai nou din copie. */
+  async oglindeste() {
+    const tinte = this.config.locuri.filter(l => l.oglinda); if (!tinte.length || this.oglindire) return; this.oglindire = true; this.oglindaDupa = Date.now() + 10 * 60e3;
+    try {
+      const recent = new Date(Date.now() - 30 * 864e5).toISOString().replace('T', ' '), filtru = encodeURIComponent(`(comanda.status!='livrat'&&comanda.status!='anulata')||comanda.updated>='${recent}'`), dosare = [];
+      for (let pagina = 1; ; pagina++) { const r = await this.server.cere('GET', `/api/collections/dosare_comenzi/records?perPage=500&skipTotal=1&sort=id&page=${pagina}&filter=${filtru}`); dosare.push(...r.items); if (r.items.length < 500) break; }
+      for (const l of tinte) {
+        const spune = x => { this.stari[l.id] = { ...this.stari[l.id], oglinda: { ...this.stari[l.id]?.oglinda, ...x } }; }; let gresit = ''; spune({ inCurs: true });
+        for (const sursa of this.config.locuri) {
+          const cai = dosare.filter(d => d.loc === sursa.id).map(d => d.cale); if (sursa === l || !cai.length || this.oprit) continue;
+          const x = t => t.replace(/[\\*?[\]{}]/g, '\\$&'), reguli = cai.flatMap(c => [...(l.faraDosare || []).map(f => `- /${x(c)}/${x(f)}/**`), `+ /${x(c)}/**`]);
+          try { await this.rclone(['copy', this.tinta(sursa), this.tinta(l), '--filter-from', '-', '--create-empty-src-dirs', '--update', ...(l.tip === 'google' ? ['--fast-list'] : []), ...(l.tip === 'microsoft' ? ['--ignore-size', '--ignore-checksum'] : [])], { intrare: `${[...reguli, '- *'].join('\n')}\n`, timp: 12 * 3600e3, laPornire: p => { this.copiere = p; } }); }
+          catch (e) { gresit = e.message; }
+        }
+        spune({ inCurs: false, eroare: gresit, ...(gresit ? {} : { la: new Date().toISOString() }) });
+      }
+    } catch (e) { this.server.jurnal(`[stocare] copia dosarelor: ${e.message}`); for (const l of tinte) this.stari[l.id] = { ...this.stari[l.id], oglinda: { ...this.stari[l.id]?.oglinda, inCurs: false, eroare: 'Copierea dosarelor nu a pornit. Se reia singură.' } }; }
+    finally { this.oglindire = false; this.copiere = null; }
   }
 
   // ---- Copii de siguranță în afara serverului ----
@@ -214,7 +236,7 @@ export class Stocare {
     }
   }
   stare() { return { ...this.config, locuri: this.config.locuri.map(l => ({ ...l, adresa: this.adresa(l), stare: this.stari[l.id] || null })), google: !!this.server.produs.conectare?.google?.id, windows: WINDOWS }; }
-  inchide() { for (const c of this.conectari.values()) c.proces.kill(); this.conectari.clear(); }
+  inchide() { this.oprit = true; this.copiere?.kill(); for (const c of this.conectari.values()) c.proces.kill(); this.conectari.clear(); }
 }
 export function rasfoiesteServer(cale) {
   if (!cale && WINDOWS) return { cale: '', parinte: null, dosare: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x => `${x}:\\`).filter(x => { try { return fs.existsSync(x); } catch { return false; } }) };

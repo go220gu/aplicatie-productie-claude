@@ -67,6 +67,12 @@ async function comanda(cantitate = 100, bt = true) {
   await ok(p.ana, `oferte/${o.id}/salveaza`, { linii: [{ id: 'x', nume: 'Placă', cantitate, um: 'buc', pret: 20, bt }], cota_tva: 21, moneda: 'RON', versiune: 1 }); await ok(p.ana, `oferte/${o.id}/trimite`); await ok(p.ana, `oferte/${o.id}/raspuns`, { rezultat: 'acceptata' });
   const c = await ok(p.ana, `cereri/${id}/comanda`); return { id: c.id, articol: (await toate('comenzi_articole', `comanda="${c.id}"`))[0] };
 }
+test('comanda făcută din cerere poate fi ștearsă, iar cererea se poate redeschide', async () => {
+  const c = await comanda(), cr = (await una('comenzi', c.id)).cerere_ref, inainte = await una('cereri', cr); assert.equal(inainte.comanda, c.id);
+  await assert.rejects(k.db.collection('cereri').update(cr, { comanda: '' }, { requestKey: null }), 'legătura nu se golește cât comanda există'); await assert.rejects(k.db.collection('cereri').update(cr, { titlu: 'x' }, { requestKey: null }));
+  await k.db.collection('comenzi').delete(c.id, { requestKey: null }); const dupa = await una('cereri', cr); assert.equal(dupa.comanda, ''); assert.equal(dupa.revizie, inainte.revizie + 1); assert.equal((await toate('comenzi_articole', `comanda="${c.id}"`)).length, 0);
+  await ok(p.ana, `cereri/${cr}/redeschide`); assert.notEqual((await una('cereri', cr)).stare, 'acceptata');
+});
 test('S4 aprobarea BT aparține versiunii; versiunea nouă nu o moștenește', async () => {
   const c = await comanda(); const trimite = () => ok(p.dora, `articole/${c.articol.id}/bt`, { cale: '\\\\server\\bt.pdf' }), v = async n => (await toate('bt_versiuni', `articol="${c.articol.id}" && versiune=${n}`))[0];
   await refuz(422, p.opi, `articole/${c.articol.id}/etapa`, { etapa: 'in_lucru' });

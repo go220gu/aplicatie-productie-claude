@@ -11,7 +11,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 
 ## Instalare pe Windows
 
-1. Pornește `Craftelis-1.2.1-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+1. Pornește `Craftelis-1.3.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 2. La final se deschide pagina de configurare: unde rulează aplicația, datele firmei, modulele, departamentele și contul de administrator.
 3. Alege unde stau fișierele comenzilor și dacă lucrați și din afara firmei. Ambele se pot face și mai târziu.
 4. Ultima pagină arată adresa pentru colegi, de forma `http://192.168.1.20:8080`.
@@ -23,7 +23,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.2.1-linux-x64.tar.gz
+tar xzf Craftelis-1.3.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -38,7 +38,8 @@ Tot ce urmează se află în **Administrare, Găzduire și stocare**.
 
 - **Baza de date** stă întotdeauna pe un disc al serverului. O poți muta pe alt disc cu „Mută pe alt disc”. Nu o ține pe un NAS sau într-un dosar sincronizat: se poate deteriora.
 - **Dosarele comenzilor** se creează singure pe server, pe NAS, în Google Drive, OneDrive/SharePoint, Nextcloud sau S3. Alegi numele dosarului și structura din interior. Dacă NAS-ul este oprit, dosarele lipsă se creează când revine.
-- **Copiile de siguranță** pot fi trimise automat și într-unul sau mai multe dintre aceste locuri.
+- **Copia dosarelor de comenzi** trimite aceleași dosare și fișiere și într-un al doilea loc, de exemplu în Google Drive, la aproximativ 10 minute. Copierea merge într-un singur sens și nu șterge nimic; alegi ce subdosare se copiază. Se copiază comenzile în lucru și cele modificate în ultimele 30 de zile.
+- **Copiile datelor din aplicație** nu conțin fișierele din dosarele comenzilor. Ele pot fi trimise automat și într-unul sau mai multe dintre aceste locuri.
 
 Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Craftelis; în Explorer contează drepturile date pe NAS.
 

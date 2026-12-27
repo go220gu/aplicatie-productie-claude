@@ -17,6 +17,16 @@ module.exports = {
   json: (record, camp) => {
     try { return JSON.parse(toString(record.get(camp))) || {}; } catch (_) { return {}; }
   },
+  /** Adevărat numai dacă o legătură a fost golită pentru că înregistrarea spre care ducea a fost ștearsă. */
+  legaturaDisparuta: (app, record) => {
+    const vechi = record.original();
+    for (const nume of record.collection().fields.fieldNames()) {
+      const camp = record.collection().fields.getByName(nume); if (camp.type() !== 'relation') continue;
+      const ramase = record.getStringSlice(nume).map(String), scoase = vechi.getStringSlice(nume).map(String).filter(id => !ramase.includes(id));
+      if (scoase.length && scoase.every(id => app.countRecords(camp.collectionId, $dbx.hashExp({ id })) === 0)) return true;
+    }
+    return false;
+  },
   pastreazaAdministrator: (e, ramane) => {
     if (ramane || !e.record.original().getStringSlice('roluri').includes('admin')) return;
     const altii = $app.countRecords('users', $dbx.exp("roluri LIKE '%\"admin\"%' AND dezactivat != 1 AND id != {:id}", { id: e.record.id }));

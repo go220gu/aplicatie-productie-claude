@@ -72,6 +72,7 @@ export function administrareInstalare(server) {
     if (cale === 'stocare/proba') { const l = s.loc(x.id); try { await s.proba(l); s.stari[l.id] = { ...s.stari[l.id], la: new Date().toISOString(), eroare: '' }; server.stocareDupa = 0; } catch (e) { s.stari[l.id] = { ...s.stari[l.id], la: new Date().toISOString(), eroare: e.message }; throw e; } }
     if (cale === 'stocare/sablon') { s.config.sablon = verificaSablon(x); s.config.automat = x.automat !== false; if (s.config.automat && !s.config.deCand) s.config.deCand = new Date().toISOString(); s.salveaza(); scrie('Structura dosarelor a fost modificată'); }
     if (cale === 'stocare/creeaza') return raspuns(res, 200, await s.completeaza({ toate: true }));
+    if (cale === 'stocare/oglinda') { void s.oglindeste(); await new Promise(r => setTimeout(r, 300)); }
     if (cale === 'stocare/conecteaza') return raspuns(res, 200, await s.conecteaza(x.tip, x));
     if (cale === 'stocare/continua') return raspuns(res, 200, await s.continua(x.cheie, x.adresa));
     if (cale === 'stocare/biblioteci') return raspuns(res, 200, await s.biblioteci(x.id, x.cauta));

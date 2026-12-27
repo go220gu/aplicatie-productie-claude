@@ -59,6 +59,8 @@ onRecordDeleteRequest((e) => { require(`${__hooks}/ajutor.js`).pastreazaAdminist
 onRecordUpdateExecute((e) => {
   const rand = new DynamicModel({ revizie: 0 });
   e.app.db().newQuery(`SELECT revizie FROM {{${e.record.collection().name}}} WHERE id = {:id}`).bind({ id: e.record.id }).one(rand);
+  // La ștergerea unei înregistrări, baza golește singură legăturile către ea; aceea nu este o modificare făcută între timp.
+  if (e.record.getInt('revizie') === rand.revizie && require(`${__hooks}/ajutor.js`).legaturaDisparuta(e.app, e.record)) e.record.set('revizie', rand.revizie + 1);
   if (e.record.getInt('revizie') !== rand.revizie + 1) throw new ApiError(409, 'Datele s-au schimbat între timp.', { revizie: new ValidationError('revizie_veche', 'Datele s-au schimbat între timp.') });
   e.next();
 }, 'cereri', 'cereri_departamente', 'comenzi_articole', 'consumuri');
