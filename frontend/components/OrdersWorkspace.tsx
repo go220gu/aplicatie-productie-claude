@@ -826,7 +826,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                                               className="w-full min-w-0 font-mono font-bold text-slate-600 text-xs bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-400 focus:bg-white rounded px-0.5 outline-none disabled:opacity-50"
                                               data-ui-type="ordersNumber" value={getIbeeValue(cmd)}
                                               disabled={savingIbeeId === cmd.id}
-                                              placeholder={cmd.numar?.replace(/^CMD-/, "") || "-"}
+                                              placeholder={cmd.numar?.split("-").pop() || "-"}
                                               onChange={(e) => setIbeeEdits((prev) => ({ ...prev, [cmd.id]: e.target.value }))}
                                               onBlur={() => handleIbeeSave(cmd.id)}
                                               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { setIbeeEdits((prev) => { const n = { ...prev }; delete n[cmd.id]; return n; }); (e.target as HTMLInputElement).blur(); } }}

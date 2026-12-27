@@ -51,7 +51,7 @@ export class Server {
   optiuniBaza() { return ['--dev=false', '--dir', path.join(this.date, 'pb_data'), '--migrationsDir', path.join(this.dosar, 'baza', 'migrari')]; }
   ruleazaBaza(...argumente) {
     return new Promise((ok, nu) => {
-      const p = spawn(this.executabil('pocketbase'), [...argumente, ...this.optiuniBaza()], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); let text = '';
+      const p = spawn(this.executabil('pocketbase'), [...this.optiuniBaza(), ...argumente], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); let text = '';
       p.stdout.on('data', d => { text += d; }); p.stderr.on('data', d => { text += d; }); p.on('error', nu);
       p.on('close', cod => cod === 0 && !/failed to apply migration/i.test(text) ? ok(text) : nu(Error(text.slice(-1500) || `Baza de date s-a oprit cu codul ${cod}`)));
     });
@@ -105,7 +105,7 @@ export class Server {
     this.jurnal('Pregătesc baza de date.');
     await this.ruleazaBaza('migrate', 'up');
     // Contul serverului există înainte de pornire; altfel baza de date ar scrie în jurnal un link public de instalare.
-    { const { email, parola } = this.config.administratorBaza; await this.ruleazaBaza('superuser', 'upsert', email, parola); }
+    { const { email, parola } = this.config.administratorBaza; await this.ruleazaBaza('superuser', 'upsert', '--', email, parola); }
     const port = await portLiber();
     this.lanseaza('baza', this.executabil('pocketbase'), ['serve', '--http', `127.0.0.1:${port}`, '--hooksDir', path.join(this.dosar, 'baza', 'reguli'), '--automigrate=false', '--hooksWatch=false', ...this.optiuniBaza()], {});
     await this.asteapta('baza', `http://127.0.0.1:${port}/api/health`, 60);

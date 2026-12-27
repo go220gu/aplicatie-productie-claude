@@ -974,7 +974,7 @@ export default function AprovizionareDashboardPage() {
                             }`}
                           />
                         </button>
-                        <span className="flex min-w-0 flex-col gap-0.5"><span data-ui-type="procurementNumber" className="font-mono font-bold text-slate-700">{cmd.ibee_id || cmd.numar || '-'}</span>{unseen && <span className="w-fit rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-700">Modificat</span>}</span>
+                        <span className="flex min-w-0 flex-col gap-0.5"><span data-ui-type="procurementNumber" className="font-mono font-bold text-slate-700">{cmd.ibee_id || cmd.numar?.split('-').pop() || '-'}</span>{unseen && <span className="w-fit rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-700">Modificat</span>}</span>
                         <span data-ui-type="procurementClient" className="text-slate-600 truncate min-w-0 flex-1">{cmd.client || '-'}</span>
                         <span data-ui-type="procurementTitle" className="hidden md:block text-slate-800 font-medium truncate min-w-0">{cmd.titlu || '-'}</span>
                         <span data-ui-type="procurementDeadline" className={`hidden md:flex text-xs min-w-0 items-center gap-1 ${deadlineClass}`}>

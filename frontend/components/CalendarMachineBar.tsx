@@ -52,7 +52,7 @@ export function MachineTaskContent({ task, day = toLocalDateStr(new Date()), tod
   const carryover = machineCarryoverInfo(task, day, today);
   return <>
     {carryover && <p data-machine-carryover title={`Ultima zi planificată: ${carryover.plannedEnd}`} className="mb-1 rounded border border-orange-300 bg-orange-100 px-1.5 py-1 text-[10px] font-bold text-orange-900">{carryover.finished ? "Terminat cu întârziere" : "Reportată automat"} · {carryover.days} {carryover.days === 1 ? "zi" : "zile"} întârziere</p>}
-    <WorkflowJobHeading target={task.order.id} title={task.order.titlu} client={task.order.client} number={task.order.ibee_id} standalone={!!task.order._standaloneTaskId}/>
+    <WorkflowJobHeading target={task.order.id} title={task.order.titlu} client={task.order.client} number={task.order.ibee_id || task.order.numar} standalone={!!task.order._standaloneTaskId}/>
     {task.plan.source_task && <div data-ui-type="calendarJobDetails" className="mt-1 whitespace-pre-wrap break-words text-[11px]"><b>{task.plan.source_task.title}</b>{task.plan.source_task.details && <p>{task.plan.source_task.details}</p>}</div>}
     {task.order._standaloneTaskId && <>
       {task.order.detalii && <p data-ui-type="calendarJobDetails" className="mt-1 text-[11px] whitespace-pre-wrap break-words">{task.order.detalii}</p>}

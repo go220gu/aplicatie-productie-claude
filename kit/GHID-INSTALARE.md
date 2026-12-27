@@ -80,6 +80,14 @@ node.exe porneste.mjs opreste
 node.exe porneste.mjs parola nume.utilizator ParolaNoua
 ```
 
-Pornește apoi din nou calculatorul sau activitatea „Vertex”. Jurnalul pentru suport se află în `jurnale\vertex.log`; nu conține parole.
+Pornește apoi din nou calculatorul sau activitatea „Vertex”. Pe Linux:
+
+```bash
+sudo systemctl stop vertex
+sudo -u vertex /opt/vertex/node /opt/vertex/porneste.mjs parola nume.utilizator ParolaNoua
+sudo systemctl start vertex
+```
+
+ Jurnalul pentru suport se află în `jurnale\vertex.log`; nu conține parole.
 
 Dezinstalarea păstrează datele și copiile. Șterge dosarul de date numai după ce ai o copie în altă parte.

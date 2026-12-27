@@ -542,7 +542,7 @@ export default function OperatorInterface() {
                         {task.termen_limita && <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold" title="Deadline">{new Date(task.termen_limita).toLocaleDateString('ro-RO')}</span>}
                         {isRestanta && carryover && <span data-machine-carryover title={`Ultima zi planificată: ${carryover.plannedEnd}`} className="bg-orange-100 text-orange-800 border border-orange-300 px-2 py-1 rounded text-xs font-bold">{carryover.finished ? "Terminat cu întârziere" : "Reportată automat"} · {carryover.days} {carryover.days === 1 ? "zi" : "zile"} întârziere</span>}
                     </div>
-                    <div className="my-2"><WorkflowJobHeading variant="operator" target={isHistory?undefined:task.id} title={task.titlu} client={task.client} number={task.ibee_id} standalone={!!task._standaloneTaskId}/></div>
+                    <div className="my-2"><WorkflowJobHeading variant="operator" target={isHistory?undefined:task.id} title={task.titlu} client={task.client} number={task.ibee_id || task.numar} standalone={!!task._standaloneTaskId}/></div>
                     {!isHistory && getDisplayPath(task) && (
                         <p data-ui-type="operatorPaths" className="text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200 rounded px-2 py-1.5 mb-2 break-all leading-tight" title={getDisplayPath(task)}>{getDisplayPath(task)} <OpenExplorerButton value={getDisplayPath(task)} label="Explorer productie" /></p>
                     )}

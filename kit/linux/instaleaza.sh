@@ -21,7 +21,8 @@ install -d -o root -g root -m 755 "$TINTA"; install -d -o vertex -g vertex -m 70
 rm -rf "$TINTA/versiuni"; cp -r "$AICI/node" "$AICI/porneste.mjs" "$AICI/instaleaza.sh" "$AICI/GHID-INSTALARE.md" "$AICI/LICENTA-NODE.txt" "$AICI/versiuni" "$TINTA/"
 echo "$DATE" > "$TINTA/dosar-date.txt"; chown -R root:root "$TINTA"; chown -R vertex:vertex "$TINTA/versiuni"
 if [ ! -f "$DATE/config.json" ]; then
-  PORT=8080; while ss -ltnH | grep -qE ":($PORT|$((PORT + 363)))\b"; do PORT=$((PORT + 1)); done
+  liber() { "$TINTA/node" -e 'const s=require("net").createServer();s.on("error",()=>process.exit(1));s.listen(+process.argv[1],()=>process.exit(0))' "$1"; }
+  PORT=8080; until liber "$PORT" && liber "$((PORT + 363))"; do PORT=$((PORT + 1)); [ "$PORT" -lt 8180 ] || { echo "Nu există un port liber între 8080 și 8180."; exit 1; }; done
   echo "{\"port\":$PORT,\"portSigur\":$((PORT + 363))}" > "$DATE/config.json"; chown vertex:vertex "$DATE/config.json"; chmod 600 "$DATE/config.json"
 fi
 cat > "$SERVICIU" <<U

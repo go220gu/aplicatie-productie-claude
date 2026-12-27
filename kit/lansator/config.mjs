@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 export const WINDOWS = process.platform === 'win32';
-const secret = (n = 32) => crypto.randomBytes(n).toString('base64url');
+const secret = (n = 32) => `k${crypto.randomBytes(n).toString('base64url')}`; // litera din față: o valoare care începe cu „-” ar fi luată drept opțiune
 
 export function dosarDate(radacina) {
   if (process.env.VERTEX_DATE) return path.resolve(process.env.VERTEX_DATE);
