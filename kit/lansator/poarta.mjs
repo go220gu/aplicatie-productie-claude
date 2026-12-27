@@ -5,11 +5,12 @@
 import http from 'node:http';
 
 const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-export const esteLocal = cerere => LOCAL.has(cerere.socket.remoteAddress);
+/** Numai browserul deschis chiar pe server. Un proxy sau un tunel de pe același calculator aduce cereri din afară. */
+export const esteLocal = cerere => LOCAL.has(cerere.socket.remoteAddress) && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(cerere.headers.host || '') && !['x-forwarded-for', 'x-forwarded-host', 'forwarded', 'cf-connecting-ip', 'cf-ray', 'x-real-ip', 'via'].some(h => h in cerere.headers);
 const HOP = ['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade'];
 const pagina = (titlu, text) => `<!doctype html><html lang="ro"><meta charset="utf-8"><meta http-equiv="refresh" content="3"><meta name="viewport" content="width=device-width"><title>${titlu}</title><style>body{font:16px system-ui,sans-serif;background:#f5f7fb;color:#172b45;display:grid;place-items:center;height:100vh;margin:0}div{background:#fff;padding:40px 48px;border-radius:14px;box-shadow:0 8px 30px #172b4514;max-width:420px}h1{font-size:20px;margin:0 0 8px}p{margin:0;color:#64748b;line-height:1.5}</style><div><h1>${titlu}</h1><p>${text}</p></div></html>`;
 
-export function creeazaPoarta({ jurnal, adresaRetea, porturi, administrare, sigur = false, limitaIncercari = 10 }) {
+export function creeazaPoarta({ jurnal, adresaRetea, porturi, administrare, sigur = false, exterior = false, inainte, limitaIncercari = 10 }) {
   const agent = new http.Agent({ keepAlive: true, maxSockets: 256 });
   const esecuri = new Map();
   const blocat = ip => { const e = esecuri.get(ip); if (!e) return false; if (Date.now() - e.de > 5 * 60e3) { esecuri.delete(ip); return false; } return e.n >= limitaIncercari; };
@@ -17,7 +18,8 @@ export function creeazaPoarta({ jurnal, adresaRetea, porturi, administrare, sigu
   const raspuns = (res, cod, corp, antete = {}) => { if (res.headersSent) return res.destroy(); res.writeHead(cod, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...antete }); res.end(typeof corp === 'string' ? corp : JSON.stringify(corp)); };
 
   return function trateaza(req, res) {
-    const ip = req.socket.remoteAddress || '', gazda = req.headers.host || '', local = esteLocal(req);
+    if (inainte?.(req, res, sigur)) return;
+    const ip = (exterior && /^[\da-f.:]{3,45}$/i.test(req.headers['cf-connecting-ip'] || '') ? req.headers['cf-connecting-ip'] : req.socket.remoteAddress) || '', gazda = req.headers.host || '', local = !exterior && esteLocal(req);
     const proto = sigur ? 'https' : 'http';
     res.on('error', () => {});
     const origine = req.headers.origin;

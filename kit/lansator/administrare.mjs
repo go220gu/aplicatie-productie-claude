@@ -7,20 +7,35 @@ import { NUME, verificaCopie } from './copii.mjs';
 import { salveazaConfig, scrieAtomic } from './config.mjs';
 import { citesteLicenta } from './licenta.mjs';
 import { pregatesteActualizarea } from './actualizare.mjs';
+import { mutaDatele } from './mutare.mjs';
+import { rasfoiesteServer } from './stocare.mjs';
 
 const eroare = (mesaj, cod = 400) => Object.assign(Error(mesaj), { cod });
 const egal = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 async function corp(req, limita = 65536) { const p = []; let n = 0; for await (const b of req) { n += b.length; if (n > limita) throw eroare('Cererea este prea mare.', 413); p.push(b); } try { return JSON.parse(Buffer.concat(p).toString('utf8') || '{}'); } catch { throw eroare('Cerere invalidă.'); } }
 
+const BIROU = ['admin', 'vanzari', 'proiectare', 'dtp', 'productie', 'aprovizionare'];
+
 export function administrareInstalare(server) {
-  async function administrator(req, local) {
-    if (local && egal(req.headers['x-kit-secret'], server.config.secretProgramator)) return { nume: 'linia de comandă', secret: true };
+  async function utilizator(req) {
     const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) throw eroare('Autentificarea este necesară.', 401);
     if (!server.porturi.baza) throw eroare('Aplicația repornește.', 503);
     const r = await fetch(`http://127.0.0.1:${server.porturi.baza}/api/collections/users/auth-refresh`, { method: 'POST', headers: { authorization: token } });
     if (!r.ok) throw eroare('Sesiunea a expirat. Autentifică-te din nou.', 401);
-    const { record } = await r.json();
+    return { ...(await r.json()).record, token };
+  }
+  /** Comanda se citește cu drepturile persoanei; nivelul „fișe comandă” al rolului hotărăște dacă poate și adăuga fișiere. */
+  async function drepturiComanda(req, id, scrie) {
+    const u = await utilizator(req); if (!/^[a-z0-9]{15}$/.test(id || '')) throw eroare('Comandă invalidă.');
+    const r = await fetch(`http://127.0.0.1:${server.porturi.baza}/api/collections/comenzi/records/${id}`, { headers: { authorization: u.token } }); if (!r.ok) throw eroare('Comanda nu este disponibilă.', 404);
+    const roluri = u.roluri || [], admin = roluri.includes('admin'), reguli = admin ? [] : (await server.cere('GET', '/api/collections/role_permissions/records?perPage=200')).items.filter(x => roluri.includes(x.role_id) || roluri.includes(x.role_name)).map(x => x.permissions?.fise_comanda);
+    const edit = admin || reguli.includes('edit'); if (scrie ? !edit : !edit && !reguli.includes('view')) throw eroare('Rolul tău nu are acces la fișierele comenzii.', 403);
+    const { stocare } = server, c = await server.cere('GET', `/api/collections/comenzi/records/${id}`); return { u, c, edit, birou: roluri.some(x => BIROU.includes(x)), dosar: await stocare.dosarComanda(id) };
+  }
+  async function administrator(req, local) {
+    if (local && egal(req.headers['x-kit-secret'], server.config.secretProgramator)) return { nume: 'linia de comandă', secret: true };
+    const record = await utilizator(req);
     if (!record.roluri?.includes('admin')) throw eroare('Operație rezervată administratorului.', 403);
     return record;
   }
@@ -34,6 +49,36 @@ export function administrareInstalare(server) {
   const primeste = async (req, extensie) => { const f = path.join(server.date, 'temporar', `primit-${Date.now()}${extensie}`); await pipeline(req, fs.createWriteStream(f, { mode: 0o600 })); return f; };
   const fisierCopie = nume => { if (!NUME.test(nume)) throw eroare('Copie necunoscută.', 404); const f = path.join(server.date, 'copii', nume); if (!fs.existsSync(f)) throw eroare('Copia nu mai există.', 404); return f; };
 
+  async function acces(req, res, raspuns, cale, metoda, scrie) {
+    if (metoda === 'POST' && cale === 'acces/verifica') { const { domeniu } = await corp(req), { curataDomeniu } = await import('./acces.mjs'), d = curataDomeniu(domeniu), [dns, ip] = await Promise.all([server.acces.dns(d), server.acces.ipPublic()]); return raspuns(res, 200, { domeniu: d, dns, ip, corect: !!ip && dns.includes(ip) }); }
+    if (metoda === 'POST' && cale === 'acces/gazduire') { const { gazduire } = await corp(req); if (!['local', 'propriu'].includes(gazduire)) throw eroare('Alege unde rulează aplicația.'); server.acces.inchideStandard(); server.acces.salveaza({ gazduire }); await server.acces.aplica(); return raspuns(res, 200, server.acces.stare()); }
+    if (metoda === 'POST') { const x = await corp(req); await server.exclusiv('accesul din afară', () => server.acces.seteaza(x)); scrie(`Acces din afară: ${x.fel}`); }
+    return raspuns(res, 200, server.acces.stare());
+  }
+  async function dosar(req, res, raspuns, cale, metoda, url) {
+    const s = server.stocare, id = url.searchParams.get('comanda'), sub = url.searchParams.get('cale') || '', scrie = metoda === 'POST', d = await drepturiComanda(req, id, scrie), loc = d.dosar && s.config.locuri.find(l => l.id === d.dosar.loc);
+    if (cale === 'dosar' && metoda === 'GET') { if (!loc) return raspuns(res, 200, { disponibil: !!s.locComenzi, creat: false, edit: d.edit }); return raspuns(res, 200, { disponibil: true, creat: true, edit: d.edit, loc: loc.nume, tip: loc.tip, adresa: s.adresa(loc, [d.dosar.cale, sub].filter(Boolean).join('/')), fisiere: await s.lista(d.dosar, sub, d.birou) }); }
+    if (cale === 'dosar/creeaza' && scrie) { await s.creeaza(d.c); server.jurnal(`Dosar creat pentru ${d.c.numar || d.c.id} (${d.u.login_name || d.u.id})`); return raspuns(res, 200, { ok: true }); }
+    if (!loc) throw eroare('Comanda nu are încă dosar.', 404);
+    if (cale === 'dosar/fisier' && metoda === 'GET') return s.trimite(d.dosar, sub, d.birou, res);
+    if (cale === 'dosar/fisier' && scrie) { const f = await primeste(req, '.incarcat'); try { return raspuns(res, 200, { nume: await s.primeste(d.dosar, sub, url.searchParams.get('nume'), d.birou, f) }); } finally { fs.rmSync(f, { force: true }); } }
+    throw eroare('Operație necunoscută.', 404);
+  }
+  async function stocare(req, res, raspuns, cale, metoda, scrie) {
+    const s = server.stocare, x = metoda === 'POST' ? await corp(req) : {}, { SABLON, verificaSablon, numeDosar } = await import('./stocare.mjs');
+    if (cale === 'stocare/rasfoieste') return raspuns(res, 200, await s.rasfoieste(x));
+    if (cale === 'stocare/loc') { const l = await s.salveazaLoc(x); scrie(`Loc de stocare salvat: ${l.nume}`); }
+    if (cale === 'stocare/sterge') scrie(`Loc de stocare eliminat: ${s.sterge(x.id).nume}`);
+    if (cale === 'stocare/proba') { const l = s.loc(x.id); try { await s.proba(l); s.stari[l.id] = { ...s.stari[l.id], la: new Date().toISOString(), eroare: '' }; server.stocareDupa = 0; } catch (e) { s.stari[l.id] = { ...s.stari[l.id], la: new Date().toISOString(), eroare: e.message }; throw e; } }
+    if (cale === 'stocare/sablon') { s.config.sablon = verificaSablon(x); s.config.automat = x.automat !== false; if (s.config.automat && !s.config.deCand) s.config.deCand = new Date().toISOString(); s.salveaza(); scrie('Structura dosarelor a fost modificată'); }
+    if (cale === 'stocare/creeaza') return raspuns(res, 200, await s.completeaza({ toate: true }));
+    if (cale === 'stocare/conecteaza') return raspuns(res, 200, await s.conecteaza(x.tip, x));
+    if (cale === 'stocare/continua') return raspuns(res, 200, await s.continua(x.cheie, x.adresa));
+    if (cale === 'stocare/biblioteci') return raspuns(res, 200, await s.biblioteci(x.id, x.cauta));
+    if (cale === 'stocare/biblioteca') { s.alegeBiblioteca(x.id, x.biblioteca); return raspuns(res, 200, { ok: true }); }
+    return raspuns(res, 200, { ...s.stare(), implicit: SABLON, exemplu: numeDosar(s.config.sablon, { numar: `CMD-${new Date().getFullYear()}-0012`, client: 'Client Exemplu', titlu: 'Casetă luminoasă', created: new Date().toISOString() }) });
+  }
+
   return async (req, res, { local, raspuns }) => {
     const url = new URL(req.url, 'http://kit'), cale = url.pathname.slice('/__kit/'.length), metoda = req.method;
     if (metoda === 'GET' && cale === 'viu') return raspuns(res, 200, { produs: 'vertex', versiune: server.versiune, pregatit: !!server.porturi.aplicatie, ocupat: !!server.ocupat });
@@ -46,6 +91,15 @@ export function administrareInstalare(server) {
       if (!i) throw eroare('Aplicația pornește. Încearcă din nou în câteva secunde.', 503); if (i.configurat) throw eroare('Autentificarea este necesară.', 401);
       return server.exclusiv('restaurarea', async () => { const f = await primeste(req, '.zip'); try { try { verificaCopie(f, server.versiune); } catch (e) { throw eroare(e.message); } server.jurnal('Restaurare la prima configurare'); await server.restaureaza(f); } finally { fs.rmSync(f, { force: true }); } raspuns(res, 200, { ok: true }); });
     }
+
+    // Pe un server închiriat domeniul se leagă înainte de primul cont, ca parola să nu treacă prin internet necriptată.
+    if (['acces', 'acces/verifica', 'acces/gazduire'].includes(cale) && !req.headers.authorization && !req.headers['x-kit-secret']) {
+      const i = await fetch(`http://127.0.0.1:${server.porturi.aplicatie}/api/identitate`).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!i) throw eroare('Aplicația pornește. Încearcă din nou în câteva secunde.', 503); if (i.configurat) throw eroare('Autentificarea este necesară.', 401);
+      if (!local && !egal(String(req.headers['x-cod-instalare'] || '').trim(), server.config.codInstalare)) { await new Promise(r => setTimeout(r, 1000)); throw eroare('Scrie codul de instalare afișat pe server.', 403); }
+      return acces(req, res, raspuns, cale, metoda, () => {});
+    }
+    if (cale === 'dosar' || cale.startsWith('dosar/')) return dosar(req, res, raspuns, cale, metoda, url);
 
     // Licența se poate citi de oricine are cont, pentru mesajul din aplicație; restul cere administrator.
     const actor = await administrator(req, local), scrie = text => server.jurnal(`${text} (${actor.login_name || actor.nume || actor.id})`);
@@ -70,6 +124,10 @@ export function administrareInstalare(server) {
         raspuns(res, 200, { ok: true });
       });
     }
+    if (cale === 'acces' || cale.startsWith('acces/')) return acces(req, res, raspuns, cale, metoda, scrie);
+    if (cale === 'stocare' || cale.startsWith('stocare/')) return stocare(req, res, raspuns, cale, metoda, scrie);
+    if (metoda === 'POST' && cale === 'dosare-server') return raspuns(res, 200, rasfoiesteServer((await corp(req)).cale));
+    if (metoda === 'POST' && cale === 'muta-datele') { const x = await corp(req, 4096); await confirma(req, actor); return server.exclusiv('mutarea datelor', async () => raspuns(res, 200, await mutaDatele(server, x.dosar))); }
     if (metoda === 'POST' && cale === 'actualizeaza') {
       await confirma(req, actor);
       return server.exclusiv('actualizarea', async () => {

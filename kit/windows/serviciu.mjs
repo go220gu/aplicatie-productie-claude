@@ -6,7 +6,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const radacina = path.dirname(fileURLToPath(import.meta.url)), SARCINA = 'Vertex', REGULA = 'Vertex (retea locala)', date = process.env.VERTEX_DATE || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Vertex');
+const radacina = path.dirname(fileURLToPath(import.meta.url)), SARCINA = 'Vertex', REGULA = 'Vertex (retea locala)';
+let date = process.env.VERTEX_DATE || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Vertex');
+for (let i = 0; i < 5; i++) try { date = fs.readFileSync(path.join(date, 'mutat.txt'), 'utf8').trim(); } catch { break; }
 const xml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const definitie = (r = radacina) => `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">

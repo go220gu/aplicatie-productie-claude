@@ -6,7 +6,13 @@ import crypto from 'node:crypto';
 export const WINDOWS = process.platform === 'win32';
 const secret = (n = 32) => `k${crypto.randomBytes(n).toString('base64url')}`; // litera din față: o valoare care începe cu „-” ar fi luată drept opțiune
 
+/** După o mutare, dosarul vechi conține numai trimiterea către cel nou; urmată și de reinstalare. */
 export function dosarDate(radacina) {
+  let d = dosarInitial(radacina);
+  for (let i = 0; i < 5; i++) { const f = path.join(d, 'mutat.txt'); if (!fs.existsSync(f)) break; const nou = fs.readFileSync(f, 'utf8').trim(); if (!fs.existsSync(path.join(nou, 'config.json'))) throw Error(`Datele au fost mutate în ${nou}, dar dosarul nu este disponibil. Conectează discul și pornește din nou.`); d = nou; }
+  return d;
+}
+function dosarInitial(radacina) {
   if (process.env.VERTEX_DATE) return path.resolve(process.env.VERTEX_DATE);
   const indicat = path.join(radacina, 'dosar-date.txt');
   if (fs.existsSync(indicat)) return path.resolve(radacina, fs.readFileSync(indicat, 'utf8').trim());

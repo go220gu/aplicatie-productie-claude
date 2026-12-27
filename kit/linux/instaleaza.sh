@@ -36,6 +36,7 @@ ExecStart=$TINTA/node $TINTA/porneste.mjs
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=45
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true

@@ -7,6 +7,7 @@ export const ADMIN_GROUPS = [
 export const ADMIN_PAGES = [
   { path: '/admin/module', label: 'Firma și modulele', description: 'Datele de pe oferte, TVA, curs și ce apare în meniu.', group: 'business', access: 'admin', icon: 'settings' },
   { path: '/admin/instalare', label: 'Instalare și copii', description: 'Copii de siguranță, adrese pentru colegi, actualizări și licență.', group: 'app', access: 'admin', icon: 'health' },
+  { path: '/admin/gazduire', label: 'Găzduire și stocare', description: 'NAS sau cloud, dosarele comenzilor și accesul din afara firmei.', group: 'app', access: 'admin', icon: 'settings' },
   { path: '/admin/users', label: 'Utilizatori și permisiuni', description: 'Conturi, roluri, acces și pagini de start.', group: 'team', access: 'admin', icon: 'users' },
   { path: '/admin/team-machines', label: 'Echipă și departamente', description: 'Departamente, operatori și asocierile echipei.', group: 'team', access: 'admin', icon: 'machines' },
   { path: '/admin/pontaj', label: 'Rapoarte pontaj', description: 'Activitate, timpi înregistrați și rapoarte.', group: 'team', access: 'reports', icon: 'clock' },

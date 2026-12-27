@@ -30,7 +30,7 @@ function aplicatia() {
   const s = path.join(frontend, '.next/standalone'); if (!fs.existsSync(path.join(s, 'server.js'))) throw Error('Lipsește .next/standalone. Rulează fără --fara-build.'); return s;
 }
 function licente() {
-  const text = ['Vertex include componentele de mai jos, fiecare sub licența ei.', `\nNode.js ${surse.node} - licența MIT și licențele componentelor incluse (vezi LICENTA-NODE.txt)`, `PocketBase ${surse.pocketbase} - MIT, © Gani Georgiev\n`], blocat = JSON.parse(fs.readFileSync(path.join(frontend, 'package-lock.json'), 'utf8')).packages;
+  const text = ['Vertex include componentele de mai jos, fiecare sub licența ei.', `\nNode.js ${surse.node} - licența MIT și licențele componentelor incluse (vezi LICENTA-NODE.txt)`, `PocketBase ${surse.pocketbase} - MIT, © Gani Georgiev`, `rclone ${surse.rclone} - MIT, © Nick Craig-Wood\n`], blocat = JSON.parse(fs.readFileSync(path.join(frontend, 'package-lock.json'), 'utf8')).packages;
   for (const [cale, x] of Object.entries(blocat)) { if (!cale || x.dev || x.optional) continue; const d = path.join(frontend, cale); if (!fs.existsSync(d)) continue; const f = fs.readdirSync(d).find(n => /^licen[cs]e/i.test(n) && fs.statSync(path.join(d, n)).isFile()); text.push(`${'-'.repeat(70)}\n${cale.replace(/^.*node_modules\//, '')} ${x.version} (${x.license || 'vezi pachetul'})\n${f ? fs.readFileSync(path.join(d, f), 'utf8').trim() : ''}`); }
   return text.join('\n');
 }
@@ -45,6 +45,7 @@ for (const p of platforme) {
   copiaza(path.join(kit, 'lansator'), path.join(d, 'lansator')); copiaza(path.join(frontend, 'node_modules/node-forge'), path.join(d, 'lansator/node_modules/node-forge'), f => !/[\\/](dist|flash)([\\/]|$)/.test(f.split('node-forge')[1] || ''));
   copiaza(path.join(kit, 'pb_migrations'), path.join(d, 'baza/migrari')); copiaza(path.join(kit, 'pb_hooks'), path.join(d, 'baza/reguli'));
   ruleaza('unzip', ['-q', '-o', await binar(p, 'pocketbase'), win ? 'pocketbase.exe' : 'pocketbase', '-d', path.join(d, 'baza')]);
+  { const rc = await binar(p, 'rclone'), n = surse[p].rclone.fisier.replace(/\.zip$/, ''); fs.mkdirSync(path.join(d, 'unelte')); ruleaza('unzip', ['-q', '-o', '-j', rc, `${n}/${win ? 'rclone.exe' : 'rclone'}`, '-d', path.join(d, 'unelte')]); }
   fs.writeFileSync(path.join(d, 'produs.json'), JSON.stringify(produs, null, 2)); fs.writeFileSync(path.join(d, 'LICENTE-COMPONENTE.txt'), textLicente);
   const m = { tip: 'actualizare', produs: 'vertex', versiune, platforma: p, publicataLa: new Date().toISOString().slice(0, 10), fisiere: Object.fromEntries(toateFisierele(d).sort().map(f => [f, amprenta(path.join(d, f))])) };
   fs.writeFileSync(path.join(d, 'pachet.json'), JSON.stringify({ ...m, semnatura: semneaza(m, cheie) }));

@@ -32,14 +32,13 @@ export async function creeazaCopie({ date, baza, versiune, config, jurnal, motiv
   return { nume, avertisment };
 }
 /** Păstrează ultimele N copii și câte una pe lună; cele făcute înainte de restaurare/actualizare intră în aceeași regulă. */
-export function curata(dosar, { pastreaza, pastreazaLunar }) {
-  const toate = fs.readdirSync(dosar).filter(n => NUME.test(n)).sort((a, b) => b.slice(-19).localeCompare(a.slice(-19)));
-  const luni = new Set(), pastrate = new Set(toate.slice(0, Math.max(3, pastreaza)));
-  for (const n of [...toate].reverse()) { const l = n.slice(-19, -13); if (!luni.has(l)) { luni.add(l); } }
-  const ultimeleLuni = [...luni].sort().reverse().slice(0, pastreazaLunar);
+export function depasite(nume, { pastreaza, pastreazaLunar }) {
+  const toate = nume.filter(n => NUME.test(n)).sort((a, b) => b.slice(-19).localeCompare(a.slice(-19))), pastrate = new Set(toate.slice(0, Math.max(3, pastreaza)));
+  const ultimeleLuni = [...new Set(toate.map(n => n.slice(-19, -13)))].sort().reverse().slice(0, pastreazaLunar);
   for (const l of ultimeleLuni) { const prima = [...toate].reverse().find(n => n.slice(-19, -13) === l); if (prima) pastrate.add(prima); }
-  for (const n of toate) if (!pastrate.has(n)) fs.rmSync(path.join(dosar, n));
+  return toate.filter(n => !pastrate.has(n));
 }
+export function curata(dosar, reguli) { for (const n of depasite(fs.readdirSync(dosar), reguli)) fs.rmSync(path.join(dosar, n)); }
 export function verificaCopie(fisier, versiune) {
   const z = citesteZip(fisier), m = metadate(fisier);
   if (!z.intrari.some(e => e.nume === 'data.db')) throw Object.assign(Error('Fișierul nu este o copie de siguranță a aplicației.'), { cod: 400 });

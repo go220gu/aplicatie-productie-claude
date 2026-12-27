@@ -21,6 +21,7 @@ import ArticoleComanda from "@/components/comercial/ArticoleComanda";
 import CosturiComanda from "@/components/comercial/CosturiComanda";
 import TermenComanda from "@/components/comercial/TermenComanda";
 import FisiereComanda from "@/components/comercial/FisiereComanda";
+import DosarComanda from "@/components/comercial/DosarComanda";
 import Istoric from "@/components/comercial/Istoric";
 import { comercial } from "@/lib/apel";
 import { doarModificarile } from "@/lib/doarModificarile";
@@ -1714,6 +1715,7 @@ function DetaliiComandaForm() {
 <OrderSheetPanel section="fisiere" active={activeSection}>{esteComandaNoua && <p data-tour="sheet-files" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">{sheetText.saveFirst}</p>}{!esteComandaNoua && (
                     <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
                         <div data-tour="sheet-files" className="space-y-4">
+                            <DosarComanda comanda={comandaId} blocat={isReadOnly}/>
                             <FisiereComanda comanda={comandaId} blocat={isReadOnly}/>
                             {/* MODIFICARE: Folosim FileManager-ul nou cu props pentru path manual */}
                             <FileManager 

@@ -12,38 +12,43 @@ import { creeazaCopie, inlocuiesteBaza, pregatesteBaza, listaCopii, verificaCopi
 import { stareLicenta } from './licenta.mjs';
 import { certificat, adreseRetea } from './certificat.mjs';
 import { administrareInstalare } from './administrare.mjs';
+import { Stocare } from './stocare.mjs';
+import { Acces } from './acces.mjs';
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 const portLiber = () => new Promise((ok, nu) => { const s = net.createServer(); s.on('error', nu); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 
 export function creeazaJurnal(date, ecou = true) {
-  const fisier = path.join(date, 'jurnale', 'vertex.log');
-  return mesaj => {
+  const scrie = mesaj => {
+    const fisier = path.join(scrie.date, 'jurnale', 'vertex.log');
     const linie = `${new Date().toISOString()} ${String(mesaj).trimEnd()}\n`;
     if (ecou) process.stdout.write(linie);
     try { if (fs.existsSync(fisier) && fs.statSync(fisier).size > 5e6) { fs.rmSync(`${fisier}.1`, { force: true }); fs.renameSync(fisier, `${fisier}.1`); } fs.appendFileSync(fisier, linie); } catch { /* jurnalul nu oprește aplicația */ }
   };
+  scrie.date = date; return scrie;
 }
 
 export class Server {
   constructor({ radacina, versiune, date, config, produs, jurnal }) {
     Object.assign(this, { radacina, date, config, produs, jurnal });
     this.dosar = path.join(radacina, 'versiuni', versiune); this.versiune = versiune;
-    this.porturi = { baza: 0, aplicatie: 0 }; this.procese = {}; this.oprire = false; this.ocupat = ''; this.copil = {};
-    this.fisierProcese = path.join(date, 'procese.json');
+    this.porturi = { baza: 0, aplicatie: 0 }; this.procese = {}; this.oprire = false; this.ocupat = ''; this.copil = {}; this.rulari = {};
+    this.fisierProcese = path.join(date, 'procese.json'); this.stocare = new Stocare(this); this.acces = new Acces(this);
   }
+  schimbaDosar(date) { this.date = date; this.fisierProcese = path.join(date, 'procese.json'); this.jurnal.date = date; if (this.autoritate) this.autoritate = path.join(date, 'certificat', 'autoritate.crt'); }
   async asculta() {
-    const poarta = { jurnal: this.jurnal, porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
+    const poarta = { inainte: (...a) => this.acces.inainte(...a), jurnal: this.jurnal, porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
     this.http = http.createServer({ requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
     await new Promise((ok, nu) => { this.http.once('error', nu); this.http.listen(this.config.port, () => ok()); });
     try {
       const c = certificat(this.date);
       if (c) {
-        this.autoritate = c.autoritate;
-        this.https = https.createServer({ key: c.key, cert: c.cert, requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true }));
+        this.autoritate = c.autoritate; this.certificatLocal = { key: c.key, cert: c.cert };
+        this.https = https.createServer({ ...this.certificatLocal, SNICallback: (n, r) => this.acces.sni(n, r), requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true }));
         await new Promise((ok, nu) => { this.https.once('error', nu); this.https.listen(this.config.portSigur, () => ok()); });
       }
     } catch (e) { this.https = null; this.jurnal(`Conexiunea sigură nu este disponibilă: ${e.message}`); }
+    await this.acces.porneste(poarta);
   }
   adrese() { return ['localhost', ...adreseRetea()].map(a => ({ adresa: `http://${a}:${this.config.port}`, sigura: this.https ? `https://${a}:${this.config.portSigur}` : null })); }
 
@@ -69,23 +74,25 @@ export class Server {
   }
   notaProcese() { scrieAtomic(this.fisierProcese, JSON.stringify(Object.values(this.copil).filter(p => p?.pid).map(p => ({ pid: p.pid, executabil: p.spawnfile === process.execPath ? process.execPath : p.spawnfile })))); }
 
-  lanseaza(nume, comanda, argumente, optiuni) {
+  lanseaza(nume, comanda, argumente, optiuni, laLinie) {
+    const rulare = this.rulari[nume] = (this.rulari[nume] || 0) + 1;
     const porneste = () => {
       const p = spawn(comanda, argumente, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], ...optiuni }); this.copil[nume] = p; const inceput = Date.now();
-      for (const flux of [p.stdout, p.stderr]) flux.on('data', d => { for (const l of String(d).split('\n')) if (l.trim()) this.jurnal(`[${nume}] ${l.slice(0, 1500)}`); });
+      for (const flux of [p.stdout, p.stderr]) flux.on('data', d => { for (const l of String(d).split('\n')) if (l.trim()) { this.jurnal(`[${nume}] ${l.slice(0, 1500)}`); laLinie?.(l); } });
       p.on('error', e => this.jurnal(`[${nume}] ${e.message}`));
       p.on('exit', cod => {
         if (this.copil[nume] !== p) return; this.copil[nume] = null;
         if (this.oprire || p.asteptat) return;
         this.jurnal(`[${nume}] s-a oprit neașteptat (${cod}); repornesc.`);
         this.reporniri = (this.reporniri || 0) + 1;
-        setTimeout(() => { if (!this.oprire && !this.copil[nume] && !p.asteptat) porneste(); }, Date.now() - inceput > 60e3 ? 1000 : 5000);
+        setTimeout(() => { if (!this.oprire && !this.copil[nume] && this.rulari[nume] === rulare) porneste(); }, Date.now() - inceput > 60e3 ? 1000 : 5000);
       });
       this.notaProcese();
     };
     porneste();
   }
   async opresteCopil(nume) {
+    this.rulari[nume] = (this.rulari[nume] || 0) + 1;
     const p = this.copil[nume]; if (!p) return; p.asteptat = true;
     const gata = new Promise(r => p.once('exit', r)); p.kill();
     const forteaza = setTimeout(() => p.kill('SIGKILL'), 15e3);
@@ -143,13 +150,17 @@ export class Server {
   }
   async pornesteServicii() { this.opresteResturi(); await this.pornesteBaza(); await this.pornesteAplicatia(); this.jurnal(`Aplicația este pornită: ${this.adrese()[0].adresa}`); }
   async opresteServicii() { this.porturi.aplicatie = 0; this.porturi.baza = 0; await this.opresteCopil('aplicatie'); await this.opresteCopil('baza'); }
-  async inchide() { this.oprire = true; clearInterval(this.ceas); await this.opresteServicii(); this.http?.close(); this.https?.close(); fs.rmSync(this.fisierProcese, { force: true }); }
+  async inchide() { this.oprire = true; clearInterval(this.ceas); clearInterval(this.ceasStocare); this.stocare.inchide(); this.acces.inchide(); await this.acces.opresteTunel(); await this.opresteServicii(); this.http?.close(); this.https?.close(); fs.rmSync(this.fisierProcese, { force: true }); }
 
   async exclusiv(nume, f) {
     if (this.ocupat) throw Object.assign(Error(`Se lucrează deja: ${this.ocupat}. Așteaptă să se termine.`), { cod: 409 });
     this.ocupat = nume; try { return await f(); } finally { this.ocupat = ''; }
   }
-  copie(motiv = 'manual') { return creeazaCopie({ date: this.date, baza: this, versiune: this.versiune, config: this.config, jurnal: this.jurnal, motiv }); }
+  async copie(motiv = 'manual') {
+    const r = await creeazaCopie({ date: this.date, baza: this, versiune: this.versiune, config: this.config, jurnal: this.jurnal, motiv });
+    // Trimiterea în afara serverului poate dura; copia locală este deja gata și lucrul continuă.
+    this.duplicare = (this.duplicare || Promise.resolve()).then(() => this.stocare.duplica(r.nume)).catch(e => this.jurnal(e.message)); return r;
+  }
   async restaureaza(fisier) {
     verificaCopie(fisier, this.versiune);
     if (this.porturi.baza) await this.copie('inainte');
@@ -176,6 +187,7 @@ export class Server {
       }
     };
     this.pornitLa = Date.now(); this.ceas = setInterval(() => void bate(), 60e3);
+    this.ceasStocare = setInterval(() => { if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocareDupa || 0)) void this.stocare.completeaza().then(r => { this.stocareDupa = r.create || !r.ramase ? 0 : Date.now() + 2 * 60e3; }); }, 10e3);
   }
   stare() {
     const copii = listaCopii(this.date); let liber = null; try { const s = fs.statfsSync(this.date); liber = s.bavail * s.bsize; } catch { /* necunoscut */ }
