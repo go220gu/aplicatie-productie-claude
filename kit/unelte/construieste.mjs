@@ -13,6 +13,13 @@ const kit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), pr
 const { values: v } = parseArgs({ options: { platforma: { type: 'string', multiple: true }, iesire: { type: 'string', default: path.join(proiect, 'livrare') }, binare: { type: 'string', default: path.join(proiect, 'livrare', 'binare') }, cheie: { type: 'string', default: process.env.VERTEX_CHEIE_PRIVATA }, versiune: { type: 'string' }, 'fara-build': { type: 'boolean' }, 'fara-instalator': { type: 'boolean' } } });
 const platforme = v.platforma || ['win32-x64', 'linux-x64'], iesire = path.resolve(v.iesire), binare = path.resolve(v.binare), surse = JSON.parse(fs.readFileSync(path.join(kit, 'unelte/binare.json'), 'utf8'));
 const produs = JSON.parse(fs.readFileSync(path.join(kit, 'produs.json'), 'utf8')), versiune = v.versiune || produs.versiune; produs.versiune = versiune;
+// Înregistrările produsului la Google și Microsoft vin din mediu: depozitul este public, iar valorile nu se scriu în el.
+for (const [tip, nume] of [['google', 'GOOGLE'], ['microsoft', 'MICROSOFT']]) {
+  const id = (process.env[`CRAFTELIS_${nume}_ID`] || '').trim(), secret = (process.env[`CRAFTELIS_${nume}_SECRET`] || '').trim(); if (!id && !secret) continue;
+  if (tip === 'google' && (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id) || !secret)) throw Error('CRAFTELIS_GOOGLE_ID sau CRAFTELIS_GOOGLE_SECRET lipsește ori este greșit.');
+  produs.conectare[tip] = { id, secret };
+}
+if (!produs.conectare.google.id) console.warn('Atenție: kitul se construiește fără înregistrarea Google a produsului; clienții vor completa propriul Client ID.');
 if (!v.cheie || !produs.cheiePublica) throw Error('Lipsește cheia producătorului. Rulează întâi kit/unelte/chei.mjs și transmite --cheie.');
 const cheie = fs.readFileSync(v.cheie, 'utf8'); { const x = { proba: 1 }; if (!semnaturaValida({ ...x, semnatura: semneaza(x, cheie) }, produs.cheiePublica)) throw Error('Cheia privată nu corespunde cu cea publică din kit/produs.json.'); }
 const ruleaza = (c, a, o = {}) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'], ...o }), amprenta = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');

@@ -11,7 +11,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 
 ## Instalare pe Windows
 
-1. Pornește `Craftelis-1.2.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+1. Pornește `Craftelis-1.2.1-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 2. La final se deschide pagina de configurare: unde rulează aplicația, datele firmei, modulele, departamentele și contul de administrator.
 3. Alege unde stau fișierele comenzilor și dacă lucrați și din afara firmei. Ambele se pot face și mai târziu.
 4. Ultima pagină arată adresa pentru colegi, de forma `http://192.168.1.20:8080`.
@@ -23,7 +23,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.2.0-linux-x64.tar.gz
+tar xzf Craftelis-1.2.1-linux-x64.tar.gz
 ```
 
 ```bash
@@ -42,7 +42,7 @@ Tot ce urmează se află în **Administrare, Găzduire și stocare**.
 
 Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Craftelis; în Explorer contează drepturile date pe NAS.
 
-Google Drive cere deocamdată o înregistrare a aplicației în contul Google al firmei; pașii sunt în fereastra de conectare. Este potrivit firmelor cu Google Workspace; cu un cont Gmail obișnuit, Google cere reconectarea la 7 zile. După restaurarea unei copii pe alt server, locurile de stocare se conectează din nou: parolele lor nu intră în copie.
+Pentru Google Drive apeși **Conectează Google Drive** și accepți în fereastra Google. Craftelis vede numai dosarele create de el. După restaurarea unei copii pe alt server, locurile de stocare se conectează din nou: parolele lor nu intră în copie.
 
 ## Acces din afara firmei
 
