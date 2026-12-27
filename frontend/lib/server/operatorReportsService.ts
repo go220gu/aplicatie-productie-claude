@@ -45,7 +45,7 @@ export class OperatorReportsService {
     return {user,tags,machines:halaUserMachines(tags,actor.id,user.assigned_machines)};
   }
   private orderWork(order: HalaOrder, machines: HalaTag[], tags: HalaTag[]): ReportWork {
-    return {target: order.id, title: String(order.titlu || 'Comandă fără titlu'), client: String(order.client || ''), number: String(order.ibee_id || ''), departments: halaOrderDepartments(order,machines,tags).map(machine => machine.nume)};
+    return {target: order.id, title: String(order.titlu || 'Comandă fără titlu'), client: String(order.client || ''), number: String(order.ibee_id || order.numar || ''), departments: halaOrderDepartments(order,machines,tags).map(machine => machine.nume)};
   }
   async works(actor: Actor, query: string, page: number) {
     const {user,tags,machines} = await this.catalog(actor);
