@@ -56,7 +56,7 @@ export class OperatorReportsService {
     const orderFilter = conditions.length ? `(${conditions.join(' || ')}) && status !~ "livrat" && status !~ "anulat"` + (search ? ' && ' + this.admin.filter('(ibee_id ~ {:q} || client ~ {:q} || titlu ~ {:q})',{q:search}) : '') : '';
     const taskFilter = machines.map(machine => this.admin.filter('group_id={:group}',{group:`machine-task:${machine.id}`})).join(' || ');
     const [orders,tasks] = await Promise.all([
-      orderFilter ? actor.client.collection('comenzi').getList(page,20,{...options,filter:orderFilter,fields:'id,titlu,client,ibee_id,tags_persoane,tags_utilaje,planificare_resurse'}) : null,
+      orderFilter ? actor.client.collection('comenzi').getList(page,20,{...options,filter:orderFilter,fields:'id,titlu,client,ibee_id,numar,tags_persoane,tags_utilaje,planificare_resurse'}) : null,
       taskFilter ? actor.client.collection('calendar_entries').getList(page,20,{...options,filter:`(${taskFilter}) && done=false` + (search ? ' && ' + this.admin.filter('text ~ {:q}',{q:search}) : ''),fields:'id,text,group_id'}) : null,
     ]);
     const works: ReportWork[] = (orders?.items || []).filter(order => halaOrderIncluded(order as HalaOrder,tags,actor.id,user.assigned_machines)).map(order => this.orderWork(order as HalaOrder,machines,tags));
@@ -72,7 +72,7 @@ export class OperatorReportsService {
       return {work:{target,title:String(task.text || 'Task fără comandă'),client:'Task fără comandă',number:'',departments:[machine.nume]},user};
     }
     if (!validId(target)) throw new WorkflowIssueError('Lucrare invalidă.');
-    const order = await actor.client.collection('comenzi').getOne(target,{fields:'id,titlu,client,ibee_id,tags_persoane,tags_utilaje,planificare_resurse',requestKey:null});
+    const order = await actor.client.collection('comenzi').getOne(target,{fields:'id,titlu,client,ibee_id,numar,tags_persoane,tags_utilaje,planificare_resurse',requestKey:null});
     if (!halaOrderIncluded(order as HalaOrder,tags,actor.id,user.assigned_machines)) throw new WorkflowIssueError('Nu ești inclus în această lucrare.',403);
     return {work:this.orderWork(order as HalaOrder,machines,tags),user};
   }

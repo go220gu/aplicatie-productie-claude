@@ -49,7 +49,7 @@ export class HalaOperationsService {
     if (typeof expected.status !== 'string' || typeof expected.progress !== 'number' || !Number.isFinite(expected.progress) || expected.progress < 0 || expected.progress > 100) throw new WorkflowIssueError('Reîncarcă starea operației înainte de modificare.', 409);
     const { user, tags } = await this.access(actor, true);
     const orderId = input.orderId, machineId = input.machineId;
-    const order = await actor.client.collection('comenzi').getOne(orderId, { fields: 'id,titlu,client,ibee_id,status,tags_persoane,tags_utilaje,planificare_resurse', requestKey: null });
+    const order = await actor.client.collection('comenzi').getOne(orderId, { fields: 'id,titlu,client,ibee_id,numar,status,tags_persoane,tags_utilaje,planificare_resurse', requestKey: null });
     const owned = halaUserMachines(tags, actor.id, user.assigned_machines);
     if (!halaOrderIncluded(order as HalaOrder, tags, actor.id, user.assigned_machines) || !halaOrderDepartments(order as HalaOrder, owned, tags).some(machine => machine.id === machineId)) throw new WorkflowIssueError('Nu ești inclus în acest departament al comenzii.', 403);
     if (closed(order.status)) throw new WorkflowIssueError('Comanda este livrată sau anulată. Solicită redeschiderea ei.', 409);
@@ -96,7 +96,7 @@ export class HalaOperationsService {
       if (!calendarDate(next.start)) {
         // Append to the visible day queue without moving any existing operation.
         const [orders, tasks] = await Promise.all([
-          this.admin.collection('comenzi').getFullList({ filter: this.admin.filter('in_productie=true && planificare_resurse ~ {:name}', { name: machine.nume }), fields: 'id,ibee_id,data_start,termen_limita,planificare_resurse', requestKey: null }),
+          this.admin.collection('comenzi').getFullList({ filter: this.admin.filter('in_productie=true && planificare_resurse ~ {:name}', { name: machine.nume }), fields: 'id,ibee_id,numar,data_start,termen_limita,planificare_resurse', requestKey: null }),
           this.admin.collection('calendar_entries').getFullList({ filter: this.admin.filter('group_id={:group} && (done=false || day={:today} || notes~{:today})', { group: `machine-task:${machineId}`, today }), fields: 'id,group_id,text,notes,day,slot,done', requestKey: null }),
         ]);
         const scheduled = machineTasksForDay([...(orders as MachineOrder[]), ...standaloneTasksAsOrders(tasks as unknown as StandaloneTaskRecord[], [{ id: machine.id, nume: machine.nume }])], { id: machine.id, nume: machine.nume }, today, names, today);

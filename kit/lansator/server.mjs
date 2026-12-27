@@ -1,5 +1,5 @@
 // Supraveghează baza de date și aplicația, face copii automate, restaurează și actualizează.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { WINDOWS, scrieAtomic, salveazaConfig } from './config.mjs';
 import { creeazaPoarta } from './poarta.mjs';
-import { creeazaCopie, inlocuiesteBaza, listaCopii, verificaCopie } from './copii.mjs';
+import { creeazaCopie, inlocuiesteBaza, pregatesteBaza, listaCopii, verificaCopie } from './copii.mjs';
 import { stareLicenta } from './licenta.mjs';
 import { certificat, adreseRetea } from './certificat.mjs';
 import { administrareInstalare } from './administrare.mjs';
@@ -33,7 +33,7 @@ export class Server {
     this.fisierProcese = path.join(date, 'procese.json');
   }
   async asculta() {
-    const poarta = { porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
+    const poarta = { jurnal: this.jurnal, porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
     this.http = http.createServer({ requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
     await new Promise((ok, nu) => { this.http.once('error', nu); this.http.listen(this.config.port, () => ok()); });
     try {
@@ -61,7 +61,10 @@ export class Server {
     try { for (const { pid, executabil } of JSON.parse(fs.readFileSync(this.fisierProcese, 'utf8'))) if (this.esteProcesul(pid, executabil)) { process.kill(pid); this.jurnal(`Am oprit un proces rămas dintr-o rulare anterioară (${pid}).`); } } catch { /* nimic rămas */ }
   }
   esteProcesul(pid, executabil) {
-    if (WINDOWS) return false; // pe Windows procesele fac parte din sarcina programată și se opresc odată cu ea
+    if (WINDOWS) {
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${Number(pid)} -ErrorAction Stop).Path`], { encoding: 'utf8', windowsHide: true, timeout: 15e3 });
+      return r.status === 0 && r.stdout.trim().toLowerCase() === String(executabil).toLowerCase();
+    }
     try { return fs.readlinkSync(`/proc/${pid}/exe`) === executabil; } catch { return false; }
   }
   notaProcese() { scrieAtomic(this.fisierProcese, JSON.stringify(Object.values(this.copil).filter(p => p?.pid).map(p => ({ pid: p.pid, executabil: p.spawnfile === process.execPath ? process.execPath : p.spawnfile })))); }
@@ -85,7 +88,8 @@ export class Server {
   async opresteCopil(nume) {
     const p = this.copil[nume]; if (!p) return; p.asteptat = true;
     const gata = new Promise(r => p.once('exit', r)); p.kill();
-    if (await Promise.race([gata.then(() => 1), dorme(15e3).then(() => 0)]) === 0) { p.kill('SIGKILL'); await gata; }
+    const forteaza = setTimeout(() => p.kill('SIGKILL'), 15e3);
+    await gata; clearTimeout(forteaza);
     this.copil[nume] = null;
   }
   async asteapta(nume, url, secunde) {
@@ -149,8 +153,11 @@ export class Server {
   async restaureaza(fisier) {
     verificaCopie(fisier, this.versiune);
     if (this.porturi.baza) await this.copie('inainte');
+    // Arhiva se verifică și se despachetează cu aplicația pornită: o copie deteriorată nu oprește lucrul.
+    const pregatita = await pregatesteBaza(this.date, fisier);
     await this.opresteServicii();
-    const schimb = await inlocuiesteBaza(this.date, fisier);
+    let schimb;
+    try { schimb = await inlocuiesteBaza(this.date, pregatita); } catch (e) { await this.pornesteServicii(); throw e; }
     try { await this.pornesteServicii(); schimb.confirma(); this.jurnal(`Datele au fost restaurate din ${path.basename(fisier)}.`); }
     catch (e) { this.jurnal(`Restaurarea nu a reușit, revin la datele anterioare: ${e.message}`); await this.opresteServicii(); await schimb.anuleaza(); await this.pornesteServicii(); throw Object.assign(Error('Copia nu a putut fi folosită. Am revenit la datele dinainte.'), { cod: 422 }); }
   }

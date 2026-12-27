@@ -9,7 +9,7 @@ export type Vehicle = {
 
 export type DeliveryOrder = {
   id: string;
-  ibee_id?: string;
+  ibee_id?: string; numar?: string;
   client?: string;
   titlu?: string;
 };

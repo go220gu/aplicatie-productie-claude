@@ -236,7 +236,7 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                                 <div className="relative mx-4 z-0">
                                     <div className="h-10 px-3 flex items-center justify-between rounded-t-lg shadow-sm border-t border-x border-white/30" style={{ backgroundColor: statusColor }}>
                                         <div className="flex items-center gap-2 overflow-hidden">
-                                            <span className="text-white/90 font-mono text-xs font-bold shrink-0">#{task.ibee_id || '---'}</span>
+                                            <span className="text-white/90 font-mono text-xs font-bold shrink-0">#{task.ibee_id || task.numar || '---'}</span>
                                             <span className="text-white font-bold text-[10px] truncate max-w-[120px] opacity-90">{task.client}</span>
                                         </div>
                                         {isActive && (
@@ -615,7 +615,7 @@ export default function Dashboard() {
                 filter: 'status != "anulata"', 
                 sort: '-created',
                 expand: 'agent_vanzari_ref,tags_utilaje,tags_persoane',
-                fields: 'created,status,tags_utilaje,tags_persoane,id,client,titlu,prioritate,termen_limita,ibee_id,status_flux,in_productie,info_montaj,info_livrare,livrare_curier,tip_deadline,transe_livrare,este_ferma,expand.agent_vanzari_ref.nume,expand.agent_vanzari_ref.user_account' 
+                fields: 'created,status,tags_utilaje,tags_persoane,id,client,titlu,prioritate,termen_limita,ibee_id,numar,status_flux,in_productie,info_montaj,info_livrare,livrare_curier,tip_deadline,transe_livrare,este_ferma,expand.agent_vanzari_ref.nume,expand.agent_vanzari_ref.user_account' 
             }),
             pb.collection('global_tags').getFullList<OrderTag>({ sort: 'nume' })
         ]);

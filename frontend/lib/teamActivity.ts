@@ -1,7 +1,7 @@
 import type PocketBase from 'pocketbase';
 
 export type ActivityColleague = { id: string; name?: string; nume_complet?: string };
-export type ColleagueActivity = { id: string; user: string; start?: string; expand?: { comanda?: { id: string; ibee_id?: string; client?: string; titlu?: string } } };
+export type ColleagueActivity = { id: string; user: string; start?: string; expand?: { comanda?: { id: string; ibee_id?: string; numar?: string; client?: string; titlu?: string } } };
 export const colleagueName = (user: ActivityColleague) => user.nume_complet || user.name || user.id;
 const pinnedIds = (value: unknown): string[] => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === 'string' && !!id))] : [];
 
@@ -14,7 +14,7 @@ export async function loadTeamDirectory(pb: PocketBase, userId: string, signal?:
   return { users: users.filter(user => user.id !== userId).sort((a, b) => colleagueName(a).localeCompare(colleagueName(b), 'ro')), pinned: pinnedIds(profile.pinned_colleagues) };
 }
 export async function loadColleagueActivities(pb: PocketBase, signal?: AbortSignal) {
-  const sessions = await pb.collection('work_sessions').getFullList<ColleagueActivity>({ filter: 'end=""', sort: '-start', expand: 'comanda', fields: 'id,user,start,expand.comanda.id,expand.comanda.ibee_id,expand.comanda.client,expand.comanda.titlu', requestKey: null, signal });
+  const sessions = await pb.collection('work_sessions').getFullList<ColleagueActivity>({ filter: 'end=""', sort: '-start', expand: 'comanda', fields: 'id,user,start,expand.comanda.id,expand.comanda.ibee_id,numar,expand.comanda.client,expand.comanda.titlu', requestKey: null, signal });
   const result: Record<string, ColleagueActivity> = {};
   for (const session of sessions) if (!result[session.user]) result[session.user] = session;
   return result;

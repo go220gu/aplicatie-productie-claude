@@ -12,7 +12,7 @@ function stripDiacritics(s: string): string {
 
 export type AprovPdfOrder = {
   id: string;
-  ibee_id?: string;
+  ibee_id?: string; numar?: string;
   client?: string;
   titlu?: string;
   termen_limita?: string;
@@ -49,7 +49,7 @@ export function exportAprovizionarePdf(
   doc.text("IBEE:", margin + 6, y + 8);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(30, 41, 59);
-  doc.text(stripDiacritics(String(cmd.ibee_id || "-")), margin + 22, y + 8);
+  doc.text(stripDiacritics(String(cmd.ibee_id || cmd.numar || "-")), margin + 22, y + 8);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(71, 85, 105);
   doc.text("Client:", margin + 6, y + 14);

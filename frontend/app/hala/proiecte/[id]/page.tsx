@@ -24,7 +24,7 @@ function ReferintaFileIcon({ name }: { name: string }) {
 type Simulare = { id: string; imagine: string; nume_original?: string; [key: string]: unknown };
 
 type HalaOrder = {
-  id: string; ibee_id?: string; titlu?: string; client?: string; descriere?: string;
+  id: string; ibee_id?: string; numar?: string; titlu?: string; client?: string; descriere?: string;
   termen_limita?: string; referinte_ordine?: unknown[]; elemente_oferta?: HalaLinieOferta[];
 };
 type PersonalTask = { id: string; done?: boolean };
@@ -82,7 +82,7 @@ export default function HalaProiectDetaliuPage() {
       try {
         const [cmd, sims] = await Promise.all([
           pb.collection("comenzi").getOne<HalaOrder>(comandaId, {
-            fields: "id,ibee_id,client,titlu,termen_limita,status,referinte_ordine,elemente_oferta,descriere",
+            fields: "id,ibee_id,numar,client,titlu,termen_limita,status,referinte_ordine,elemente_oferta,descriere",
           }),
           pb.collection("comenzi_simulari").getFullList<Simulare>({
             filter: `comanda="${comandaId}"`,
@@ -225,7 +225,7 @@ export default function HalaProiectDetaliuPage() {
 
   return (
     <HalaShell guide="hallOrder"
-      title={`#${order.ibee_id || "—"}`}
+      title={`#${order.ibee_id || order.numar || "—"}`}
       backHref="/hala/proiecte"
       showHome
       wide

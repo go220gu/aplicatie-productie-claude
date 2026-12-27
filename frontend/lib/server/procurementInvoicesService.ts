@@ -54,7 +54,7 @@ export async function availableProcurementInvoices(admin: PocketBase, actor: War
   const ids = [...new Set(records.items.flatMap(record => Array.isArray(record.links) ? (record.links as InvoiceLinks).map(link => link.orderId).filter(idValid) : []))];
   const orders = new Map<string,{label:string;rows:ReturnType<typeof procurementRows>}>();
   for (let index=0;index<ids.length;index+=60) {
-    const batch = await actor.client!.collection('comenzi').getList(1,60,{filter:ids.slice(index,index+60).map(id => `id="${id}"`).join(' || '),fields:'id,ibee_id,client,titlu,necesar_aprovizionare',requestKey:null});
+    const batch = await actor.client!.collection('comenzi').getList(1,60,{filter:ids.slice(index,index+60).map(id => `id="${id}"`).join(' || '),fields:'id,ibee_id,numar,client,titlu,necesar_aprovizionare',requestKey:null});
     for (const order of batch.items) orders.set(order.id,{label:[order.ibee_id?`#${order.ibee_id}`:'',order.client,order.titlu].filter(Boolean).join(' · '),rows:procurementRows(order.necesar_aprovizionare)});
   }
   const items: ExistingInvoice[] = [];

@@ -22,7 +22,7 @@ export class OperationDependenciesService {
     const canRead = canEdit || levels.some(row => row.calendar === 'view' || row.fise_comanda === 'view');
     const filter = (field: string, ids: string[]) => ids.map(id => this.admin.filter(`${field}={:id}`, { id })).join(' || ');
     const [loaded, tags] = await Promise.all([
-      actor.client.collection('comenzi').getFullList({ filter: filter('id', requested), fields: 'id,titlu,ibee_id,client,status,tags_utilaje,planificare_resurse', requestKey: null }),
+      actor.client.collection('comenzi').getFullList({ filter: filter('id', requested), fields: 'id,titlu,ibee_id,numar,client,status,tags_utilaje,planificare_resurse', requestKey: null }),
       this.admin.collection('global_tags').getFullList({ expand: 'linked_operators', requestKey: null }),
     ]);
     const orders = canRead ? loaded : loaded.filter(order => operatorOwnsProductionOrder(order, actor.id, user.assigned_machines, tags));

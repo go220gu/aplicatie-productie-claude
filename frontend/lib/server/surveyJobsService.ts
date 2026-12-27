@@ -90,11 +90,11 @@ export class SurveyJobsService {
     const agentIds=rows.map(r=>String(r.stored.cursor.agentId)),parentIds=rows.map(r=>String(r.stored.cursor.parentOrder||'')).filter(Boolean);
     const [agents,parents]=await Promise.all([
       this.admin.collection('agenti_vanzari').getFullList({filter:filter('id',agentIds),fields:'id,nume',requestKey:null}),
-      parentIds.length?actor.client.collection('comenzi').getFullList({filter:filter('id',parentIds),fields:'id,titlu,ibee_id',requestKey:null}).catch(e=>{if([403,404].includes(Number((e as {status?:number}).status)))return [];throw e;}):[],
+      parentIds.length?actor.client.collection('comenzi').getFullList({filter:filter('id',parentIds),fields:'id,titlu,ibee_id,numar',requestKey:null}).catch(e=>{if([403,404].includes(Number((e as {status?:number}).status)))return [];throw e;}):[],
     ]);
     return rows.map(({order,stored})=>{const parent=parents.find(p=>p.id===stored.cursor.parentOrder);return {...stored.cursor,id:order.id,revision:stored.revision,client:order.client,agentName:agents.find(a=>a.id===stored.cursor.agentId)?.nume||'',parentTitle:parent?`${parent.ibee_id||'—'} · ${parent.titlu}`:stored.cursor.parentOrder?'Comandă indisponibilă':''} as SurveyJob;});
   }
-  async get(actor:Actor,id:string):Promise<SurveyJob>{const {stored,order}=await this.authorized(actor,id);let parentTitle='';if(stored.cursor.parentOrder){const parent=await optional(actor.client.collection('comenzi').getOne(stored.cursor.parentOrder,{fields:'id,titlu,ibee_id'}));parentTitle=parent?`${parent.ibee_id||'—'} · ${parent.titlu}`:'Comandă indisponibilă';}const agent=await optional(this.admin.collection('agenti_vanzari').getOne(stored.cursor.agentId));return {...stored.cursor,id,revision:stored.revision,client:order.client,agentName:agent?.nume||'',parentTitle} as SurveyJob;}
+  async get(actor:Actor,id:string):Promise<SurveyJob>{const {stored,order}=await this.authorized(actor,id);let parentTitle='';if(stored.cursor.parentOrder){const parent=await optional(actor.client.collection('comenzi').getOne(stored.cursor.parentOrder,{fields:'id,titlu,ibee_id,numar'}));parentTitle=parent?`${parent.ibee_id||'—'} · ${parent.titlu}`:'Comandă indisponibilă';}const agent=await optional(this.admin.collection('agenti_vanzari').getOne(stored.cursor.agentId));return {...stored.cursor,id,revision:stored.revision,client:order.client,agentName:agent?.nume||'',parentTitle} as SurveyJob;}
   async list(actor:Actor,page:number,parent?:string){
     const access=await this.access(actor),clauses=['id ~ "rv2"'];
     if(parent){

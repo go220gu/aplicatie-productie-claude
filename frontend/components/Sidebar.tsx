@@ -129,7 +129,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
             });
             if (idsToFetch.size > 0) {
                 const filterExpr = Array.from(idsToFetch).map(id => pb.filter('id={:id}', { id })).join(' || ');
-                const records = await pb.collection('comenzi').getFullList({ filter: filterExpr, fields: 'id,ibee_id,client,titlu', requestKey: null });
+                const records = await pb.collection('comenzi').getFullList({ filter: filterExpr, fields: 'id,ibee_id,numar,client,titlu', requestKey: null });
                 if (outdated()) return;
                 setOrdersMeta(prev => {
                     const newState = { ...prev };

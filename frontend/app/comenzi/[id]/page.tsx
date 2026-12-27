@@ -1013,7 +1013,7 @@ function DetaliiComandaForm() {
             clientLines.length * rowH + titluLines.length * rowH + agentLines.length * rowH,
             stLines.length * rowH + prLines.length * rowH + dlLines.length * rowH
         ) + 6;
-        doc.setDrawColor(200); doc.setFillColor(252); doc.roundedRect(margin, cursorY, contentWidth, boxHeight, 2, 2, 'FD');
+        doc.setDrawColor(200); doc.setFillColor(252, 252, 252); doc.roundedRect(margin, cursorY, contentWidth, boxHeight, 2, 2, 'FD');
         doc.setFontSize(9);
         let yL = cursorY + 8; doc.setFont("helvetica", "bold"); doc.text("Client:", col1X, yL); doc.setFont("helvetica", "normal"); doc.text(clientLines, col1X + 25, yL); yL += clientLines.length * rowH;
         doc.setFont("helvetica", "bold"); doc.text("Lucrare:", col1X, yL); doc.setFont("helvetica", "normal"); doc.text(titluLines, col1X + 25, yL); yL += titluLines.length * rowH;
@@ -1046,7 +1046,7 @@ function DetaliiComandaForm() {
         }
 
         let logisticaText = ""; if(tipLivrare === 'livrare' || tipLivrare === 'curier') logisticaText = `LIVRARE: ${detaliiLivrare}`; else if(tipLivrare === 'ridicare') logisticaText = "RIDICARE SEDIU"; else if(tipLivrare === 'montaj') logisticaText = `MONTAJ: ${infoMontaj}`; logisticaText = cleanText(logisticaText);
-        if (!!logisticaText) { doc.setDrawColor(200); doc.setFillColor(255); const logLines = doc.splitTextToSize(logisticaText, contentWidth - 30); const logBoxH = 15 + (logLines.length * 4); doc.roundedRect(margin, cursorY, contentWidth, logBoxH, 2, 2, 'S'); doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(50); doc.text("Logistica", margin + 5, cursorY + 6); doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(0); doc.text(logLines, margin + 5, cursorY + 12); cursorY += logBoxH + 5; }
+        if (!!logisticaText) { doc.setDrawColor(200); doc.setFillColor(255, 255, 255); const logLines = doc.splitTextToSize(logisticaText, contentWidth - 30); const logBoxH = 15 + (logLines.length * 4); doc.roundedRect(margin, cursorY, contentWidth, logBoxH, 2, 2, 'S'); doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(50); doc.text("Logistica", margin + 5, cursorY + 6); doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(0); doc.text(logLines, margin + 5, cursorY + 12); cursorY += logBoxH + 5; }
 
         // --- ADAUGARE PATH NAS ---
         let pathToPrint = manualPath;
@@ -1096,7 +1096,7 @@ function DetaliiComandaForm() {
                     doc.setDrawColor(220); doc.setFillColor(255, 248, 220); doc.rect(startX, cursorY, gridSize, gridSize, 'FD'); doc.setFontSize(7); doc.setTextColor(140, 80, 0); const sepLines = doc.splitTextToSize(cleanText(item.titlu) || "—", gridSize - 4).slice(0, 2); doc.text(sepLines, startX + 2, cursorY + 14); doc.setTextColor(0);
                 } else {
                     const isPdf = item.data.imagine.toLowerCase().endsWith('.pdf'); const url = pb.files.getUrl(item.data, item.data.imagine);
-                    if (isPdf) { doc.setDrawColor(200); doc.setFillColor(245); doc.rect(startX, cursorY, gridSize, gridSize, 'FD'); doc.setFontSize(8); doc.setTextColor(100); doc.text("PDF DOC", startX + 5, cursorY + 15); doc.setTextColor(0); }
+                    if (isPdf) { doc.setDrawColor(200); doc.setFillColor(245, 245, 245); doc.rect(startX, cursorY, gridSize, gridSize, 'FD'); doc.setFontSize(8); doc.setTextColor(100); doc.text("PDF DOC", startX + 5, cursorY + 15); doc.setTextColor(0); }
                     else { const res = await fetchResourceForPdf(url, 'image'); if (res && res[0] && !res[0].isPdf) { try { doc.addImage(res[0].data, res[0].format, startX, cursorY, gridSize, gridSize, undefined, 'FAST'); } catch {} } }
                     doc.setFontSize(7); doc.setFont("helvetica", "normal"); doc.setTextColor(0);
                     const nameLines = doc.splitTextToSize(cleanText(getReferintaDisplayName(item.data.id, item.data.imagine, item.data.nume_original)), gridSize - 4).slice(0, 2);

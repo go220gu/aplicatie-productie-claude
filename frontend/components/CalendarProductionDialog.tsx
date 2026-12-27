@@ -9,7 +9,7 @@ import OpenExplorerButton from '@/components/OpenExplorerButton';
 import { allowAppNavigation } from '@/lib/saveFeedback';
 import { productionTaskId } from '@/lib/productionTaskTargets';
 
-type Order = { id: string; titlu?: string; client?: string; ibee_id?: string; manual_path?: string; path_nas_print?: string; descriere?: string; linkedOrderId?: string };
+type Order = { id: string; titlu?: string; client?: string; ibee_id?: string; numar?: string; manual_path?: string; path_nas_print?: string; descriere?: string; linkedOrderId?: string };
 export default function CalendarProductionDialog({ orderId, onClose }: { orderId: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [order,setOrder] = useState<Order | null>(null), [error,setError] = useState(''), [reload,setReload] = useState(0);
@@ -21,7 +21,7 @@ export default function CalendarProductionDialog({ orderId, onClose }: { orderId
       if(productionTaskId(orderId)) {
         const response=await fetch(`/api/production-revisions/target/${encodeURIComponent(orderId)}`,{cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${pb.authStore.token}`}});
         if(!response.ok)throw Error('Task indisponibil'); record=await response.json();
-      } else record=await pb.collection('comenzi').getOne<Order>(orderId,{fields:'id,titlu,client,ibee_id,manual_path,path_nas_print,descriere',requestKey:null});
+      } else record=await pb.collection('comenzi').getOne<Order>(orderId,{fields:'id,titlu,client,ibee_id,numar,manual_path,path_nas_print,descriere',requestKey:null});
       if(alive&&current===version){setOrder(record);setError('');}
     }catch{if(alive&&current===version){setOrder(null);setError('Lucrarea nu a putut fi încărcată. Reîncearcă.');}}};
     void load();const subscriptions=(productionTaskId(orderId)?['comenzi','calendar_entries']:['comenzi']).map(collection=>pb.collection(collection).subscribe(productionTaskId(orderId)?'*':orderId,()=>void load()).catch(()=>null));const focused=()=>void load();window.addEventListener('focus',focused);

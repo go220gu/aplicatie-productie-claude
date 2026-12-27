@@ -310,7 +310,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     } catch (e) { console.error('Copy field failed:', e); }
   };
 
-  const getIbeeValue = (cmd: { id: string; ibee_id?: string }) =>
+  const getIbeeValue = (cmd: { id: string; ibee_id?: string; numar?: string }) =>
     ibeeEdits[cmd.id] !== undefined ? ibeeEdits[cmd.id] : (cmd.ibee_id ?? '');
 
   const handleIbeeSave = async (cmdId: string) => {
@@ -566,7 +566,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       const tip = cmd.tip_deadline || 'fix';
       const deadlineCell = tip === 'tbd' ? 'TBD' : (tip === 'fix' || tip === 'estimat' || tip === 'in_transe') && cmd.termen_limita ? new Date(cmd.termen_limita).toLocaleDateString('ro-RO') : '';
       const orderRows: RowInput[] = [];
-      orderRows.push([ index + 1, cmd.ibee_id || '-', cleanText(cmd.client), cleanText(cmd.titlu), cleanText(cmd.expand?.agent_vanzari_ref?.nume || '-'), cleanText(cmd.status), deadlineCell, cmd.in_productie ? 'DA' : 'NU', '', '' ]);
+      orderRows.push([ index + 1, cmd.ibee_id || cmd.numar || '-', cleanText(cmd.client), cleanText(cmd.titlu), cleanText(cmd.expand?.agent_vanzari_ref?.nume || '-'), cleanText(cmd.status), deadlineCell, cmd.in_productie ? 'DA' : 'NU', '', '' ]);
       const tasks = personalTasksByOrder[cmd.id] || [];
       tasks.forEach((t) => {
         const symbol = t.done ? '\u25A0' : '\u2022';
@@ -812,7 +812,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                     <table data-orders-table className="w-full text-left text-sm whitespace-nowrap table-fixed" style={{ minWidth: desktopOnPhone ? tableMinimumWidth : '100%' }}>
                         {desktopOnPhone && <colgroup><col style={{ width: 32 }}/>{tableColumns.map(id => <col key={id} style={{ width: colWidths[id] }}/>)}<col style={{ width: 40 }}/></colgroup>}
                         <thead className="bg-slate-100 text-slate-500 uppercase text-xs font-bold border-b border-slate-200">
-                            <tr><th className="p-2 w-8"></th><ResizableHeader id="plan" label="📅" /><ResizableHeader id="ibee" label="IBEE" /><ResizableHeader id="client" label={t('client')} /><ResizableHeader id="titlu" label={t('title')} /><ResizableHeader id="agent" label={t('agt_short')} /><ResizableHeader id="flux" label={<div className="text-center">{t('flux')}</div>} /><ResizableHeader id="logistica" label={t('logistics')} /><ResizableHeader id="utilaje" label={<div className="text-center">{t('machines')}</div>} /><ResizableHeader id="echipa" label={<div className="text-center">{t('team')}</div>} /><ResizableHeader id="status" label={t('status')} /><ResizableHeader id="prioritate" label={t('prior_short')} /><ResizableHeader id="deadline" label={t('deadl_short')} />{deliveredOnlyView&&<ResizableHeader id="livrata_la" label="Data livrare" />}{can('coloana_aprov') !== 'none' && <ResizableHeader id="aprov" label="Aprov." />}<th className="p-2 w-10 text-right sticky right-0 bg-slate-100 z-10 border-l border-slate-200 shadow-[-5px_0_10px_-5px_rgba(0,0,0,0.1)]"></th></tr>
+                            <tr><th className="p-2 w-8"></th><ResizableHeader id="plan" label="📅" /><ResizableHeader id="ibee" label="NR." /><ResizableHeader id="client" label={t('client')} /><ResizableHeader id="titlu" label={t('title')} /><ResizableHeader id="agent" label={t('agt_short')} /><ResizableHeader id="flux" label={<div className="text-center">{t('flux')}</div>} /><ResizableHeader id="logistica" label={t('logistics')} /><ResizableHeader id="utilaje" label={<div className="text-center">{t('machines')}</div>} /><ResizableHeader id="echipa" label={<div className="text-center">{t('team')}</div>} /><ResizableHeader id="status" label={t('status')} /><ResizableHeader id="prioritate" label={t('prior_short')} /><ResizableHeader id="deadline" label={t('deadl_short')} />{deliveredOnlyView&&<ResizableHeader id="livrata_la" label="Data livrare" />}{can('coloana_aprov') !== 'none' && <ResizableHeader id="aprov" label="Aprov." />}<th className="p-2 w-10 text-right sticky right-0 bg-slate-100 z-10 border-l border-slate-200 shadow-[-5px_0_10px_-5px_rgba(0,0,0,0.1)]"></th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             <SortableContext items={paginatedOrders.map(c => c.id)} strategy={verticalListSortingStrategy}>
@@ -826,7 +826,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                                               className="w-full min-w-0 font-mono font-bold text-slate-600 text-xs bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-400 focus:bg-white rounded px-0.5 outline-none disabled:opacity-50"
                                               data-ui-type="ordersNumber" value={getIbeeValue(cmd)}
                                               disabled={savingIbeeId === cmd.id}
-                                              placeholder="-"
+                                              placeholder={cmd.numar?.replace(/^CMD-/, "") || "-"}
                                               onChange={(e) => setIbeeEdits((prev) => ({ ...prev, [cmd.id]: e.target.value }))}
                                               onBlur={() => handleIbeeSave(cmd.id)}
                                               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { setIbeeEdits((prev) => { const n = { ...prev }; delete n[cmd.id]; return n; }); (e.target as HTMLInputElement).blur(); } }}

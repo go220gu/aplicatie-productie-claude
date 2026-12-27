@@ -114,7 +114,7 @@ export class WorkflowIssuesService {
     issue.history.at(-1)!.deadline_mode = body.asap === true ? 'asap' : 'date';
     if (body.asap === true) issue.response_due = this.now();
     let context = '';
-    if (issue.order_ref) { const order = await this.admin.collection('comenzi').getOne(issue.order_ref, { fields: 'titlu,ibee_id' }); context = `A apărut o problemă la comanda ${order.ibee_id ? '#'+order.ibee_id+' · ' : ''}${order.titlu || ''}`; }
+    if (issue.order_ref) { const order = await this.admin.collection('comenzi').getOne(issue.order_ref, { fields: 'titlu,ibee_id,numar' }); context = `A apărut o problemă la comanda ${order.ibee_id ? '#'+order.ibee_id+' · ' : ''}${order.titlu || ''}`; }
     const recipients = ids([issue.owner, ...issue.watchers]);
     try { return await this.commit(issue, 0, this.notices(issue, context || 'Problemă nouă', actor.id, [], recipients), undefined, fingerprint); }
     catch (error) { const saved = await recover(); if (saved) return saved; throw error; }

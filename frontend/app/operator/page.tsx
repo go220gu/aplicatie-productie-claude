@@ -89,7 +89,7 @@ async function exportOperatorPdfMulti(
     doc.text('Informatii comanda', margin + pad, y + 4);
     y += infoLabelH;
     const infoContent = [
-      `IBEE: ${stripDiacritics(String(task.ibee_id || 'Cotatie'))}`,
+      `IBEE: ${stripDiacritics(String(task.ibee_id || task.numar || 'Cotatie'))}`,
       `Client: ${stripDiacritics(String(task.client || '-'))}`,
       `Denumire: ${stripDiacritics(String(task.titlu || '-').substring(0, 60))}`,
       `Deadline: ${task.termen_limita ? new Date(task.termen_limita).toLocaleDateString('ro-RO') : '-'}`,
@@ -536,7 +536,7 @@ export default function OperatorInterface() {
                     </div>
                     <div className="flex flex-wrap gap-2 mb-2 pr-16">
                         {position !== undefined && <b data-ui-type="operatorNumber" className="rounded bg-indigo-600 px-2 py-1 text-xs text-white">Ordine #{position + 1}</b>}
-                        <span data-ui-type="operatorNumber" className="bg-slate-200 text-slate-700 px-2 py-1 rounded text-xs font-mono font-bold"><WorkflowReference target={isHistory?undefined:task.id} fallback={task._standaloneTaskId ? 'TASK FĂRĂ COMANDĂ' : task.ibee_id || 'COTAȚIE'}/></span>
+                        <span data-ui-type="operatorNumber" className="bg-slate-200 text-slate-700 px-2 py-1 rounded text-xs font-mono font-bold"><WorkflowReference target={isHistory?undefined:task.id} fallback={task._standaloneTaskId ? 'TASK FĂRĂ COMANDĂ' : task.ibee_id || task.numar || 'COTAȚIE'}/></span>
                         {viewOrderId&&<CalendarProductionIndicator orderId={viewOrderId} preferPendingRevision/>}
                         {!isHistory&&machineProductionTarget(task,activeKey)!==viewOrderId&&<CalendarProductionIndicator orderId={machineProductionTarget(task,activeKey)} preferPendingRevision scopeLabel="Task inițial"/>}
                         {task.termen_limita && <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold" title="Deadline">{new Date(task.termen_limita).toLocaleDateString('ro-RO')}</span>}
@@ -576,7 +576,7 @@ export default function OperatorInterface() {
                         <>
                             {status !== 'running' && status !== 'finished' && <button data-tour="operator-start-pause" onClick={() => handleStart(task)} className="bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-md text-xs font-bold">▶ START</button>}
                             {status === 'running' && <button data-tour="operator-start-pause" onClick={() => handlePause(task)} className="bg-yellow-500 hover:bg-yellow-600 text-white py-1.5 rounded-md text-xs font-bold">PAUZĂ</button>}
-                            {status === 'finished' ? <button data-tour="operator-reopen" onClick={() => handleReopen(task)} className="col-span-2 bg-slate-200 text-slate-600 rounded-md py-1.5 font-bold text-xs">↩️ REDESCHIDE</button> : <><button aria-label="Marchează terminat" onClick={() => handleFinish(task)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-1.5 font-bold text-xs">Gata</button><button data-tour="operator-problem" aria-label={problemActive ? "Rezolvă problema" : "Raportează o problemă"} aria-pressed={problemActive} title={problemActive ? "Problema este activă; apasă pentru a o rezolva" : "Raportează o problemă"} onClick={() => { void toggleProblem(task); }} className={`rounded-md py-1 text-base font-bold ${problemActive ? "bg-red-600 text-white ring-2 ring-red-300" : "bg-red-100 text-red-600"}`}><TriangleAlert size={16} aria-hidden="true"/></button></>}
+                            {status === 'finished' ? <button data-tour="operator-reopen" onClick={() => handleReopen(task)} className="col-span-2 bg-slate-200 text-slate-600 rounded-md py-1.5 font-bold text-xs">↩️ REDESCHIDE</button> : <><button aria-label="Marchează terminat" onClick={() => handleFinish(task)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-1.5 font-bold text-xs">Gata</button><button data-tour="operator-problem" aria-label={problemActive ? "Rezolvă problema" : "Raportează o problemă"} aria-pressed={problemActive} title={problemActive ? "Problema este activă; apasă pentru a o rezolva" : "Raportează o problemă"} onClick={() => { void toggleProblem(task); }} className={`rounded-md py-1 text-base font-bold flex items-center justify-center ${problemActive ? "bg-red-600 text-white ring-2 ring-red-300" : "bg-red-100 text-red-600"}`}><TriangleAlert size={16} aria-hidden="true"/></button></>}
                             <details data-tour="operator-task-actions" className={`${status === 'finished' ? 'col-span-2' : ''} relative min-w-0 self-start rounded-md border border-slate-200 bg-white text-xs`}>
                                 <summary className="cursor-pointer select-none px-1.5 py-1.5 font-semibold text-slate-600">Acțiuni</summary>
                                 <div className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[calc(100vw-24px)] space-y-1 rounded-lg border border-slate-200 bg-white p-2 shadow-xl">

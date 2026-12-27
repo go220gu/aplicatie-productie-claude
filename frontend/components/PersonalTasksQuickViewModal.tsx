@@ -116,7 +116,7 @@ export default function PersonalTasksQuickViewModal() {
     pb.collection("comenzi")
       .getFullList<OrderPreview>({
         filter,
-        fields: "id,client,titlu,termen_limita,ibee_id",
+        fields: "id,client,titlu,termen_limita,ibee_id,numar",
         requestKey: null,
       })
       .then(items => {

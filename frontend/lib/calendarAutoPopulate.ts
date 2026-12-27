@@ -56,7 +56,7 @@ export function deadlineDayKey(termenLimita: string): string | null {
 
 export type AutoPopulateOrder = {
   id: string;
-  ibee_id?: string;
+  ibee_id?: string; numar?: string;
   client?: string;
   titlu?: string;
   termen_limita?: string;
@@ -93,7 +93,7 @@ export async function autoPopulateCalendarWeek(opts: {
 
   const orders = (await pb.collection("comenzi").getFullList({
     filter: `termen_limita >= "${filterFrom}" && termen_limita <= "${filterTo}"`,
-    fields: "id,ibee_id,client,titlu,termen_limita,tip_deadline,status",
+    fields: "id,ibee_id,numar,client,titlu,termen_limita,tip_deadline,status",
     sort: "termen_limita,ibee_id",
     requestKey: null,
   })) as AutoPopulateOrder[];

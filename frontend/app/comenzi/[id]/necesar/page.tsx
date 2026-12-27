@@ -57,7 +57,7 @@ export default function PaginaNecesar() {
   const params = useParams();
   const comandaId = params.id as string;
   
-  const [comanda, setComanda] = useState<{client: string; titlu: string; ibee_id?: string} | null>(null);
+  const [comanda, setComanda] = useState<{client: string; titlu: string; ibee_id?: string; numar?: string} | null>(null);
   
   // State-uri pentru Curs si Moneda
   const [cursValutar, setCursValutar] = useState<number>(0); 
@@ -155,7 +155,7 @@ export default function PaginaNecesar() {
 
   async function loadData() {
     try {
-      const cmd = await pb.collection('comenzi').getOne<{client: string; titlu: string; ibee_id?: string; curs_la_data_comenzii?: number}>(comandaId);
+      const cmd = await pb.collection('comenzi').getOne<{client: string; titlu: string; ibee_id?: string; numar?: string; curs_la_data_comenzii?: number}>(comandaId);
       setComanda(cmd);
       
       // LOGICA CURS: Daca avem salvat, il luam. Daca nu, tragem de la BNR.
@@ -502,7 +502,7 @@ export default function PaginaNecesar() {
         <div className="flex flex-col">
            <h1 className="text-xl font-bold leading-tight">{comanda.client} - {comanda.titlu}</h1>
            <div className="flex gap-4 text-xs text-slate-500 mt-1 items-center">
-               <span>IBEE: <b>{comanda.ibee_id || '-'}</b></span>
+               <span>IBEE: <b>{comanda.ibee_id || comanda.numar || '-'}</b></span>
                
                {/* SELECTOR MONEDA */}
                <div className="flex items-center gap-0 border border-blue-300 rounded overflow-hidden">

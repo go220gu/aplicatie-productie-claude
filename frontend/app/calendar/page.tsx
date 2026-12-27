@@ -839,7 +839,7 @@ export default function CalendarPage() {
     const orderId = entry.comanda || entry.expand?.comanda?.id;
     if (!orderId || !entry.day || entry.day === "0000-00-00") return;
     const ok = window.confirm(
-      `Setezi termenul de livrare pe ${entry.day} (FIX) pentru comanda #${entry.expand?.comanda?.ibee_id || "—"}?`
+      `Setezi termenul de livrare pe ${entry.day} (FIX) pentru comanda #${entry.expand?.comanda?.ibee_id || entry.expand?.comanda?.numar || "—"}?`
     );
     if (!ok) return;
     setDndBusy(true);
@@ -1123,7 +1123,7 @@ export default function CalendarPage() {
           entry.expand?.comanda?.descriere != null
             ? entry.expand.comanda
             : await pb.collection("comenzi").getOne<OrderPreview>(comandaId, {
-                fields: "id,ibee_id,client,titlu,descriere,elemente_oferta",
+                fields: "id,ibee_id,numar,client,titlu,descriere,elemente_oferta",
                 requestKey: null,
               });
         const articole = Array.isArray(cmd.elemente_oferta)
@@ -1842,7 +1842,7 @@ export default function CalendarPage() {
                     )}
                     {overlayCmd ? (
                       <>
-                        <div className="font-mono text-[11px] font-bold">#{overlayCmd.ibee_id || "—"}</div>
+                        <div className="font-mono text-[11px] font-bold">#{overlayCmd.ibee_id || overlayCmd.numar || "—"}</div>
                         <div className="text-xs font-bold line-clamp-2">{overlayCmd.client}</div>
                         <div className="text-[11px] line-clamp-2">{overlayCmd.titlu}</div>
                       </>
@@ -1858,7 +1858,7 @@ export default function CalendarPage() {
                   </div>
                 ) : draggingSearchOrder ? (
                   <div className="w-56 rounded border border-indigo-300 bg-white p-2 text-xs shadow-xl">
-                    <b>#{draggingSearchOrder.ibee_id || "—"} · {draggingSearchOrder.client}</b>
+                    <b>#{draggingSearchOrder.ibee_id || draggingSearchOrder.numar || "—"} · {draggingSearchOrder.client}</b>
                     <p>{draggingSearchOrder.titlu}</p>
                   </div>
                 ) : null}

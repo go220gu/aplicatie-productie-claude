@@ -18,7 +18,7 @@ function SearchResult({ order, busy, day, onAdd, selectOnly }: { order: MachineO
     title={order.status === "livrat" ? "Comanda este livrată și nu poate fi planificată pentru producție." : selectOnly ? "Selectează comanda" : `Trage pe ziua dorită sau apasă pentru ${day}`}
     style={{ opacity: isDragging ? 0.4 : 1 }}
     className="mt-1 block w-full touch-none cursor-grab border bg-white px-2 py-1.5 text-left font-normal hover:bg-indigo-100 disabled:opacity-40"
-    onClick={() => { if (!dragged.current) onAdd(); }}>+ #{order.ibee_id || "—"} · {order.client} · {order.titlu}{order.status === "livrat" ? " · Livrată" : ""}</button>;
+    onClick={() => { if (!dragged.current) onAdd(); }}>+ #{order.ibee_id || order.numar || "—"} · {order.client} · {order.titlu}{order.status === "livrat" ? " · Livrată" : ""}</button>;
 }
 
 export default function MachineOrderSearch({ day, busy, onSearch, onSchedule, onChoose }: {

@@ -14,7 +14,7 @@ import { getHalaRecentOrderIds } from "@/lib/halaRecentOrders";
 
 type RecentOrder = {
   id: string;
-  ibee_id?: string;
+  ibee_id?: string; numar?: string;
   client?: string;
   titlu?: string;
   termen_limita?: string;
@@ -86,7 +86,7 @@ export default function HalaHomePage() {
         const filter = ids.map((id) => `id="${id}"`).join(" || ");
         const list = await pb.collection("comenzi").getFullList({
           filter,
-          fields: "id,ibee_id,client,titlu,termen_limita,status,tags_persoane",
+          fields: "id,ibee_id,numar,client,titlu,termen_limita,status,tags_persoane",
           requestKey: null,
         });
         if (cancelled) return;

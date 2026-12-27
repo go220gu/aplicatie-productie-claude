@@ -338,7 +338,7 @@ export default function CalendarSlotCell({
         ) : cmd ? (
           <div className={`space-y-0.5 pointer-events-none ${isDone ? "line-through decoration-emerald-700/70" : ""}`}>
             <div className="flex items-center gap-1 min-w-0">
-              <div data-ui-type="calendarNumber" className={`shrink-0 font-mono font-bold opacity-80 ${S.id}`}>#{cmd.ibee_id || "—"}</div>
+              <div data-ui-type="calendarNumber" className={`shrink-0 font-mono font-bold opacity-80 ${S.id}`}>#{cmd.ibee_id || cmd.numar || "—"}</div>
               {!survey&&<CalendarProductionIndicator orderId={entry.comanda}/>}
               {legendLabel ? (
                 <div data-ui-type="calendarStatus" title={legendLabel} className={`min-w-0 truncate font-black tracking-wide uppercase opacity-70 ${density === "compact" ? "text-[8px]" : "text-[9px]"}`}>

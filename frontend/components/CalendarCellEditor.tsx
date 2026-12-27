@@ -8,7 +8,7 @@ import { Search, X, Trash2, ExternalLink } from "lucide-react";
 import pb from "@/lib/pocketbase";
 import { CALENDAR_COLORS, CALENDAR_COLOR_LEGEND, escapePbFilter, type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
 
-type OrderHit = Pick<OrderPreview, "id" | "ibee_id" | "client" | "titlu">;
+type OrderHit = Pick<OrderPreview, "id" | "ibee_id" | "numar" | "client" | "titlu">;
 
 type Props = {
   open: boolean;
@@ -170,7 +170,7 @@ export default function CalendarCellEditor({
         const res = await pb.collection("comenzi").getList<OrderHit>(1, 12, {
           filter: `status != "anulata" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}")`,
           sort: "-updated",
-          fields: "id,client,titlu,ibee_id",
+          fields: "id,client,titlu,ibee_id,numar",
           requestKey: null,
         });
         if (!cancelled) setResults(res.items);
@@ -200,7 +200,7 @@ export default function CalendarCellEditor({
       try {
         if (!request) {
           request = pb.collection("comenzi").getOne<OrderPreview>(orderId, {
-            fields: "id,ibee_id,client,titlu,descriere,elemente_oferta",
+            fields: "id,ibee_id,numar,client,titlu,descriere,elemente_oferta",
             requestKey: null,
           });
           requests.set(orderId, request);
@@ -335,7 +335,7 @@ export default function CalendarCellEditor({
               {linked ? (
                 <div>
                   <p data-ui-type="calendarWindowNumber" className="font-mono text-sm font-bold text-slate-800">
-                    #{linked.ibee_id || "—"}
+                    #{linked.ibee_id || linked.numar || "—"}
                   </p>
                   <p data-ui-type="calendarWindowClient" className="text-base font-bold text-slate-900">{linked.client || "—"}</p>
                   <p data-ui-type="calendarWindowTitle" className="text-sm text-slate-600">{linked.titlu || "—"}</p>
@@ -415,7 +415,7 @@ export default function CalendarCellEditor({
                       className="w-full text-left px-3 py-2.5 hover:bg-blue-50 transition"
                       disabled={saving}
                     >
-                      <div className="font-mono text-xs font-bold text-slate-700">#{o.ibee_id || "—"}</div>
+                      <div className="font-mono text-xs font-bold text-slate-700">#{o.ibee_id || o.numar || "—"}</div>
                       <div className="text-sm font-semibold text-slate-900 truncate">{o.client || "—"}</div>
                       <div className="text-xs text-slate-500 truncate">{o.titlu || "—"}</div>
                     </button>

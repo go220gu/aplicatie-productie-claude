@@ -187,7 +187,7 @@ export class NotificationCenterService {
     const filter=notes.items.map(n=>`id="${centerId('origin',n.id)}"`).join(' || ');
     const metadata=await this.admin.collection('notification_outbox').getFullList({filter:`kind="origin" && user_id="${actor.id}" && (${filter})`,fields:'data.messageId,data.sound,data.title,data.push',requestKey:null});
     const orderIds=[...new Set(notes.items.map(n=>notificationOrderId(n.link)).filter(Boolean))];
-    const orders=orderIds.length?await actor.client.collection('comenzi').getFullList({filter:orderIds.map(id=>`id="${id}"`).join(' || '),fields:'id,ibee_id,client,titlu',requestKey:null}):[];
+    const orders=orderIds.length?await actor.client.collection('comenzi').getFullList({filter:orderIds.map(id=>`id="${id}"`).join(' || '),fields:'id,ibee_id,numar,client,titlu',requestKey:null}):[];
     return notes.items.map(n=>{const data=metadata.find(m=>m.data?.messageId===n.id)?.data;const title=data?.title||'Notificare';const text=String(n.text||'');const order=orders.find(o=>o.id===notificationOrderId(n.link));return{...n,text:data?.title&&text.startsWith(title+'\n')?text.slice(title.length+1):text,sound:data?.sound??false,title,push:data?.push||false,orderLabel:order?[order.ibee_id?`#${order.ibee_id}`:'',order.client,order.titlu].filter(Boolean).join(' \u00b7 '):''};});
   }
   async clearInbox(actor:Actor,input:Values) {
@@ -298,7 +298,7 @@ export class NotificationCenterService {
     for(const rule of settings.rules.filter(r=>r.enabled&&r.event==='programat'&&r.weekdays.includes(clock.weekday)&&r.time<=clock.time)){
       const cursorId=centerId('schedule',rule.id,clock.date,JSON.stringify(rule)),cursor=await noRow(this.admin.collection('notification_outbox').getOne(cursorId,{requestKey:null}));if(cursor?.data?.done)continue;
       const sourceFilter=this.scheduleFilter(rule,clock.date),after=cursor?.data?.id?`id>"${cursor.data.id}"`:'';
-      const orders=await this.admin.collection('comenzi').getList(1,40,{filter:[sourceFilter&&`(${sourceFilter})`,after].filter(Boolean).join(' && '),sort:'id',fields:'id,ibee_id,titlu,client,status,prioritate,termen_limita,status_flux,planificare_resurse,agent_vanzari_ref,tags_persoane,tags_utilaje',skipTotal:true,requestKey:null});
+      const orders=await this.admin.collection('comenzi').getList(1,40,{filter:[sourceFilter&&`(${sourceFilter})`,after].filter(Boolean).join(' && '),sort:'id',fields:'id,ibee_id,numar,titlu,client,status,prioritate,termen_limita,status_flux,planificare_resurse,agent_vanzari_ref,tags_persoane,tags_utilaje',skipTotal:true,requestKey:null});
       let lastProcessed:RecordModel|null=null;
       for(const order of orders.items){if(Date.now()>this.deadline)break;const values=await this.context(order);if(centerMatches(rule,values))for(const uid of await this.recipients({...rule,includeActor:true},order,'')){await this.enqueue(uid,rule,values,centerId('scheduled',rule.id,clock.date,order.id),`/comenzi/${order.id}`);queued++;}lastProcessed=order;}
       await this.put({id:cursorId,kind:'cursor',data:{id:lastProcessed?.id||cursor?.data?.id||'',done:orders.items.length<40&&(!orders.items.length||lastProcessed?.id===orders.items.at(-1)?.id)}});

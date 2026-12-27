@@ -30,7 +30,7 @@ export class StockReservationsService{
   }
   private async order(actor:Actor,id:string){
     if(!validId(id))throw new WorkflowIssueError('Comandă invalidă.');
-    const record=await this.client(actor).collection('comenzi').getOne(id,{fields:'id,titlu,ibee_id,status,necesar_aprovizionare',requestKey:null});
+    const record=await this.client(actor).collection('comenzi').getOne(id,{fields:'id,titlu,ibee_id,numar,status,necesar_aprovizionare',requestKey:null});
     return {record,rows:parseRows(record.necesar_aprovizionare)};
   }
   private async optional(id:string){try{return await this.admin.collection(STORE).getOne(id);}catch(e){if(Number((e as {status?:number}).status)===404)return null;throw e;}}

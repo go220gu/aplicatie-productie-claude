@@ -22,7 +22,7 @@ type ProjectTask = { id: string; done?: boolean; comanda?: string | { id: string
 
 type ComandaCard = {
   id: string;
-  ibee_id?: string;
+  ibee_id?: string; numar?: string;
   client?: string;
   titlu?: string;
   termen_limita?: string;
@@ -131,7 +131,7 @@ export default function HalaProiectePage() {
         const people = catalog.filter(tag => tag.tip === 'persoana' && (Array.isArray(tag.user_associated) ? tag.user_associated.includes(actor) : tag.user_associated === actor));
         const clauses = [...people.flatMap(tag => [pb.filter('tags_persoane ~ {:value}', { value: tag.nume }), pb.filter('tags_persoane ~ {:value}', { value: tag.id })]), ...owned.flatMap(tag => [pb.filter('tags_utilaje ~ {:value}', { value: tag.nume }), pb.filter('tags_utilaje ~ {:value}', { value: tag.id }), pb.filter('planificare_resurse ~ {:value}', { value: tag.nume })])];
         const list = clauses.length ? await pb.collection('comenzi').getFullList({
-          sort: '-created', fields: 'id,ibee_id,client,titlu,termen_limita,status,tags_persoane,tags_utilaje,planificare_resurse,created',
+          sort: '-created', fields: 'id,ibee_id,numar,client,titlu,termen_limita,status,tags_persoane,tags_utilaje,planificare_resurse,created',
           filter: 'status!="anulata" && status!="anulat" && status!="livrat" && status!="livrata" && status!="livrat_partial" && (' + clauses.join(' || ') + ')',
           requestKey: null, signal: controller.signal,
         }) : [];
@@ -360,7 +360,7 @@ export default function HalaProiectePage() {
                 <Link data-tour="order" href={`/hala/proiecte/${cmd.id}`} className="block">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="font-mono text-base font-bold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
-                    #{cmd.ibee_id || "—"}
+                    #{cmd.ibee_id || cmd.numar || "—"}
                   </span>
                   <span className={`flex items-center gap-1.5 text-base font-bold ${deadlineCls}`}>
                     <Calendar size={18} />
@@ -402,7 +402,7 @@ export default function HalaProiectePage() {
                       >
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="font-mono text-base font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg flex items-center gap-2">
-                            <span>#{cmd.ibee_id || "—"}</span>
+                            <span>#{cmd.ibee_id || cmd.numar || "—"}</span>
                             <span className="text-emerald-600 font-black">✓</span>
                           </span>
                           <span className="flex items-center gap-1.5 text-base font-bold text-slate-700">

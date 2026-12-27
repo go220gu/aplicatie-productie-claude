@@ -46,11 +46,17 @@ export function verificaCopie(fisier, versiune) {
   if (m.versiune && compara(m.versiune, versiune) > 0) throw Object.assign(Error(`Copia a fost făcută cu versiunea ${m.versiune}, mai nouă decât cea instalată (${versiune}). Actualizează întâi aplicația.`), { cod: 400 });
   return m;
 }
-/** Baza trebuie să fie oprită. Datele vechi se păstrează până la confirmarea pornirii. */
-export async function inlocuiesteBaza(date, fisier) {
-  const curent = path.join(date, 'pb_data'), nou = path.join(date, 'temporar', `restaurare-${Date.now()}`), vechi = path.join(date, 'temporar', `inainte-${Date.now()}`);
-  await extrage(fisier, nou, { filtru: n => !n.startsWith('backups/') });
+/** Despachetează copia alături de baza în lucru și îi verifică integritatea. */
+export async function pregatesteBaza(date, fisier) {
+  const nou = path.join(date, 'temporar', `restaurare-${Date.now()}`);
+  try { await extrage(fisier, nou, { filtru: n => !n.startsWith('backups/') }); }
+  catch (e) { fs.rmSync(nou, { recursive: true, force: true }); throw e.code && !String(e.code).startsWith('Z_') ? e : Object.assign(Error(`Copia este deteriorată și nu a fost folosită. ${e.message}`), { cod: 400 }); }
   fs.mkdirSync(path.join(nou, 'backups'), { recursive: true });
+  return nou;
+}
+/** Baza trebuie să fie oprită. Datele vechi se păstrează până la confirmarea pornirii. */
+export async function inlocuiesteBaza(date, nou) {
+  const curent = path.join(date, 'pb_data'), vechi = path.join(date, 'temporar', `inainte-${Date.now()}`);
   if (fs.existsSync(curent)) await redenumeste(curent, vechi);
   try { await redenumeste(nou, curent); } catch (e) { if (fs.existsSync(vechi)) await redenumeste(vechi, curent); throw e; }
   return {

@@ -8,7 +8,7 @@ import { withRequestTimeout } from '@/lib/requestTimeout';
 import { cloneProcurementImport, procurementImportCurrency, procurementImportSource, type ProcurementImportCurrency } from '@/lib/procurementImport';
 import type { AprovRow } from '@/app/comenzi/[id]/estimari/TabAprovizionare';
 
-type SourceOrder = { id: string; ibee_id?: string; client?: string; titlu?: string; created?: string; status?: string };
+type SourceOrder = { id: string; ibee_id?: string; numar?: string; client?: string; titlu?: string; created?: string; status?: string };
 type Source = { order: SourceOrder; rows: Record<string, unknown>[]; currency: ProcurementImportCurrency };
 type Props = { orderId?: string; rows: AprovRow[]; currency: ProcurementImportCurrency; disabled?: boolean; onImport: (rows: AprovRow[]) => void };
 const label = (order: SourceOrder) => `${order.ibee_id ? '#' + order.ibee_id + ' · ' : ''}${order.client || 'Fără client'} · ${order.titlu || 'Fără titlu'}`;
@@ -33,7 +33,7 @@ function ImportDialog({ orderId, rows, currency, onImport, onClose }: Props & { 
         const parts = [];
         if (orderId) parts.push(pb.filter('id!={:id}', { id: orderId }));
         if (term) parts.push(pb.filter('(ibee_id ?~ {:term} || client ?~ {:term} || titlu ?~ {:term})', { term }));
-        return pb.collection('comenzi').getList(page, 20, { filter: parts.join(' && '), sort: '-created,-id', fields: 'id,ibee_id,client,titlu,created,status', skipTotal: true, requestKey: null, signal });
+        return pb.collection('comenzi').getList(page, 20, { filter: parts.join(' && '), sort: '-created,-id', fields: 'id,ibee_id,numar,client,titlu,created,status', skipTotal: true, requestKey: null, signal });
       }).then(response => { if (alive) { setResults(previous => page === 1 ? response.items : [...previous, ...response.items.filter(item => !previous.some(old => old.id === item.id))]); setMore(response.items.length === 20); } })
         .catch(failure => { if (alive && !controller.signal.aborted) setError((failure as Error).message || 'Căutarea nu a reușit.'); })
         .finally(() => { if (alive) setSearching(false); });
@@ -44,7 +44,7 @@ function ImportDialog({ orderId, rows, currency, onImport, onClose }: Props & { 
     selection.current?.abort(); const controller = new AbortController(); selection.current = controller;
     setLoadingSource(order.id); setSource(null); setError('');
     try {
-      const record = await withRequestTimeout(20000, controller.signal, signal => pb.collection('comenzi').getOne(order.id, { fields: 'id,ibee_id,client,titlu,necesar_aprovizionare,aprovizionare_extra.moneda_preturi', requestKey: null, signal }));
+      const record = await withRequestTimeout(20000, controller.signal, signal => pb.collection('comenzi').getOne(order.id, { fields: 'id,ibee_id,numar,client,titlu,necesar_aprovizionare,aprovizionare_extra.moneda_preturi', requestKey: null, signal }));
       if (!mounted.current || controller.signal.aborted) return;
       const materials = procurementImportSource(record.necesar_aprovizionare);
       const sourceCurrency = procurementImportCurrency(record.aprovizionare_extra);

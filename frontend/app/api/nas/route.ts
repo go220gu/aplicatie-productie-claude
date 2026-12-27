@@ -77,7 +77,7 @@ async function orderFolders(actor: Actor, input: Input) {
   if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return errorResponse(400,'Comandă invalidă.');
   // The user's own PocketBase session applies per-order visibility.
   const order = await actor.client.collection('comenzi').getOne(id, {
-    fields:'id,client,titlu,ibee_id,este_ferma', requestKey:null
+    fields:'id,client,titlu,ibee_id,numar,este_ferma', requestKey:null
   }).catch((e: unknown) => {
     if (e && typeof e === 'object' && 'status' in e && (e.status === 403 || e.status === 404)) return null;
     throw e;

@@ -25,7 +25,7 @@ export async function listOrderedMaterials(admin: PocketBase, actor: WarehouseAc
   const result = { items: [] as OrderedMaterial[], page, pages: 1, canReceive: access.provisionEdit && access.warehouseEdit, canInvoice: access.provisionEdit, invoiceError: '' };
   if (!flows.length) return result;
   const orderFilter = `(${flows.map(flow => admin.filter('status_flux.aprovizionare={:flow}', { flow })).join(' || ')})${options.ignoreDelivered ? ' && status!="livrata" && status!="livrat"' : ''}`;
-  const orders = await actor.client!.collection('comenzi').getList(page, 100, { filter: orderFilter, fields: 'id,ibee_id,client,titlu,status,status_flux,necesar_aprovizionare', sort: '-updated,-id', requestKey: null });
+  const orders = await actor.client!.collection('comenzi').getList(page, 100, { filter: orderFilter, fields: 'id,ibee_id,numar,client,titlu,status,status_flux,necesar_aprovizionare', sort: '-updated,-id', requestKey: null });
   const ids = orders.items.map(order => order.id), filter = ids.map(id => admin.filter('issue_key={:id}', { id })).join(' || ');
   if (!ids.length) return { ...result, page: orders.page, pages: orders.totalPages };
   // Only read ledger records and invoice metadata for the already filtered page.

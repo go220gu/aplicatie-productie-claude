@@ -9,7 +9,7 @@ export const esteLocal = cerere => LOCAL.has(cerere.socket.remoteAddress);
 const HOP = ['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade'];
 const pagina = (titlu, text) => `<!doctype html><html lang="ro"><meta charset="utf-8"><meta http-equiv="refresh" content="3"><meta name="viewport" content="width=device-width"><title>${titlu}</title><style>body{font:16px system-ui,sans-serif;background:#f5f7fb;color:#172b45;display:grid;place-items:center;height:100vh;margin:0}div{background:#fff;padding:40px 48px;border-radius:14px;box-shadow:0 8px 30px #172b4514;max-width:420px}h1{font-size:20px;margin:0 0 8px}p{margin:0;color:#64748b;line-height:1.5}</style><div><h1>${titlu}</h1><p>${text}</p></div></html>`;
 
-export function creeazaPoarta({ adresaRetea, porturi, administrare, sigur = false, limitaIncercari = 10 }) {
+export function creeazaPoarta({ jurnal, adresaRetea, porturi, administrare, sigur = false, limitaIncercari = 10 }) {
   const agent = new http.Agent({ keepAlive: true, maxSockets: 256 });
   const esecuri = new Map();
   const blocat = ip => { const e = esecuri.get(ip); if (!e) return false; if (Date.now() - e.de > 5 * 60e3) { esecuri.delete(ip); return false; } return e.n >= limitaIncercari; };
@@ -27,7 +27,7 @@ export function creeazaPoarta({ adresaRetea, porturi, administrare, sigur = fals
     }
     if (!/^\/(?!\/)/.test(req.url)) return raspuns(res, 400, { error: 'Adresă invalidă.' });
     const cale = req.url.split('?')[0];
-    if (cale.startsWith('/__kit/')) return void Promise.resolve(administrare(req, res, { local, raspuns })).catch(e => raspuns(res, e.cod || 500, { error: e.cod ? e.message : 'Operația nu a reușit. Vezi jurnalul serverului.' }));
+    if (cale.startsWith('/__kit/')) return void Promise.resolve(administrare(req, res, { local, raspuns })).catch(e => { if (!e.cod) jurnal?.(`${req.method} ${cale}: ${e.stack || e}`); raspuns(res, e.cod || 500, { error: e.cod ? e.message : 'Operația nu a reușit. Vezi jurnalul serverului.' }); });
 
     const baza = cale === '/pb' || cale.startsWith('/pb/');
     const port = baza ? porturi().baza : porturi().aplicatie;

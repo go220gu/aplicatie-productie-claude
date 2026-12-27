@@ -29,7 +29,7 @@ export async function pregatesteActualizarea(server, fisier) {
     if (!/^\d+\.\d+\.\d+$/.test(m.versiune) || compara(m.versiune, versiune) <= 0) throw eroare(`Versiunea din pachet (${m.versiune}) nu este mai nouă decât cea instalată (${versiune}).`);
     const l = stareLicenta(date, config, produs);
     if (l.tip === 'evaluare_incheiata' || (l.tip === 'expirata' && m.publicataLa > l.valabilaPana)) throw eroare('Actualizarea cere o licență valabilă la data publicării ei. Datele și funcțiile actuale rămân disponibile.');
-    await extrage(fisier, proba, { limita: 3e9 });
+    try { await extrage(fisier, proba, { limita: 3e9 }); } catch (e) { throw e.code && !String(e.code).startsWith('Z_') ? e : eroare(`Pachetul este deteriorat: ${e.message} Descarcă-l din nou.`); }
     await verificaDosar(proba, m);
     const tinta = path.join(radacina, 'versiuni', m.versiune);
     fs.rmSync(tinta, { recursive: true, force: true }); fs.renameSync(proba, tinta);

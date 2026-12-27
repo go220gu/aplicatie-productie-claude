@@ -86,6 +86,7 @@ const hexToRgba = (hex: string, alpha: number) => {
 };
 
 type ProductionOrder = MachineOrder & {
+    este_ferma?: boolean;
     created: string; titlu: string; agent_vanzari_ref?: string; tip_deadline?: string;
     progres_manual?: number; descriere?: string;
     elemente_oferta?: { denumire: string; cantitate: number; um?: string }[];
@@ -205,9 +206,6 @@ export default function PlanificareGantt() {
   // --- FILTERED TASKS LOGIC ---
   const filteredTasks = useMemo(() => {
       const finalTasks: CustomTask[] = [];
-      if (ganttMinDate) { finalTasks.push({ id: "GHOST_ANCHOR", name: "", start: ganttMinDate, end: new Date(ganttMinDate.getTime() + 3600000), type: 'task', progress: 0, isDisabled: true, isGhost: true, styles: { backgroundColor: 'transparent', progressColor: 'transparent', backgroundSelectedColor: 'transparent', progressSelectedColor: 'transparent' } }); }
-      const futureDate = new Date(ganttMinDate); futureDate.setDate(futureDate.getDate() + 1825);
-      finalTasks.push({ id: "GHOST_END", name: "", start: futureDate, end: new Date(futureDate.getTime() + 3600000), type: 'task', progress: 0, isDisabled: true, isGhost: true, styles: { backgroundColor: 'transparent', progressColor: 'transparent', backgroundSelectedColor: 'transparent', progressSelectedColor: 'transparent' } });
 
       let visibleParents = allTasks.filter(t => t.isCustomParent);
       if (selectedAgentFilter) visibleParents = visibleParents.filter(p => p.agentId === selectedAgentFilter);
@@ -215,6 +213,9 @@ export default function PlanificareGantt() {
       if (sortBy === 'custom') { const orderMap = new Map(customOrder.map((id, index) => [id, index])); visibleParents.sort((a, b) => { const idxA = orderMap.has(a.originalId!) ? orderMap.get(a.originalId!)! : 999999; const idxB = orderMap.has(b.originalId!) ? orderMap.get(b.originalId!)! : 999999; return idxA - idxB; }); } else { visibleParents.sort((a, b) => { switch(sortBy) { case 'deadline': return (a.end?.getTime() || 0) - (b.end?.getTime() || 0); case 'ibee': return (a.ibeeCode || '').localeCompare(b.ibeeCode || '', undefined, { numeric: true }); case 'agent': const agentA = agentiList.find(x => x.id === a.agentId)?.nume || ''; const agentB = agentiList.find(x => x.id === b.agentId)?.nume || ''; return agentA.localeCompare(agentB); case 'start': return (a.start?.getTime() || 0) - (b.start?.getTime() || 0); default: return 0; } }); }
       const activeOverloadMachine = overloadedStats[activeOverloadIndex]; 
       visibleParents.forEach(p => { finalTasks.push({ ...p, isDisabled: isReadOnly }); if (expandedIds.has(p.id)) { const children = allTasks.filter(c => c.parentId === p.id && !c.isGhost); children.forEach(c => { if (!hiddenTaskIds.has(c.id)) { let styles = c.styles; let isBottleneck = false; if (activeOverloadMachine) { if (c.utilajKey?.startsWith(activeOverloadMachine.name) || c.displayName === activeOverloadMachine.name) { const tStart = new Date(c.start); tStart.setHours(0,0,0,0); const tEnd = new Date(c.end); tEnd.setHours(0,0,0,0); const isCritical = activeOverloadMachine.days.some((dStr: string) => { const d = new Date(dStr); d.setHours(0,0,0,0); return d >= tStart && d < tEnd; }); if (isCritical) { isBottleneck = true; const hlColor = activeOverloadMachine.color; styles = { ...styles, backgroundColor: hexToRgba(hlColor, 0.6), backgroundSelectedColor: hlColor, progressColor: hlColor, progressSelectedColor: hlColor }; } } } finalTasks.push({ ...c, isDisabled: isReadOnly, styles, isBottleneck }); } }); } });
+      if (ganttMinDate) { finalTasks.push({ id: "GHOST_ANCHOR", name: "", start: ganttMinDate, end: new Date(ganttMinDate.getTime() + 3600000), type: 'task', progress: 0, isDisabled: true, isGhost: true, styles: { backgroundColor: 'transparent', progressColor: 'transparent', backgroundSelectedColor: 'transparent', progressSelectedColor: 'transparent' } }); }
+      const futureDate = new Date(ganttMinDate); futureDate.setDate(futureDate.getDate() + 1825);
+      finalTasks.push({ id: "GHOST_END", name: "", start: futureDate, end: new Date(futureDate.getTime() + 3600000), type: 'task', progress: 0, isDisabled: true, isGhost: true, styles: { backgroundColor: 'transparent', progressColor: 'transparent', backgroundSelectedColor: 'transparent', progressSelectedColor: 'transparent' } });
       return finalTasks;
   }, [allTasks, simpleMachineFilter, selectedAgentFilter, sortBy, expandedIds, hiddenTaskIds, ganttMinDate, agentiList, isReadOnly, customOrder, overloadedStats, activeOverloadIndex]);
 
@@ -264,7 +265,7 @@ export default function PlanificareGantt() {
           records.items.forEach((cmd) => {
               // --- AUTO-CURATARE & FILTRARE ---
               const st = (cmd.status || '').toLowerCase().trim();
-              if (st === 'livrata' || st === 'livrat' || st === 'livrat_partial' || st === 'livrat partial' || st === 'anulata') {
+              if (st === 'livrata' || st === 'livrat' || st === 'anulata') {
                   if (cmd.in_productie) {
                       pb.collection('comenzi').update(cmd.id, { in_productie: false }).catch(err => console.warn("Auto-clean", err));
                   }
@@ -273,20 +274,15 @@ export default function PlanificareGantt() {
               if (cmd.tip_deadline === 'tbd' || !cmd.termen_limita) return;
               const startCmd = getVisualStartOfDay(cmd.data_start || cmd.created); 
               // DEBUG: logging pentru a vedea ce date avem
-              console.log('[Gantt Load] Comandă:', cmd.titlu);
-              console.log('[Gantt Load] termen_limita RAW din DB:', cmd.termen_limita);
               
               const deadlineDate = getVisualStartOfDay(cmd.termen_limita);
-              console.log('[Gantt Load] După getVisualStartOfDay:', deadlineDate.toISOString(), '/', deadlineDate.toLocaleDateString('ro-RO'));
               
               const realDeadline = new Date(deadlineDate);  // Pentru tooltip
               const endCmd = new Date(deadlineDate);
               endCmd.setDate(deadlineDate.getDate() + 1);  // +1 pentru end exclusiv
               
-              console.log('[Gantt Load] endCmd (pentru Gantt):', endCmd.toISOString(), '/', endCmd.toLocaleDateString('ro-RO'));
-              console.log('[Gantt Load] ---');
               const progress = cmd.progres_manual !== undefined ? Number(cmd.progres_manual) : 0;
-              const ibeeLabel = cmd.ibee_id ? cmd.ibee_id : "Cotatie";
+              const ibeeLabel = cmd.ibee_id || cmd.numar || (cmd.este_ferma ? "Comandă" : "Cotație");
               const parentName = `[${ibeeLabel}] ${cmd.client} - ${cmd.titlu}`;
               const savedPlan = cmd.planificare_resurse || {};
               const utilajeAsignate = Array.isArray(cmd.tags_utilaje) ? cmd.tags_utilaje : [];
@@ -315,7 +311,7 @@ export default function PlanificareGantt() {
                   inactiveMachines: inactiveMachines,
                   activeChildrenCount: activeCount,
                   displayName: parentName,
-                  ibeeCode: cmd.ibee_id || "",
+                  ibeeCode: cmd.ibee_id || cmd.numar || "",
                   allMachines: utilajeAsignate,
                   fullDetails: cmd.descriere,
                   fullArticles: cmd.elemente_oferta,

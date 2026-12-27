@@ -32,7 +32,7 @@ export async function searchRecords(pb: PocketBase, query: string, access: Searc
   if (access.orders) jobs.push({ type: 'comanda', run: async () => {
     const response = await pb.collection('comenzi').getList(1, 15, {
       ...options, filter: pb.filter('status != "anulata" && (client ?~ {:term} || titlu ?~ {:term} || ibee_id ?~ {:term})', { term }),
-      sort: '-updated', fields: 'id,client,titlu,ibee_id,status',
+      sort: '-updated', fields: 'id,client,titlu,ibee_id,numar,status',
     });
     return response.items.map(row => ({ id: row.id, type: 'comanda', title: row.titlu || 'Fără titlu', subtitle: row.client || 'Fără client', number: row.ibee_id == null ? '' : String(row.ibee_id), status: row.status || '', url: `/comenzi/${encodeURIComponent(row.id)}` }));
   } });

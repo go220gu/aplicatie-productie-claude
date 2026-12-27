@@ -28,7 +28,7 @@ export type MachineOrder = {
   id: string;
   titlu?: string;
   client?: string;
-  ibee_id?: string;
+  ibee_id?: string; numar?: string;
   data_start?: string;
   termen_limita?: string;
   in_productie?: boolean;

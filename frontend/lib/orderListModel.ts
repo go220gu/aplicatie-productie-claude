@@ -9,7 +9,7 @@ export type OrderEstimate = {
   json_ambalare?: unknown[] | string;
 };
 
-export type ListOrder = {
+export type ListOrder = { numar?: string;
   id: string;
   created: string;
   ibee_id: string;

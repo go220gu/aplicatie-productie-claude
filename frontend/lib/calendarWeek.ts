@@ -222,7 +222,7 @@ export function formatWeekRange(weekStart: Date): string {
 
 export type OrderPreview = {
   status?: string;
-  id: string; ibee_id?: string; client?: string; titlu?: string; descriere?: string; termen_limita?: string;
+  id: string; ibee_id?: string; numar?: string; client?: string; titlu?: string; descriere?: string; termen_limita?: string;
   elemente_oferta?: { denumire?: string; articol?: string; cantitate?: number; um?: string; descriere?: string }[];
 };
 

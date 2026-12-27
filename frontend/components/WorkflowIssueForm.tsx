@@ -9,7 +9,7 @@ import SaveFeedback from '@/components/ui/SaveFeedback';
 import { ISSUE_CATEGORIES, issueUserName, localIssueDate, newWorkflowIssue, workflowIssueRequest, type IssueUser, type WorkflowIssue, type IssueRecipientGroups } from '@/lib/workflowIssues';
 
 const input = 'w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm disabled:opacity-50';
-type Order = { id: string; client: string; titlu: string; ibee_id?: string };
+type Order = { id: string; client: string; titlu: string; ibee_id?: string; numar?: string };
 const orderName = (order: Order) => [order.ibee_id ? '#'+order.ibee_id : '', order.client, order.titlu].filter(Boolean).join(' · ');
 
 export default function WorkflowIssueForm({ users, defaultOrder, onClose, onCreated }: { users: IssueUser[]; defaultOrder: string; onClose: () => void; onCreated: (issue: WorkflowIssue) => void }) {
@@ -30,7 +30,7 @@ export default function WorkflowIssueForm({ users, defaultOrder, onClose, onCrea
   useEffect(() => {
     if (!defaultOrder) return;
     const controller = new AbortController();
-    void pb.collection('comenzi').getOne<Order>(defaultOrder, { fields: 'id,client,titlu,ibee_id', signal: controller.signal, requestKey: null }).then(setSelectedOrder).catch(() => {});
+    void pb.collection('comenzi').getOne<Order>(defaultOrder, { fields: 'id,client,titlu,ibee_id,numar', signal: controller.signal, requestKey: null }).then(setSelectedOrder).catch(() => {});
     return () => controller.abort();
   }, [defaultOrder]);
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function WorkflowIssueForm({ users, defaultOrder, onClose, onCrea
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setSearching(true); setSearchError('');
-      void pb.collection('comenzi').getList<Order>(1, 30, { filter: pb.filter('titlu ~ {:q} || client ~ {:q} || ibee_id ~ {:q}', { q: orderQuery.trim() }), fields: 'id,client,titlu,ibee_id', sort: `${sort.desc ? '-' : ''}${sort.field},id`, signal: controller.signal, requestKey: null, skipTotal: true }).then(result => { if (!controller.signal.aborted) setOrders(result.items); }).catch(() => { if (!controller.signal.aborted) setSearchError('Căutarea comenzilor nu a reușit.'); }).finally(() => { if (!controller.signal.aborted) setSearching(false); });
+      void pb.collection('comenzi').getList<Order>(1, 30, { filter: pb.filter('titlu ~ {:q} || client ~ {:q} || ibee_id ~ {:q}', { q: orderQuery.trim() }), fields: 'id,client,titlu,ibee_id,numar', sort: `${sort.desc ? '-' : ''}${sort.field},id`, signal: controller.signal, requestKey: null, skipTotal: true }).then(result => { if (!controller.signal.aborted) setOrders(result.items); }).catch(() => { if (!controller.signal.aborted) setSearchError('Căutarea comenzilor nu a reușit.'); }).finally(() => { if (!controller.signal.aborted) setSearching(false); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [orderQuery, sort]);

@@ -16,7 +16,7 @@ import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 function loadDeliveryOrder(id: string) {
   return pb.collection("comenzi").getOne<DeliveryOrder>(id, {
-    fields: "id,ibee_id,client,titlu", requestKey: null,
+    fields: "id,ibee_id,numar,client,titlu", requestKey: null,
   });
 }
 
@@ -497,7 +497,7 @@ function ProgramEntryRow({ entry, onUpdateAdresa, onDelete, onSaveToLibrary }: {
         {isMisc ? (
           <div className="font-medium text-amber-800">Misc: {entry.titlu}</div>
         ) : comanda ? (
-          <div><span className="font-medium text-slate-800">#{comanda.ibee_id ?? "?"} {comanda.client ?? ""}</span> <span className="text-slate-500 text-sm">– {comanda.titlu ?? ""}</span></div>
+          <div><span className="font-medium text-slate-800">#{comanda.ibee_id || comanda.numar || "?"} {comanda.client ?? ""}</span> <span className="text-slate-500 text-sm">– {comanda.titlu ?? ""}</span></div>
         ) : (
           <div className="text-slate-500">Comandă #{entry.comanda_id}</div>
         )}
@@ -572,7 +572,7 @@ function AddOrderModal({ onClose, onSelect }: { onClose: () => void; onSelect: (
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [q, setQ] = useState("");
   useEffect(() => {
-    pb.collection("comenzi").getFullList<DeliveryOrder>({ filter: 'in_productie = true && status != "livrat"', sort: "-created", fields: "id,ibee_id,client,titlu" }).then(setOrders).catch(() => setOrders([]));
+    pb.collection("comenzi").getFullList<DeliveryOrder>({ filter: 'in_productie = true && status != "livrat"', sort: "-created", fields: "id,ibee_id,numar,client,titlu" }).then(setOrders).catch(() => setOrders([]));
   }, []);
   const filtered = q.trim() ? orders.filter((o) => (o.client || "").toLowerCase().includes(q.toLowerCase()) || (o.titlu || "").toLowerCase().includes(q.toLowerCase()) || (o.ibee_id || "").toString().includes(q)) : orders.slice(0, 30);
   return (
@@ -656,7 +656,7 @@ function WeekPreviewModal({ vehicleId, vehicle, onClose }: { vehicleId: string; 
   const entryLabel = (e: DeliveryEntry) => {
     if (e.titlu) return `Misc: ${e.titlu}`;
     const c = e.expand?.comanda_id;
-    if (c) return `#${c.ibee_id ?? "?"} ${c.client ?? ""} – ${c.titlu ?? ""}`;
+    if (c) return `#${c.ibee_id || c.numar || "?"} ${c.client ?? ""} – ${c.titlu ?? ""}`;
     return `#${e.comanda_id}`;
   };
   return (
@@ -736,7 +736,7 @@ function ExportPdfButton({ vehicle, date, entries }: { vehicle: Vehicle | undefi
       const sorted = [...entries].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
       for (let i = 0; i < sorted.length; i++) {
         const e = sorted[i];
-        const label = e.titlu ? `Misc: ${e.titlu}` : e.expand?.comanda_id ? `#${e.expand.comanda_id.ibee_id ?? "?"} ${e.expand.comanda_id.client} – ${e.expand.comanda_id.titlu}` : `Comanda #${e.comanda_id}`;
+        const label = e.titlu ? `Misc: ${e.titlu}` : e.expand?.comanda_id ? `#${e.expand.comanda_id.ibee_id || e.expand.comanda_id.numar || "?"} ${e.expand.comanda_id.client} – ${e.expand.comanda_id.titlu}` : `Comanda #${e.comanda_id}`;
         const addr = e.adresa || "";
         const url = addr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}` : "";
         if (y > 250) { doc.addPage(); y = 20; }

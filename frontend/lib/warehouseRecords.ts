@@ -17,7 +17,7 @@ export type StockMovement = {
   expand?: {
     format_id?: { nume: string };
     user_id?: { name?: string; nume_complet?: string };
-    comanda_id?: { ibee_id?: string; client?: string; titlu?: string };
+    comanda_id?: { ibee_id?: string; numar?: string; client?: string; titlu?: string };
   };
 };
 export type StockLog = { intrari: StockMovement[]; iesiri: StockMovement[]; error?: boolean };

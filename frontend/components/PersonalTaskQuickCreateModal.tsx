@@ -145,7 +145,7 @@ export default function PersonalTaskQuickCreateModal() {
       const res = await pb.collection("comenzi").getList<OrderPreview>(1, 10, {
         filter: `status != "anulata" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
         sort: "-updated",
-        fields: "id,titlu,client,ibee_id",
+        fields: "id,titlu,client,ibee_id,numar",
         requestKey: null,
       });
       if (!signal.aborted) setLinkResults(res.items);

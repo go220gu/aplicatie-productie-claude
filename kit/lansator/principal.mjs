@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dosarDate, incarcaConfig, salveazaConfig } from './config.mjs';
 import { Server, creeazaJurnal } from './server.mjs';
 import { citesteCurent, scrieCurent, REPORNESTE } from './actualizare.mjs';
-import { inlocuiesteBaza, verificaCopie } from './copii.mjs';
+import { inlocuiesteBaza, pregatesteBaza, verificaCopie } from './copii.mjs';
 
 const dosar = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), radacina = path.resolve(dosar, '..', '..');
 const produs = JSON.parse(fs.readFileSync(path.join(dosar, 'produs.json'), 'utf8')), versiune = path.basename(dosar);
@@ -25,7 +25,7 @@ async function porneste() {
   catch (e) { jurnal(e.code === 'EADDRINUSE' ? `Portul ${config.port} este folosit de alt program. Schimbă „port” în ${path.join(date, 'config.json')} și pornește din nou.` : e.message); process.exit(1); }
   if (curent.restaureaza) {
     jurnal(`Versiunea ${curent.respinsa} nu a pornit. Revin la ${versiune} și la datele dinainte de actualizare.`);
-    (await inlocuiesteBaza(date, path.join(date, 'copii', curent.restaureaza))).confirma();
+    (await inlocuiesteBaza(date, await pregatesteBaza(date, path.join(date, 'copii', curent.restaureaza)))).confirma();
     config.ultimaActualizare = { versiune: curent.respinsa, reusita: false, la: new Date().toISOString() }; salveazaConfig(date, config);
     scrieCurent(radacina, { versiune });
   }
@@ -50,7 +50,7 @@ const COMENZI = {
   async restaureaza() {
     const f = argumente[0] && path.resolve(argumente[0]); if (!f || !fs.existsSync(f)) throw Error('Folosire: restaureaza <copie.zip>');
     if (await ruleaza()) await cere('POST', 'restaureaza', fs.readFileSync(f));
-    else { verificaCopie(f, versiune); (await inlocuiesteBaza(date, f)).confirma(); }
+    else { verificaCopie(f, versiune); (await inlocuiesteBaza(date, await pregatesteBaza(date, f))).confirma(); }
     console.log('Datele au fost restaurate.');
   },
   async parola() {
