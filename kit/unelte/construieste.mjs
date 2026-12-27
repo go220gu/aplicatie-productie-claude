@@ -33,7 +33,7 @@ async function binar(p, nume) {
 }
 function aplicatia() {
   // Adresa bazei nu se fixează la construire: browserul folosește adresa de la care a fost deschisă aplicația.
-  if (!v['fara-build']) { const env = { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', VERTEX_BUILD_ID: `${versiune}-${Date.now().toString(36)}` }; for (const k of Object.keys(env)) if (/^NEXT_PUBLIC_|^POCKETBASE_/.test(k)) delete env[k]; ruleaza(process.execPath, [path.join(frontend, 'node_modules/next/dist/bin/next'), 'build'], { cwd: frontend, env }); }
+  if (!v['fara-build']) { const env = { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', VERTEX_BUILD_ID: `${versiune}-${Date.now().toString(36)}` }; for (const k of Object.keys(env)) if (/^NEXT_PUBLIC_|^POCKETBASE_|^CRAFTELIS_/.test(k)) delete env[k]; ruleaza(process.execPath, [path.join(frontend, 'node_modules/next/dist/bin/next'), 'build'], { cwd: frontend, env }); }
   const s = path.join(frontend, '.next/standalone'); if (!fs.existsSync(path.join(s, 'server.js'))) throw Error('Lipsește .next/standalone. Rulează fără --fara-build.'); return s;
 }
 function licente() {
