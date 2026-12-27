@@ -101,7 +101,7 @@ export default function AdminSettingsPage() {
                                 type="text" 
                                 className="min-w-0 flex-1 border p-3 rounded-lg font-mono text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
                                 value={nasPath}
-                                placeholder="\\192.168.0.41\Fileserv\!!!Test Aplicatie\"
+                                placeholder="\\server\comenzi\"
                                 onChange={e => setNasPath(e.target.value)}
                             />
                             <ServerPathBrowseButton value={nasPath} onSelect={setNasPath} disabled={loading} directoriesOnly configureRoot label="Configurează folderul de bază pentru Browse" />

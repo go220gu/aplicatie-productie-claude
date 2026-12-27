@@ -6,9 +6,9 @@ import { Document, Page, Text, View, StyleSheet, Font, Image as PdfImage } from 
 Font.register({
   family: 'Open Sans',
   fonts: [
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf' },
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-600.ttf', fontWeight: 600 },
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf', fontWeight: 700 },
+    { src: '/fonts/open-sans/OpenSans-Regular.ttf' },
+    { src: '/fonts/open-sans/OpenSans-Bold.ttf', fontWeight: 600 },
+    { src: '/fonts/open-sans/OpenSans-Bold.ttf', fontWeight: 700 },
   ],
 });
 

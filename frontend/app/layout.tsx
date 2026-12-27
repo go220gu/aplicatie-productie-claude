@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from 'next/headers';
 import { MOBILE_VIEWPORT_COOKIE, parseDesktopViewportCookie } from '@/lib/mobileDesktop';
-import { Inter } from "next/font/google";
 import "./clean.css";
 import UiCustomizationProvider from "@/context/UiCustomizationProvider";
 import UiTypographyProvider from "@/context/UiTypographyProvider";
@@ -29,15 +28,14 @@ import AppRecovery from '@/components/AppRecovery';
 import NotificationCenterProvider from '@/components/NotificationCenterProvider';
 import MobileDesktopControls from '@/components/MobileDesktopControls';
 
-const inter = Inter({ subsets: ["latin"] });
 export async function generateViewport(): Promise<Viewport> {
   const preference = parseDesktopViewportCookie((await cookies()).get(MOBILE_VIEWPORT_COOKIE)?.value);
   return preference ? { width: preference.width, initialScale: Math.min(1, preference.screen / preference.width), viewportFit: 'cover' } : { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 }
 
 export const metadata: Metadata = {
-  title: "Productie App",
-  description: "Aplicatie de management productie",
+  title: "Vertex",
+  description: "Managementul producției publicitare",
   manifest: "/manifest.json",
 };
 
@@ -47,9 +45,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="ro">
       {/* Am pastrat suppressHydrationWarning */}
-      <body className={inter.className} suppressHydrationWarning={true}>
+      <body suppressHydrationWarning={true}>
         <AppRecovery />
         <Suspense fallback={null}><MobileDesktopControls /></Suspense>
        <Suspense fallback={null}>

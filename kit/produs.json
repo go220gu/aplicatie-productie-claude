@@ -1,0 +1,8 @@
+{
+  "nume": "Vertex",
+  "descriere": "Managementul producției publicitare",
+  "versiune": "1.0.0",
+  "portImplicit": 8080,
+  "zileEvaluare": 60,
+  "cheiePublica": ""
+}

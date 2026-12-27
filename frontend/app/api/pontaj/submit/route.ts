@@ -14,7 +14,7 @@ function pbBaseUrl(): string {
   const raw = (
     process.env.POCKETBASE_URL ||
     process.env.NEXT_PUBLIC_POCKETBASE_URL ||
-    "https://tough-scallop.pikapod.net"
+    "http://127.0.0.1:8090"
   ).trim();
   const url = raw.startsWith("http") ? raw : `https://${raw.replace(/^\/+/, "")}`;
   return url.replace(/\/$/, "");

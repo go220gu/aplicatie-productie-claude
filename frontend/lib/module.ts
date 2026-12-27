@@ -1,0 +1,29 @@
+/** Modulele pe care le alege firma. Un modul oprit dispare din meniu; datele lui se păstrează. */
+export const MODULE = [
+  { id: 'comenzi', nume: 'Comenzi și clienți', descriere: 'Lista de comenzi, fișa comenzii, termene, fișiere și discuții.', zone: ['lista_comenzi', 'fise_comanda', 'clienti'], obligatoriu: true, implicit: true },
+  { id: 'cereri', nume: 'Cereri și oferte', descriere: 'De la solicitarea clientului la prețuri pe departamente, ofertă și comandă fermă.', zone: ['cereri', 'oferte'], implicit: true },
+  { id: 'calendar', nume: 'Calendar', descriere: 'Planificarea săptămânală a comenzilor și departamentelor.', zone: ['calendar'], implicit: true },
+  { id: 'operator', nume: 'Mod Operator', descriere: 'Lista de lucru a fiecărui departament, cu progres, probleme și fișiere.', zone: ['mod_operator', 'mod_hala'], implicit: true },
+  { id: 'aprovizionare', nume: 'Aprovizionare', descriere: 'Necesar pe comenzi, comenzi la furnizori și recepții parțiale.', zone: ['aprovizionare', 'coloana_aprov'], implicit: true },
+  { id: 'magazie', nume: 'Magazie', descriere: 'Materiale, formate, stoc și mișcări.', zone: ['magazie'], implicit: true },
+  { id: 'livrari', nume: 'Livrări', descriere: 'Livrări parțiale pe cantități și programul mașinilor.', zone: ['livrari', 'transport'], implicit: true },
+  { id: 'costuri', nume: 'Consumuri și postcalcul', descriere: 'Materiale ridicate, folosite și returnate; cost real față de estimare.', zone: ['costuri'], implicit: true },
+  { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu produse repetitive și prețuri calculate.', zone: ['produse_standard'], implicit: false },
+  { id: 'relevee', nume: 'Relevee', descriere: 'Fotografii și cote luate la fața locului.', zone: ['relevee'], implicit: false },
+  { id: 'gantt', nume: 'Gantt', descriere: 'Planificare detaliată pe utilaje.', zone: ['gantt'], implicit: false },
+  { id: 'pontaj', nume: 'Pontaj', descriere: 'Sosiri și plecări, cu rapoarte.', zone: ['pontaj', 'pontaj_admin'], implicit: false },
+  { id: 'asistent', nume: 'Asistent AI pentru cotații', descriere: 'Încadrări și estimări rapide. Are nevoie de internet și de un cont OpenAI.', zone: ['cotatii_rapide'], implicit: false, internet: true },
+] as const;
+export type ModulId = typeof MODULE[number]['id'];
+export const MODULE_IMPLICITE = MODULE.filter(m => m.implicit).map(m => m.id as string);
+
+/** `null` înseamnă o firmă care nu a ales încă: toate modulele sunt vizibile. */
+export function moduleActive(value: unknown): Set<string> {
+  const ales = Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : null;
+  return new Set(MODULE.filter(m => !ales || 'obligatoriu' in m || ales.includes(m.id)).map(m => m.id));
+}
+export function zonaActiva(zona: string, active: Set<string> | null): boolean {
+  if (!active) return true;
+  const modul = MODULE.find(m => (m.zone as readonly string[]).includes(zona));
+  return !modul || active.has(modul.id);
+}

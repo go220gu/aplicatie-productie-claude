@@ -19,7 +19,7 @@ export default function StandardQuoteComposer({products,initialProduct,initialPr
     const firstProduct=initialProduct||initialProducts?.[0];
     const currency=firstProduct?.currency||'EUR',exchangeRate=firstProduct?.exchangeRate||4.97;
     return {reference:`OF-${toLocalDateStr(new Date()).replaceAll('-','')}-${crypto.randomUUID().slice(0,5).toUpperCase()}`,date:toLocalDateStr(new Date()),validUntil:toLocalDateStr(addDays(new Date(),14)),
-      client:initialClient,contact:'',issuer:defaults.issuer||'Flash Production',issuerDetails:defaults.issuerDetails||'',currency,exchangeRate,vat:defaults.vat??0,
+      client:initialClient,contact:'',issuer:defaults.issuer||'',issuerDetails:defaults.issuerDetails||'',currency,exchangeRate,vat:defaults.vat??0,
       delivery:defaults.delivery||'',payment:defaults.payment||'',notes:initialNotes,logo,pdfSettings,lines:(initialProducts||(initialProduct?[initialProduct]:[])).map(product=>quoteLine(product,product.baseQuantity,currency,exchangeRate,imageUrls(product)))};
   });
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[selected,setSelected]=useState('');

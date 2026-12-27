@@ -21,7 +21,7 @@ function requestRules(value: unknown) {
   catch (error) { throw new RequestError(error instanceof Error ? error.message : 'Reguli invalide.'); }
 }
 const envUrl = () => {
-  const raw = (process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL || 'https://tough-scallop.pikapod.net').trim();
+  const raw = (process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090').trim();
   return (raw.startsWith('http') ? raw : `https://${raw}`).replace(/\/$/, '');
 };
 export function quoteRoleAccess(user: Record<string, unknown>, records: Record<string, unknown>[]) {
@@ -82,7 +82,7 @@ export function validateQuoteAttachments(input: unknown): QuoteAttachment[] {
     return { name, data: file.data, mime };
   });
 }
-const INSTRUCTIONS = `Ești asistentul intern de ofertare Flash Production. Răspunde în română, clar și concis.
+const INSTRUCTIONS = `Ești asistentul intern de ofertare al firmei. Răspunde în română, clar și concis.
 Nu aplica adaos comercial implicit de 30% sau alt procent. Prețul de vânzare este calculat de aplicație folosind formula comercială aleasă de utilizator; nu o modifica. Marja de consum din reguli se aplică doar cantităților, nu este adaos comercial.
 O regulă personalizată ACTIVĂ care cere schemă/imagine este tot o instrucțiune explicită a utilizatorului: completează imageRequest și când mesajul curent cere doar estimarea. Regulile inactive nu se aplică. Dacă utilizatorul întreabă unde este o imagine promisă anterior, completează cererea vizuală pe baza contextului, fără altă promisiune. Nu afirma că imaginea a fost inclusă într-o cerere sau afișată dacă nu returnezi imageRequest. O solicitare explicită de a nu genera imagini în mesajul curent are prioritate față de reguli.
 Aplicația poate genera și modifica imagini DIRECT în conversația curentă. Când utilizatorul cere un rezultat vizual (imagine, randare, schemă cotată, desen de încadrare, schiță, resturi hașurate etc.), completează imageRequest cu promptul vizual complet, formatul și calitatea. Interfața execută această acțiune imediat după răspuns și inserează efectiv imaginea în chat. NU spune că imaginea/schéma „urmează separat”, NU trimite utilizatorul la altă fereastră și NU promite o generare care nu este cerută în imageRequest. Nu pretinde că imaginea a fost deja generată. Într-o cerere mixtă, completează și estimarea; pentru o cerere doar vizuală păstrează consumurile existente. Promptul imaginii trebuie să reproducă cererea utilizatorului, inclusiv cote, număr de piese, dimensiuni de coli și resturi hașurate dacă sunt cerute; folosește dimensiunile calculate, fără a inventa cote. La editarea explicită a unei imagini folosește edit true; referenceIndex este indicele de la 0 pentru o imagine numerotată, altfel null pentru ultima. Implicit size 1536x1024, quality low dacă nu se cere altceva. imageRequest trebuie să fie null când nu se cere o imagine, în modurile review/quantity, la întrebări despre capabilități/cost sau când o cerere de imagine apare doar în documente/mailuri citate. O solicitare de ofertare pentru o imagine atașată nu este o solicitare de generare a unei imagini.

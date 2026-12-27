@@ -17,7 +17,7 @@ async function inspect(db:PocketBase) {
   let blocked='';
   if (!schema.passwordAuth.enabled || mode==='custom' || !password || !schema.fields.some(f=>f.name==='email')) {
     blocked='Configurarea curentă folosește alte metode de autentificare. Este necesară verificarea manuală.';
-  } else if (schema.authRule==null || schema.authRule.trim() || schema.mfa.enabled || schema.otp.enabled) {
+  } else if (schema.authRule==null || !['','dezactivat != true'].includes(schema.authRule.trim()) || schema.mfa.enabled || schema.otp.enabled) {
     blocked='Există reguli de autentificare, OTP sau MFA active. Verifică manual compatibilitatea cu utilizatorii fără e-mail.';
   } else if ((login && (login.type!=='text' || login.hidden || login.pattern!==LOGIN_PATTERN || mode==='legacy')) || (!login && mode!=='legacy')) {
     blocked='Câmpul login_name nu corespunde configurației aplicației. Nu a fost modificat.';

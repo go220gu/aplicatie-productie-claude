@@ -1,19 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirebaseAdmin, FCM_COLLECTION } from '@/lib/firebase-admin';
+import { workflowServerAccess } from '@/lib/server/workflowIssuesHttp';
 
 /**
- * POST { userId: string, token: string } - înregistrează token FCM pentru user.
+ * POST { token: string } - înregistrează token FCM pentru utilizatorul autentificat.
  * Tokenul e salvat în Firestore (Vercel poate citi/scrie Firestore).
  */
 export async function POST(request: NextRequest) {
   if (process.env.NOTIFICATIONS_V2_ENABLED === 'true') return NextResponse.json({ error: 'Endpoint retras. Foloseste centrul nou de notificari.' }, { status: 410 });
   try {
     const body = await request.json();
-    const userId = typeof body?.userId === 'string' ? body.userId.trim() : '';
+    const actor = await workflowServerAccess.authenticate(request).catch(() => null);
+    if (!actor) return NextResponse.json({ error: 'Autentificarea este necesară.' }, { status: 401 });
+    const userId = actor.id;
     const token = typeof body?.token === 'string' ? body.token.trim() : '';
-    if (!userId || !token) {
-      return NextResponse.json({ error: 'userId and token required' }, { status: 400 });
+    if (!token) {
+      return NextResponse.json({ error: 'token required' }, { status: 400 });
     }
 
     const admin = getFirebaseAdmin();

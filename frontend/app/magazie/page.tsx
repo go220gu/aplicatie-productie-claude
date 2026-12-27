@@ -644,18 +644,17 @@ export default function PaginaMagazie() {
     setGeneratingPdfId(m.id);
     try {
       const [{ default: jsPDF }, { default: QRCode }] = await Promise.all([import('jspdf'), import('qrcode')]);
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://go220gu.com";
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
       const url = `${baseUrl}/magazie/adauga?id=${m.id}`;
       const qrDataUrl = await QRCode.toDataURL(url, { width: 200, margin: 1 });
 
-      // Font cu diacritice: încarcă Noto Sans dacă nu e deja în pagină
+      // Font cu diacritice: din aplicație, fără internet
       const fontId = "noto-sans-pdf-qr";
       if (!document.getElementById(fontId)) {
-        const link = document.createElement("link");
-        link.id = fontId;
-        link.rel = "stylesheet";
-        link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap";
-        document.head.appendChild(link);
+        const style = document.createElement("style");
+        style.id = fontId;
+        style.textContent = '@font-face{font-family:"Noto Sans";src:url(/fonts/open-sans/OpenSans-Regular.ttf)}@font-face{font-family:"Noto Sans";font-weight:700;src:url(/fonts/open-sans/OpenSans-Bold.ttf)}';
+        document.head.appendChild(style);
         await document.fonts.load("10px Noto Sans");
         await document.fonts.load("6px Noto Sans");
       }

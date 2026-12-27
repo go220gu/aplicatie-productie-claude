@@ -45,3 +45,12 @@ onRecordUpdateRequest((e) => {
   e.next();
 }, 'users');
 onRecordDeleteRequest((e) => { require(`${__hooks}/ajutor.js`).pastreazaAdministrator(e, false); e.next(); }, 'users');
+
+// Modificare numai pornind de la ultima revizie: două persoane nu pot prelua sau rescrie același lucru.
+// Verificarea se face în tranzacția scrierii, deci este sigură și la cereri simultane.
+onRecordUpdateExecute((e) => {
+  const rand = new DynamicModel({ revizie: 0 });
+  e.app.db().newQuery(`SELECT revizie FROM {{${e.record.collection().name}}} WHERE id = {:id}`).bind({ id: e.record.id }).one(rand);
+  if (e.record.getInt('revizie') !== rand.revizie + 1) throw new ApiError(409, 'Datele s-au schimbat între timp.', { revizie: new ValidationError('revizie_veche', 'Datele s-au schimbat între timp.') });
+  e.next();
+}, 'cereri', 'cereri_departamente', 'comenzi_articole', 'consumuri');

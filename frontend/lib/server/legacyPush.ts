@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getFirebaseAdmin, FCM_COLLECTION } from '@/lib/firebase-admin';
 
-const APP_ORIGIN = (process.env.NEXT_PUBLIC_APP_URL || 'https://go220gu.com').replace(/\/$/, '');
+const APP_ORIGIN = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:8080').replace(/\/$/, '');
 export type PushItem = { userId: string; text: string; link?: string };
 
 async function deliver(notifications: PushItem[]): Promise<NextResponse> {

@@ -4,8 +4,8 @@ import { NextResponse } from 'next/server';
 import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
 
-// ID-ul fix al folderului tău părinte
-const ID_LIBRARIE_PRODUCTIE = "1DmoQBRvqMqktiqM4OPAAENOBIglQ_1tu";
+// Dosarul părinte din Google Drive, stabilit la configurare
+const libraryFolder = () => { const id = process.env.GOOGLE_DRIVE_FOLDER_ID; if (!id) throw new Error('Google Drive nu este configurat.'); return id; };
 
 /**
  * Inițializare Client Google Auth
@@ -17,7 +17,7 @@ function getDriveClient() {
   const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
 
   if (!clientId || !clientSecret || !refreshToken) {
-    throw new Error("Lipsesc variabilele de mediu GOOGLE în Vercel!");
+    throw new Error("Google Drive nu este configurat.");
   }
 
   const oauth2Client = new google.auth.OAuth2(
@@ -41,7 +41,7 @@ const cleanFolderName = (name: string) => {
  */
 async function findFolderId(drive: ReturnType<typeof getDriveClient>, name: string, parentId?: string) {
   const cleanName = cleanFolderName(name).replaceAll("'", "\\'");
-  const actualParent = parentId || ID_LIBRARIE_PRODUCTIE;
+  const actualParent = parentId || libraryFolder();
 
   const query = `name = '${cleanName}' and '${actualParent}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
   

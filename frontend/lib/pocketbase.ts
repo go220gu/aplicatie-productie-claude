@@ -2,22 +2,10 @@ import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { installProductionRevisionTracking } from './productionRevisionTracking';
 import {installOrderDeliveryTracking} from './orderDeliveryTracking';
 
-// URL PocketBase: din env; fallback pentru local = Pikapod.
-const defaultPbUrl = "https://tough-scallop.pikapod.net";
-let url = ((typeof process !== "undefined" && process.env?.NEXT_PUBLIC_POCKETBASE_URL) || defaultPbUrl).trim();
-if (!url.startsWith("http://") && !url.startsWith("https://")) {
-  url = "https://" + url.replace(/^\/+/, "");
-}
+import { pocketbaseAddress } from './pocketbaseAddress';
 
-const pb = new PocketBase(url);
+const pb = new PocketBase(pocketbaseAddress());
 pb.autoCancellation(false);
-// --- FIX PENTRU NGROK (ca să nu apară pagina de avertizare pe telefon) ---
-pb.beforeSend = function (url, options) {
-    options.headers = Object.assign({}, options.headers, {
-        'ngrok-skip-browser-warning': 'true',
-    });
-    return { url, options };
-};
 if (typeof document !== 'undefined') {
     // Când suntem în browser, citim cookie-ul imediat ce se încarcă fișierul
     // A stale or empty cookie must not erase a valid local session.

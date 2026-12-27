@@ -1,0 +1,177 @@
+// Supraveghează baza de date și aplicația, face copii automate, restaurează și actualizează.
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { WINDOWS, scrieAtomic, salveazaConfig } from './config.mjs';
+import { creeazaPoarta } from './poarta.mjs';
+import { creeazaCopie, inlocuiesteBaza, listaCopii, verificaCopie } from './copii.mjs';
+import { stareLicenta } from './licenta.mjs';
+import { certificat, adreseRetea } from './certificat.mjs';
+import { administrareInstalare } from './administrare.mjs';
+
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+const portLiber = () => new Promise((ok, nu) => { const s = net.createServer(); s.on('error', nu); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+
+export function creeazaJurnal(date, ecou = true) {
+  const fisier = path.join(date, 'jurnale', 'vertex.log');
+  return mesaj => {
+    const linie = `${new Date().toISOString()} ${String(mesaj).trimEnd()}\n`;
+    if (ecou) process.stdout.write(linie);
+    try { if (fs.existsSync(fisier) && fs.statSync(fisier).size > 5e6) { fs.rmSync(`${fisier}.1`, { force: true }); fs.renameSync(fisier, `${fisier}.1`); } fs.appendFileSync(fisier, linie); } catch { /* jurnalul nu oprește aplicația */ }
+  };
+}
+
+export class Server {
+  constructor({ radacina, versiune, date, config, produs, jurnal }) {
+    Object.assign(this, { radacina, date, config, produs, jurnal });
+    this.dosar = path.join(radacina, 'versiuni', versiune); this.versiune = versiune;
+    this.porturi = { baza: 0, aplicatie: 0 }; this.procese = {}; this.oprire = false; this.ocupat = ''; this.copil = {};
+    this.fisierProcese = path.join(date, 'procese.json');
+  }
+  async asculta() {
+    const poarta = { porturi: () => this.porturi, administrare: administrareInstalare(this) };
+    this.http = http.createServer({ requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
+    await new Promise((ok, nu) => { this.http.once('error', nu); this.http.listen(this.config.port, () => ok()); });
+    try {
+      const c = certificat(this.date);
+      if (c) {
+        this.autoritate = c.autoritate;
+        this.https = https.createServer({ key: c.key, cert: c.cert, requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true }));
+        await new Promise((ok, nu) => { this.https.once('error', nu); this.https.listen(this.config.portSigur, () => ok()); });
+      }
+    } catch (e) { this.https = null; this.jurnal(`Conexiunea sigură nu este disponibilă: ${e.message}`); }
+  }
+  adrese() { return ['localhost', ...adreseRetea()].map(a => ({ adresa: `http://${a}:${this.config.port}`, sigura: this.https ? `https://${a}:${this.config.portSigur}` : null })); }
+
+  executabil(nume) { return path.join(this.dosar, 'baza', WINDOWS ? `${nume}.exe` : nume); }
+  optiuniBaza() { return ['--dir', path.join(this.date, 'pb_data'), '--migrationsDir', path.join(this.dosar, 'baza', 'migrari')]; }
+  ruleazaBaza(...argumente) {
+    return new Promise((ok, nu) => {
+      const p = spawn(this.executabil('pocketbase'), [...argumente, ...this.optiuniBaza()], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); let text = '';
+      p.stdout.on('data', d => { text += d; }); p.stderr.on('data', d => { text += d; }); p.on('error', nu);
+      p.on('close', cod => cod === 0 && !/failed to apply migration/i.test(text) ? ok(text) : nu(Error(text.slice(-1500) || `Baza de date s-a oprit cu codul ${cod}`)));
+    });
+  }
+  opresteResturi() {
+    // După o cădere bruscă a lansatorului pot rămâne procese care țin baza deschisă.
+    try { for (const { pid, executabil } of JSON.parse(fs.readFileSync(this.fisierProcese, 'utf8'))) if (this.esteProcesul(pid, executabil)) { process.kill(pid); this.jurnal(`Am oprit un proces rămas dintr-o rulare anterioară (${pid}).`); } } catch { /* nimic rămas */ }
+  }
+  esteProcesul(pid, executabil) {
+    if (WINDOWS) return false; // pe Windows procesele fac parte din sarcina programată și se opresc odată cu ea
+    try { return fs.readlinkSync(`/proc/${pid}/exe`) === executabil; } catch { return false; }
+  }
+  notaProcese() { scrieAtomic(this.fisierProcese, JSON.stringify(Object.values(this.copil).filter(p => p?.pid).map(p => ({ pid: p.pid, executabil: p.spawnfile === process.execPath ? process.execPath : p.spawnfile })))); }
+
+  lanseaza(nume, comanda, argumente, optiuni) {
+    const porneste = () => {
+      const p = spawn(comanda, argumente, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], ...optiuni }); this.copil[nume] = p; const inceput = Date.now();
+      for (const flux of [p.stdout, p.stderr]) flux.on('data', d => { for (const l of String(d).split('\n')) if (l.trim()) this.jurnal(`[${nume}] ${l.slice(0, 1500)}`); });
+      p.on('error', e => this.jurnal(`[${nume}] ${e.message}`));
+      p.on('exit', cod => {
+        if (this.copil[nume] !== p) return; this.copil[nume] = null;
+        if (this.oprire || p.asteptat) return;
+        this.jurnal(`[${nume}] s-a oprit neașteptat (${cod}); repornesc.`);
+        this.reporniri = (this.reporniri || 0) + 1;
+        setTimeout(() => { if (!this.oprire && !this.copil[nume] && !p.asteptat) porneste(); }, Date.now() - inceput > 60e3 ? 1000 : 5000);
+      });
+      this.notaProcese();
+    };
+    porneste();
+  }
+  async opresteCopil(nume) {
+    const p = this.copil[nume]; if (!p) return; p.asteptat = true;
+    const gata = new Promise(r => p.once('exit', r)); p.kill();
+    if (await Promise.race([gata.then(() => 1), dorme(15e3).then(() => 0)]) === 0) { p.kill('SIGKILL'); await gata; }
+    this.copil[nume] = null;
+  }
+  async asteapta(nume, url, secunde) {
+    const pana = Date.now() + secunde * 1000;
+    for (;;) {
+      try { if ((await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' })).status < 500) return; } catch { /* încă pornește */ }
+      if (!this.copil[nume] && Date.now() > pana - secunde * 700) throw Error(`Componenta „${nume}” nu a pornit. Vezi jurnalul.`);
+      if (Date.now() > pana) throw Error(`Componenta „${nume}” nu răspunde. Vezi jurnalul.`);
+      await dorme(250);
+    }
+  }
+  async pornesteBaza() {
+    this.jurnal('Pregătesc baza de date.');
+    await this.ruleazaBaza('migrate', 'up');
+    const port = await portLiber();
+    this.lanseaza('baza', this.executabil('pocketbase'), ['serve', '--http', `127.0.0.1:${port}`, '--hooksDir', path.join(this.dosar, 'baza', 'reguli'), '--automigrate=false', '--hooksWatch=false', ...this.optiuniBaza()], {});
+    await this.asteapta('baza', `http://127.0.0.1:${port}/api/health`, 60);
+    this.portBaza = port; this.token = null;
+    try { await this.autentificare(); }
+    catch { const { email, parola } = this.config.administratorBaza; await this.ruleazaBaza('superuser', 'upsert', email, parola); await this.autentificare(); }
+    this.porturi.baza = port;
+  }
+  async autentificare() {
+    const { email, parola } = this.config.administratorBaza;
+    const r = await fetch(`http://127.0.0.1:${this.portBaza}/api/collections/_superusers/auth-with-password`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identity: email, password: parola }) });
+    if (!r.ok) throw Error('Autentificarea serverului în baza de date nu a reușit.');
+    this.token = { valoare: (await r.json()).token, pana: Date.now() + 6 * 3600e3 };
+  }
+  async cere(metoda, cale, corp, timp = 30e3) {
+    if (!this.token || this.token.pana < Date.now()) await this.autentificare();
+    return new Promise((ok, nu) => {
+      const r = http.request({ host: '127.0.0.1', port: this.portBaza, method: metoda, path: cale, headers: { authorization: this.token.valoare, ...(corp ? { 'content-type': 'application/json' } : {}) }, timeout: timp }, res => {
+        let t = ''; res.setEncoding('utf8'); res.on('data', d => { t += d; }); res.on('end', () => { let j = null; try { j = JSON.parse(t); } catch { /* fără corp */ } if (res.statusCode < 300) ok(j); else nu(Object.assign(Error(j?.message || `Baza de date a răspuns ${res.statusCode}.`), { raspuns: j, cod: res.statusCode })); });
+      });
+      r.on('timeout', () => r.destroy(Error('Baza de date nu a răspuns la timp.'))); r.on('error', nu); r.end(corp ? JSON.stringify(corp) : undefined);
+    });
+  }
+  async pornesteAplicatia() {
+    const port = await portLiber(), { email, parola } = this.config.administratorBaza;
+    const mediu = {
+      ...process.env, ...this.config.mediu, NODE_ENV: 'production', PORT: String(port), HOSTNAME: '127.0.0.1',
+      POCKETBASE_URL: `http://127.0.0.1:${this.portBaza}`, POCKETBASE_ADMIN_EMAIL: email, POCKETBASE_ADMIN_PASSWORD: parola,
+      CRON_SECRET: this.config.secretProgramator, WORKFLOW_ISSUES_ENABLED: 'true', NOTIFICATIONS_V2_ENABLED: 'true', NEXT_TELEMETRY_DISABLED: '1',
+      VERTEX_VERSIUNE: this.versiune, VERTEX_COD_INSTALARE: this.config.codInstalare, ...(this.config.fusOrar ? { TZ: this.config.fusOrar } : {}),
+    };
+    const dosar = path.join(this.dosar, 'aplicatie');
+    this.lanseaza('aplicatie', process.execPath, ['server.js'], { cwd: dosar, env: mediu });
+    await this.asteapta('aplicatie', `http://127.0.0.1:${port}/login`, 90);
+    this.porturi.aplicatie = port;
+  }
+  async pornesteServicii() { this.opresteResturi(); await this.pornesteBaza(); await this.pornesteAplicatia(); this.jurnal(`Aplicația este pornită: ${this.adrese()[0].adresa}`); }
+  async opresteServicii() { this.porturi.aplicatie = 0; this.porturi.baza = 0; await this.opresteCopil('aplicatie'); await this.opresteCopil('baza'); }
+  async inchide() { this.oprire = true; clearInterval(this.ceas); await this.opresteServicii(); this.http?.close(); this.https?.close(); fs.rmSync(this.fisierProcese, { force: true }); }
+
+  async exclusiv(nume, f) {
+    if (this.ocupat) throw Object.assign(Error(`Se lucrează deja: ${this.ocupat}. Așteaptă să se termine.`), { cod: 409 });
+    this.ocupat = nume; try { return await f(); } finally { this.ocupat = ''; }
+  }
+  copie(motiv = 'manual') { return creeazaCopie({ date: this.date, baza: this, versiune: this.versiune, config: this.config, jurnal: this.jurnal, motiv }); }
+  async restaureaza(fisier) {
+    verificaCopie(fisier, this.versiune);
+    if (this.porturi.baza) await this.copie('inainte');
+    await this.opresteServicii();
+    const schimb = await inlocuiesteBaza(this.date, fisier);
+    try { await this.pornesteServicii(); schimb.confirma(); this.jurnal(`Datele au fost restaurate din ${path.basename(fisier)}.`); }
+    catch (e) { this.jurnal(`Restaurarea nu a reușit, revin la datele anterioare: ${e.message}`); await this.opresteServicii(); await schimb.anuleaza(); await this.pornesteServicii(); throw Object.assign(Error('Copia nu a putut fi folosită. Am revenit la datele dinainte.'), { cod: 422 }); }
+  }
+  programeaza() {
+    const bate = async () => {
+      if (this.ocupat || !this.porturi.aplicatie) return;
+      for (const c of ['workflow-issues', 'notification-center']) fetch(`http://127.0.0.1:${this.porturi.aplicatie}/api/${c}/cron`, { headers: { authorization: `Bearer ${this.config.secretProgramator}` }, signal: AbortSignal.timeout(50e3) }).then(r => r.body?.cancel()).catch(() => {});
+      const acum = new Date(), [h, m] = this.config.copii.ora.split(':').map(Number), azi = new Date(acum); azi.setHours(h, m, 0, 0);
+      const ultima = this.config.ultimaCopieAutomata ? Date.parse(this.config.ultimaCopieAutomata) : 0;
+      // Dacă serverul era închis la ora stabilită, copia se face după pornire.
+      const scadenta = acum >= azi ? azi.getTime() : azi.getTime() - 864e5;
+      if (ultima < scadenta && Date.now() - this.pornitLa > 5 * 60e3 && Date.now() - (this.ultimaIncercare || 0) > 30 * 60e3) {
+        this.ultimaIncercare = Date.now();
+        try { await this.exclusiv('copia automată', () => this.copie('automata')); this.config.ultimaCopieAutomata = new Date().toISOString(); this.eroareCopie = ''; salveazaConfig(this.date, this.config); }
+        catch (e) { this.eroareCopie = e.message; this.jurnal(`Copia automată nu a reușit: ${e.message}`); }
+      }
+    };
+    this.pornitLa = Date.now(); this.ceas = setInterval(() => void bate(), 60e3);
+  }
+  stare() {
+    const copii = listaCopii(this.date); let liber = null; try { const s = fs.statfsSync(this.date); liber = s.bavail * s.bsize; } catch { /* necunoscut */ }
+    return { produs: this.produs.nume, versiune: this.versiune, calculator: os.hostname(), sistem: `${os.type()} ${os.release()}`, pornitLa: new Date(this.pornitLa || Date.now()).toISOString(), ocupat: this.ocupat, reporniri: this.reporniri || 0,
+      adrese: this.adrese(), licenta: stareLicenta(this.date, this.config, this.produs), idInstalare: this.config.idInstalare, copii, setariCopii: this.config.copii, ultimaCopieAutomata: this.config.ultimaCopieAutomata || null, eroareCopie: this.eroareCopie || '', spatiuLiber: liber, dosarDate: this.date, actualizare: this.config.ultimaActualizare || null };
+  }
+}

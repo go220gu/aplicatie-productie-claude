@@ -284,8 +284,8 @@
    "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
    "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
   ],
-  "created": "2026-12-27 10:53:32.979Z",
-  "updated": "2026-12-27 10:53:35.060Z",
+  "created": "2026-12-27 11:00:12.740Z",
+  "updated": "2026-12-27 11:00:14.956Z",
   "system": false,
   "authRule": "",
   "manageRule": null,
@@ -1035,8 +1035,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.005Z",
-  "updated": "2026-12-27 10:53:35.338Z",
+  "created": "2026-12-27 11:00:12.770Z",
+  "updated": "2026-12-27 11:00:15.299Z",
   "system": false
  },
  {
@@ -1167,8 +1167,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.008Z",
-  "updated": "2026-12-27 10:53:33.029Z",
+  "created": "2026-12-27 11:00:12.773Z",
+  "updated": "2026-12-27 11:00:12.796Z",
   "system": false
  },
  {
@@ -1315,8 +1315,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.034Z",
-  "updated": "2026-12-27 10:53:33.469Z",
+  "created": "2026-12-27 11:00:12.800Z",
+  "updated": "2026-12-27 11:00:13.278Z",
   "system": false
  },
  {
@@ -1435,8 +1435,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.036Z",
-  "updated": "2026-12-27 10:53:35.184Z",
+  "created": "2026-12-27 11:00:12.803Z",
+  "updated": "2026-12-27 11:00:15.107Z",
   "system": false
  },
  {
@@ -1515,8 +1515,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.042Z",
-  "updated": "2026-12-27 10:53:35.170Z",
+  "created": "2026-12-27 11:00:12.809Z",
+  "updated": "2026-12-27 11:00:15.079Z",
   "system": false
  },
  {
@@ -1726,8 +1726,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.045Z",
-  "updated": "2026-12-27 10:53:35.111Z",
+  "created": "2026-12-27 11:00:12.812Z",
+  "updated": "2026-12-27 11:00:15.013Z",
   "system": false
  },
  {
@@ -1860,8 +1860,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.049Z",
-  "updated": "2026-12-27 10:53:35.149Z",
+  "created": "2026-12-27 11:00:12.814Z",
+  "updated": "2026-12-27 11:00:15.053Z",
   "system": false
  },
  {
@@ -1965,8 +1965,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.058Z",
-  "updated": "2026-12-27 10:53:33.058Z",
+  "created": "2026-12-27 11:00:12.825Z",
+  "updated": "2026-12-27 11:00:12.825Z",
   "system": false
  },
  {
@@ -2071,8 +2071,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.060Z",
-  "updated": "2026-12-27 10:53:33.060Z",
+  "created": "2026-12-27 11:00:12.827Z",
+  "updated": "2026-12-27 11:00:12.827Z",
   "system": false
  },
  {
@@ -2147,8 +2147,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.063Z",
-  "updated": "2026-12-27 10:53:33.063Z",
+  "created": "2026-12-27 11:00:12.830Z",
+  "updated": "2026-12-27 11:00:12.830Z",
   "system": false
  },
  {
@@ -2255,8 +2255,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.079Z",
-  "updated": "2026-12-27 10:53:33.084Z",
+  "created": "2026-12-27 11:00:12.846Z",
+  "updated": "2026-12-27 11:00:12.851Z",
   "system": false
  },
  {
@@ -2401,8 +2401,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.081Z",
-  "updated": "2026-12-27 10:53:33.087Z",
+  "created": "2026-12-27 11:00:12.849Z",
+  "updated": "2026-12-27 11:00:12.854Z",
   "system": false
  },
  {
@@ -2532,8 +2532,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.099Z",
-  "updated": "2026-12-27 10:53:33.462Z",
+  "created": "2026-12-27 11:00:12.867Z",
+  "updated": "2026-12-27 11:00:13.271Z",
   "system": false
  },
  {
@@ -2669,8 +2669,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_unique_name ON global_tags (nume)"
   ],
-  "created": "2026-12-27 10:53:33.137Z",
-  "updated": "2026-12-27 10:53:33.370Z",
+  "created": "2026-12-27 11:00:12.906Z",
+  "updated": "2026-12-27 11:00:13.173Z",
   "system": false
  },
  {
@@ -2939,8 +2939,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.216Z",
-  "updated": "2026-12-27 10:53:35.199Z",
+  "created": "2026-12-27 11:00:12.999Z",
+  "updated": "2026-12-27 11:00:15.125Z",
   "system": false
  },
  {
@@ -3060,8 +3060,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_slug_unique ON workflow_statuses (slug)"
   ],
-  "created": "2026-12-27 10:53:33.240Z",
-  "updated": "2026-12-27 10:53:33.348Z",
+  "created": "2026-12-27 11:00:13.026Z",
+  "updated": "2026-12-27 11:00:13.147Z",
   "system": false
  },
  {
@@ -3171,8 +3171,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_priority_slug_unique ON workflow_priorities (slug)"
   ],
-  "created": "2026-12-27 10:53:33.243Z",
-  "updated": "2026-12-27 10:53:33.351Z",
+  "created": "2026-12-27 11:00:13.029Z",
+  "updated": "2026-12-27 11:00:13.151Z",
   "system": false
  },
  {
@@ -3320,8 +3320,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.270Z",
-  "updated": "2026-12-27 10:53:33.282Z",
+  "created": "2026-12-27 11:00:13.060Z",
+  "updated": "2026-12-27 11:00:13.074Z",
   "system": false
  },
  {
@@ -3451,8 +3451,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.273Z",
-  "updated": "2026-12-27 10:53:33.362Z",
+  "created": "2026-12-27 11:00:13.064Z",
+  "updated": "2026-12-27 11:00:13.163Z",
   "system": false
  },
  {
@@ -3539,8 +3539,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.316Z",
-  "updated": "2026-12-27 10:53:33.316Z",
+  "created": "2026-12-27 11:00:13.111Z",
+  "updated": "2026-12-27 11:00:13.111Z",
   "system": false
  },
  {
@@ -3644,8 +3644,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_role_id ON role_permissions (role_id)"
   ],
-  "created": "2026-12-27 10:53:33.389Z",
-  "updated": "2026-12-27 10:53:34.869Z",
+  "created": "2026-12-27 11:00:13.195Z",
+  "updated": "2026-12-27 11:00:14.736Z",
   "system": false
  },
  {
@@ -3739,8 +3739,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:33.447Z",
-  "updated": "2026-12-27 10:53:33.447Z",
+  "created": "2026-12-27 11:00:13.254Z",
+  "updated": "2026-12-27 11:00:13.254Z",
   "system": false
  },
  {
@@ -3928,8 +3928,8 @@
   "indexes": [
    "CREATE INDEX idx_calendar_entries_day ON calendar_entries (day)"
   ],
-  "created": "2026-12-27 10:53:33.481Z",
-  "updated": "2026-12-27 10:53:33.496Z",
+  "created": "2026-12-27 11:00:13.293Z",
+  "updated": "2026-12-27 11:00:13.310Z",
   "system": false
  },
  {
@@ -4053,8 +4053,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_furnizori_nume ON furnizori (nume)"
   ],
-  "created": "2026-12-27 10:53:33.503Z",
-  "updated": "2026-12-27 10:53:33.503Z",
+  "created": "2026-12-27 11:00:13.318Z",
+  "updated": "2026-12-27 11:00:13.318Z",
   "system": false
  },
  {
@@ -4152,8 +4152,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.810Z",
-  "updated": "2026-12-27 10:53:35.514Z",
+  "created": "2026-12-27 11:00:14.667Z",
+  "updated": "2026-12-27 11:00:15.503Z",
   "system": false
  },
  {
@@ -4502,8 +4502,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_vertex_issue_source ON workflow_issues (source_ref) WHERE source_ref != '' AND state != 'resolved'"
   ],
-  "created": "2026-12-27 10:53:34.817Z",
-  "updated": "2026-12-27 10:53:34.817Z",
+  "created": "2026-12-27 11:00:14.676Z",
+  "updated": "2026-12-27 11:00:14.676Z",
   "system": false
  },
  {
@@ -4623,8 +4623,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.820Z",
-  "updated": "2026-12-27 10:53:34.820Z",
+  "created": "2026-12-27 11:00:14.680Z",
+  "updated": "2026-12-27 11:00:14.680Z",
   "system": false
  },
  {
@@ -4719,8 +4719,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.829Z",
-  "updated": "2026-12-27 10:53:35.538Z",
+  "created": "2026-12-27 11:00:14.689Z",
+  "updated": "2026-12-27 11:00:15.534Z",
   "system": false
  },
  {
@@ -4794,8 +4794,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.836Z",
-  "updated": "2026-12-27 10:53:34.836Z",
+  "created": "2026-12-27 11:00:14.698Z",
+  "updated": "2026-12-27 11:00:14.698Z",
   "system": false
  },
  {
@@ -4896,8 +4896,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.839Z",
-  "updated": "2026-12-27 10:53:34.839Z",
+  "created": "2026-12-27 11:00:14.700Z",
+  "updated": "2026-12-27 11:00:14.700Z",
   "system": false
  },
  {
@@ -5058,8 +5058,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.841Z",
-  "updated": "2026-12-27 10:53:34.841Z",
+  "created": "2026-12-27 11:00:14.703Z",
+  "updated": "2026-12-27 11:00:14.703Z",
   "system": false
  },
  {
@@ -5215,8 +5215,8 @@
   "indexes": [
    "CREATE INDEX idx_operator_reports_status_date ON operator_reports (status, submitted DESC)"
   ],
-  "created": "2026-12-27 10:53:34.850Z",
-  "updated": "2026-12-27 10:53:35.556Z",
+  "created": "2026-12-27 11:00:14.713Z",
+  "updated": "2026-12-27 11:00:15.556Z",
   "system": false
  },
  {
@@ -5343,8 +5343,8 @@
   "indexes": [
    "CREATE INDEX idx_site_surveys_at ON site_surveys (at DESC)"
   ],
-  "created": "2026-12-27 10:53:34.857Z",
-  "updated": "2026-12-27 10:53:35.584Z",
+  "created": "2026-12-27 11:00:14.723Z",
+  "updated": "2026-12-27 11:00:15.587Z",
   "system": false
  },
  {
@@ -5521,8 +5521,8 @@
   "indexes": [
    "CREATE INDEX idx_site_survey_items_at ON site_survey_items (project, at)"
   ],
-  "created": "2026-12-27 10:53:34.860Z",
-  "updated": "2026-12-27 10:53:35.612Z",
+  "created": "2026-12-27 11:00:14.726Z",
+  "updated": "2026-12-27 11:00:15.617Z",
   "system": false
  },
  {
@@ -5677,8 +5677,8 @@
    "CREATE UNIQUE INDEX idx_standard_product_code ON produse_standard (code) WHERE code != ''",
    "CREATE INDEX idx_standard_product_category ON produse_standard (category, archived)"
   ],
-  "created": "2026-12-27 10:53:34.887Z",
-  "updated": "2026-12-27 10:53:34.887Z",
+  "created": "2026-12-27 11:00:14.758Z",
+  "updated": "2026-12-27 11:00:14.758Z",
   "system": false
  },
  {
@@ -5802,8 +5802,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_standard_offer_reference ON oferte_standard (reference)"
   ],
-  "created": "2026-12-27 10:53:34.890Z",
-  "updated": "2026-12-27 10:53:34.890Z",
+  "created": "2026-12-27 11:00:14.761Z",
+  "updated": "2026-12-27 11:00:14.761Z",
   "system": false
  },
  {
@@ -5893,8 +5893,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.904Z",
-  "updated": "2026-12-27 10:53:34.904Z",
+  "created": "2026-12-27 11:00:14.779Z",
+  "updated": "2026-12-27 11:00:14.779Z",
   "system": false
  },
  {
@@ -5982,8 +5982,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.911Z",
-  "updated": "2026-12-27 10:53:34.911Z",
+  "created": "2026-12-27 11:00:14.786Z",
+  "updated": "2026-12-27 11:00:14.786Z",
   "system": false
  },
  {
@@ -6090,8 +6090,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.916Z",
-  "updated": "2026-12-27 10:53:34.916Z",
+  "created": "2026-12-27 11:00:14.792Z",
+  "updated": "2026-12-27 11:00:14.792Z",
   "system": false
  },
  {
@@ -6269,8 +6269,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.922Z",
-  "updated": "2026-12-27 10:53:34.922Z",
+  "created": "2026-12-27 11:00:14.799Z",
+  "updated": "2026-12-27 11:00:14.799Z",
   "system": false
  },
  {
@@ -6388,8 +6388,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.928Z",
-  "updated": "2026-12-27 10:53:34.928Z",
+  "created": "2026-12-27 11:00:14.806Z",
+  "updated": "2026-12-27 11:00:14.806Z",
   "system": false
  },
  {
@@ -6509,8 +6509,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.934Z",
-  "updated": "2026-12-27 10:53:34.934Z",
+  "created": "2026-12-27 11:00:14.812Z",
+  "updated": "2026-12-27 11:00:14.812Z",
   "system": false
  },
  {
@@ -6617,8 +6617,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.940Z",
-  "updated": "2026-12-27 10:53:34.940Z",
+  "created": "2026-12-27 11:00:14.819Z",
+  "updated": "2026-12-27 11:00:14.819Z",
   "system": false
  },
  {
@@ -6832,8 +6832,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.946Z",
-  "updated": "2026-12-27 10:53:34.946Z",
+  "created": "2026-12-27 11:00:14.826Z",
+  "updated": "2026-12-27 11:00:14.826Z",
   "system": false
  },
  {
@@ -6931,8 +6931,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.953Z",
-  "updated": "2026-12-27 10:53:34.953Z",
+  "created": "2026-12-27 11:00:14.833Z",
+  "updated": "2026-12-27 11:00:14.833Z",
   "system": false
  },
  {
@@ -7100,8 +7100,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_notification_rules_slug ON notification_rules (slug)"
   ],
-  "created": "2026-12-27 10:53:34.959Z",
-  "updated": "2026-12-27 10:53:34.959Z",
+  "created": "2026-12-27 11:00:14.840Z",
+  "updated": "2026-12-27 11:00:14.840Z",
   "system": false
  },
  {
@@ -7213,8 +7213,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.966Z",
-  "updated": "2026-12-27 10:53:34.966Z",
+  "created": "2026-12-27 11:00:14.848Z",
+  "updated": "2026-12-27 11:00:14.848Z",
   "system": false
  },
  {
@@ -7369,8 +7369,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.973Z",
-  "updated": "2026-12-27 10:53:34.973Z",
+  "created": "2026-12-27 11:00:14.855Z",
+  "updated": "2026-12-27 11:00:14.855Z",
   "system": false
  },
  {
@@ -7461,8 +7461,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.979Z",
-  "updated": "2026-12-27 10:53:34.979Z",
+  "created": "2026-12-27 11:00:14.862Z",
+  "updated": "2026-12-27 11:00:14.862Z",
   "system": false
  },
  {
@@ -7569,8 +7569,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.985Z",
-  "updated": "2026-12-27 10:53:34.985Z",
+  "created": "2026-12-27 11:00:14.869Z",
+  "updated": "2026-12-27 11:00:14.869Z",
   "system": false
  },
  {
@@ -7784,8 +7784,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.992Z",
-  "updated": "2026-12-27 10:53:34.992Z",
+  "created": "2026-12-27 11:00:14.876Z",
+  "updated": "2026-12-27 11:00:14.876Z",
   "system": false
  },
  {
@@ -7864,8 +7864,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:34.999Z",
-  "updated": "2026-12-27 10:53:34.999Z",
+  "created": "2026-12-27 11:00:14.884Z",
+  "updated": "2026-12-27 11:00:14.884Z",
   "system": false
  },
  {
@@ -7958,8 +7958,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.006Z",
-  "updated": "2026-12-27 10:53:35.006Z",
+  "created": "2026-12-27 11:00:14.895Z",
+  "updated": "2026-12-27 11:00:14.895Z",
   "system": false
  },
  {
@@ -8067,8 +8067,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.014Z",
-  "updated": "2026-12-27 10:53:35.014Z",
+  "created": "2026-12-27 11:00:14.903Z",
+  "updated": "2026-12-27 11:00:14.903Z",
   "system": false
  },
  {
@@ -8159,8 +8159,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.020Z",
-  "updated": "2026-12-27 10:53:35.020Z",
+  "created": "2026-12-27 11:00:14.910Z",
+  "updated": "2026-12-27 11:00:14.910Z",
   "system": false
  },
  {
@@ -8309,8 +8309,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.026Z",
-  "updated": "2026-12-27 10:53:35.026Z",
+  "created": "2026-12-27 11:00:14.917Z",
+  "updated": "2026-12-27 11:00:14.917Z",
   "system": false
  },
  {
@@ -8390,8 +8390,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.032Z",
-  "updated": "2026-12-27 10:53:35.032Z",
+  "created": "2026-12-27 11:00:14.925Z",
+  "updated": "2026-12-27 11:00:14.925Z",
   "system": false
  },
  {
@@ -8516,8 +8516,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.039Z",
-  "updated": "2026-12-27 10:53:35.039Z",
+  "created": "2026-12-27 11:00:14.933Z",
+  "updated": "2026-12-27 11:00:14.933Z",
   "system": false
  },
  {
@@ -8653,8 +8653,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.046Z",
-  "updated": "2026-12-27 10:53:35.046Z",
+  "created": "2026-12-27 11:00:14.940Z",
+  "updated": "2026-12-27 11:00:14.940Z",
   "system": false
  },
  {
@@ -8769,8 +8769,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.053Z",
-  "updated": "2026-12-27 10:53:35.053Z",
+  "created": "2026-12-27 11:00:14.948Z",
+  "updated": "2026-12-27 11:00:14.948Z",
   "system": false
  },
  {
@@ -9144,8 +9144,8 @@
    "CREATE UNIQUE INDEX idx_cereri_numar ON cereri (numar)",
    "CREATE INDEX idx_cereri_stare ON cereri (stare, created DESC)"
   ],
-  "created": "2026-12-27 10:53:35.247Z",
-  "updated": "2026-12-27 10:53:35.247Z",
+  "created": "2026-12-27 11:00:15.181Z",
+  "updated": "2026-12-27 11:00:15.181Z",
   "system": false
  },
  {
@@ -9363,8 +9363,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_cereri_dep ON cereri_departamente (cerere, departament)"
   ],
-  "created": "2026-12-27 10:53:35.255Z",
-  "updated": "2026-12-27 10:53:35.255Z",
+  "created": "2026-12-27 11:00:15.192Z",
+  "updated": "2026-12-27 11:00:15.192Z",
   "system": false
  },
  {
@@ -9514,8 +9514,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.263Z",
-  "updated": "2026-12-27 10:53:35.263Z",
+  "created": "2026-12-27 11:00:15.202Z",
+  "updated": "2026-12-27 11:00:15.202Z",
   "system": false
  },
  {
@@ -9850,8 +9850,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_oferte_rev ON oferte (cerere, revizie)"
   ],
-  "created": "2026-12-27 10:53:35.274Z",
-  "updated": "2026-12-27 10:53:35.274Z",
+  "created": "2026-12-27 11:00:15.213Z",
+  "updated": "2026-12-27 11:00:15.213Z",
   "system": false
  },
  {
@@ -10124,8 +10124,8 @@
   "indexes": [
    "CREATE INDEX idx_comenzi_articole ON comenzi_articole (comanda, ordine)"
   ],
-  "created": "2026-12-27 10:53:35.283Z",
-  "updated": "2026-12-27 10:53:35.283Z",
+  "created": "2026-12-27 11:00:15.223Z",
+  "updated": "2026-12-27 11:00:15.223Z",
   "system": false
  },
  {
@@ -10320,8 +10320,8 @@
   "indexes": [
    "CREATE UNIQUE INDEX idx_bt_versiune ON bt_versiuni (articol, versiune)"
   ],
-  "created": "2026-12-27 10:53:35.291Z",
-  "updated": "2026-12-27 10:53:35.291Z",
+  "created": "2026-12-27 11:00:15.233Z",
+  "updated": "2026-12-27 11:00:15.233Z",
   "system": false
  },
  {
@@ -10510,8 +10510,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.299Z",
-  "updated": "2026-12-27 10:53:35.299Z",
+  "created": "2026-12-27 11:00:15.243Z",
+  "updated": "2026-12-27 11:00:15.243Z",
   "system": false
  },
  {
@@ -10795,8 +10795,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.306Z",
-  "updated": "2026-12-27 10:53:35.306Z",
+  "created": "2026-12-27 11:00:15.252Z",
+  "updated": "2026-12-27 11:00:15.252Z",
   "system": false
  },
  {
@@ -10976,8 +10976,8 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.314Z",
-  "updated": "2026-12-27 10:53:35.314Z",
+  "created": "2026-12-27 11:00:15.262Z",
+  "updated": "2026-12-27 11:00:15.262Z",
   "system": false
  },
  {
@@ -11120,8 +11120,161 @@
    }
   ],
   "indexes": [],
-  "created": "2026-12-27 10:53:35.322Z",
-  "updated": "2026-12-27 10:53:35.322Z",
+  "created": "2026-12-27 11:00:15.271Z",
+  "updated": "2026-12-27 11:00:15.271Z",
+  "system": false
+ },
+ {
+  "id": "pbc_0606991034",
+  "listRule": null,
+  "viewRule": null,
+  "createRule": null,
+  "updateRule": null,
+  "deleteRule": null,
+  "name": "fisiere_comanda",
+  "type": "base",
+  "fields": [
+   {
+    "autogeneratePattern": "[a-z0-9]{15}",
+    "help": "",
+    "hidden": false,
+    "id": "text3208210256",
+    "max": 15,
+    "min": 15,
+    "name": "id",
+    "pattern": "^[a-z0-9]+$",
+    "presentable": false,
+    "primaryKey": true,
+    "required": true,
+    "system": true,
+    "type": "text"
+   },
+   {
+    "cascadeDelete": true,
+    "collectionId": "pbc_2171490564",
+    "help": "",
+    "hidden": false,
+    "id": "relation1170542164",
+    "maxSelect": 1,
+    "minSelect": 0,
+    "name": "comanda",
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "relation"
+   },
+   {
+    "cascadeDelete": true,
+    "collectionId": "pbc_0873714179",
+    "help": "",
+    "hidden": false,
+    "id": "relation3247164181",
+    "maxSelect": 1,
+    "minSelect": 0,
+    "name": "cerere",
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "relation"
+   },
+   {
+    "autogeneratePattern": "",
+    "help": "",
+    "hidden": false,
+    "id": "text1569676602",
+    "max": 0,
+    "min": 0,
+    "name": "dosar",
+    "pattern": "",
+    "presentable": false,
+    "primaryKey": false,
+    "required": false,
+    "system": false,
+    "type": "text"
+   },
+   {
+    "autogeneratePattern": "",
+    "help": "",
+    "hidden": false,
+    "id": "text1158444458",
+    "max": 300,
+    "min": 0,
+    "name": "nume",
+    "pattern": "",
+    "presentable": false,
+    "primaryKey": false,
+    "required": false,
+    "system": false,
+    "type": "text"
+   },
+   {
+    "help": "",
+    "hidden": false,
+    "id": "file1665149175",
+    "maxSelect": 1,
+    "maxSize": 262144000,
+    "mimeTypes": [],
+    "name": "fisier",
+    "presentable": false,
+    "protected": true,
+    "required": true,
+    "system": false,
+    "thumbs": [],
+    "type": "file"
+   },
+   {
+    "help": "",
+    "hidden": false,
+    "id": "number3393321823",
+    "max": null,
+    "min": null,
+    "name": "marime",
+    "onlyInt": false,
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "number"
+   },
+   {
+    "cascadeDelete": false,
+    "collectionId": "_pb_users_auth_",
+    "help": "",
+    "hidden": false,
+    "id": "relation822566586",
+    "maxSelect": 1,
+    "minSelect": 0,
+    "name": "autor",
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "relation"
+   },
+   {
+    "hidden": false,
+    "id": "autodate2990389176",
+    "name": "created",
+    "onCreate": true,
+    "onUpdate": false,
+    "presentable": false,
+    "system": false,
+    "type": "autodate"
+   },
+   {
+    "hidden": false,
+    "id": "autodate3332085495",
+    "name": "updated",
+    "onCreate": true,
+    "onUpdate": true,
+    "presentable": false,
+    "system": false,
+    "type": "autodate"
+   }
+  ],
+  "indexes": [
+   "CREATE INDEX idx_fisiere_comanda ON fisiere_comanda (comanda, dosar)"
+  ],
+  "created": "2026-12-27 11:00:15.280Z",
+  "updated": "2026-12-27 11:00:15.280Z",
   "system": false
  },
  {
@@ -11273,8 +11426,8 @@
   "indexes": [
    "CREATE INDEX idx_jurnal ON jurnal (entitate, entitate_id, created DESC)"
   ],
-  "created": "2026-12-27 10:53:35.330Z",
-  "updated": "2026-12-27 10:53:35.640Z",
+  "created": "2026-12-27 11:00:15.289Z",
+  "updated": "2026-12-27 11:00:15.649Z",
   "system": false
  }
 ]

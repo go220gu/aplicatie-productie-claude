@@ -1,3 +1,4 @@
+import pb from '@/lib/pocketbase';
 /**
  * Firebase client (browser) – FCM token și înregistrare.
  * Env: NEXT_PUBLIC_FIREBASE_* și NEXT_PUBLIC_FIREBASE_VAPID_KEY (Web Push key din Firebase Console).
@@ -93,8 +94,8 @@ export async function getFCMTokenAndRegister(userId: string): Promise<string | n
     console.log('[FCM Client] Trimit token la /api/push-register pentru userId:', userId);
     const res = await fetch(origin + '/api/push-register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, token }),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pb.authStore.token },
+      body: JSON.stringify({ token }),
     });
     console.log('[FCM Client] Răspuns push-register:', res.status, res.ok ? '✓' : '✗');
     if (!res.ok) {

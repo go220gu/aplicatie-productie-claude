@@ -1,0 +1,107 @@
+// Scenariile S1–S10 din docs/product, pe baza reală a kitului.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { bazaKit } from './fixtures/kit.mjs';
+
+let k, ruta, p = {};
+const cere = async (cine, cale, corp = {}) => { const r = await ruta(new Request(`http://localhost/api/comercial/${cale}`, { method: 'POST', headers: { authorization: `Bearer ${cine.token}`, 'content-type': 'application/json' }, body: JSON.stringify(corp) }), cale.split('/')); return { s: r.status, d: await r.json() }; };
+const ok = async (...a) => { const r = await cere(...a); assert.equal(r.s, 200, `${a[1]}: ${r.d.error}`); return r.d; };
+const refuz = async (cod, ...a) => { const r = await cere(...a); assert.equal(r.s, cod, `${a[1]}: ${JSON.stringify(r.d)}`); return r.d.error; };
+const una = (c, id) => k.db.collection(c).getOne(id, { requestKey: null });
+const toate = (c, filter) => k.db.collection(c).getFullList({ filter, requestKey: null });
+const cerere = (x = {}) => ({ titlu: 'Litere volumetrice', client: 'Client Fictiv', tipologii: ['Litere volumetrice'], detalii: 'Text\nDoua randuri <b>', deadline_tip: 'fix', deadline: '2027-03-01', sursa: 'telefon', sursa_pret: 'cotatie', departamente: ['proiectare', 'dtp'], ...x });
+before(async () => {
+  k = await bazaKit(); ({ creeazaRute: ruta } = await import('../lib/server/comercial/http.ts')); ruta = ruta();
+  await k.db.collection('app_settings').getList(1, 1).then(r => k.db.collection('app_settings').update(r.items[0].id, { curs_eur: 5, nume_firma: 'Firma Test' }));
+  for (const [n, r] of Object.entries({ ana: ['vanzari'], dan: ['vanzari'], paul: ['proiectare'], petra: ['proiectare'], dora: ['dtp'], sef: ['productie'], multi: ['dtp', 'proiectare'], opi: ['operator'], maga: ['aprovizionare'] })) p[n] = await k.persoana(n, r);
+});
+after(() => k?.inchide());
+
+test('S1 agentul calculează singur, iar câmpurile obligatorii sunt verificate pe server', async () => {
+  assert.match(await refuz(400, p.ana, 'cereri', { sursa_pret: 'vanzari' }), /tipologia, clientul, denumirea, termenul, detaliile/);
+  assert.match(await refuz(400, p.ana, 'cereri', cerere({ sursa: 'email' })), /titlul e-mailului/);
+  await refuz(403, p.opi, 'cereri', cerere());
+  const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [] }));
+  const c = await una('cereri', id); assert.match(c.numar, /^C-\d{4}-0001$/); assert.equal(c.stare, 'preluata'); assert.equal((await toate('cereri_departamente', `cerere="${id}"`)).length, 0);
+});
+
+test('S2 preluare simultană, clarificare la Proiectare fără oprirea DTP, notificare unică', async () => {
+  const { id } = await ok(p.ana, 'cereri', cerere());
+  assert.equal((await toate('notificari', `user_id="${p.multi.id}"`)).length, 1);
+  const r = await Promise.all(Array.from({ length: 12 }, (_, i) => cere(i % 2 ? p.paul : p.petra, `cereri/${id}/departament/preia`, { departament: 'proiectare' })));
+  assert.equal(r.filter(x => x.s === 200).length, 1); assert.ok(r.filter(x => x.s !== 200).every(x => x.s === 409));
+  const rand = (await toate('cereri_departamente', `cerere="${id}" && departament="proiectare"`))[0], ales = rand.preluat_de === p.paul.id ? p.paul : p.petra, altul = ales === p.paul ? p.petra : p.paul;
+  assert.equal((await una('cereri', id)).stare, 'preluata');
+  await refuz(409, altul, `cereri/${id}/departament/completeaza`, { departament: 'proiectare', cost: 10 });
+  await ok(ales, `cereri/${id}/departament/intreaba`, { departament: 'proiectare', text: 'Ce grosime?' });
+  assert.equal((await una('cereri', id)).stare, 'feedback');
+  await ok(p.dora, `cereri/${id}/departament/preia`, { departament: 'dtp' }); await ok(p.dora, `cereri/${id}/departament/completeaza`, { departament: 'dtp', cost: 100, moneda: 'RON', ore: 2 });
+  assert.equal((await una('cereri', id)).stare, 'feedback');
+  await refuz(403, p.dan, `cereri/${id}/departament/raspunde`, { departament: 'proiectare', text: '5 mm' });
+  await ok(p.ana, `cereri/${id}/departament/raspunde`, { departament: 'proiectare', text: '5 mm' });
+  await ok(ales, `cereri/${id}/departament/completeaza`, { departament: 'proiectare', linii: [{ nume: 'Fata', cantitate: 2, um: 'buc', cost: 20.55 }, { nume: 'Cant', cantitate: 3, um: 'ml', cost: 10 }], moneda: 'EUR' });
+  assert.equal((await una('cereri', id)).stare, 'completata');
+  const o = await una('oferte', (await ok(p.ana, `cereri/${id}/oferta`)).id); assert.equal(o.linii[0].cost, 100 + 71.1 * 5);
+});
+
+test('S3 V1 cu 5 articole, acceptare parțială, V2 cu 3, comandă fără iBee și revenire', async () => {
+  const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [], colaboratori: [p.dan.id] }));
+  const o1 = await ok(p.ana, `cereri/${id}/oferta`), linii = Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, nume: `Articol ${i}`, cantitate: 3, um: 'buc', pret: 33.333, cost: 20, bt: i !== 1 }));
+  assert.equal((await ok(p.ana, `cereri/${id}/oferta`)).id, o1.id);
+  const s = await ok(p.ana, `oferte/${o1.id}/salveaza`, { linii, cota_tva: 21, moneda: 'EUR', curs: 5, versiune: 1 }); assert.equal(s.net, 500); assert.equal(s.tva, 105); assert.equal(s.brut, 605);
+  await refuz(409, p.ana, `oferte/${o1.id}/salveaza`, { linii, cota_tva: 21, moneda: 'EUR', versiune: 1 });
+  await ok(p.ana, `oferte/${o1.id}/trimite`); await refuz(409, p.ana, `oferte/${o1.id}/salveaza`, { linii: [], cota_tva: 0, versiune: 2 });
+  assert.ok((await una('cereri', id)).urmarire_la);
+  const { oferta } = await ok(p.dan, `oferte/${o1.id}/raspuns`, { rezultat: 'partial', linii: ['a0', 'a1', 'a2'] });
+  assert.equal((await una('oferte', o1.id)).linii.length, 5); assert.equal((await una('oferte', o1.id)).total_net, 500);
+  await refuz(422, p.ana, `cereri/${id}/comanda`); await ok(p.ana, `oferte/${oferta}/trimite`); await ok(p.ana, `oferte/${oferta}/raspuns`, { rezultat: 'acceptata' });
+  const [a, b] = await Promise.all([cere(p.dan, `cereri/${id}/comanda`), cere(p.ana, `cereri/${id}/comanda`)]); assert.ok([a.s, b.s].includes(200)); assert.equal((await toate('comenzi', `cerere_ref="${id}"`)).length, 1);
+  const c = (await toate('comenzi', `cerere_ref="${id}"`))[0]; assert.match(c.numar, /^CMD-/); assert.equal(c.ibee_id, ''); assert.equal(c.este_ferma, true); assert.equal(c.valoare_totala, 300); assert.equal(c.termen_limita, ''); assert.match(c.termen_solicitat, /^2027-03-01/); assert.match(c.descriere, /&lt;b&gt;/);
+  const art = await toate('comenzi_articole', `comanda="${c.id}"`); assert.equal(art.length, 3); assert.equal(art.find(x => x.nume === 'Articol 1').bt_stare, 'nu_necesita');
+  // termenul cerut nu mută calendarul până nu decide producția
+  await refuz(403, p.ana, `comenzi/${c.id}/termen-decizie`, { accepta: true }); await ok(p.sef, `comenzi/${c.id}/termen-decizie`, { accepta: true }); assert.match((await una('comenzi', c.id)).termen_limita, /^2027-03-01/);
+});
+
+async function comanda(cantitate = 100, bt = true) {
+  const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [] })), o = await ok(p.ana, `cereri/${id}/oferta`);
+  await ok(p.ana, `oferte/${o.id}/salveaza`, { linii: [{ id: 'x', nume: 'Placă', cantitate, um: 'buc', pret: 20, bt }], cota_tva: 21, moneda: 'RON', versiune: 1 }); await ok(p.ana, `oferte/${o.id}/trimite`); await ok(p.ana, `oferte/${o.id}/raspuns`, { rezultat: 'acceptata' });
+  const c = await ok(p.ana, `cereri/${id}/comanda`); return { id: c.id, articol: (await toate('comenzi_articole', `comanda="${c.id}"`))[0] };
+}
+test('S4 aprobarea BT aparține versiunii; versiunea nouă nu o moștenește', async () => {
+  const c = await comanda(); const trimite = () => ok(p.dora, `articole/${c.articol.id}/bt`, { cale: '\\\\server\\bt.pdf' }), v = async n => (await toate('bt_versiuni', `articol="${c.articol.id}" && versiune=${n}`))[0];
+  await refuz(422, p.opi, `articole/${c.articol.id}/etapa`, { etapa: 'in_lucru' });
+  await trimite(); await ok(p.ana, `bt/${(await v(1)).id}/decizie`, { aprobat: true }); assert.equal((await una('comenzi', c.id)).status_flux.aprobare_grafica, 'terminat'); await ok(p.opi, `articole/${c.articol.id}/etapa`, { etapa: 'in_lucru' });
+  await trimite(); assert.equal((await una('comenzi_articole', c.articol.id)).bt_stare, 'trimis'); assert.equal((await v(1)).stare, 'inlocuit'); await refuz(409, p.ana, `bt/${(await v(1)).id}/decizie`, { aprobat: true });
+  assert.equal((await una('comenzi', c.id)).status_flux.aprobare_grafica, 'in_curs'); await refuz(400, p.ana, `bt/${(await v(2)).id}/decizie`, { aprobat: false });
+});
+test('S7 12 plăci ridicate, 10 folosite, 2 returnate: cost 1100, stoc refăcut, diferență 100', async () => {
+  const c = await comanda(), m = await k.db.collection('materiale').create({ nume: 'Bond', unitate_masura: 'buc', pret_unitar: 110, moneda: 'RON', stoc_curent: 12 });
+  const { id } = await ok(p.maga, `comenzi/${c.id}/consum`, { material: m.id, estimat: 10, ridicat: 12 }); assert.equal((await una('materiale', m.id)).stoc_curent, 0);
+  await refuz(409, p.maga, `comenzi/${c.id}/consum`, { material: m.id, ridicat: 1 }); await refuz(400, p.maga, `comenzi/${c.id}/consum`, { id, folosit: 11, returnat: 2, revizie: 1 });
+  await ok(p.maga, `comenzi/${c.id}/consum`, { id, folosit: 10, returnat: 2, revizie: 1 }); await refuz(409, p.maga, `comenzi/${c.id}/consum`, { id, returnat: 1, revizie: 1 }); assert.equal((await una('materiale', m.id)).stoc_curent, 2);
+  await ok(p.sef, `comenzi/${c.id}/cost`, { tip: 'manopera', nume: 'Montaj', cantitate: 2, cost_unitar: 50 });
+  const r = await ruta(new Request('http://localhost/x', { headers: { authorization: p.sef.token } }), ['comenzi', c.id, 'postcalcul']).then(x => x.json()); assert.equal(r.materiale[0].cost, 1100); assert.equal(r.materiale[0].costEstimat, 1100); assert.equal(r.cost, 1200); assert.equal(r.diferenta, 100); assert.equal(r.estimareIncompleta, true); assert.equal(r.profit, 800);
+  assert.deepEqual((await toate('stoc_miscari', `material_id="${m.id}"`)).map(x => [x.tip, x.cantitate]).sort(), [['iesire', 12], ['intrare', 2]]);
+  await assert.rejects(p.opi.pb.collection('costuri_comanda').getFullList({ filter: 'cost_unitar>0' }).then(l => { if (!l.length) throw Error('ascuns'); }));
+});
+test('S8 livrat 65 din 100, rămân 35; livrările simultane nu depășesc comanda', async () => {
+  const c = await comanda(100, false), liv = (n, extra = {}) => cere(p.sef, `comenzi/${c.id}/livrare`, { linii: [{ articol: c.articol.id, cantitate: n }], livrata: true, ...extra });
+  assert.equal((await liv(65)).s, 200); assert.equal((await una('comenzi', c.id)).status, 'livrat_partial');
+  assert.deepEqual((await Promise.all([liv(35), liv(35), liv(35)])).map(x => x.s).sort(), [200, 409, 409]); const x = await una('comenzi', c.id); assert.equal(x.status, 'livrat'); assert.ok(x.livrata_la);
+  await refuz(409, p.ana, `comenzi/${c.id}/articol`, { id: c.articol.id, nume: 'Placă', cantitate: 50, revizie: 1 });
+});
+test('scăderea simultană prin scanare nu coboară stocul sub zero', async () => {
+  const c = await comanda(), m = await k.db.collection('materiale').create({ nume: 'Folie', unitate_masura: 'mp', pret_unitar: 1, moneda: 'RON' }), f = await k.db.collection('formate').create({ nume: '100x70', material_id: m.id, factor_conversie: 0.7, stoc: 5 });
+  const r = await Promise.all(Array.from({ length: 8 }, () => cere(p.opi, 'stoc/scade', { comanda: c.id, format: f.id, cantitate: 1 }))); assert.equal(r.filter(x => x.s === 200).length, 5); assert.equal((await una('formate', f.id)).stoc, 0);
+});
+test('S10 delegarea dă dreptul numai în interval și numai până la revocare', async () => {
+  const c = await comanda(), zi = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), termen = () => cere(p.maga, `comenzi/${c.id}/termen-decizie`, { data: '2027-05-05' });
+  await refuz(403, p.ana, 'delegari', { rol: 'productie', delegat: p.maga.id, de_la: zi(0), pana_la: zi(1) }); assert.equal((await termen()).s, 403);
+  await ok(p.sef, 'delegari', { rol: 'productie', delegat: p.maga.id, de_la: zi(-5), pana_la: zi(-2) }); assert.equal((await termen()).s, 403);
+  await ok(p.sef, 'delegari', { rol: 'productie', delegat: p.maga.id, de_la: zi(0), pana_la: zi(1) }); assert.equal((await termen()).s, 200);
+  const d = (await toate('delegari', `delegat="${p.maga.id}"`)).at(-1); for (const x of await toate('delegari', `delegat="${p.maga.id}"`)) await ok(p.sef, `delegari/${x.id}/revoca`); assert.ok(d); assert.equal((await termen()).s, 403);
+});
+test('nimic din fluxul comercial nu se poate scrie direct în bază', async () => {
+  const c = await comanda(); for (const [col, id] of [['comenzi_articole', c.articol.id]]) await assert.rejects(p.ana.pb.collection(col).update(id, { cantitate: 1, revizie: 2 }));
+  await assert.rejects(p.ana.pb.collection('oferte').create({ cerere: 'x' })); assert.equal((await p.opi.pb.collection('comenzi').getOne(c.id)).valoare_totala, undefined); assert.equal((await p.opi.pb.collection('comenzi_articole').getOne(c.articol.id)).pret_unitar, undefined);
+});

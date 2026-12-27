@@ -303,68 +303,6 @@ function LegacyNotificariBell() {
                                         <span className="text-base">📲</span>
                                         Test push
                                     </button>
-                                    
-                                    <div className="border-t border-slate-200 pt-2 mt-1">
-                                        <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-1">Debug</div>
-                                        <div className="grid grid-cols-2 gap-1.5">
-                                            <button
-                                                onClick={async () => {
-                                                  setPushTestResult({ type: 'info', text: '📋 Listez tokenuri...' });
-                                                  setPushTestLoading(true);
-                                                  try {
-                                                    const res = await fetch('/api/fcm-tokens-manage', {
-                                                      method: 'POST',
-                                                      headers: { 'Content-Type': 'application/json' },
-                                                      body: JSON.stringify({ action: 'list', userId: myId })
-                                                    });
-                                                    const data = await res.json();
-                                                    if (data.ok) {
-                                                      setPushTestResult({ 
-                                                        type: data.tokensCount > 1 ? 'info' : 'success', 
-                                                        text: `📋 ${data.tokensCount} token(uri) FCM\n\n` + data.tokens.map((t: { preview: string }, i: number) => `${i + 1}. ${t.preview}`).join('\n') + (data.tokensCount > 1 ? '\n\n⚠️ Duplicate! Apasă 🗑️' : '')
-                                                      });
-                                                    } else {
-                                                      setPushTestResult({ type: 'error', text: '❌ ' + data.error });
-                                                    }
-                                                  } catch (err) {
-                                                    setPushTestResult({ type: 'error', text: '❌ ' + (err instanceof Error ? err.message : String(err)) });
-                                                  }
-                                                  setPushTestLoading(false);
-                                                }}
-                                                disabled={pushTestLoading || !myId}
-                                                className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-[10px] font-bold py-1.5 rounded border border-cyan-200 transition disabled:opacity-50"
-                                            >
-                                                📋 Tokens
-                                            </button>
-                                            <button
-                                                onClick={async () => {
-                                                  if (!confirm('Ștergi TOATE tokenurile FCM?\n\nDupă asta trebuie să apeși din nou Permite notificări.')) return;
-                                                  setPushTestResult({ type: 'info', text: '🗑️ Șterg...' });
-                                                  setPushTestLoading(true);
-                                                  try {
-                                                    const res = await fetch('/api/fcm-tokens-manage', {
-                                                      method: 'POST',
-                                                      headers: { 'Content-Type': 'application/json' },
-                                                      body: JSON.stringify({ action: 'delete', userId: myId })
-                                                    });
-                                                    const data = await res.json();
-                                                    if (data.ok) {
-                                                      setPushTestResult({ type: 'success', text: '✅ Tokenuri șterse!\n\nApasă "Permite notificări" din nou.' });
-                                                    } else {
-                                                      setPushTestResult({ type: 'error', text: '❌ ' + data.error });
-                                                    }
-                                                  } catch (err) {
-                                                    setPushTestResult({ type: 'error', text: '❌ ' + (err instanceof Error ? err.message : String(err)) });
-                                                  }
-                                                  setPushTestLoading(false);
-                                                }}
-                                                disabled={pushTestLoading || !myId}
-                                                className="bg-red-50 hover:bg-red-100 text-red-700 text-[10px] font-bold py-1.5 rounded border border-red-200 transition disabled:opacity-50"
-                                            >
-                                                🗑️ Reset
-                                            </button>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                         )}

@@ -14,7 +14,7 @@ const set = (citire, creare = citire, modificare = creare, stergere = modificare
   ({ listRule: citire, viewRule: citire, createRule: creare, updateRule: modificare, deleteRule: stergere });
 const SERVER = set(null);
 
-const protejate = ['roluri', 'assigned_machines', 'login_name', 'verified', 'dezactivat', 'email']
+const protejate = ['roluri', 'assigned_machines', 'login_name', 'verified', 'dezactivat', 'email', 'username']
   .map(c => `@request.body.${c}:isset = false`).join(' && ');
 
 export const REGULI = {
@@ -62,6 +62,7 @@ export const REGULI = {
   consumuri: { ...SERVER, listRule: BIROU, viewRule: BIROU },
   costuri_comanda: { ...SERVER, listRule: COMERCIAL, viewRule: COMERCIAL },
   delegari: { ...SERVER, listRule: CONT, viewRule: CONT },
+  fisiere_comanda: set(CONT, al('autor'), null, `(${ADMIN}) || (${al('autor')})`),
   jurnal: { ...SERVER, listRule: BIROU, viewRule: BIROU },
 };
 // Colecțiile modulelor care vin deja cu reguli proprii, mai stricte.
