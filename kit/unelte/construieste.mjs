@@ -30,14 +30,14 @@ function aplicatia() {
   const s = path.join(frontend, '.next/standalone'); if (!fs.existsSync(path.join(s, 'server.js'))) throw Error('Lipsește .next/standalone. Rulează fără --fara-build.'); return s;
 }
 function licente() {
-  const text = ['Vertex include componentele de mai jos, fiecare sub licența ei.', `\nNode.js ${surse.node} - licența MIT și licențele componentelor incluse (vezi LICENTA-NODE.txt)`, `PocketBase ${surse.pocketbase} - MIT, © Gani Georgiev`, `rclone ${surse.rclone} - MIT, © Nick Craig-Wood\n`], blocat = JSON.parse(fs.readFileSync(path.join(frontend, 'package-lock.json'), 'utf8')).packages;
+  const text = ['Craftelis include componentele de mai jos, fiecare sub licența ei.', `\nNode.js ${surse.node} - licența MIT și licențele componentelor incluse (vezi LICENTA-NODE.txt)`, `PocketBase ${surse.pocketbase} - MIT, © Gani Georgiev`, `rclone ${surse.rclone} - MIT, © Nick Craig-Wood\n`], blocat = JSON.parse(fs.readFileSync(path.join(frontend, 'package-lock.json'), 'utf8')).packages;
   for (const [cale, x] of Object.entries(blocat)) { if (!cale || x.dev || x.optional) continue; const d = path.join(frontend, cale); if (!fs.existsSync(d)) continue; const f = fs.readdirSync(d).find(n => /^licen[cs]e/i.test(n) && fs.statSync(path.join(d, n)).isFile()); text.push(`${'-'.repeat(70)}\n${cale.replace(/^.*node_modules\//, '')} ${x.version} (${x.license || 'vezi pachetul'})\n${f ? fs.readFileSync(path.join(d, f), 'utf8').trim() : ''}`); }
   return text.join('\n');
 }
 const sursa = aplicatia(), textLicente = licente(); fs.mkdirSync(iesire, { recursive: true });
 const livrate = [];
 for (const p of platforme) {
-  const win = p.startsWith('win32'), lucru = path.join(iesire, `.lucru-${p}`), radacina = path.join(lucru, 'vertex'), d = path.join(radacina, 'versiuni', versiune); fs.rmSync(lucru, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+  const win = p.startsWith('win32'), lucru = path.join(iesire, `.lucru-${p}`), radacina = path.join(lucru, 'craftelis'), d = path.join(radacina, 'versiuni', versiune); fs.rmSync(lucru, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
   // Fișierele native ale mașinii de construcție nu au ce căuta în pachetul altei platforme; imaginile se servesc neprocesate.
   copiaza(sursa, path.join(d, 'aplicatie'), f => { const r = path.relative(sursa, f).replaceAll('\\', '/'); return !r || (/^(\.next|node_modules|server\.js|package\.json)(\/|$)/.test(r) && !/(^|\/)node_modules\/(@img|sharp|typescript)(\/|$)/.test(r)); });
   copiaza(path.join(frontend, '.next/static'), path.join(d, 'aplicatie/.next/static')); copiaza(path.join(frontend, 'public'), path.join(d, 'aplicatie/public'));
@@ -49,7 +49,8 @@ for (const p of platforme) {
   fs.writeFileSync(path.join(d, 'produs.json'), JSON.stringify(produs, null, 2)); fs.writeFileSync(path.join(d, 'LICENTE-COMPONENTE.txt'), textLicente);
   const m = { tip: 'actualizare', produs: 'vertex', versiune, platforma: p, publicataLa: new Date().toISOString().slice(0, 10), fisiere: Object.fromEntries(toateFisierele(d).sort().map(f => [f, amprenta(path.join(d, f))])) };
   fs.writeFileSync(path.join(d, 'pachet.json'), JSON.stringify({ ...m, semnatura: semneaza(m, cheie) }));
-  const pachet = path.join(iesire, `Vertex-${versiune}-actualizare-${win ? 'windows' : 'linux'}.vertex`); fs.rmSync(pachet, { force: true }); ruleaza('zip', ['-q', '-r', '-X', pachet, '.'], { cwd: d }); livrate.push(pachet);
+  // Extensia „.vertex” rămâne cât timp există instalări 1.0 și 1.1: acelea arată în fereastra de alegere numai fișierele cu ea.
+  const pachet = path.join(iesire, `Craftelis-${versiune}-actualizare-${win ? 'windows' : 'linux'}.vertex`); fs.rmSync(pachet, { force: true }); ruleaza('zip', ['-q', '-r', '-X', pachet, '.'], { cwd: d }); livrate.push(pachet);
 
   const n = await binar(p, 'node'), nd = surse[p].node.fisier.replace(/\.(zip|tar\.xz)$/, ''), dn = path.join(lucru, 'node'); fs.mkdirSync(dn);
   if (win) ruleaza('unzip', ['-q', n, `${nd}/node.exe`, `${nd}/LICENSE`, '-d', dn]); else ruleaza('tar', ['-xJf', n, '-C', dn, `${nd}/bin/node`, `${nd}/LICENSE`]);
@@ -58,8 +59,8 @@ for (const p of platforme) {
   copiaza(path.join(kit, win ? 'windows' : 'linux'), radacina, f => !f.endsWith('.nsi')); fs.copyFileSync(path.join(kit, 'GHID-INSTALARE.md'), path.join(radacina, 'GHID-INSTALARE.md'));
   const lung = Math.max(...toateFisierele(radacina).map(f => f.length)); if (win && lung > 215) throw Error(`Cale prea lungă pentru Windows: ${lung} caractere.`);
   if (!v['fara-instalator']) {
-    if (win) { const f = path.join(iesire, `Vertex-${versiune}-Setup.exe`); ruleaza('makensis', ['-V2', `-DVERSIUNE=${versiune}`, `-DSURSA=${radacina}`, `-DIESIRE=${f}`, `-DICON=${path.join(kit, 'windows/vertex.ico')}`, path.join(kit, 'windows/instalator.nsi')]); livrate.push(f); }
-    else { const f = path.join(iesire, `Vertex-${versiune}-linux-x64.tar.gz`); ruleaza('tar', ['--owner=0', '--group=0', '-czf', f, '-C', lucru, 'vertex']); livrate.push(f); }
+    if (win) { const f = path.join(iesire, `Craftelis-${versiune}-Setup.exe`); ruleaza('makensis', ['-V2', `-DVERSIUNE=${versiune}`, `-DSURSA=${radacina}`, `-DIESIRE=${f}`, `-DICON=${path.join(kit, 'windows/craftelis.ico')}`, path.join(kit, 'windows/instalator.nsi')]); livrate.push(f); }
+    else { const f = path.join(iesire, `Craftelis-${versiune}-linux-x64.tar.gz`); ruleaza('tar', ['--owner=0', '--group=0', '-czf', f, '-C', lucru, 'craftelis']); livrate.push(f); }
   }
 }
 fs.writeFileSync(path.join(iesire, 'SHA256SUMS.txt'), livrate.map(f => `${amprenta(f)}  ${path.basename(f)}`).join('\n') + '\n');

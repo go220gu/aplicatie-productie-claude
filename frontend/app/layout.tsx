@@ -34,7 +34,7 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export const metadata: Metadata = {
-  title: "Vertex",
+  title: "Craftelis",
   description: "Managementul producției publicitare",
   manifest: "/manifest.json",
 };

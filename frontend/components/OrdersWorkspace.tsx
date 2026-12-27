@@ -592,7 +592,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       startY = (doc as typeof doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
     });
     const today = new Date().toLocaleDateString('ro-RO').replace(/\./g, '-');
-    doc.save(`Comenzi_Vertex_${today}.pdf`);
+    doc.save(`Comenzi_Craftelis_${today}.pdf`);
   };
   const startResize = (e: React.MouseEvent, key: string) => { e.preventDefault(); resizingRef.current = { key, startX: e.clientX, startWidth: colWidthsRef.current[key] || 100 }; document.addEventListener('mousemove', handleResizeMove); document.addEventListener('mouseup', handleResizeUp); document.body.style.cursor = 'col-resize'; };
   const handleResizeMove = useCallback((e: MouseEvent) => {

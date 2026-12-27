@@ -16,7 +16,11 @@ function dosarInitial(radacina) {
   if (process.env.VERTEX_DATE) return path.resolve(process.env.VERTEX_DATE);
   const indicat = path.join(radacina, 'dosar-date.txt');
   if (fs.existsSync(indicat)) return path.resolve(radacina, fs.readFileSync(indicat, 'utf8').trim());
-  if (WINDOWS) return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Vertex');
+  if (WINDOWS) {
+    // Până la 1.1 produsul s-a numit „Vertex”; o instalare veche își păstrează dosarul.
+    const p = process.env.ProgramData || 'C:\\ProgramData', vechi = path.join(p, 'Vertex'), nou = path.join(p, 'Craftelis');
+    return !['config.json', 'mutat.txt'].some(f => fs.existsSync(path.join(nou, f))) && ['config.json', 'mutat.txt'].some(f => fs.existsSync(path.join(vechi, f))) ? vechi : nou;
+  }
   return path.join(radacina, 'date');
 }
 

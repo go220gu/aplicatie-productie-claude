@@ -33,7 +33,7 @@ try {
         if ([IO.Path]::GetFullPath($vertexScriptPath) -ne [IO.Path]::GetFullPath($script)) { Copy-Item -LiteralPath $vertexScriptPath -Destination $script -Force }
         $key = 'HKCU:\Software\Classes\vertex-explorer'
         New-Item -Path $key -Force | Out-Null
-        Set-Item -Path $key -Value 'URL:Vertex Explorer'
+        Set-Item -Path $key -Value 'URL:Craftelis Explorer'
         New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
         New-Item -Path "$key\shell\open\command" -Force | Out-Null
         $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -51,6 +51,6 @@ try {
 } catch {
     if ($Install) { Write-Host ('Installation failed: ' + $_.Exception.Message) -ForegroundColor Red; exit 1 }
     Add-Type -AssemblyName System.Windows.Forms
-    [Windows.Forms.MessageBox]::Show('Folderul sau fisierul nu poate fi deschis. Verifica adresa si accesul la server.' + [Environment]::NewLine + $_.Exception.Message, 'Vertex Explorer') | Out-Null
+    [Windows.Forms.MessageBox]::Show('Folderul sau fisierul nu poate fi deschis. Verifica adresa si accesul la server.' + [Environment]::NewLine + $_.Exception.Message, 'Craftelis Explorer') | Out-Null
     exit 1
 }

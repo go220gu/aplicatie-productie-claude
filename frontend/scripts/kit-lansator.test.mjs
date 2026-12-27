@@ -12,7 +12,7 @@ import { curata } from '../../kit/lansator/copii.mjs';
 import { semneaza, stareLicenta } from '../../kit/lansator/licenta.mjs';
 
 const kit = path.resolve(import.meta.dirname, '../../kit'), radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'vertex-lansator-')), date = path.join(radacina, 'date'), baza = path.join(radacina, 'versiuni/1.0.0/baza');
-const produs = { nume: 'Vertex', portImplicit: 8080, zileEvaluare: 60, cheiePublica: '' }; let s;
+const produs = { nume: 'Craftelis', portImplicit: 8080, zileEvaluare: 60, cheiePublica: '' }; let s;
 before(() => {
   fs.mkdirSync(baza, { recursive: true }); fs.copyFileSync(pocketbase, path.join(baza, process.platform === 'win32' ? 'pocketbase.exe' : 'pocketbase')); fs.chmodSync(path.join(baza, process.platform === 'win32' ? 'pocketbase.exe' : 'pocketbase'), 0o755);
   fs.cpSync(path.join(kit, 'pb_migrations'), path.join(baza, 'migrari'), { recursive: true }); fs.cpSync(path.join(kit, 'pb_hooks'), path.join(baza, 'reguli'), { recursive: true });
@@ -38,7 +38,7 @@ test('expirarea licenței se vede, fără să atingă datele, iar o licență mo
   pune({ ...semnata, valabilaPana: '2099-01-01' }); assert.equal(la('2027-01-20T00:00:00Z').tip, 'evaluare');
 });
 test('se păstrează ultimele copii și câte una pe lună', () => {
-  const d = path.join(radacina, 'pastrare'); fs.mkdirSync(d); const nume = ['20260901-020000', '20261001-020000', '20261002-020000', ...Array.from({ length: 10 }, (_, i) => `202612${String(i + 10)}-020000`)].map(x => `vertex-automata-${x}.zip`);
+  const d = path.join(radacina, 'pastrare'); fs.mkdirSync(d); const nume = ['20260901-020000', '20261001-020000', '20261002-020000', ...Array.from({ length: 10 }, (_, i) => `202612${String(i + 10)}-020000`)].map((x, i) => `${i < 7 ? 'vertex' : 'craftelis'}-automata-${x}.zip`);
   for (const n of [...nume, 'alt-fisier.zip']) fs.writeFileSync(path.join(d, n), ''); curata(d, { pastreaza: 4, pastreazaLunar: 2 });
   assert.deepEqual(fs.readdirSync(d).sort(), ['alt-fisier.zip', nume[1], nume[3], ...nume.slice(-4)].sort());
 });

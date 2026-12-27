@@ -20,7 +20,7 @@ const portLiber = () => new Promise((ok, nu) => { const s = net.createServer(); 
 
 export function creeazaJurnal(date, ecou = true) {
   const scrie = mesaj => {
-    const fisier = path.join(scrie.date, 'jurnale', 'vertex.log');
+    const fisier = path.join(scrie.date, 'jurnale', 'craftelis.log');
     const linie = `${new Date().toISOString()} ${String(mesaj).trimEnd()}\n`;
     if (ecou) process.stdout.write(linie);
     try { if (fs.existsSync(fisier) && fs.statSync(fisier).size > 5e6) { fs.rmSync(`${fisier}.1`, { force: true }); fs.renameSync(fisier, `${fisier}.1`); } fs.appendFileSync(fisier, linie); } catch { /* jurnalul nu oprește aplicația */ }

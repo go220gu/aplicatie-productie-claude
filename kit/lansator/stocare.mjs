@@ -98,8 +98,8 @@ export class Stocare {
     const vechi = this.citesteConf()[id], valori = await this.valori(x, vechi || {});
     let cale = curat(x.cale, 500);
     if (x.tip === 'dosar') { if (/^(\\\\|\/\/)/.test(cale)) throw eroare('Pentru un dosar din rețea alege varianta NAS sau server de fișiere.'); if (!path.isAbsolute(cale)) throw eroare(WINDOWS ? 'Scrie calea completă, de exemplu D:\\Comenzi.' : 'Scrie calea completă, de exemplu /srv/comenzi.'); cale = path.resolve(cale); const d = path.resolve(this.server.date), r = path.relative(d, cale); if (!r || (!r.startsWith('..') && !path.isAbsolute(r))) throw eroare('Alege un dosar în afara celui cu datele aplicației.'); }
-    else { cale = caleSigura(cale); if (x.tip === 'nas' && !cale) throw eroare('Alege dosarul partajat de pe NAS.'); if (x.tip === 's3' && !cale) throw eroare('Scrie numele spațiului (bucket).'); if (['google', 'microsoft'].includes(x.tip) && !cale) cale = 'Vertex'; }
-    const l = { id, tip: x.tip, nume: curat(x.nume, 80) || { dosar: 'Dosar pe server', nas: 'NAS', google: 'Google Drive', microsoft: 'OneDrive / SharePoint', webdav: 'Nextcloud', s3: 'Stocare S3' }[x.tip], cale, comenzi: !!x.comenzi, copii: !!x.copii, adresaColegi: curat(x.adresaColegi, 300), ...(valori?.host ? { gazda: valori.host, utilizator: valori.user, domeniu: valori.domain, port: valori.port } : valori?.url || valori?.endpoint ? { url: valori.url || valori.endpoint, utilizator: valori.user || valori.access_key_id, regiune: valori.region } : {}), ...(existent?.cont || x.cont ? { cont: curat(x.cont || existent?.cont, 200) } : {}) };
+    else { cale = caleSigura(cale); if (x.tip === 'nas' && !cale) throw eroare('Alege dosarul partajat de pe NAS.'); if (x.tip === 's3' && !cale) throw eroare('Scrie numele spațiului (bucket).'); if (['google', 'microsoft'].includes(x.tip) && !cale) cale = 'Craftelis'; }
+    const l = { id, tip: x.tip, nume: curat(x.nume, 80) || { dosar: 'Dosar pe server', nas: 'NAS', google: 'Google Drive', microsoft: 'OneDrive / SharePoint', webdav: 'Nextcloud', s3: 'Stocare S3' }[x.tip], cale, comenzi: !!x.comenzi, copii: !!x.copii, dosarCopii: existent ? existent.dosarCopii : 'Copii Craftelis', adresaColegi: curat(x.adresaColegi, 300), ...(valori?.host ? { gazda: valori.host, utilizator: valori.user, domeniu: valori.domain, port: valori.port } : valori?.url || valori?.endpoint ? { url: valori.url || valori.endpoint, utilizator: valori.user || valori.access_key_id, regiune: valori.region } : {}), ...(existent?.cont || x.cont ? { cont: curat(x.cont || existent?.cont, 200) } : {}) };
     if (valori) this.scrieConf(id, valori);
     try { await this.proba(l); } catch (e) { if (valori) this.scrieConf(id, vechi); throw e; }
     if (l.comenzi) for (const y of this.config.locuri) y.comenzi = false;
@@ -206,9 +206,9 @@ export class Stocare {
   async duplica(nume) {
     for (const l of this.config.locuri.filter(x => x.copii)) {
       try {
-        const dosar = this.tinta(l, 'Copii Vertex'); await this.rclone(['copyto', path.join(this.server.date, 'copii', nume), this.tinta(l, 'Copii Vertex', nume)], { timp: 6 * 3600e3 });
+        const copii = l.dosarCopii || 'Copii Vertex', dosar = this.tinta(l, copii); await this.rclone(['copyto', path.join(this.server.date, 'copii', nume), this.tinta(l, copii, nume)], { timp: 6 * 3600e3 });
         const lista = JSON.parse(await this.rclone(['lsjson', dosar, '--files-only', '--no-modtime'])).map(f => f.Name).filter(n => NUME.test(n)); if (!lista.includes(nume)) throw eroare('Copia nu a fost găsită după trimitere.', 502);
-        for (const n of depasite(lista, this.server.config.copii)) await this.rclone(['deletefile', this.tinta(l, 'Copii Vertex', n)]);
+        for (const n of depasite(lista, this.server.config.copii)) await this.rclone(['deletefile', this.tinta(l, copii, n)]);
         this.stari[l.id] = { ...this.stari[l.id], copie: { nume, la: new Date().toISOString(), eroare: '' } }; this.server.jurnal(`Copia ${nume} a fost trimisă în ${l.nume}.`);
       } catch (e) { this.stari[l.id] = { ...this.stari[l.id], copie: { nume, la: new Date().toISOString(), eroare: e.message } }; this.server.jurnal(`Copia nu a ajuns în ${l.nume}: ${e.message}`); }
     }

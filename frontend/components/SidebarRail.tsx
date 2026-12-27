@@ -26,7 +26,7 @@ export default function SidebarRail({ firma, sigla, items, pathname, label, admi
   return <div className="ui-rail" aria-hidden={hidden || undefined} inert={hidden}>
     <div ref={scrollRef} className="ui-rail-scroll" style={{ '--rail-count': Math.max(1,items.length) } as CSSProperties}><div ref={contentRef}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <div className="ui-rail-brand">{sigla ? <img src={sigla} alt=""/> : <span aria-hidden="true">{(firma || 'V').slice(0, 1)}</span>}<strong>{firma || 'Vertex'}</strong></div><nav aria-label="Navigație principală" className="ui-rail-list">
+      <div className="ui-rail-brand">{sigla ? <img src={sigla} alt=""/> : <span aria-hidden="true">{(firma || 'C').slice(0, 1)}</span>}<strong>{firma || 'Craftelis'}</strong></div><nav aria-label="Navigație principală" className="ui-rail-list">
       {items.map((item, index) => {
         const Icon = icons[item.id], name = label(item), grup = item.group && item.group !== items[index - 1]?.group ? item.group : '';
         return <Fragment key={item.id}>{grup && <span className="ui-rail-group">{grup}</span>}<Link href={item.path} prefetch={false} aria-label={name} aria-current={active === item.id ? 'page' : undefined} onClick={onNavigate} className="ui-rail-tab" data-sidebar-item={item.id} style={{ '--rail-expanded-width': `${Math.min(276,56 + name.length * 7)}px` } as CSSProperties}>

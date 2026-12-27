@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { extrage, metadate, noteaza, citesteZip } from './zip.mjs';
 
-export const NUME = /^vertex-[a-z]+-\d{8}-\d{6}\.zip$/;
+export const NUME = /^(?:craftelis|vertex)-[a-z]+-\d{8}-\d{6}\.zip$/;
 export const compara = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 const stampila = (d = new Date()) => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 
@@ -15,7 +15,7 @@ export function listaCopii(date) {
   }).sort((a, b) => b.creata.localeCompare(a.creata));
 }
 export async function creeazaCopie({ date, baza, versiune, config, jurnal, motiv = 'manual' }) {
-  const nume = `vertex-${motiv.replace(/[^a-z]/g, '') || 'manual'}-${stampila()}.zip`, temporar = `kit-${Date.now()}.zip`;
+  const nume = `craftelis-${motiv.replace(/[^a-z]/g, '') || 'manual'}-${stampila()}.zip`, temporar = `kit-${Date.now()}.zip`;
   await baza.cere('POST', '/api/backups', { name: temporar }, 30 * 60e3);
   const sursa = path.join(date, 'pb_data', 'backups', temporar), destinatie = path.join(date, 'copii', nume);
   fs.renameSync(sursa, destinatie);

@@ -6,6 +6,6 @@ async function sablon(cale: string) {
 }
 export async function descarcaExtensiaChrome() {
   const [{ default: JSZip }, ...fisiere] = await Promise.all([import('jszip'), ...['background.js', 'manifest.json'].map(async n => [n, await sablon(`ibee-extension/${n}`)] as const)]);
-  const z = new JSZip(); for (const [n, t] of fisiere) z.file(`vertex-ibee/${n}`, t); descarca(await z.generateAsync({ type: 'blob' }), 'vertex-ibee.zip');
+  const z = new JSZip(); for (const [n, t] of fisiere) z.file(`craftelis-ibee/${n}`, t); descarca(await z.generateAsync({ type: 'blob' }), 'craftelis-ibee.zip');
 }
-export async function descarcaScriptulSafari() { descarca(new Blob([await sablon('ibee-safari.js')], { type: 'text/javascript' }), 'vertex-ibee.js'); }
+export async function descarcaScriptulSafari() { descarca(new Blob([await sablon('ibee-safari.js')], { type: 'text/javascript' }), 'craftelis-ibee.js'); }

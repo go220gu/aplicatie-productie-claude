@@ -17,7 +17,7 @@ export function certificat(date) {
   const chei = () => { const k = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs1', format: 'pem' } }); return { publica: pki.publicKeyFromPem(k.publicKey), privata: pki.privateKeyFromPem(k.privateKey), pem: k.privateKey }; };
   const nou = (cheie, zile) => { const c = pki.createCertificate(); c.publicKey = cheie; c.serialNumber = '00' + crypto.randomBytes(15).toString('hex'); c.validity.notBefore = new Date(Date.now() - zi); c.validity.notAfter = new Date(Date.now() + zile * zi); return c; };
   if (!fs.existsSync(f('autoritate.crt')) || !fs.existsSync(f('autoritate.key'))) {
-    const k = chei(), c = nou(k.publica, 3650), nume = [{ name: 'commonName', value: `Vertex - ${os.hostname()}`.slice(0, 60) }];
+    const k = chei(), c = nou(k.publica, 3650), nume = [{ name: 'commonName', value: `Craftelis - ${os.hostname()}`.slice(0, 60) }];
     c.setSubject(nume); c.setIssuer(nume); c.setExtensions([{ name: 'basicConstraints', cA: true, critical: true }, { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true }, { name: 'subjectKeyIdentifier' }]);
     c.sign(k.privata, forge.md.sha256.create());
     fs.writeFileSync(f('autoritate.key'), k.pem, { mode: 0o600 }); fs.writeFileSync(f('autoritate.crt'), pki.certificateToPem(c)); fs.rmSync(f('server.crt'), { force: true });

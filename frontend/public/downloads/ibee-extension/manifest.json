@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Vertex iBee Import",
+  "name": "Craftelis iBee Import",
   "version": "1.4",
-  "description": "Export comenzi din iBee in Vertex",
+  "description": "Export comenzi din iBee in Craftelis",
   "permissions": [
     "activeTab",
     "scripting",
@@ -17,6 +17,6 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Trimite in Vertex"
+    "default_title": "Trimite in Craftelis"
   }
 }

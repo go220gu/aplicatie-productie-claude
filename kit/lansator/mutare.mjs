@@ -27,7 +27,7 @@ export async function mutaDatele(server, dosar) {
   try {
     for (const n of fs.readdirSync(vechi)) if (!sarite.has(n)) await fs.promises.cp(path.join(vechi, n), path.join(nou, n), { recursive: true, preserveTimestamps: true });
     fs.mkdirSync(path.join(nou, 'temporar'), { recursive: true });
-    for (const f of toateFisierele(vechi)) if (!sarite.has(f.split('/')[0]) && f !== 'jurnale/vertex.log' && fs.statSync(path.join(vechi, f)).size !== fs.statSync(path.join(nou, f)).size) throw Error(`Fișier copiat incomplet: ${f}`);
+    for (const f of toateFisierele(vechi)) if (!sarite.has(f.split('/')[0]) && f !== 'jurnale/craftelis.log' && fs.statSync(path.join(vechi, f)).size !== fs.statSync(path.join(nou, f)).size) throw Error(`Fișier copiat incomplet: ${f}`);
     server.schimbaDosar(nou); await server.pornesteServicii();
     fs.writeFileSync(path.join(vechi, 'mutat.txt'), nou);
   } catch (e) {

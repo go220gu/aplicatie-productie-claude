@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name        Export iBee -> Vertex
-// @namespace   Vertex Automation
-// @description Extrage datele din iBee si le trimite in Vertex (Safari Compatible)
+// @name        Export iBee -> Craftelis
+// @namespace   Craftelis Automation
+// @description Extrage datele din iBee si le trimite in Craftelis (Safari Compatible)
 // @include     *://*.ibee.ro/*
 // @include     *://app.ibee.ro/*
 // @version     1.4
@@ -16,13 +16,13 @@
 
     // --- CREARE BUTON PLUTITOR ---
     const btn = document.createElement('button');
-    btn.innerText = "Trimite în Vertex";
+    btn.innerText = "Trimite în Craftelis";
     btn.style.position = 'fixed';
     btn.style.bottom = '20px';
     btn.style.right = '20px';
     btn.style.zIndex = '999999';
     btn.style.padding = '15px 20px';
-    btn.style.backgroundColor = '#2563eb'; // Albastru Vertex
+    btn.style.backgroundColor = '#2563eb'; // Albastru Craftelis
     btn.style.color = 'white';
     btn.style.border = 'none';
     btn.style.borderRadius = '30px';
@@ -228,7 +228,7 @@
     🔹 Produse: ${items.length} linii
     🔹 Link: ${window.location.href}
 
-    Apasa OK pentru a deschide Vertex.
+    Apasa OK pentru a deschide Craftelis.
             `.trim();
 
             if (confirm(debugMsg)) {
@@ -237,7 +237,7 @@
             }
 
         } catch (err) {
-            alert("Eroare Script Vertex: " + err.message);
+            alert("Eroare Script Craftelis: " + err.message);
         }
     }
 

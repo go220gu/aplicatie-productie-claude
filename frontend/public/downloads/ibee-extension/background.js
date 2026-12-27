@@ -181,7 +181,7 @@ function scrapeIBeeFinal() {
     🔹 Produse: ${items.length} linii
     🔹 Link: ${window.location.href}
 
-    Apasa OK pentru a transfera in Vertex.
+    Apasa OK pentru a transfera in Craftelis.
     `;
 
     if (confirm(debugMsg)) {
@@ -205,6 +205,6 @@ function scrapeIBeeFinal() {
     }
 
   } catch (err) {
-    alert("Eroare Script Vertex: " + err.message);
+    alert("Eroare Script Craftelis: " + err.message);
   }
 }

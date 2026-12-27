@@ -1,6 +1,6 @@
-# Vertex 1.1 – ghid de instalare
+# Craftelis 1.2 – ghid de instalare
 
-Vertex se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
+Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
 ## Ce calculator alegi
 
@@ -11,7 +11,7 @@ Vertex se instalează pe **un singur calculator** din firmă, care devine server
 
 ## Instalare pe Windows
 
-1. Pornește `Vertex-1.1.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+1. Pornește `Craftelis-1.2.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 2. La final se deschide pagina de configurare: unde rulează aplicația, datele firmei, modulele, departamentele și contul de administrator.
 3. Alege unde stau fișierele comenzilor și dacă lucrați și din afara firmei. Ambele se pot face și mai târziu.
 4. Ultima pagină arată adresa pentru colegi, de forma `http://192.168.1.20:8080`.
@@ -23,14 +23,14 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Vertex-1.1.0-linux-x64.tar.gz
+tar xzf Craftelis-1.2.0-linux-x64.tar.gz
 ```
 
 ```bash
-sudo ./vertex/instaleaza.sh
+sudo ./craftelis/instaleaza.sh
 ```
 
-Scriptul afișează adresa și **codul de instalare**, cerut când configurezi de pe alt calculator. Pentru o probă fără instalare, rulează `./vertex/porneste.sh`.
+Scriptul afișează adresa și **codul de instalare**, cerut când configurezi de pe alt calculator. Pentru o probă fără instalare, rulează `./craftelis/porneste.sh`.
 
 ## Unde stau fișierele
 
@@ -40,9 +40,9 @@ Tot ce urmează se află în **Administrare, Găzduire și stocare**.
 - **Dosarele comenzilor** se creează singure pe server, pe NAS, în Google Drive, OneDrive/SharePoint, Nextcloud sau S3. Alegi numele dosarului și structura din interior. Dacă NAS-ul este oprit, dosarele lipsă se creează când revine.
 - **Copiile de siguranță** pot fi trimise automat și într-unul sau mai multe dintre aceste locuri.
 
-Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Vertex; în Explorer contează drepturile date pe NAS.
+Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Craftelis; în Explorer contează drepturile date pe NAS.
 
-Google Drive cere o înregistrare gratuită a aplicației în contul Google al firmei; pașii sunt în fereastra de conectare. După restaurarea unei copii pe alt server, locurile de stocare se conectează din nou: parolele lor nu intră în copie.
+Google Drive cere deocamdată o înregistrare a aplicației în contul Google al firmei; pașii sunt în fereastra de conectare. Este potrivit firmelor cu Google Workspace; cu un cont Gmail obișnuit, Google cere reconectarea la 7 zile. După restaurarea unei copii pe alt server, locurile de stocare se conectează din nou: parolele lor nu intră în copie.
 
 ## Acces din afara firmei
 
@@ -73,7 +73,7 @@ Copiile conțin toate datele firmei, necriptate. Păstrează-le ca pe orice docu
 Același kit se folosește pe un calculator mai puternic, pe serverul firmei sau pe unul închiriat:
 
 1. Descarcă o copie de siguranță din instalarea veche și oprește-o.
-2. Instalează Vertex pe noul server.
+2. Instalează Craftelis pe noul server.
 3. Pe prima pagină de configurare alege **Am o copie de siguranță** și indică fișierul.
 4. Comunică noua adresă colegilor.
 
@@ -82,6 +82,10 @@ La un moment dat trebuie să fie folosită o singură instalare; două servere c
 ## Actualizare
 
 În **Administrare, Instalare și copii**, alege fișierul `.vertex` primit. Aplicația verifică semnătura, face o copie, instalează și repornește. Dacă versiunea nouă nu pornește, revine singură la cea veche, cu datele dinainte.
+
+## Dacă ai instalat aplicația când se numea Vertex
+
+Actualizarea păstrează datele, contul și adresa. Rămân cu numele vechi numai lucrurile din sistem: dosarul programului, dosarul de date, serviciul și scurtătura de pe desktop. În tabelul și comenzile de mai jos, pentru o astfel de instalare înlocuiește „Craftelis” cu „Vertex” și `craftelis` cu `vertex`. Copiile vechi rămân valabile.
 
 ## Licență
 
@@ -95,26 +99,26 @@ Scanarea codurilor cu telefonul cere o conexiune sigură. În **Instalare și co
 
 | | Windows | Linux |
 |---|---|---|
-| Date, copii, jurnal (dacă nu le-ai mutat) | `C:\ProgramData\Vertex` | `/var/lib/vertex` |
-| Aplicația | `C:\Program Files\Vertex` | `/opt/vertex` |
-| Pornire/oprire | Programator de activități, „Vertex” | `systemctl restart vertex` |
+| Date, copii, jurnal (dacă nu le-ai mutat) | `C:\ProgramData\Craftelis` | `/var/lib/craftelis` |
+| Aplicația | `C:\Program Files\Craftelis` | `/opt/craftelis` |
+| Pornire/oprire | Programator de activități, „Craftelis” | `systemctl restart craftelis` |
 
 Parola de administrator uitată se schimbă numai de pe server. Oprește aplicația, apoi, dintr-o fereastră cu drepturi de administrator:
 
 ```bash
-cd "C:\Program Files\Vertex"
+cd "C:\Program Files\Craftelis"
 node.exe porneste.mjs opreste
 node.exe porneste.mjs parola nume.utilizator ParolaNoua
 ```
 
-Pornește apoi din nou calculatorul sau activitatea „Vertex”. Pe Linux:
+Pornește apoi din nou calculatorul sau activitatea „Craftelis”. Pe Linux:
 
 ```bash
-sudo systemctl stop vertex
-sudo -u vertex /opt/vertex/node /opt/vertex/porneste.mjs parola nume.utilizator ParolaNoua
-sudo systemctl start vertex
+sudo systemctl stop craftelis
+sudo -u craftelis /opt/craftelis/node /opt/craftelis/porneste.mjs parola nume.utilizator ParolaNoua
+sudo systemctl start craftelis
 ```
 
-Jurnalul pentru suport se află în `jurnale\vertex.log`; nu conține parole.
+Jurnalul pentru suport se află în `jurnale\craftelis.log`; nu conține parole.
 
 Dezinstalarea păstrează datele și copiile. Șterge dosarul de date numai după ce ai o copie în altă parte.

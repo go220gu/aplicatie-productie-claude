@@ -129,7 +129,7 @@ export default function SetupPage() {
                                     </div>
                                     <p className="text-xs font-bold text-slate-700 mb-1">Cum se folosește?</p>
                                     <p className="text-[10px] text-slate-500">
-                                        Când intri pe iBee, vei vedea un buton albastru plutitor <b>&quot;Trimite în Vertex&quot;</b> în colțul dreapta-jos.
+                                        Când intri pe iBee, vei vedea un buton albastru plutitor <b>&quot;Trimite în Craftelis&quot;</b> în colțul dreapta-jos.
                                     </p>
                                 </div>
                             </div>

@@ -33,7 +33,7 @@ export async function quickQuoteWorkbook(template: ArrayBuffer, draft: QuickDraf
   const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(template as ExcelJS.Buffer);
   const base = workbook.getWorksheet('Estimare'), reference = workbook.getWorksheet('Nomenclator');
   if (!base || !reference) throw new Error('Template-ul de estimări este invalid.');
-  workbook.creator = 'Vertex · Cotații rapide'; workbook.calcProperties.fullCalcOnLoad = true;
+  workbook.creator = 'Craftelis · Cotații rapide'; workbook.calcProperties.fullCalcOnLoad = true;
   // Remove merged instruction cells and shared formulas before populating dynamic sections.
   for (const range of [...base.model.merges]) base.unMergeCells(range);
   base.eachRow({ includeEmpty: true }, row => row.eachCell({ includeEmpty: true }, cell => { cell.value = null; cell.dataValidation = { type: 'custom', formulae: ['TRUE'], allowBlank: true }; }));

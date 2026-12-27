@@ -6,13 +6,16 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const radacina = path.dirname(fileURLToPath(import.meta.url)), SARCINA = 'Vertex', REGULA = 'Vertex (retea locala)';
-let date = process.env.VERTEX_DATE || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Vertex');
+const radacina = path.dirname(fileURLToPath(import.meta.url)), SARCINA = 'Craftelis', REGULA = 'Craftelis (retea locala)';
+// Până la 1.1 produsul s-a numit „Vertex”; instalatorul preia sarcina, regula de firewall și datele vechi.
+const SARCINI = [SARCINA, 'Vertex'], REGULI = [REGULA, 'Vertex (retea locala)'];
+const alProgramului = n => path.join(process.env.ProgramData || 'C:\\ProgramData', n), areDate = d => ['config.json', 'mutat.txt'].some(f => fs.existsSync(path.join(d, f)));
+let date = process.env.VERTEX_DATE || (!areDate(alProgramului('Craftelis')) && areDate(alProgramului('Vertex')) ? alProgramului('Vertex') : alProgramului('Craftelis'));
 for (let i = 0; i < 5; i++) try { date = fs.readFileSync(path.join(date, 'mutat.txt'), 'utf8').trim(); } catch { break; }
 const xml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const definitie = (r = radacina) => `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Porneste aplicatia Vertex odata cu calculatorul.</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Porneste aplicatia Craftelis odata cu calculatorul.</Description></RegistrationInfo>
   <Triggers><BootTrigger><Enabled>true</Enabled></BootTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>S-1-5-19</UserId><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><Enabled>true</Enabled><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>5</Priority><RestartOnFailure><Interval>PT1M</Interval><Count>99</Count></RestartOnFailure></Settings>
@@ -25,7 +28,7 @@ const viu = port => fetch(`http://127.0.0.1:${port}/__kit/viu`, { signal: AbortS
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 async function opreste() {
   const c = config(); if (c && await viu(c.port)) { await fetch(`http://127.0.0.1:${c.port}/__kit/opreste`, { method: 'POST', headers: { 'x-kit-secret': c.secretProgramator } }).catch(() => {}); for (let i = 0; i < 40 && await viu(c.port); i++) await dorme(500); await dorme(1000); }
-  cmd('schtasks', ['/End', '/TN', SARCINA], true);
+  for (const s of SARCINI) cmd('schtasks', ['/End', '/TN', s], true);
 }
 async function instaleaza() {
   fs.mkdirSync(date, { recursive: true });
@@ -34,22 +37,23 @@ async function instaleaza() {
   cmd('icacls', [path.join(radacina, 'versiuni'), '/grant', '*S-1-5-19:(OI)(CI)M', '/Q']);
   const fisier = path.join(date, 'config.json');
   if (!fs.existsSync(fisier)) { let port = 8080; while (!await liber(port) || !await liber(port + 363)) if (++port > 8180) throw Error('Nu există un port liber între 8080 și 8180.'); fs.writeFileSync(fisier, JSON.stringify({ port, portSigur: port + 363 }, null, 2)); }
-  const c = config(), f = path.join(os.tmpdir(), `vertex-sarcina-${process.pid}.xml`); fs.writeFileSync(f, `\ufeff${definitie()}`, 'utf16le');
+  const c = config(), f = path.join(os.tmpdir(), `craftelis-sarcina-${process.pid}.xml`); fs.writeFileSync(f, `\ufeff${definitie()}`, 'utf16le');
+  cmd('schtasks', ['/Delete', '/TN', 'Vertex', '/F'], true);
   try { cmd('schtasks', ['/Create', '/TN', SARCINA, '/XML', f, '/F']); } finally { fs.rmSync(f, { force: true }); }
-  cmd('netsh', ['advfirewall', 'firewall', 'delete', 'rule', `name=${REGULA}`], true);
+  for (const n of REGULI) cmd('netsh', ['advfirewall', 'firewall', 'delete', 'rule', `name=${n}`], true);
   cmd('netsh', ['advfirewall', 'firewall', 'add', 'rule', `name=${REGULA}`, 'dir=in', 'action=allow', 'protocol=TCP', `localport=${c.port},${c.portSigur}`, 'profile=private,domain', 'remoteip=localsubnet'], true);
-  fs.writeFileSync(path.join(radacina, 'Vertex.url'), `[InternetShortcut]\r\nURL=http://localhost:${c.port}/\r\nIconFile=${path.join(radacina, 'vertex.ico')}\r\nIconIndex=0\r\n`);
+  fs.writeFileSync(path.join(radacina, 'Craftelis.url'), `[InternetShortcut]\r\nURL=http://localhost:${c.port}/\r\nIconFile=${path.join(radacina, 'craftelis.ico')}\r\nIconIndex=0\r\n`);
   await porneste();
 }
 async function porneste() {
   cmd('schtasks', ['/Run', '/TN', SARCINA]);
   for (let i = 0; i < 120; i++) { const c = config(), v = c && await viu(c.port); if (v?.pregatit) return; await dorme(1000); }
-  throw Error(`Aplicația nu a pornit în două minute. Jurnalul este în ${path.join(date, 'jurnale', 'vertex.log')}`);
+  throw Error(`Aplicația nu a pornit în două minute. Jurnalul este în ${path.join(date, 'jurnale', 'craftelis.log')}`);
 }
 function pregateste() {
   // Actualizările se fac din aplicație, cu copie automată; instalatorul nu calcă peste altă versiune.
   const nou = process.argv[3]; let vechi = null; try { vechi = JSON.parse(fs.readFileSync(path.join(radacina, 'versiuni', 'curent.json'), 'utf8')).versiune; } catch { /* prima instalare */ }
   if (vechi && vechi !== nou) throw Error(`Este instalată versiunea ${vechi}. Actualizează din aplicație: Administrare, Instalare și copii.`);
 }
-const COMENZI = { pregateste, instaleaza, opreste, porneste, async dezinstaleaza() { await opreste(); cmd('schtasks', ['/Delete', '/TN', SARCINA, '/F'], true); cmd('netsh', ['advfirewall', 'firewall', 'delete', 'rule', `name=${REGULA}`], true); } };
+const COMENZI = { pregateste, instaleaza, opreste, porneste, async dezinstaleaza() { await opreste(); for (const s of SARCINI) cmd('schtasks', ['/Delete', '/TN', s, '/F'], true); for (const n of REGULI) cmd('netsh', ['advfirewall', 'firewall', 'delete', 'rule', `name=${n}`], true); } };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { try { await COMENZI[process.argv[2]](); } catch (e) { console.error(e.message); process.exit(1); } }
