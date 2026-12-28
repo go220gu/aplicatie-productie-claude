@@ -12,16 +12,23 @@ import { allowAppNavigation } from '@/lib/saveFeedback';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link'; 
-import { adresaComanda, esteCerere } from '@/lib/comercial';
+import { adresaComanda, converteste, esteCerere, totaluriOferta, type Moneda } from '@/lib/comercial';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
 import { usePermissions } from "@/hooks/usePermissions"; 
 
-import FileManager from "./FileManager";
 import ArticoleComanda from "@/components/comercial/ArticoleComanda";
 import CosturiComanda from "@/components/comercial/CosturiComanda";
 import TermenComanda from "@/components/comercial/TermenComanda";
-import FisiereComanda from "@/components/comercial/FisiereComanda";
+import FluxMic, { type StareFlux } from "@/components/comercial/FluxMic";
+import LivrariComanda from "@/components/comercial/LivrariComanda";
+import EstimareComanda from "@/components/comercial/EstimareComanda";
+import PreturiArticole, { CampuriPret, TotaluriArticole, vedePreturi } from "@/components/comercial/PreturiArticole";
+import { CerePostcalcul } from "@/components/comercial/PostcalculMateriale";
+import AlegeSerie, { NumarSerie } from "@/components/comercial/AlegeSerie";
+import { useSerie } from "@/hooks/useSerie";
+import { useSetariFirma } from "@/lib/setariFirma";
+import { useAuth } from "@/context/AuthProvider";
 import DosarComanda from "@/components/comercial/DosarComanda";
 import Istoric from "@/components/comercial/Istoric";
 import { comercial } from "@/lib/apel";
@@ -30,7 +37,6 @@ import TransformaInFerma from "./TransformaInFerma";
 import ChatComanda from "./ChatComanda";
 import OperatorReportsButton from "@/components/OperatorReportsButton";
 import SmartTagInput from "@/components/SmartTagInput";
-import PersonalTasks from "@/components/PersonalTasks"; 
 import { sendFromRule, sendSmartNotification, getLinkedUserIdsForTags, sendStatusNotificationRules } from '@/lib/notifications';
 import { safeUnsubscribe } from '@/lib/pocketbase';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -174,36 +180,6 @@ const LED_KEYS: Record<StatusLed, string> = {
     'in_curs': 'led_in_lucru',
     'terminat': 'led_finalizat'
 };
-const ORDER_STATES: StatusLed[] = ['nepornit', 'in_curs', 'terminat', 'oprit'];
-
-const LED_STYLES: Record<StatusLed, { color: string, glow: string }> = {
-    'nepornit': { color: 'bg-slate-300', glow: '' },
-    'oprit':    { color: 'bg-red-500',   glow: 'shadow-[0_0_8px_#ef4444]' },
-    'in_curs':  { color: 'bg-yellow-400', glow: 'shadow-[0_0_8px_#facc15]' },
-    'terminat': { color: 'bg-green-500',  glow: 'shadow-[0_0_8px_#22c55e]' }
-};
-
-const TaskLed = ({ nume, status, onChange, comandaId, titlu, isReadOnly, t }: { nume: string; status: StatusLed; onChange: (status: StatusLed) => void; comandaId: string; titlu: string; isReadOnly: boolean; t: (key: string) => string }) => {
-    const cycleStatus = async () => {
-        if (isReadOnly) return;
-        const current = status || 'nepornit';
-        const idx = ORDER_STATES.indexOf(current);
-        const nextStatus = ORDER_STATES[(idx + 1) % ORDER_STATES.length];
-        onChange(nextStatus);
-        const label = t(LED_KEYS[nextStatus]);
-        if(comandaId !== 'noua') await sendFromRule('flux_led', { titlu, operatiune: `${nume}: ${label}` }, { comandaId, link: `/comenzi/${comandaId}` });
-    };
-    const config = LED_STYLES[status as StatusLed || 'nepornit'];
-    const label = t(LED_KEYS[status as StatusLed || 'nepornit']);
-    return (
-        <div onClick={cycleStatus} className={`flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200/80 bg-slate-50 transition-all duration-200 select-none h-24 w-full ${isReadOnly ? 'cursor-default opacity-80' : 'hover:bg-white hover:shadow-card-hover cursor-pointer'}`}>
-            <div className={`w-5 h-5 rounded-full mb-2 transition-all duration-300 border border-slate-200 ${config.color} ${config.glow}`}></div>
-            <span className="text-[11px] font-bold text-slate-700 text-center leading-tight uppercase mb-1">{nume}</span>
-            <span className="text-[9px] text-slate-400 uppercase tracking-wider">{label}</span>
-        </div>
-    );
-};
-
 function AddressModalComanda({ type, value, onSave, onClose }: { type: 'livrare' | 'montaj'; value: string; onSave: (v: string) => void | Promise<void>; onClose: () => void }) {
     const [adresa, setAdresa] = useState(value);
     const [saving, setSaving] = useState(false);
@@ -306,11 +282,19 @@ function DetaliiComandaForm() {
   const [monedaValoareTotala, setMonedaValoareTotala] = useState<string>("EUR");
 
   const [liniiOferta, setLiniiOferta] = useState<OfferLine[]>([]);
+  const { user: contul } = useAuth(), firma = useSetariFirma(), vedePret = vedePreturi(contul?.roluri);
+  // Prețurile nu intră în lista vizibilă tuturor: după creare se scriu pe articole, unde le văd numai vânzările și producția.
+  const [preturi, setPreturi] = useState<Record<number, number>>({}), [monedaPret, setMonedaPret] = useState<Moneda | ''>('');
+  const moneda: Moneda = monedaPret || firma?.moneda || 'RON', arePreturi = liniiOferta.some(l => preturi[l.id] > 0);
+  const schimbaMoneda = (m: Moneda) => { if (arePreturi) { if (!firma?.curs) { alert('Completează cursul euro în Acasă sau în Setări generale, apoi schimbă moneda.'); return; } setPreturi(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, converteste(v, moneda, m, firma.curs)]))); } setMonedaPret(m); };
+  const [cerPostcalcul, setCerPostcalcul] = useState(false), [arataPregatire, setArataPregatire] = useState(false), [estimareDeschisa, setEstimareDeschisa] = useState(false);
+  const [numarComanda, setNumarComanda] = useState(""), [cerereRef, setCerereRef] = useState("");
+  const serie = useSerie('comenzi', esteComandaNoua && !searchParams.get('quoteTransfer') && !!contul);
   const [storedSurveyMode,setStoredSurveyMode]=useState({id:'',survey:false});
   const isSurveyOrder=(storedSurveyMode.id===comandaId&&storedSurveyMode.survey)||isSurveyOrderTitle(titlu)||(esteComandaNoua&&!!searchParams.get('survey'));
   const surveyRequirements=surveyOrderRequirements(isSurveyOrder);
   useEffect(()=>{if(esteComandaNoua)return;let disposed=false;surveysRequest<{survey:boolean}>(`/order-mode?order=${comandaId}`).then(r=>{if(!disposed)setStoredSurveyMode({id:comandaId,survey:r.survey});}).catch(()=>{});return()=>{disposed=true;};},[comandaId,esteComandaNoua]);
-  useEffect(()=>{if(isSurveyOrder&&(activeSection==='estimare'||activeSection==='logistica'))setActiveSection('general');},[isSurveyOrder,activeSection,setActiveSection]); 
+  useEffect(()=>{if(isSurveyOrder&&activeSection==='estimare')setActiveSection('general');},[isSurveyOrder,activeSection,setActiveSection]); 
   const [descriere, setDescriere] = useState("");
   
   // FILES
@@ -343,7 +327,7 @@ function DetaliiComandaForm() {
   const [statusFlux, setStatusFlux] = useState<Record<string, StatusLed>>({ 'aprobare_grafica': 'nepornit', 'proiectare': 'nepornit', 'dtp': 'nepornit', 'aprovizionare': 'nepornit' });
   const [planificareResurse, setPlanificareResurse] = useState<Record<string, { start?: string; end?: string }>>({});
 
-  const formSnapshot = { titlu, client, clientId, agentId, status, prioritate, dataStart, termenLimitaDate, tipDeadline, transeLivrare, inProductie, esteFerma, ibeeId, ibeeLink, valoareTotala, monedaValoareTotala, liniiOferta, descriere, manualPath, pathNasPrint, tipLivrare, detaliiLivrare, infoMontaj, tagsUtilaje, tagsPersoane, statusFlux, planificareResurse };
+  const formSnapshot = { titlu, client, clientId, agentId, status, prioritate, dataStart, termenLimitaDate, tipDeadline, transeLivrare, inProductie, esteFerma, ibeeId, ibeeLink, valoareTotala, monedaValoareTotala, liniiOferta, preturi, cerPostcalcul, descriere, manualPath, pathNasPrint, tipLivrare, detaliiLivrare, infoMontaj, tagsUtilaje, tagsPersoane, statusFlux, planificareResurse };
   const save = useManualSave(formSnapshot, `order:${comandaId}`, definitionsLoaded && !loading && !permLoading && accessLevel === 'edit');
   useUnsavedChanges(() => save.hasChanges() || save.isSaving());
 
@@ -450,6 +434,7 @@ function DetaliiComandaForm() {
   const selectClient = (c: SheetClient) => { setClient(c.nume); setClientId(c.id); setClientInfoExtra(c.info_extra); setShowClientSuggestions(false); };
   const handleClientChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => { setClient(e.target.value); setClientId(""); setClientInfoExtra(null); setShowClientSuggestions(true); };
   const numeFolderCotatie = `${cleanText(client)} - Cotatie - ${cleanText(titlu)}`;
+  const schimbaFlux = (pas: string, nume: string, s: StareFlux) => { setStatusFlux(f => ({ ...f, [pas]: s })); if (!esteComandaNoua) void sendFromRule('flux_led', { titlu, operatiune: `${nume}: ${t(LED_KEYS[s])}` }, { comandaId, link: `/comenzi/${comandaId}` }); };
   const adaugaLinie = () => setLiniiOferta([...liniiOferta, { id: Date.now(), denumire: '', descriere: '', cantitate: 1, um: 'buc' }]);
   const stergeLinie = (id: number) => setLiniiOferta(liniiOferta.filter(l => l.id !== id));
   const updateLinie = (id: number, field: keyof Omit<OfferLine, "id">, value: string | number) => setLiniiOferta(liniiOferta.map(l => l.id === id ? { ...l, [field]: value } : l));
@@ -469,7 +454,7 @@ function DetaliiComandaForm() {
       // if (!descriere.trim()) errors.push("Detalii"); // OPTIONAL ACUM
       if (esteComandaNoua && surveyRequirements.articles && liniiOferta.length === 0) errors.push("Articole"); 
       if (surveyRequirements.logistics && !tipLivrare) errors.push("Logistică");
-      if (errors.length > 0) { if (!prioritate || liniiOferta.length === 0) setActiveSection('general'); else if (surveyRequirements.logistics && !tipLivrare) setActiveSection('logistica'); save.failed(null, "" + t("missing_fields_alert") + " " + errors.join(", ")); return; }
+      if (errors.length > 0) { if (!prioritate || liniiOferta.length === 0) setActiveSection('general'); else if (surveyRequirements.logistics && !tipLivrare) setActiveSection('general'); save.failed(null, "" + t("missing_fields_alert") + " " + errors.join(", ")); return; }
 
       const nextInProductie = forceInProduction !== undefined ? forceInProduction : inProductie;
       const ticket = save.begin({ ...formSnapshot, inProductie: nextInProductie });
@@ -542,8 +527,8 @@ function DetaliiComandaForm() {
               montaj: montajDB, info_montaj: infoMontajDB, tags_utilaje: tagsUtilaje, tags_persoane: tagsPersoane, 
               status_flux: statusFlux, planificare_resurse: newPlan, este_ferma: esteFerma, ibee_id: ibeeId,
               ibee_link: ibeeLink,
-              valoare_totala: parseValoareToNumber(valoareTotala) ?? undefined,
-              ...(monedaValoareTotala ? { moneda_valoare_totala: monedaValoareTotala } : {}),
+              ...(esteComandaNoua && arePreturi ? { valoare_totala: totaluriOferta(liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 })), 0).net, moneda_valoare_totala: moneda } : { valoare_totala: parseValoareToNumber(valoareTotala) ?? undefined, ...(monedaValoareTotala ? { moneda_valoare_totala: monedaValoareTotala } : {}) }),
+              ...(esteComandaNoua && serie.numar ? { numar: serie.numar } : {}),
           };
           const dataPayload: typeof orderFields & { transe_livrare?: DeliveryPart[] | null; manual_path?: string; path_nas_print?: string } = orderFields;
           
@@ -561,7 +546,8 @@ function DetaliiComandaForm() {
           if (esteComandaNoua) { 
               const record = quoteTransfer ? await saveQuoteOrder(pb, quoteTransfer, dataPayload) : await pb.collection('comenzi').create(dataPayload);
               persistedId = record.id;
-              void comercial(`comenzi/${record.id}/articole-din-fisa`).catch(() => {});
+              await comercial(`comenzi/${record.id}/articole-din-fisa`, arePreturi ? { moneda, preturi: liniiOferta.map(l => preturi[l.id] || 0) } : {}).catch(() => { if (arePreturi) alert('Comanda a fost creată, dar prețurile pe articol nu s-au salvat. Completează-le din nou în fișă.'); });
+              if (cerPostcalcul) await comercial(`comenzi/${record.id}/postcalcul-cere`, { cere: true }).catch(() => alert('Comanda a fost creată, dar cererea de postcalcul nu a fost trimisă. Bifeaz-o din nou în fișă.'));
               const surveyId=searchParams.get('survey');
               if(surveyId){try{await surveysRequest('/link',{project:surveyId,order:record.id,surveyOrder:true});}catch{alert('Comanda a fost creată, dar asocierea releveului nu a reușit. O poți face din pagina Relevee, fără a recrea comanda.');}}
               await sendFromRule('comanda_noua', { titlu, client }, { comandaId: record.id, link: `/comenzi/${record.id}` }); 
@@ -1256,7 +1242,7 @@ function DetaliiComandaForm() {
         setReferinteOrdine([]);
       }
     })();
-  }, [comandaId, esteComandaNoua]);
+  }, [comandaId, esteComandaNoua, router]);
 
   useEffect(() => {
       if (!agentId || !agentiList.length) return;
@@ -1291,6 +1277,7 @@ function DetaliiComandaForm() {
      
       try {
         const record = await pb.collection('comenzi').getOne(comandaId);
+        setNumarComanda(record.numar || ''); setCerereRef(record.cerere_ref || '');
         if (esteCerere(record as { status?: string })) { router.replace(adresaComanda(record as { id: string })); return; }
         incarcatRef.current = record;
         setTitlu(record.titlu); setClient(record.client);
@@ -1342,7 +1329,7 @@ function DetaliiComandaForm() {
     loadData();
     pb.collection('comenzi').subscribe(comandaId, function (e) { if(e.action === 'update') { if(e.record.path_nas) setPathNas(e.record.path_nas); if(e.record.manual_path !== undefined) setManualPath(e.record.manual_path || ""); if(e.record.path_nas_print !== undefined) setPathNasPrint(e.record.path_nas_print || ""); } }).catch(() => {});
     return () => { safeUnsubscribe('comenzi', comandaId); };
-  }, [comandaId, esteComandaNoua]);
+  }, [comandaId, esteComandaNoua, router]);
 
   useEffect(() => {
     if (permLoading) return;
@@ -1449,10 +1436,10 @@ function DetaliiComandaForm() {
                             </select>
                         </div>
                     </div></div>
-<div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{ibeeId && <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">#{ibeeId}</span>}<span>{inProductie ? sheetText.inProduction : sheetText.outsideProduction}</span>{tipDeadline === 'in_transe' && <button type="button" onClick={() => setActiveSection('general')} className="font-semibold text-indigo-700 underline">{sheetText.tranches} ({transeLivrare.length})</button>}</div>
+<div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{(ibeeId || numarComanda) && <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-semibold tabular-nums">{ibeeId ? `#${ibeeId}` : numarComanda}</span>}<span>{inProductie ? sheetText.inProduction : sheetText.outsideProduction}</span>{tipDeadline === 'in_transe' && <button type="button" onClick={() => setActiveSection('general')} className="font-semibold text-indigo-700 underline">{sheetText.tranches} ({transeLivrare.length})</button>}</div>
 {!esteComandaNoua && <TermenComanda comanda={comandaId} onSchimbat={() => window.location.reload()}/>}
-<OrderSheetTabs hiddenSections={isSurveyOrder?[...surveyOrderHiddenSections,'articole','costuri']:esteComandaNoua?['articole','costuri']:can('costuri')==='none'?['costuri']:[]} active={activeSection} onChange={setActiveSection} locale={locale} fileCount={simulari.length}
-  actions={!isReadOnly && <select data-tour="sheet-preset" aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-44 max-w-[60vw] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select>}/>
+<OrderSheetTabs hiddenSections={isSurveyOrder?[...surveyOrderHiddenSections,'articole','costuri']:esteComandaNoua?['articole','costuri','estimare']:can('costuri')==='none'?['costuri']:[]} active={activeSection} onChange={s => { setActiveSection(s); if (s === 'estimare') setEstimareDeschisa(true); }} locale={locale} fileCount={simulari.length}
+  actions={<div className="flex flex-wrap items-center gap-x-1 gap-y-1"><div data-tour="sheet-flux" role="group" aria-label={t('control_flux')} className="flex flex-wrap items-center"><FluxMic nume={t('flux_grafica')} stare={statusFlux['aprobare_grafica']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprobare_grafica', t('flux_grafica'), s)}/><FluxMic nume={t('flux_proiectare')} stare={statusFlux['proiectare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('proiectare', t('flux_proiectare'), s)}/><FluxMic nume={t('flux_dtp')} stare={statusFlux['dtp']} blocat={isReadOnly} onSchimba={s => schimbaFlux('dtp', t('flux_dtp'), s)}/><FluxMic nume={t('flux_aprov')} stare={statusFlux['aprovizionare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprovizionare', t('flux_aprov'), s)}/></div>{!isReadOnly && !esteComandaNoua && (<button disabled={saving} onClick={() => handleSave(!inProductie)} className={`ml-1 rounded-lg px-2.5 py-1.5 font-bold text-xs  bg-slate-50 text-slate-700 border-2 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ${inProductie ? 'border-amber-400 hover:border-amber-500 hover:bg-amber-50/50' : 'border-slate-400 hover:border-slate-500 hover:bg-slate-100'}`}>{inProductie ? '' + t('prod_btn') : '' + t('plan_btn')}</button>)}</div>}/>
 {isSurveyOrder&&<span className="rounded border border-cyan-300 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">Comandă de releveu · formular simplificat</span>}{!esteComandaNoua&&<OrderSurveyLink order={comandaId}/>}
 </div>
 <div className="min-w-0">
@@ -1533,7 +1520,7 @@ function DetaliiComandaForm() {
                         </div>
                     </div>
                 )}</div>
-<details data-tour="sheet-identification" open={esteComandaNoua} className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-600">{sheetText.identification}</summary><div className="mt-3 space-y-3"><div className="flex gap-2 md:gap-3 items-center flex-wrap">
+<div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4"><section data-tour="sheet-identification" className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.identification}</h2><div className="mt-3 space-y-3">{(serie.numar || numarComanda) && (esteComandaNoua ? <NumarSerie serie={serie}/> : <p className="text-sm font-bold tabular-nums text-slate-900">{numarComanda}</p>)}<div className="flex gap-2 md:gap-3 items-center flex-wrap">
                 {!esteComandaNoua ? (
                     <>
                         {isReadOnly ? (
@@ -1550,7 +1537,7 @@ function DetaliiComandaForm() {
                                 {ibeeLink && <a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="bg-blue-50 text-blue-600 p-1 rounded border border-blue-200 hover:bg-blue-100 transition" title={t('open_ibee')}><ExternalLink size={14} /></a>}
                             </div>
                         )}
-                        {valoareTotala ? (
+                        {vedePret && valoareTotala ? (
                             <span className="bg-slate-100 text-slate-700 text-xs px-2 py-1 rounded border border-slate-200 font-semibold" title={t('total_value_placeholder') + (monedaValoareTotala ? ` (${monedaValoareTotala})` : '')}>Σ {valoareTotala} <span className="text-slate-500 font-bold">{monedaValoareTotala}</span></span>
                         ) : null}
                     </>
@@ -1558,7 +1545,7 @@ function DetaliiComandaForm() {
                     <div className="flex items-center gap-3 bg-blue-50 p-2 rounded-md border border-blue-100 w-fit">
                         <label className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={esteFerma} onChange={e => setEsteFerma(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" /><span className="text-sm font-bold text-slate-700">{t('farm')}</span></label>
                         {esteFerma && (<div className="flex items-center gap-2"><input type="text" placeholder="IBEE..." value={ibeeId} onChange={e => setIbeeId(e.target.value)} className="border-b border-blue-300 bg-transparent outline-none w-28 text-sm font-mono font-bold text-slate-800 placeholder-blue-300 px-1" />{ibeeLink && <a href={ibeeLink} target="_blank" className="text-blue-600 hover:text-blue-800 bg-white p-1 rounded-full shadow-sm"><ExternalLink size={14} /></a>}</div>)}
-                        {(esteFerma || valoareTotala) && (
+                        {vedePret && !arePreturi && (esteFerma || valoareTotala) && (
                             <div className="flex items-center gap-1">
                                 <input type="text" placeholder={t('total_value_placeholder')} value={valoareTotala} onChange={e => setValoareTotala(e.target.value)} className="border-b border-slate-300 bg-transparent outline-none w-32 text-sm font-semibold text-slate-700 placeholder-slate-400 px-1" />
                                 <select value={monedaValoareTotala} onChange={e => setMonedaValoareTotala(e.target.value)} className="border-b border-slate-300 bg-transparent outline-none text-sm font-bold text-slate-600 py-0.5" title={t('currency_ibee_hint')}>
@@ -1569,8 +1556,8 @@ function DetaliiComandaForm() {
                         )}
                     </div>
                 )}
-            </div>{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}</div></details>
-<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4">{!isSurveyOrder&&esteComandaNoua&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
+            </div>{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}{esteComandaNoua ? vedePret && !isSurveyOrder && <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={cerPostcalcul} onChange={e => setCerPostcalcul(e.target.checked)}/><span className="font-medium text-slate-800">Cer postcalcul</span></label> : !isSurveyOrder && <CerePostcalcul comanda={comandaId} blocat={isReadOnly}/>}</div></section>
+{!isSurveyOrder&&!esteComandaNoua&&<div data-tour="sheet-articles"><PreturiArticole comanda={comandaId} blocat={isReadOnly} onModifica={() => setActiveSection('articole')}/></div>}{!isSurveyOrder&&esteComandaNoua&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b"><span className="font-bold text-slate-700">Articole <span className="text-red-500">*</span></span></div>
                         {/* Mobil: listă carduri */}
                         <div className="md:hidden p-3 space-y-3">
@@ -1588,6 +1575,7 @@ function DetaliiComandaForm() {
                                         </select>
                                     </div>
                                     <input type="text" disabled={isReadOnly} className={`w-full bg-white/80 text-xs text-slate-500 rounded px-2 py-1.5 border border-slate-100 outline-none focus:border-blue-200 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." />
+                                    {vedePret && <CampuriPret card nume={l.denumire} cantitate={l.cantitate} pret={preturi[l.id] || 0} blocat={isReadOnly} onPret={p => setPreturi(x => ({ ...x, [l.id]: p }))}/>}
                                 </div>
                             ))}
                             {!isReadOnly && <button onClick={adaugaLinie} className="w-full py-2.5 text-sm text-blue-600 font-bold border border-dashed border-blue-300 rounded-lg hover:bg-blue-50">+ Adaugă rând</button>}
@@ -1601,6 +1589,7 @@ function DetaliiComandaForm() {
                                         <th className="pb-2 min-w-[120px]">Articol</th>
                                         <th className="pb-2 w-16 text-center">Cant.</th>
                                         <th className="pb-2 w-20 text-center">Tip</th>
+                                        {vedePret && <><th className="w-28 px-1.5 pb-2 text-right">Preț/buc</th><th className="w-32 px-1.5 pb-2 text-right">Preț/tiraj</th></>}
                                         <th className="w-8"></th>
                                     </tr>
                                 </thead>
@@ -1616,15 +1605,17 @@ function DetaliiComandaForm() {
                                                         <option value="buc">buc</option><option value="set">set</option><option value="mp">mp</option><option value="ml">ml</option><option value="role">role</option>
                                                     </select>
                                                 </td>
+                                                {vedePret && <CampuriPret nume={l.denumire} cantitate={l.cantitate} pret={preturi[l.id] || 0} blocat={isReadOnly} onPret={p => setPreturi(x => ({ ...x, [l.id]: p }))}/>}
                                                 <td className="py-2 text-right align-top pt-1">{!isReadOnly && <button onClick={() => stergeLinie(l.id)} className="text-red-300 hover:text-red-500 font-bold">×</button>}</td>
                                             </tr>
-                                            <tr><td></td><td colSpan={4} className="pb-3 pt-0"><input type="text" disabled={isReadOnly} className={`w-full bg-slate-50 text-xs text-slate-500 p-1 rounded border border-transparent focus:border-blue-200 outline-none ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." /></td></tr>
+                                            <tr><td></td><td colSpan={vedePret ? 6 : 4} className="pb-3 pt-0"><input type="text" disabled={isReadOnly} className={`w-full bg-slate-50 text-xs text-slate-500 p-1 rounded border border-transparent focus:border-blue-200 outline-none ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." /></td></tr>
                                         </React.Fragment>
                                     ))}
                                 </tbody>
                             </table>
                             {!isReadOnly && <button onClick={adaugaLinie} className="mt-4 text-sm text-blue-600 font-bold hover:underline">+ Adaugă rând</button>}
                         </div>
+                        {vedePret && liniiOferta.length > 0 && <TotaluriArticole linii={liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 }))} tva={firma?.tva ?? 21} moneda={moneda} curs={firma?.curs || 0} blocat={isReadOnly} onMoneda={schimbaMoneda}/>}
                     </div>}<div data-tour="sheet-details" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b font-bold text-slate-700 text-sm">Detalii (Text Liber)</div>
                         <div className="p-4 space-y-3">
@@ -1663,43 +1654,11 @@ function DetaliiComandaForm() {
                                 </div>
                             )}
                         </div>
-                    </div></div><div className="min-w-0">{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}{!esteComandaNoua && <div className="mt-4"><Istoric entitate="comanda" id={comandaId}/></div>}</div></div>
-</OrderSheetPanel>
-{!isSurveyOrder&&!esteComandaNoua&&<OrderSheetPanel section="articole" active={activeSection}><ArticoleComanda comanda={comandaId} client={client} adresa={detaliiLivrare}/></OrderSheetPanel>}
-{!isSurveyOrder&&!esteComandaNoua&&can('costuri')!=='none'&&<OrderSheetPanel section="costuri" active={activeSection}><CosturiComanda comanda={comandaId}/></OrderSheetPanel>}
-{!isSurveyOrder&&<OrderSheetPanel section="estimare" active={activeSection}>
-<div className="rounded-xl border border-slate-200 bg-white p-4 md:p-6"><h2 className="text-base font-semibold text-slate-800">{sheetText.estimateTitle}</h2><p className="mt-2 max-w-2xl text-sm text-slate-500">{sheetText.estimateDescription}</p>{esteComandaNoua ? <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">{sheetText.saveFirst}</p> : <div className="mt-5 flex flex-wrap gap-3"><Link href={`/comenzi/${comandaId}/estimari`} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">{sheetText.openEstimate}</Link></div>}</div>
-</OrderSheetPanel>}
-<OrderSheetPanel section="productie" active={activeSection}>
-{!isSurveyOrder&&<ProductionReadiness orderId={comandaId} active={activeSection === 'productie'} draft={save.dirty} locale={locale} productionPath={manualPath} printPath={pathNasPrint} description={descriere} articleCount={liniiOferta.length} flux={statusFlux} plans={planificareResurse} onSection={setActiveSection} />}
-<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.production}</h2>{!isReadOnly && (<button disabled={saving} onClick={() => handleSave(!inProductie)} className={`rounded-full min-h-[2.25rem] md:min-h-[2.75rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ${inProductie ? 'border-amber-400 hover:border-amber-500 hover:bg-amber-50/50' : 'border-slate-400 hover:border-slate-500 hover:bg-slate-100'}`}>{inProductie ? '' + t('prod_btn') : '' + t('plan_btn')}</button>)}</div>
-<div data-tour="sheet-flux" id="production-workflow-controls" className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 overflow-x-auto transition-shadow duration-200 hover:shadow-card-hover">
-                <div className="flex flex-col md:flex-row gap-4">
-                    {/* ZONA 1: FLUX */}
-                    <div className="flex-1 min-w-0">
-                        <h3 className="text-xs font-bold text-slate-400 uppercase mb-3 border-b pb-2 tracking-wider">{t('control_flux')}</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-3 min-w-0">
-                            <TaskLed nume={t('flux_grafica')} status={statusFlux['aprobare_grafica']} onChange={(s: StatusLed) => setStatusFlux({...statusFlux, 'aprobare_grafica': s})} comandaId={comandaId} titlu={titlu} isReadOnly={isReadOnly} t={t} />
-                            <TaskLed nume={t('flux_proiectare')} status={statusFlux['proiectare']} onChange={(s: StatusLed) => setStatusFlux({...statusFlux, 'proiectare': s})} comandaId={comandaId} titlu={titlu} isReadOnly={isReadOnly} t={t} />
-                            <TaskLed nume={t('flux_dtp')} status={statusFlux['dtp']} onChange={(s: StatusLed) => setStatusFlux({...statusFlux, 'dtp': s})} comandaId={comandaId} titlu={titlu} isReadOnly={isReadOnly} t={t} />
-                            <TaskLed nume={t('flux_aprov')} status={statusFlux['aprovizionare']} onChange={(s: StatusLed) => setStatusFlux({...statusFlux, 'aprovizionare': s})} comandaId={comandaId} titlu={titlu} isReadOnly={isReadOnly} t={t} />
-                        </div>
-                    </div>
-                    {/* ZONA 2: PERSONAL TASKS — pe mobil sub flux, full width */}
-                    {!esteComandaNoua && (
-                        <div className="w-full md:w-80 shrink-0 border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-4 border-slate-200 md:border-slate-100">
-                            <PersonalTasks comandaId={comandaId} />
-                        </div>
-                    )}
-                </div>
-            </div>
-<div data-tour="sheet-tags" className="grid min-w-0 gap-4 lg:grid-cols-2"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
-                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Etichete</h3>
+                    </div>{!isSurveyOrder&&!esteComandaNoua&&<details className="rounded-xl border border-slate-200 bg-white" onToggle={e => setArataPregatire(e.currentTarget.open)}><summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-700">Pregătire producție</summary>{arataPregatire&&<ProductionReadiness orderId={comandaId} active={activeSection === 'general'} draft={save.dirty} locale={locale} productionPath={manualPath} printPath={pathNasPrint} description={descriere} articleCount={liniiOferta.length} flux={statusFlux} plans={planificareResurse} onSection={setActiveSection} />}</details>}</div><div className="min-w-0 space-y-4"><div data-tour="sheet-tags"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
+                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Etichete</h3>{!isReadOnly && <div className="mb-4"><select data-tour="sheet-preset" aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select></div>}
                         <div className="mb-4"><label className="text-xs font-bold text-slate-400 block mb-1">Departamente</label><SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder="Caută departament..." /></div>
                         <div><label className="text-xs font-bold text-slate-400 block mb-1">Persoane</label><SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder="Caută persoană..." /></div>
-                    </div></div>
-</OrderSheetPanel>
-{!isSurveyOrder&&<OrderSheetPanel section="logistica" active={activeSection}><div className="max-w-4xl"><div className="bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 overflow-hidden min-w-0">
+                    </div></div>{!isSurveyOrder&&<div data-tour="sheet-logistics"><div className="bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 overflow-hidden min-w-0">
                         <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Logistică <span className="text-red-500">*</span></h3>
                         <div className="flex flex-col gap-3 min-w-0">
                             <label className={`flex items-center cursor-pointer min-w-0 ${isReadOnly ? 'cursor-not-allowed' : ''}`}><input disabled={isReadOnly} type="radio" name="logistica" className="mr-2 shrink-0" checked={tipLivrare === 'livrare'} onChange={() => setTipLivrare('livrare')} /><span className="text-sm font-bold text-slate-700">Livrare</span></label>
@@ -1713,21 +1672,15 @@ function DetaliiComandaForm() {
                             <label className={`flex items-center cursor-pointer min-w-0 ${isReadOnly ? 'cursor-not-allowed' : ''}`}><input disabled={isReadOnly} type="radio" name="logistica" className="mr-2 shrink-0" checked={tipLivrare === 'montaj'} onChange={() => setTipLivrare('montaj')} /><span className="text-sm font-bold text-slate-700">Montaj</span></label>
                             {tipLivrare === 'montaj' && <div className="min-w-0 w-full pl-6 flex items-start gap-2"><textarea disabled={isReadOnly} className={`flex-1 min-w-0 max-w-full border p-2 text-sm bg-blue-50 box-border ${isReadOnly ? 'cursor-not-allowed' : ''}`} rows={2} value={infoMontaj} onChange={e => setInfoMontaj(e.target.value)} placeholder="Detalii montaj..." />{!isReadOnly && <button type="button" onClick={() => setAddressModalType('montaj')} className="shrink-0 p-2 text-slate-500 hover:bg-slate-100 rounded-lg border border-slate-200" title="Adresă pe hartă"><MapPin size={18} /></button>}</div>}
                         </div>
-                    </div></div></OrderSheetPanel>}
+                    </div></div>}{!isSurveyOrder&&!esteComandaNoua&&<LivrariComanda comanda={comandaId} client={client} adresa={detaliiLivrare}/>}{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}{!esteComandaNoua && <Istoric entitate="comanda" id={comandaId}/>}</div></div>
+</OrderSheetPanel>
+{!isSurveyOrder&&!esteComandaNoua&&<OrderSheetPanel section="articole" active={activeSection}><ArticoleComanda comanda={comandaId}/></OrderSheetPanel>}
+{!isSurveyOrder&&!esteComandaNoua&&<OrderSheetPanel section="estimare" active={activeSection}>{estimareDeschisa&&<EstimareComanda comanda={comandaId} cerere={cerereRef} blocat={isReadOnly}/>}</OrderSheetPanel>}
+{!isSurveyOrder&&!esteComandaNoua&&can('costuri')!=='none'&&<OrderSheetPanel section="costuri" active={activeSection}><CosturiComanda comanda={comandaId}/></OrderSheetPanel>}
 <OrderSheetPanel section="fisiere" active={activeSection}>{esteComandaNoua && <p data-tour="sheet-files" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">{sheetText.saveFirst}</p>}{!esteComandaNoua && (
                     <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
                         <div data-tour="sheet-files" className="space-y-4">
                             <DosarComanda comanda={comandaId} blocat={isReadOnly}/>
-                            <FisiereComanda comanda={comandaId} blocat={isReadOnly}/>
-                            {/* MODIFICARE: Folosim FileManager-ul nou cu props pentru path manual */}
-                            <FileManager 
-                                comandaId={comandaId}
-                                initialManualPath={manualPath}
-                                initialManualPathPrint={pathNasPrint}
-                                onManualPathChange={setManualPath}
-                                onManualPathPrintChange={setPathNasPrint}
-                                disabled={isReadOnly}
-                            />
                         </div>
                         
                         <div data-tour="sheet-references"
@@ -1808,6 +1761,7 @@ function DetaliiComandaForm() {
                         />
                     )}
 
+        {esteComandaNoua && <AlegeSerie serie={serie}/>}
         {viewerOpen && simulari.length > 0 && (
             <ReferinteVizualeViewer
                 items={simulari}

@@ -130,6 +130,31 @@ test('S6 necesar 16, comandat 20, recepții 12 și 8 fără pierderi la retrimit
   const a = await trimite(12, 0, 'a'.repeat(15)); assert.equal(a.s, 200, JSON.stringify(a.d)); const st = x => x.d.states?.rand1 || x.d.view?.states?.rand1; assert.equal(st(a).received, 12); assert.equal(st(a).ordered, 20);
   assert.equal(st(await trimite(12, 0, 'a'.repeat(15))).received, 12); const b = await trimite(8, 1, 'b'.repeat(15)); assert.equal(b.s, 200, JSON.stringify(b.d)); assert.equal(st(b).received, 20);
 });
+test('estimarea trece din cerere în comandă, iar materialele se compară cu necesarul', async () => {
+  const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [] })), fisa = (await toate('comenzi', `cerere_ref="${id}"`))[0]; assert.equal(fisa.status, 'cerere'); assert.equal(fisa.numar, '');
+  const art = (await toate('estimari_articole', `comanda_id="${fisa.id}"`))[0], est = (await toate('estimari', `comanda_id="${fisa.id}"`))[0];
+  await k.db.collection('estimari_articole').update(art.id, { tiraj: 4 }); await p.paul.pb.collection('estimari').update(est.id, { setari_financiare: { tiraj: 2 }, json_materiale: [{ id: 'a', nume: 'Forex', format: '3 mm', cantitate_necesara: 3 }, { id: 'b', nume: 'Vinil', cantitate_necesara: 1 }] });
+  await p.paul.pb.collection('comenzi').update(fisa.id, { necesar_aprovizionare: [{ id: '1', nume: 'forex ', format: '3 mm', cantitate: 5 }, { id: '2', nume: 'LED', cantitate: 9 }] }); assert.equal((await una('comenzi', fisa.id)).status_flux.aprovizionare, 'oprit');
+  await assert.rejects(p.opi.pb.collection('comenzi').getOne(fisa.id), e => e.status === 404);
+  const o = await ok(p.ana, `cereri/${id}/oferta`); await ok(p.ana, `oferte/${o.id}/salveaza`, { linii: [{ id: 'x', nume: 'Panou', cantitate: 4, um: 'buc', pret: 50 }], cota_tva: 21, moneda: 'RON', versiune: 1 }); await ok(p.ana, `oferte/${o.id}/trimite`); await ok(p.ana, `oferte/${o.id}/raspuns`, { rezultat: 'acceptata' });
+  const c = await una('comenzi', (await ok(p.ana, `cereri/${id}/comanda`)).id); assert.equal(c.id, fisa.id); assert.match(c.numar, /^CMD-/); assert.equal(c.necesar_aprovizionare.length, 2);
+  const { comparaMateriale, materialeEstimate, materialeNecesar } = await import('../lib/comercial.ts'), r = comparaMateriale(materialeEstimate(await toate('estimari', `comanda_id="${c.id}"`), await toate('estimari_articole', `comanda_id="${c.id}"`)), materialeNecesar(c.necesar_aprovizionare));
+  assert.deepEqual(r.map(x => [x.nume, x.estimat, x.comandat, x.diferenta]), [['Forex', 6, 5, -1], ['Vinil', 2, null, null], ['LED', null, 9, null]]);
+});
+test('prețurile pe articol le văd numai vânzările și directorul de producție, iar suma lor este valoarea comenzii', async () => {
+  const c = await comanda(10), a = c.articol; await refuz(403, p.paul, `comenzi/${c.id}/preturi`, { linii: [{ id: a.id, pret: 5 }] }); await refuz(400, p.ana, `comenzi/${c.id}/preturi`, { linii: [{ id: a.id, pret: -5 }] });
+  await ok(p.ana, `comenzi/${c.id}/preturi`, { moneda: 'EUR', linii: [{ id: a.id, pret: 12.345678 }] }); let x = await una('comenzi', c.id); assert.equal(x.valoare_totala, 123.46); assert.equal(x.moneda_valoare_totala, 'EUR');
+  assert.equal((await p.paul.pb.collection('comenzi_articole').getOne(a.id)).pret_unitar, undefined); assert.equal((await p.sef.pb.collection('comenzi_articole').getOne(a.id)).pret_unitar, 12.345678);
+  const act = await una('comenzi_articole', a.id); await ok(p.paul, `comenzi/${c.id}/articol`, { id: a.id, revizie: act.revizie, nume: act.nume, cantitate: 20, um: 'buc', pret_unitar: 1 }); x = await una('comenzi', c.id); assert.equal(x.valoare_totala, 246.91);
+  await refuz(403, p.dora, `comenzi/${c.id}/postcalcul-cere`); await ok(p.ana, `comenzi/${c.id}/postcalcul-cere`); x = await una('comenzi', c.id); assert.equal(x.postcalcul_cerut_de, p.ana.id); assert.ok((await toate('notificari', `user_id="${p.sef.id}"`)).some(n => /Postcalcul cerut/.test(JSON.stringify(n)))); await ok(p.sef, `comenzi/${c.id}/postcalcul-cere`, { cere: false }); assert.equal((await una('comenzi', c.id)).postcalcul_cerut, false);
+});
+test('avizele au serie proprie, fără goluri și fără numere repetate', async () => {
+  const c = await comanda(10), l = n => ({ linii: [{ articol: c.articol.id, cantitate: n }] }), unu = await ok(p.sef, `comenzi/${c.id}/livrare`, { ...l(4), livrata: true, aviz: true, delegat: 'Ion', masina: 'B 1 X' }); assert.match(unu.aviz.numar, /^AV-\d{5}$/); const n = Number(unu.aviz.numar.slice(3));
+  const a = await una('avize', unu.aviz.id); assert.equal(a.linii[0].cantitate, 4); assert.equal(a.firma.nume, 'Firma Test'); assert.equal(a.client.nume, 'Client Fictiv'); assert.equal((await una('livrari', unu.id)).document, a.numar); await refuz(409, p.sef, `livrari/${unu.id}/aviz`);
+  const alte = await Promise.all([1, 1, 1].map(async x => (await ok(p.sef, `comenzi/${c.id}/livrare`, l(x))).id)), numere = (await Promise.all(alte.map(id => ok(p.ana, `livrari/${id}/aviz`)))).map(x => Number(x.numar.slice(3))); assert.deepEqual(numere.sort((x, y) => x - y), [n + 1, n + 2, n + 3]);
+  await refuz(400, p.ana, `avize/${a.id}/anuleaza`); await ok(p.ana, `avize/${a.id}/anuleaza`, { motiv: 'greșit' }); const nou = await ok(p.ana, `livrari/${unu.id}/aviz`); assert.equal(Number(nou.numar.slice(3)), n + 4); await ok(p.sef, `livrari/${unu.id}/anuleaza`, { motiv: 'retur' }); assert.equal((await una('avize', nou.id)).stare, 'anulat');
+  await k.db.collection('comenzi').update(c.id, { status: 'anulata' }); assert.doesNotMatch((await una('comenzi', c.id)).numar, /-A/, 'numărul cu avize nu se eliberează');
+});
 test('S9 comanda urgentă pornește fără estimare și primește costurile ulterior', async () => {
   const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [], deadline_tip: 'asap', deadline: '' })), o = await ok(p.ana, `cereri/${id}/oferta`);
   await ok(p.ana, `oferte/${o.id}/salveaza`, { linii: [{ id: 'x', nume: 'Urgent', cantitate: 1, um: 'buc', pret: 500 }], cota_tva: 21, moneda: 'RON', versiune: 1 }); await ok(p.ana, `oferte/${o.id}/trimite`); await ok(p.ana, `oferte/${o.id}/raspuns`, { rezultat: 'acceptata' });

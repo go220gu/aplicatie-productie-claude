@@ -19,10 +19,10 @@ test('S11 firma cu calendar și operator se configurează o singură dată, făr
   const s = (await k.db.collection('app_settings').getFullList())[0]; assert.equal(s.configurat, true); assert.deepEqual([...s.module].sort(), ['calendar', 'comenzi', 'operator']);
   assert.equal((await k.db.collection('global_tags').getFullList({ filter: 'tip="utilaj"' })).length, 2);
   assert.equal((await cere(bun)).s, 409);
-  assert.equal((await k.db.collection('comenzi').getFullList()).length, 4); assert.equal((await k.db.collection('cereri').getFullList({ filter: 'stare="feedback"' })).length, 1);
+  const comenzi = await k.db.collection('comenzi').getFullList(); assert.equal(comenzi.filter(c => c.status !== 'cerere').length, 4); assert.equal(comenzi.filter(c => c.status === 'cerere').length, 4); assert.ok(comenzi.every(c => c.status === 'cerere' ? !c.numar && c.cerere_ref : c.numar)); assert.equal((await k.db.collection('cereri').getFullList({ filter: 'stare="feedback"' })).length, 1);
 });
 test('„Ziua mea” arată fiecărui rol numai ce are de făcut', async () => {
-  const { sectiuniZi, preferinteZi, ordoneaza } = await import('../lib/ziuaMea.ts'), azi = new Date().toLocaleDateString('sv-SE'), toate = c => k.db.collection(c).getFullList({ requestKey: null });
+  const { sectiuniZi } = await import('../lib/ziuaMea.ts'), { preferinteAcasa, inOrdine } = await import('../lib/acasa.ts'), azi = new Date().toLocaleDateString('sv-SE'), toate = c => k.db.collection(c).getFullList({ requestKey: null });
   const [cereri, randuri, comenzi, articole, livrari, users, agenti] = await Promise.all(['cereri', 'cereri_departamente', 'comenzi', 'comenzi_articole', 'livrari', 'users', 'agenti_vanzari'].map(toate));
   const zi = (login, module = () => true) => { const u = users.find(x => x.login_name === login); return Object.fromEntries(sectiuniZi({ azi, eu: u.id, roluri: u.roluri, module, departamente: login === 'dan.matei' ? ['Print', 'CNC'] : [], agentiMei: agenti.filter(a => a.user_account === u.id).map(a => a.id), cereri, randuri, comenzi, articole, livrari, sarcini: [] }).map(s => [s.id, s.randuri])); };
   const ana = zi('ana.popa'), radu = zi('radu.stan'), dan = zi('dan.matei'), ioana = zi('ioana.dinu'), victor = zi('victor.lupu');
@@ -31,6 +31,6 @@ test('„Ziua mea” arată fiecărui rol numai ce are de făcut', async () => {
   assert.deepEqual(Object.keys(dan).sort(), ['lucru', 'sarcini']); assert.ok(dan.lucru.length >= 1); assert.ok(dan.lucru.some(l => l.nota === 'Restantă'), JSON.stringify(dan.lucru));
   assert.equal(victor.termene.length, 1); assert.equal(victor.intarziate.length, 1);
   const fara = zi('ana.popa', z => !['cereri', 'livrari'].includes(z)); for (const s of ['raspunsuri', 'reamintiri', 'livrari']) assert.equal(fara[s], undefined);
-  assert.deepEqual(preferinteZi({ zi: { ordine: ['sarcini', 'x', 'sarcini'], ascunse: 'z' } }), { ordine: ['sarcini'], ascunse: [] });
-  assert.equal(ordoneaza([{ id: 'bt' }, { id: 'sarcini' }], { ordine: ['sarcini'], ascunse: [] })[0].id, 'sarcini');
+  assert.deepEqual(preferinteAcasa({ zi: { ordine: ['sarcini', 'x', 'sarcini'], ascunse: 'z' }, target: { suma: -5 } }), { ordine: ['sarcini'], ascunse: [], adaugate: [], target: { suma: 0, moneda: 'RON', masura: 'livrate' } });
+  assert.deepEqual(inOrdine(['bt', 'sarcini'], ['sarcini']), ['sarcini', 'bt']);
 });

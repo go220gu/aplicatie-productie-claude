@@ -62,6 +62,10 @@ export function administrareInstalare(server) {
     if (!loc) throw eroare('Comanda nu are încă dosar.', 404);
     if (cale === 'dosar/fisier' && metoda === 'GET') return s.trimite(d.dosar, sub, d.birou, res);
     if (cale === 'dosar/fisier' && scrie) { const f = await primeste(req, '.incarcat'); try { return raspuns(res, 200, { nume: await s.primeste(d.dosar, sub, url.searchParams.get('nume'), d.birou, f) }); } finally { fs.rmSync(f, { force: true }); } }
+    if (['dosar/copiaza', 'dosar/sterge'].includes(cale) && scrie) {
+      const x = await corp(req, 200000), r = cale === 'dosar/copiaza' ? await s.copiaza(d.dosar, x.surse, x.catre || '', d.birou) : await s.stergeDin(d.dosar, x.surse, d.birou);
+      server.jurnal(`${cale === 'dosar/copiaza' ? 'Copiat' : 'Șters'} în dosarul ${d.c.numar || d.c.id}: ${r.join(', ').slice(0, 500)} (${d.u.login_name || d.u.id})`); return raspuns(res, 200, { ok: true, nume: r });
+    }
     throw eroare('Operație necunoscută.', 404);
   }
   async function stocare(req, res, raspuns, cale, metoda, scrie) {

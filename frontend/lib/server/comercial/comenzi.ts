@@ -1,5 +1,5 @@
 import type PocketBase from 'pocketbase';
-import { postcalcul, situatieLivrari, type Articol, type Consum, type Cost, type Livrare, type LinieLivrare } from '@/lib/comercial';
+import { bani, converteste, postcalcul, situatieLivrari, type Articol, type Consum, type Cost, type Livrare, type LinieLivrare } from '@/lib/comercial';
 import { anunta, are, cat, cere, data, eroare, idNou, idValid, jurnal, lista, peRand, persoaneCuRol, setari, text, trimite, type Actor, type Rand } from './nucleu';
 
 type Intrare = Record<string, unknown>;
@@ -20,14 +20,35 @@ export class Comenzi {
 
   // ——— Articole ———
   /** Comenzile scrise direct în fișă primesc articolele urmărite la BT și livrare, o singură dată. */
-  async articoleDinFisa(comanda: unknown) {
-    const c = await this.comanda(comanda);
+  async articoleDinFisa(comanda: unknown, i: Intrare = {}) {
+    const c = await this.comanda(comanda), preturi = are(this.actor, 'vanzari', 'productie') && Array.isArray(i.preturi) ? i.preturi : [], moneda = i.moneda === 'EUR' ? 'EUR' : 'RON';
     return peRand(`articole:${c.id}`, async () => {
-      const linii = (Array.isArray(c.elemente_oferta) ? c.elemente_oferta as Intrare[] : []).map(l => ({ nume: text(l.denumire || l.nume, 300), descriere: text(l.descriere, 5000), cantitate: Number(l.cantitate) || 0, um: text(l.um, 20) || 'buc' })).filter(l => l.nume && l.cantitate > 0);
+      const linii = (Array.isArray(c.elemente_oferta) ? c.elemente_oferta as Intrare[] : []).map((l, k) => ({ nume: text(l.denumire || l.nume, 300), descriere: text(l.descriere, 5000), cantitate: Number(l.cantitate) || 0, um: text(l.um, 20) || 'buc', ...(Number(preturi[k]) > 0 ? { pret_unitar: cat(preturi[k], 'Prețul'), moneda } : {}) })).filter(l => l.nume && l.cantitate > 0);
       if (!linii.length || (await this.toate('comenzi_articole', c.id)).length) return { create: 0 };
       const b = this.db.createBatch(); linii.slice(0, 95).forEach((l, k) => b.collection('comenzi_articole').create({ comanda: c.id, ordine: k + 1, ...l, etapa: 'de_facut', bt_necesar: true, bt_stare: 'de_trimis', bt_versiune: 0, revizie: 1 }));
-      await trimite(b); await this.sincronizeazaBt(c.id); return { create: linii.length };
+      await trimite(b); await this.sincronizeazaBt(c.id); if (preturi.length) await this.valoarea(c.id, moneda); return { create: linii.length };
     });
+  }
+  /** Prețurile pe articol: le scriu și le văd numai vânzările, directorul de producție și administratorul. */
+  async preturi(comanda: unknown, i: Intrare) {
+    this.rol('Prețurile se completează de vânzări sau de directorul de producție.', 'vanzari', 'productie'); const c = await this.comanda(comanda), moneda = i.moneda === 'EUR' ? 'EUR' : 'RON', linii = lista(i.linii).map(x => x as Intrare); if (!linii.length) throw eroare('Lipsesc prețurile.');
+    return peRand(`articole:${c.id}`, async () => {
+      const art = new Map((await this.toate('comenzi_articole', c.id)).map(a => [a.id, a])), b = this.db.createBatch(), scrise: string[] = [];
+      for (const l of linii.slice(0, 95)) { const a = art.get(cere(l.id, 'Articolul')); if (!a) throw eroare('Articolul nu aparține comenzii.'); const pret = Math.round(cat(l.pret || 0, 'Prețul') * 1e6) / 1e6; if (pret === Number(a.pret_unitar || 0) && moneda === (a.moneda || moneda)) continue; b.collection('comenzi_articole').update(a.id, { pret_unitar: pret, moneda, revizie: Number(a.revizie) + 1 }); scrise.push(`${a.nume}: ${pret} ${moneda}`); }
+      if (scrise.length) { jurnal(b, this.actor, 'comanda', c.id, 'pret', scrise.length > 3 ? `Prețuri modificate la ${scrise.length} articole` : 'Preț modificat', { dupa: scrise }); await trimite(b); await this.valoarea(c.id, moneda); } return { ok: true };
+    });
+  }
+  /** Când toate articolele au preț, valoarea comenzii este suma lor, fără TVA. */
+  private async valoarea(comanda: string, moneda: 'RON' | 'EUR') {
+    const art = (await this.toate('comenzi_articole', comanda)).filter(a => !a.exclus); if (!art.length || !art.every(a => Number(a.pret_unitar) > 0)) return;
+    const c = await this.comanda(comanda), curs = Number(c.curs_preferential) || Number(c.curs_la_data_comenzii) || (await setari(this.db)).curs; let suma = 0;
+    try { for (const a of art) suma += bani(converteste(Number(a.cantitate) * Number(a.pret_unitar), String(a.moneda || moneda), moneda, curs)); } catch { return; }
+    if (bani(suma) !== Number(c.valoare_totala) || c.moneda_valoare_totala !== moneda) await this.db.collection('comenzi').update(comanda, { valoare_totala: bani(suma), moneda_valoare_totala: moneda }, { requestKey: null });
+  }
+  async cerePostcalcul(comanda: unknown, i: Intrare) {
+    this.rol('Postcalculul se cere de vânzări sau de directorul de producție.', 'vanzari', 'productie'); const c = await this.comanda(comanda), da = i.cere !== false; if (!!c.postcalcul_cerut === da) return { ok: true };
+    const b = this.db.createBatch(); b.collection('comenzi').update(c.id, { postcalcul_cerut: da, postcalcul_cerut_de: da ? this.actor.id : null, postcalcul_cerut_la: da ? new Date().toISOString() : null }); jurnal(b, this.actor, 'comanda', c.id, 'postcalcul', da ? 'Postcalcul cerut' : 'Cererea de postcalcul a fost retrasă');
+    if (da) anunta(b, this.actor, await persoaneCuRol(this.db, 'productie'), `Postcalcul cerut pentru ${this.eticheta(c)}`, link(c.id)); await trimite(b); return { ok: true };
   }
   /** Fișa, calendarul și modul operator citesc lista din comandă; ea urmează articolele active. */
   private async oglindeste(comanda: string) {
@@ -51,13 +72,13 @@ export class Comenzi {
       b.collection('comenzi_articole').create({ comanda: c.id, ordine: Number(n?.ordine || 0) + 1, ...camp, etapa: 'de_facut', bt_necesar: necesar, bt_stare: necesar ? 'de_trimis' : 'nu_necesita', revizie: 1 });
       jurnal(b, this.actor, 'comanda', c.id, 'articol', `Articol adăugat: ${camp.nume}`);
     }
-    await trimite(b); await this.oglindeste(c.id); await this.sincronizeazaBt(c.id); return { ok: true };
+    await trimite(b); await this.oglindeste(c.id); await this.sincronizeazaBt(c.id); await this.valoarea(c.id, c.moneda_valoare_totala === 'EUR' ? 'EUR' : 'RON'); return { ok: true };
   }
   async exclude(id: unknown, i: Intrare) {
     this.rol('Articolele se modifică de vânzări sau producție.', 'vanzari', 'productie');
     const a = await this.una('comenzi_articole', id, 'Articolul'), s = situatieLivrari([a as unknown as Articol], await this.toate('livrari', String(a.comanda)) as unknown as Livrare[])[0];
     if (s && s.livrat + s.planificat > 0 && !a.exclus) throw eroare('Articolul are livrări. Anulează întâi livrările.', 409);
-    const b = this.db.createBatch(); b.collection('comenzi_articole').update(a.id, { exclus: !a.exclus, revizie: cat(i.revizie, 'Revizia') + 1 }); jurnal(b, this.actor, 'comanda', String(a.comanda), 'articol', `${a.exclus ? 'Reintrodus' : 'Scos din comandă'}: ${a.nume}`); await trimite(b); await this.oglindeste(String(a.comanda)); await this.sincronizeazaBt(String(a.comanda)); return { ok: true };
+    const b = this.db.createBatch(); b.collection('comenzi_articole').update(a.id, { exclus: !a.exclus, revizie: cat(i.revizie, 'Revizia') + 1 }); jurnal(b, this.actor, 'comanda', String(a.comanda), 'articol', `${a.exclus ? 'Reintrodus' : 'Scos din comandă'}: ${a.nume}`); await trimite(b); await this.oglindeste(String(a.comanda)); await this.sincronizeazaBt(String(a.comanda)); await this.valoarea(String(a.comanda), a.moneda === 'EUR' ? 'EUR' : 'RON'); return { ok: true };
   }
   async etapa(id: unknown, i: Intrare) {
     const a = await this.una('comenzi_articole', id, 'Articolul'), etapa = String(i.etapa); if (!['de_facut', 'in_lucru', 'gata'].includes(etapa)) throw eroare('Etapă necunoscută.');
@@ -106,11 +127,27 @@ export class Comenzi {
       const linii: LinieLivrare[] = lista(i.linii).map(x => x as Intrare).filter(x => x.cantitate !== '' && Number(x.cantitate) !== 0).map(x => ({ articol: cere(x.articol, 'Articolul'), cantitate: cat(x.cantitate, 'Cantitatea', { min: 0.000001 }) }));
       if (!linii.length) throw eroare('Completează cel puțin o cantitate.'); if (new Set(linii.map(l => l.articol)).size !== linii.length) throw eroare('Articol repetat.');
       for (const l of linii) { const x = s.find(y => y.articol === l.articol); if (!x) throw eroare('Articolul nu aparține comenzii.'); if (l.cantitate > x.disponibil + 1e-6) throw eroare(`${x.nume}: mai sunt disponibile ${x.disponibil} ${x.um}.`, 409); }
-      const livrata = i.livrata === true, b = this.db.createBatch(), acum = new Date().toISOString();
-      b.collection('livrari').create({ comanda: c.id, data: data(i.data) || acum, document: text(i.document), linii, stare: livrata ? 'livrata' : 'planificata', adresa: text(i.adresa, 500), destinatar: text(i.destinatar), nota: text(i.nota, 2000), autor: this.actor.id, livrata_la: livrata ? acum : null });
+      const livrata = i.livrata === true, b = this.db.createBatch(), id = idNou(), acum = new Date().toISOString();
+      b.collection('livrari').create({ id, comanda: c.id, data: data(i.data) || acum, document: text(i.document), linii, stare: livrata ? 'livrata' : 'planificata', adresa: text(i.adresa, 500), destinatar: text(i.destinatar), nota: text(i.nota, 2000), autor: this.actor.id, livrata_la: livrata ? acum : null });
       const descriere = linii.map(l => `${l.cantitate} × ${s.find(x => x.articol === l.articol)!.nume}`).join(', '); jurnal(b, this.actor, 'comanda', c.id, livrata ? 'livrat' : 'livrare_planificata', `${livrata ? 'Livrat' : 'Livrare planificată'}: ${descriere}`);
-      if (livrata) anunta(b, this.actor, await this.agent(c), `Livrat ${this.eticheta(c)}: ${descriere}`, link(c.id)); await trimite(b); await this.starea(c.id); return { ok: true };
+      if (livrata) anunta(b, this.actor, await this.agent(c), `Livrat ${this.eticheta(c)}: ${descriere}`, link(c.id)); await trimite(b); await this.starea(c.id); return { ok: true, id, ...(i.aviz === true ? { aviz: await this.aviz(id, i) } : {}) };
     });
+  }
+  // ——— Avize: serie proprie, continuă; un aviz anulat își păstrează numărul ———
+  async aviz(livrare: unknown, i: Intrare) {
+    this.rol('Nu ai drept de livrare.', 'vanzari', 'productie', 'productie_hala', 'aprovizionare'); const l = await this.una('livrari', livrare, 'Livrarea'); if (l.stare === 'anulata') throw eroare('Livrarea este anulată.', 409);
+    return peRand('avize', async () => {
+      if ((await this.db.collection('avize').getList(1, 1, { filter: this.db.filter('livrare={:l} && stare="emis"', { l: l.id }), requestKey: null })).totalItems) throw eroare('Livrarea are deja un aviz.', 409);
+      const c = await this.comanda(l.comanda), art = new Map((await this.toate('comenzi_articole', c.id)).map(a => [a.id, a])), s = (await this.db.collection('app_settings').getList(1, 1, { requestKey: null })).items[0], serie = { model: 'AV-{NR}', cifre: 5, start: 1, ...s?.serii?.avize }, prefix = String(serie.model).replace('{AN}', String(new Date().getFullYear())).replace('{NR}', '');
+      const vechi = await this.db.collection('avize').getFullList<Rand>({ filter: this.db.filter('numar~{:p}', { p: `${prefix}%` }), fields: 'numar', requestKey: null }), n = Math.max(Number(serie.start) - 1, ...vechi.map(x => String(x.numar)).filter(x => x.startsWith(prefix) && /^\d+$/.test(x.slice(prefix.length))).map(x => Number(x.slice(prefix.length)))) + 1, numar = prefix + String(n).padStart(Number(serie.cifre) || 5, '0');
+      const f = idValid(c.client_ref) ? await this.db.collection('clienti').getOne<Rand>(c.client_ref, { requestKey: null }).catch(() => null) : null, client = f ? { nume: f.nume, cui: f.CUI, adresa: f.adresa, contact: f.persoana_contact, telefon: f.telefon } : { nume: c.client }, id = idNou(), b = this.db.createBatch();
+      b.collection('avize').create({ id, numar, comanda: c.id, livrare: l.id, data: l.livrata_la || l.data || new Date().toISOString(), linii: (l.linii as LinieLivrare[]).map(x => { const a = art.get(x.articol); return { nume: a?.nume || 'Articol', descriere: a?.descriere || '', um: a?.um || 'buc', cantitate: x.cantitate }; }), firma: { ...s?.firma, nume: s?.nume_firma || '' }, client, adresa: text(i.adresa, 1000) || l.adresa, delegat: text(i.delegat), act: text(i.act, 100), masina: text(i.masina, 60), nota: text(i.nota_aviz, 2000) || l.nota, referinta: this.eticheta(c).slice(0, 200), stare: 'emis', autor: this.actor.id });
+      b.collection('livrari').update(l.id, { document: numar }); jurnal(b, this.actor, 'comanda', c.id, 'aviz', `Aviz ${numar} emis`); await trimite(b); return { id, numar };
+    });
+  }
+  async avizAnuleaza(id: unknown, i: Intrare) {
+    this.rol('Avizul se anulează de vânzări sau producție.', 'vanzari', 'productie'); const a = await this.una('avize', id, 'Avizul'), motiv = text(i.motiv, 500); if (a.stare !== 'emis') throw eroare('Avizul este deja anulat.', 409); if (!motiv) throw eroare('Scrie motivul anulării.');
+    const b = this.db.createBatch(); b.collection('avize').update(a.id, { stare: 'anulat', nota: [a.nota, `Anulat: ${motiv}`].filter(Boolean).join(' · ') }); if (idValid(a.livrare)) b.collection('livrari').update(a.livrare, { document: '' }); jurnal(b, this.actor, 'comanda', String(a.comanda), 'aviz', `Aviz ${a.numar} anulat: ${motiv}`); await trimite(b); return { ok: true };
   }
   async livrareActiune(id: unknown, actiune: string, i: Intrare) {
     this.rol('Nu ai drept de livrare.', 'vanzari', 'productie', 'productie_hala', 'aprovizionare');
@@ -118,7 +155,7 @@ export class Comenzi {
     return peRand(`livrari:${l.comanda}`, async () => {
       const x = await this.una('livrari', id, 'Livrarea'), c = await this.comanda(l.comanda), b = this.db.createBatch();
       if (actiune === 'confirma') { if (x.stare !== 'planificata') throw eroare('Livrarea nu mai este planificată.', 409); b.collection('livrari').update(x.id, { stare: 'livrata', livrata_la: new Date().toISOString(), destinatar: text(i.destinatar) || x.destinatar, document: text(i.document) || x.document }); jurnal(b, this.actor, 'comanda', c.id, 'livrat', 'Livrarea planificată a fost confirmată'); anunta(b, this.actor, await this.agent(c), `Livrat: ${this.eticheta(c)}`, link(c.id)); }
-      else { const motiv = text(i.motiv, 500); if (x.stare === 'anulata') throw eroare('Livrarea este deja anulată.', 409); if (x.stare === 'livrata') { this.rol('Numai producția poate anula o livrare efectuată.', 'productie'); if (!motiv) throw eroare('Scrie motivul anulării.'); } b.collection('livrari').update(x.id, { stare: 'anulata', nota: [x.nota, motiv].filter(Boolean).join(' · ') }); jurnal(b, this.actor, 'comanda', c.id, 'livrare_anulata', `Livrare anulată${motiv ? `: ${motiv}` : ''}`); }
+      else { const motiv = text(i.motiv, 500); if (x.stare === 'anulata') throw eroare('Livrarea este deja anulată.', 409); if (x.stare === 'livrata') { this.rol('Numai producția poate anula o livrare efectuată.', 'productie'); if (!motiv) throw eroare('Scrie motivul anulării.'); } for (const a of await this.db.collection('avize').getFullList<Rand>({ filter: this.db.filter('livrare={:l} && stare="emis"', { l: x.id }), requestKey: null })) b.collection('avize').update(a.id, { stare: 'anulat', nota: [a.nota, `Anulat odată cu livrarea${motiv ? `: ${motiv}` : ''}`].filter(Boolean).join(' · ') }); b.collection('livrari').update(x.id, { stare: 'anulata', nota: [x.nota, motiv].filter(Boolean).join(' · ') }); jurnal(b, this.actor, 'comanda', c.id, 'livrare_anulata', `Livrare anulată${motiv ? `: ${motiv}` : ''}`); }
       await trimite(b); await this.starea(c.id); return { ok: true };
     });
   }

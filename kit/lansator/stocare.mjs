@@ -212,6 +212,24 @@ export class Stocare {
     let n = `${baza}${ext}`; for (let i = 2; ocupate.has(n.toLowerCase()); i++) n = `${baza} (${i})${ext}`; // nimic nu se suprascrie
     await this.rclone(['copyto', fisier, this.tinta(l, d.cale, cale, n)], { timp: 60 * 60e3 }); this.oglindaDupa = 0; return n;
   }
+  /** Copierea rămâne în dosarul aceleiași comenzi și nu trece peste nimic: numele ocupat primește „(2)”. */
+  async copiaza(d, surse, catre, birou) {
+    catre = caleSigura(catre); const l = this.loc(d.loc); surse = this.alese(surse, birou); if (!birou && this.deBirou(catre)) throw eroare('Dosarul este rezervat biroului.', 403);
+    const ocupate = new Set((await this.lista(d, catre, true)).map(f => f.nume.toLowerCase())), nume = [];
+    for (const s of surse) {
+      if (`${catre}/`.startsWith(`${s}/`)) throw eroare('Un dosar nu poate fi copiat în el însuși.'); const f = await this.unul(l, d, s), m = f.IsDir ? [0, f.Name, ''] : f.Name.match(/^(.+?)(\.[^.]{1,8})?$/); let n = f.Name; for (let i = 2; ocupate.has(n.toLowerCase()); i++) n = `${m[1]} (${i})${m[2] || ''}`;
+      await this.rclone([f.IsDir ? 'copy' : 'copyto', this.tinta(l, d.cale, s), this.tinta(l, d.cale, catre, n), ...(f.IsDir ? ['--create-empty-src-dirs'] : [])], { timp: 60 * 60e3 }); ocupate.add(n.toLowerCase()); nume.push(n);
+    }
+    this.oglindaDupa = 0; return nume;
+  }
+  /** Dosarele din modelul firmei nu se șterg din fișă; altfel comanda ar rămâne fără structura de lucru. */
+  async stergeDin(d, surse, birou) {
+    const l = this.loc(d.loc); surse = this.alese(surse, birou); const fix = surse.find(s => this.config.sablon.dosare.some(x => `${x.nume.toLowerCase()}/`.startsWith(`${s.toLowerCase()}/`))); if (fix) throw eroare(`„${fix}” face parte din structura dosarului și nu se șterge. Poți șterge ce conține.`, 409);
+    for (const s of surse) { const f = await this.unul(l, d, s); await this.rclone([f.IsDir ? 'purge' : 'deletefile', this.tinta(l, d.cale, s)], { timp: 10 * 60e3 }); }
+    return surse;
+  }
+  alese(surse, birou) { const s = (Array.isArray(surse) ? surse : []).map(caleSigura).filter(Boolean); if (!s.length || s.length > 100) throw eroare('Alege cel puțin un fișier.'); if (!birou && s.some(x => this.deBirou(x))) throw eroare('Dosarul este rezervat biroului.', 403); return s; }
+  async unul(l, d, s) { const f = JSON.parse(await this.rclone(['lsjson', '--stat', this.tinta(l, d.cale, s)])); if (!f) throw eroare('Fișierul nu mai există.', 404); return { ...f, Name: s.split('/').pop() }; }
 
   // ---- Copia dosarelor în al doilea loc ----
   /** Trimite într-un singur sens fișierele noi și modificate. Nu șterge nimic și nu trece peste un fișier mai nou din copie. */

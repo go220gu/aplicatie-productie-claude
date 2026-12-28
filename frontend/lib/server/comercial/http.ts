@@ -29,10 +29,12 @@ export function creeazaRute(acces: Pick<typeof workflowServerAccess, 'authentica
         if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]());
       }
       if (zona === 'oferte') { const f: Record<string, () => Promise<unknown>> = { salveaza: () => cereri.salveazaOferta(id, i), trimite: () => cereri.trimiteOferta(id, i), raspuns: () => cereri.raspunsClient(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
-      if (zona === 'comenzi') { const f: Record<string, () => Promise<unknown>> = { articol: () => comenzi.articol(id, i), 'articole-din-fisa': () => comenzi.articoleDinFisa(id), livrare: () => comenzi.livrare(id, i), consum: () => comenzi.consum(id, i), cost: () => comenzi.cost(id, i), termen: () => comenzi.termen(id, i), 'termen-decizie': () => comenzi.termenDecizie(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
+      if (zona === 'comenzi') { const f: Record<string, () => Promise<unknown>> = { articol: () => comenzi.articol(id, i), 'articole-din-fisa': () => comenzi.articoleDinFisa(id, i), preturi: () => comenzi.preturi(id, i), 'postcalcul-cere': () => comenzi.cerePostcalcul(id, i), livrare: () => comenzi.livrare(id, i), consum: () => comenzi.consum(id, i), cost: () => comenzi.cost(id, i), termen: () => comenzi.termen(id, i), 'termen-decizie': () => comenzi.termenDecizie(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
       if (zona === 'articole') { const f: Record<string, () => Promise<unknown>> = { exclude: () => comenzi.exclude(id, i), etapa: () => comenzi.etapa(id, i), bt: () => comenzi.btNou(id, i, fisier) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
       if (zona === 'bt' && actiune === 'decizie') return raspuns(await comenzi.btDecizie(id, i));
       if (zona === 'livrari' && ['confirma', 'anuleaza'].includes(actiune)) return raspuns(await comenzi.livrareActiune(id, actiune, i));
+      if (zona === 'livrari' && actiune === 'aviz') return raspuns(await comenzi.aviz(id, i));
+      if (zona === 'avize' && actiune === 'anuleaza') return raspuns(await comenzi.avizAnuleaza(id, i));
       if (zona === 'stoc' && id === 'scade') return raspuns(await comenzi.scade(i));
       if (zona === 'delegari') return raspuns(actiune === 'revoca' ? await comenzi.revoca(id) : await comenzi.delegare(i));
       throw eroare('Adresă necunoscută.', 404);

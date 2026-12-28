@@ -85,3 +85,21 @@ export function postcalcul(consumuri: readonly Consum[], costuri: readonly Cost[
 export const pretMediu = (randuri: readonly { cantitate: number; pret: number }[]) => { const c = randuri.reduce((s, r) => s + r.cantitate, 0); return c > 0 ? randuri.reduce((s, r) => s + r.cantitate * r.pret, 0) / c : 0; };
 export const formatBani = (n: number, moneda = 'RON') => `${new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${moneda === 'RON' ? 'lei' : moneda}`;
 export const formatCantitate = (n: number) => new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 3 }).format(n);
+
+type MaterialEstimat = { nume?: string; format?: string; um?: string; cantitate_necesara?: number | null };
+type EstimareAleasa = { articol_id: string; json_materiale?: MaterialEstimat[] | null; json_ambalare?: MaterialEstimat[] | null; setari_financiare?: { tiraj?: number } | null };
+export type RandNecesar = { nume?: string; format?: string; cantitate?: number; status?: string; furnizor?: string };
+export type RandMaterial = { cheie: string; nume: string; format: string; cantitate: number; articole: string[]; status?: string; furnizor?: string };
+const cheieMaterial = (nume: string, format: string) => `${nume.trim()}|${format.trim()}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const aduna = (randuri: RandMaterial[]) => { const r = new Map<string, RandMaterial>(); for (const x of randuri) { const y = r.get(x.cheie); if (!y) { r.set(x.cheie, { ...x }); continue; } y.cantitate = q(y.cantitate + x.cantitate); y.articole = [...new Set([...y.articole, ...x.articole])]; if (x.status === 'necomandat') y.status = x.status; } return [...r.values()]; };
+/** Materialele din varianta aleasă a fiecărui articol, aduse la cantitatea comandată și adunate pe toată comanda. */
+export const materialeEstimate = (estimari: readonly EstimareAleasa[], articole: readonly { id: string; nume?: string; tiraj?: number }[]) => aduna(estimari.flatMap(e => {
+  const a = articole.find(x => x.id === e.articol_id); if (!a) return []; const k = (a.tiraj || 1) / (e.setari_financiare?.tiraj || 1);
+  return [...(e.json_materiale || []), ...(e.json_ambalare || [])].filter(m => m.nume?.trim()).map(m => { const format = m.format || m.um || 'buc'; return { cheie: cheieMaterial(m.nume!, format), nume: m.nume!.trim(), format, cantitate: q((m.cantitate_necesara || 0) * k), articole: a.nume ? [a.nume] : [] }; });
+}));
+export const materialeNecesar = (necesar: unknown) => aduna((Array.isArray(necesar) ? necesar as RandNecesar[] : []).filter(m => m?.nume?.trim()).map(m => ({ cheie: cheieMaterial(m.nume!, m.format || 'buc'), nume: m.nume!.trim(), format: m.format || 'buc', cantitate: Number(m.cantitate) || 0, articole: [], status: m.status || 'necomandat', furnizor: m.furnizor || '' })));
+/** Ce s-a estimat față de ce a ajuns în necesarul pentru producție. */
+export function comparaMateriale(estimate: readonly RandMaterial[], comandate: readonly RandMaterial[]) {
+  const c = new Map(comandate.map(x => [x.cheie, x])), r = estimate.map(e => { const y = c.get(e.cheie); c.delete(e.cheie); return { cheie: e.cheie, nume: e.nume, format: e.format, estimat: e.cantitate, comandat: y?.cantitate ?? null, diferenta: y ? q(y.cantitate - e.cantitate) : null }; });
+  return [...r, ...[...c.values()].map(y => ({ cheie: y.cheie, nume: y.nume, format: y.format, estimat: null, comandat: y.cantitate, diferenta: null }))];
+}

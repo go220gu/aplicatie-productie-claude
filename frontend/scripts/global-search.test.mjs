@@ -10,7 +10,7 @@ function load(file, imports = {}) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: testModule, exports: testModule.exports, require: name => { assert(name in imports, name); return imports[name]; } });
   return testModule.exports;
 }
-const ui = load('lib/uiCustomization.ts'), search = load('lib/globalSearch.ts', { './uiCustomization': ui });
+const ui = load('lib/uiCustomization.ts'), search = load('lib/globalSearch.ts', { './uiCustomization': ui, './comercial': load('lib/comercial.ts') });
 const plain = value => JSON.parse(JSON.stringify(value));
 function fixture(fail = '') {
   const reads = [], rows = {
