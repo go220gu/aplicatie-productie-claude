@@ -2,7 +2,7 @@ import type { ProcurementRow, ProcurementReceiptState } from './procurementRecei
 import { procurementSummary } from './procurementReceipts';
 import type { ProcurementFlow } from './orderedMaterialFilters';
 export type InvoiceRef = { id: string; created: string };
-export type ExistingInvoice = InvoiceRef & { linkedCount: number; orders: string[]; materials: string[] };
+export type ExistingInvoice = InvoiceRef & { linkedCount: number; orders: string[]; materials: string[]; furnizor: string; numar: string; data: string; valoare: number; moneda: string; nota: string; verificata: boolean };
 export type OrderedMaterial = { key: string; orderId: string; orderNumber: string; client: string; orderTitle: string; orderStatus?: string; procurementFlow?: ProcurementFlow; row: ProcurementRow & { cod_produs?: string; furnizor?: string }; state?: ProcurementReceiptState; invoices: InvoiceRef[] };
 export const invoiceRowKey = (orderId: string, rowId: string) => `${orderId}:${rowId}`;
 export const isOrderedMaterial = (item: OrderedMaterial) => { const summary = procurementSummary(item.row, item.state); return !summary.complete && !summary.legacyStock && (item.row.status === 'comandat' || summary.ordered > 0 || summary.received > 0); };

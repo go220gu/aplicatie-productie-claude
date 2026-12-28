@@ -1,7 +1,7 @@
 import type PocketBase from 'pocketbase';
 
 export type StockAdjustment = {
-  operationId: string; materialId: string; formatId?: string; expected: number; value: number;
+  operationId: string; materialId: string; formatId?: string; expected: number; value: number; label?: string;
   patch?: { pret_unitar?: number; unitate_masura?: string; cod_produs?: string; categorie_id?: string };
 };
 const quantity = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -40,7 +40,7 @@ export async function adjustWarehouseStock(pb: PocketBase, input: StockAdjustmen
   if (quantity(Number(current[field]) || 0) !== quantity(input.expected)) throw Error('Stocul a fost schimbat între timp. Reîncarcă magazia și verifică noua cantitate înainte de ajustare.');
   const batch = pb.createBatch();
   batch.collection(collection).update(id, { ...input.patch, [`${field}+`]: delta });
-  batch.collection('stoc_miscari').create({ id: input.operationId, material_id: input.materialId, ...(input.formatId ? { format_id: input.formatId } : {}), tip: delta > 0 ? 'intrare' : 'iesire', cantitate: Math.abs(delta), user_id: actorId });
+  batch.collection('stoc_miscari').create({ id: input.operationId, material_id: input.materialId, ...(input.formatId ? { format_id: input.formatId } : {}), tip: delta > 0 ? 'intrare' : 'iesire', cantitate: Math.abs(delta), user_id: actorId, ...(input.label ? { lucrare: input.label } : {}) });
   try { await batch.send(); }
   catch (error) { const committed = await optionalMovement(); if (!committed) throw error; verifyMovement(committed); }
   return pb.collection(collection).getOne(id, { requestKey: null });

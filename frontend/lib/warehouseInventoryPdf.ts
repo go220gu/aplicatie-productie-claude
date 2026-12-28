@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 
 export type InventoryMaterial = { id: string; nume: string; unitate_masura: string; stock?: number };
-type Fonts = { regular: string; bold: string };
+export type Fonts = { regular: string; bold: string };
 type Input = { categoryName: string; materials: InventoryMaterial[]; baseUrl: string; date?: Date };
 let fontRequest: Promise<Fonts> | null = null;
 
@@ -11,7 +11,7 @@ function base64(buffer: ArrayBuffer) {
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(binary);
 }
-async function fonts(): Promise<Fonts> {
+export async function fonts(): Promise<Fonts> {
   if (!fontRequest) fontRequest = Promise.all(['Regular', 'Bold'].map(async style => {
     const response = await fetch(`/fonts/open-sans/OpenSans-${style}.ttf`);
     if (!response.ok) throw Error('Fonturile fișei nu au putut fi încărcate. Reîncearcă exportul.');
@@ -91,4 +91,24 @@ export async function exportWarehouseInventoryPdf(input: Input) {
   const doc = await buildWarehouseInventoryPdf(input, await fonts());
   const name = input.categoryName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '') || 'Categorie';
   doc.save(`Fisa_inventar_${name}.pdf`);
+}
+
+export type Eticheta = { id: string; nume: string; cod?: string; categorie?: string; detalii?: string };
+export const MARIMI_ETICHETE = { mare: { nume: 'Mari, 8 pe pagină (99 × 68 mm)', coloane: 2, randuri: 4 }, medie: { nume: 'Medii, 15 pe pagină (66 × 55 mm)', coloane: 3, randuri: 5 }, mica: { nume: 'Mici, 24 pe pagină (66 × 34 mm)', coloane: 3, randuri: 8 } } as const;
+/** Etichete de raft: codul deschide materialul la adresa la care lucrează firma. */
+export async function etichetePdf(etichete: Eticheta[], adresa: string, marime: keyof typeof MARIMI_ETICHETE, fontData: Fonts) {
+  if (!etichete.length) throw Error('Alege cel puțin un material.');
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', putOnlyUsedFonts: true }), { coloane, randuri } = MARIMI_ETICHETE[marime];
+  doc.addFileToVFS('E-R.ttf', fontData.regular); doc.addFont('E-R.ttf', 'E', 'normal'); doc.addFileToVFS('E-B.ttf', fontData.bold); doc.addFont('E-B.ttf', 'E', 'bold');
+  const mx = 6, my = 10, L = (210 - 2 * mx) / coloane, H = (297 - 2 * my) / randuri, lat = L > 80, qr = lat ? 44 : marime === 'medie' ? 30 : 26, p = 4;
+  for (const [i, e] of etichete.entries()) {
+    const loc = i % (coloane * randuri); if (i && !loc) doc.addPage();
+    const x = mx + (loc % coloane) * L, y = my + Math.floor(loc / coloane) * H;
+    doc.setDrawColor(203, 213, 225); doc.setLineWidth(.2); doc.rect(x, y, L, H);
+    const url = inventoryMaterialUrl(adresa, e.id); doc.addImage(await QRCode.toDataURL(url, { width: 480, margin: 1, errorCorrectionLevel: 'M' }), 'PNG', x + p, y + p, qr, qr); doc.link(x + p, y + p, qr, qr, { url });
+    const alaturi = marime !== 'medie', tx = alaturi ? x + p + qr + 3 : x + p, latime = alaturi ? L - qr - 2 * p - 3 : L - 2 * p; let ty = alaturi ? y + p + 4 : y + p + qr + 4.5;
+    const scrie = (t: string | undefined, marimeText: number, gros: boolean, randuriMax: number, culoare: [number, number, number]) => { if (!t) return; doc.setFont('E', gros ? 'bold' : 'normal'); doc.setFontSize(marimeText); doc.setTextColor(...culoare); const pas = marimeText * .42, r: string[] = doc.splitTextToSize(t, latime); const n = Math.min(r.length, randuriMax, Math.max(0, Math.floor((y + H - 2 - ty) / pas) + 1)); if (n < 1) return; if (n < r.length) r[n - 1] = r[n - 1].slice(0, -1).trimEnd() + '…'; doc.text(r.slice(0, n), tx, ty, { lineHeightFactor: 1.19 }); ty += n * pas + 1; };
+    scrie(e.nume, lat ? 14 : 9.5, true, lat ? 5 : 3, [15, 23, 42]); scrie(e.cod, lat ? 10 : 7.5, false, 1, [51, 65, 85]); scrie(e.categorie, lat ? 9 : 7, false, 2, [100, 116, 139]); if (marime !== 'mica') scrie(e.detalii, lat ? 9 : 7, false, 3, [100, 116, 139]);
+  }
+  return doc;
 }

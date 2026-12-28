@@ -5,6 +5,7 @@ import {
   type FormatLike,
 } from "@/lib/magazieFormate";
 
+import { pretFormat } from './magazie';
 import type { StockFormat, StockMaterial } from './estimateTypes';
 
 export type AprovMaterial = Omit<StockMaterial, 'moneda'> & { moneda?: string; cod_produs?: string };
@@ -68,13 +69,8 @@ export function buildFormatOptionsForAprov(
 }
 
 function formatExtra(f: FormatLike, material?: AprovMaterial) {
-  const pret = Number(f.pret_unitar);
-  const hasPret = Number.isFinite(pret) && pret > 0;
-  return {
-    hasPretInDb: hasPret,
-    pret_unitar: hasPret ? pret : undefined,
-    moneda: (f.moneda || material?.moneda || "EUR") as string,
-  };
+  const pret = pretFormat(material || {}, f);
+  return { hasPretInDb: !!pret, pret_unitar: pret?.pret, moneda: pret?.moneda || f.moneda || material?.moneda || "EUR" };
 }
 
 /** Preț din magazie pentru material + format (sau UM de bază). */
@@ -108,6 +104,8 @@ export function resolveFormatPriceForAprov(
     if (Number.isFinite(pret) && pret > 0) {
       return { pret, moneda: fmt.moneda || m.moneda || "EUR" };
     }
+    // Fără preț propriu, formatul costă cât unitatea de bază × cantitatea din format; numai pentru formatele materialului.
+    if (merged.includes(fmt)) { const calculat = pretFormat(m, fmt); if (calculat) return { pret: calculat.pret, moneda: calculat.moneda }; }
   }
 
   return null;

@@ -134,6 +134,7 @@ export function getFormatConversionUm(
 
 /** Etichetă unitate stoc format (plăci, role, buc...). */
 export function getFormatStockUnitLabel(formatNume: string): string {
+  if (/^rol/i.test(formatNume.trim())) return "role";
   if (parseDimensionsToSquareMeters(formatNume) != null) return "plăci";
   const f = normalizeFormatName(formatNume);
   if (f.includes("rola") || f === "rolă") return "role";

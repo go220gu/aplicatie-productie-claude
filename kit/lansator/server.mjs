@@ -38,7 +38,7 @@ export class Server {
   }
   schimbaDosar(date) { this.date = date; this.fisierProcese = path.join(date, 'procese.json'); this.jurnal.date = date; if (this.autoritate) this.autoritate = path.join(date, 'certificat', 'autoritate.crt'); }
   async asculta() {
-    const poarta = { inainte: (...a) => this.acces.inainte(...a), jurnal: this.jurnal, porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
+    const poarta = { inainte: (...a) => this.acces.inainte(...a), jurnal: this.jurnal, porturi: () => this.porturi, adresaPublica: () => this.acces.public, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
     this.http = http.createServer({ maxHeaderSize: 65536, requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
     await new Promise((ok, nu) => { this.http.once('error', nu); this.http.listen(this.config.port, () => ok()); });
     try {

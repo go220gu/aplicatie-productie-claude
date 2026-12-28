@@ -98,3 +98,10 @@ onRecordAfterUpdateSuccess((e) => {
   if (e.record.getString('stare') === 'trimisa' && e.record.original().getString('stare') !== 'trimisa') try { require(`${__hooks}/ajutor.js`).cursIstoric(e.app, { eveniment: 'oferta_trimisa', cerere: e.record.getString('cerere'), descriere: e.record.getString('numar'), autor: e.record.getString('autor') }); } catch (x) { console.error('curs istoric', x); }
   e.next();
 }, 'oferte');
+
+// Formatul adăugat unui material apare și în listele din estimare, necesar și aprovizionare.
+onRecordAfterCreateSuccess((e) => {
+  const id = e.record.getString('material_id');
+  if (id) try { const m = e.app.findRecordById('materiale', id), are = m.getStringSlice('formate_suportate'); if (!are.includes(e.record.id)) { m.set('formate_suportate', are.concat([e.record.id])); e.app.save(m); } } catch (_) { /* materialul a fost șters între timp */ }
+  e.next();
+}, 'formate');

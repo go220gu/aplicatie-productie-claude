@@ -24,8 +24,11 @@ export async function listProcurementInvoices(admin: PocketBase, actor: Warehous
   const rows = procurementRows(order.necesar_aprovizionare), records = await admin.collection('procurement_invoices').getFullList({ filter: admin.filter('links~{:id}', { id: orderId }), fields: 'id,links,created', requestKey: null });
   return Object.fromEntries(rows.map(row => [row.id, records.filter(record => Array.isArray(record.links) && record.links.some(link => invoiceRowKey(link.orderId, link.rowId) === invoiceRowKey(orderId, row.id))).map(record => ({ id: record.id, created: record.created }))]));
 }
-export async function saveProcurementInvoice(admin: PocketBase, actor: WarehouseActor, links: InvoiceLinks, file: Blob, operationId: string) {
-  await invoiceAccess(admin, actor, links, true);
+export async function saveProcurementInvoice(admin: PocketBase, actor: WarehouseActor, links: InvoiceLinks, file: Blob, operationId: string, details: Record<string, unknown> = {}) {
+  // Factura pozată la recepție poate fi legată de materiale mai târziu.
+  if (links.length) await invoiceAccess(admin, actor, links, true);
+  else if (!(await mobileProcurementAccess(admin, actor)).provisionEdit) throw new WorkflowIssueError('Ai nevoie de drept de editare în aprovizionare.', 403);
+  const metadata = invoiceDetails(details);
   await ensureProcurementInvoiceSchema(admin);
   if (!idValid(operationId) || file.size > 2500000 || !file.size || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new WorkflowIssueError('Folosește o imagine JPEG, PNG sau WebP de cel mult 2,5 MB.');
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -34,34 +37,52 @@ export async function saveProcurementInvoice(admin: PocketBase, actor: Warehouse
   const canonical = (value: InvoiceLinks) => JSON.stringify(canonicalLinks(value));
   try { const previous = await admin.collection('procurement_invoices').getOne(operationId); if (previous.actor !== actor.id || !includesLinks(previous.links, links)) throw new WorkflowIssueError('Identificator de factură deja folosit.',409); return { id: previous.id }; }
   catch (error) { if (Number((error as {status?:number}).status) !== 404) throw error; }
-  const form = new FormData(); form.set('id', operationId); form.set('actor', actor.id); form.set('links', canonical(links)); form.set('image', file, file.type === 'image/png' ? 'factura.png' : file.type === 'image/webp' ? 'factura.webp' : 'factura.jpg');
+  const form = new FormData(); form.set('id', operationId); form.set('actor', actor.id); form.set('links', canonical(links)); for (const [key, value] of Object.entries(metadata)) form.set(key, String(value)); form.set('image', file, file.type === 'image/png' ? 'factura.png' : file.type === 'image/webp' ? 'factura.webp' : 'factura.jpg');
   try { const record = await admin.collection('procurement_invoices').create(form); return { id: record.id }; }
   catch (error) { try { const previous = await admin.collection('procurement_invoices').getOne(operationId); if (previous.actor === actor.id && includesLinks(previous.links, links)) return { id: previous.id }; } catch { /* Report original failure. */ } throw error; }
 }
 
-export async function availableProcurementInvoices(admin: PocketBase, actor: WarehouseActor, page: number, search: string) {
+/** Datele completate de om pe factura pozată; imaginea și legăturile se schimbă separat. */
+function invoiceDetails(value: Record<string, unknown>) {
+  const result: Record<string, string | number | boolean> = {}, text = (key: string, max: number) => { if (value[key] === undefined) return; const v = String(value[key] ?? '').trim(); if (v.length > max) throw new WorkflowIssueError('Un câmp al facturii este prea lung.'); result[key] = v; };
+  text('furnizor', 200); text('numar', 80); text('nota', 1000); text('data', 10); text('moneda', 3);
+  if (result.data && !/^\d{4}-\d{2}-\d{2}$/.test(String(result.data))) throw new WorkflowIssueError('Data facturii este invalidă.');
+  if (result.moneda && !['RON', 'EUR'].includes(String(result.moneda))) throw new WorkflowIssueError('Moneda facturii este invalidă.');
+  if (value.valoare !== undefined) { const n = String(value.valoare).trim() ? Number(String(value.valoare).trim().replace(',', '.')) : 0; if (!Number.isFinite(n) || n < 0 || n > 1e10) throw new WorkflowIssueError('Valoarea facturii este invalidă.'); result.valoare = n; }
+  if (value.verificata !== undefined) result.verificata = value.verificata === true || value.verificata === 'true';
+  return result;
+}
+const invoiceFields = (r: Record<string, unknown>) => ({ furnizor: String(r.furnizor || ''), numar: String(r.numar || ''), data: String(r.data || ''), valoare: Number(r.valoare) || 0, moneda: String(r.moneda || ''), nota: String(r.nota || ''), verificata: !!r.verificata });
+export async function updateProcurementInvoice(admin: PocketBase, actor: WarehouseActor, id: string, details: Record<string, unknown>) {
+  if (!idValid(id)) throw new WorkflowIssueError('Factură invalidă.');
+  if (!(await mobileProcurementAccess(admin, actor)).provisionEdit) throw new WorkflowIssueError('Ai nevoie de drept de editare în aprovizionare.', 403);
+  const values = invoiceDetails(details), record = await admin.collection('procurement_invoices').getOne(id, { requestKey: null }).catch(error => { if (Number(error.status) === 404) throw new WorkflowIssueError('Factura nu mai există. Reîncarcă lista.', 404); throw error; });
+  for (const orderId of new Set(((record.links || []) as InvoiceLinks).map(link => link.orderId))) { try { await actor.client!.collection('comenzi').getOne(orderId, { fields: 'id', requestKey: null }); } catch { throw new WorkflowIssueError('Nu ai acces la toate comenzile acestei facturi.', 403); } }
+  return invoiceFields(await admin.collection('procurement_invoices').update(id, values, { requestKey: null }));
+}
+export async function availableProcurementInvoices(admin: PocketBase, actor: WarehouseActor, page: number, search: string, state = '') {
   const access = await mobileProcurementAccess(admin, actor);
-  if (!access.provisionEdit) throw new WorkflowIssueError('Ai nevoie de drept de editare în aprovizionare.',403);
+  if (!(state ? access.provisionView : access.provisionEdit)) throw new WorkflowIssueError('Ai nevoie de drept de editare în aprovizionare.',403);
   await ensureProcurementInvoiceSchema(admin);
   if (!Number.isInteger(page) || page < 1 || page > 10000 || search.length > 120) throw new WorkflowIssueError('Căutare invalidă.');
   let filter = 'image!=""';
   if (search.trim()) {
     const matches = await actor.client!.collection('comenzi').getList(1,100,{filter:admin.filter('ibee_id~{:q} || numar~{:q} || client~{:q} || titlu~{:q} || necesar_aprovizionare~{:q}',{q:search.trim()}),fields:'id',sort:'-updated',requestKey:null});
-    if (!matches.items.length) return {items:[] as ExistingInvoice[],hasMore:false};
-    filter += ' && ('+matches.items.map(order => admin.filter('links~{:id}',{id:order.id})).join(' || ')+')';
+    filter += ' && ('+[admin.filter('furnizor~{:q} || numar~{:q} || nota~{:q}',{q:search.trim()}),...matches.items.map(order => admin.filter('links~{:id}',{id:order.id}))].join(' || ')+')';
   }
-  const records = await admin.collection('procurement_invoices').getList(page,20,{filter,sort:'-created,-id',fields:'id,links,created',requestKey:null});
+  if (state === 'noi') filter += ' && verificata=false'; else if (state === 'verificate') filter += ' && verificata=true';
+  const records = await admin.collection('procurement_invoices').getList(page,20,{filter,sort:'-created,-id',fields:'id,links,created,furnizor,numar,data,valoare,moneda,nota,verificata',requestKey:null});
   const ids = [...new Set(records.items.flatMap(record => Array.isArray(record.links) ? (record.links as InvoiceLinks).map(link => link.orderId).filter(idValid) : []))];
   const orders = new Map<string,{label:string;rows:ReturnType<typeof procurementRows>}>();
   for (let index=0;index<ids.length;index+=60) {
     const batch = await actor.client!.collection('comenzi').getList(1,60,{filter:ids.slice(index,index+60).map(id => `id="${id}"`).join(' || '),fields:'id,ibee_id,numar,client,titlu,necesar_aprovizionare',requestKey:null});
-    for (const order of batch.items) orders.set(order.id,{label:[order.ibee_id?`#${order.ibee_id}`:'',order.client,order.titlu].filter(Boolean).join(' · '),rows:procurementRows(order.necesar_aprovizionare)});
+    for (const order of batch.items) orders.set(order.id,{label:[order.ibee_id||order.numar||'',order.client,order.titlu].filter(Boolean).join(' · '),rows:procurementRows(order.necesar_aprovizionare)});
   }
   const items: ExistingInvoice[] = [];
   for (const record of records.items) {
     const links = record.links as InvoiceLinks;
-    if (!Array.isArray(links) || !links.length || links.some(link => !orders.has(link.orderId))) continue;
-    items.push({id:record.id,created:record.created,linkedCount:links.length,orders:[...new Set(links.map(link => orders.get(link.orderId)!.label))],materials:[...new Set(links.map(link => orders.get(link.orderId)!.rows.find(row=>row.id===link.rowId)?.nume || 'Material indisponibil'))]});
+    if (links && !Array.isArray(links) || (links||[]).some(link => !orders.has(link.orderId))) continue;
+    items.push({...invoiceFields(record),id:record.id,created:record.created,linkedCount:(links||[]).length,orders:[...new Set((links||[]).map(link => orders.get(link.orderId)!.label))],materials:[...new Set((links||[]).map(link => orders.get(link.orderId)!.rows.find(row=>row.id===link.rowId)?.nume || 'Material indisponibil'))]});
   }
   return {items,hasMore:page<records.totalPages};
 }
@@ -72,7 +93,8 @@ export async function linkProcurementInvoice(admin: PocketBase, actor: Warehouse
   for(let attempt=0;attempt<4;attempt++) {
     const record = await admin.collection('procurement_invoices').getOne(invoiceId,{requestKey:null}).catch(error=>{if(Number(error.status)===404)throw new WorkflowIssueError('Factura nu mai există. Reîncarcă lista.',404);throw error;});
     if (!record.image) throw new WorkflowIssueError('Factura nu are o imagine disponibilă.',409);
-    if (!Array.isArray(record.links) || !record.links.length) throw new WorkflowIssueError('Legăturile facturii sunt invalide.',409);
+    record.links ||= [];
+    if (!Array.isArray(record.links)) throw new WorkflowIssueError('Legăturile facturii sunt invalide.',409);
     for (const orderId of new Set((record.links as InvoiceLinks).map(link=>link.orderId))) {
       try { await actor.client!.collection('comenzi').getOne(orderId,{fields:'id',requestKey:null}); }
       catch { throw new WorkflowIssueError('Nu ai acces la toate comenzile acestei facturi.',403); }
@@ -99,6 +121,7 @@ export async function readProcurementInvoice(admin: PocketBase, actor: Warehouse
   const access = await mobileProcurementAccess(admin, actor);
   if (!access.provisionView) throw new WorkflowIssueError('Nu ai acces la factură.', 403);
   let visible = false, allVisible = true;
+  record.links ||= []; if (!record.links.length) visible = true;
   for (const orderId of new Set((record.links as InvoiceLinks).map(link => link.orderId))) { try { await actor.client!.collection('comenzi').getOne(orderId, { fields: 'id', requestKey: null }); visible = true; } catch { allVisible = false; } }
   if (!visible) throw new WorkflowIssueError('Nu ai acces la comenzile facturii.',403);
   const token = await admin.files.getToken();
@@ -115,8 +138,8 @@ export async function deleteProcurementInvoice(admin: PocketBase, actor: Warehou
   if (!access.provisionEdit) throw new WorkflowIssueError('Nu ai drept de ștergere a facturilor.', 403);
   const record = await admin.collection('procurement_invoices').getOne(id).catch(error => { if (Number(error.status) === 404) return null; throw error; });
   if (!record) return { ok: true, alreadyDeleted: true };
-  const links = record.links as InvoiceLinks;
-  if (!Array.isArray(links) || !links.length) throw new WorkflowIssueError('Legăturile facturii sunt invalide. Cere verificarea unui administrator.', 409);
+  const links = (record.links || []) as InvoiceLinks;
+  if (!Array.isArray(links)) throw new WorkflowIssueError('Legăturile facturii sunt invalide. Cere verificarea unui administrator.', 409);
   for (const orderId of new Set(links.map(link => link.orderId))) {
     try { await actor.client!.collection('comenzi').getOne(orderId, {fields:'id',requestKey:null}); }
     catch { throw new WorkflowIssueError('Factura este asociată și unor comenzi la care nu ai acces. Nu a fost ștearsă.',403); }
