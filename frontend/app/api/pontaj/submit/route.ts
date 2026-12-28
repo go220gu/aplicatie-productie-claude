@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   userPb.autoCancellation(false);
   userPb.authStore.save(token, null as never);
   try {
-    await userPb.collection("users").authRefresh();
+    await userPb.collection("users").authRefresh({ headers: { "X-Craftelis-Server": "1" } });
   } catch {
     return NextResponse.json({ error: "Sesiune invalidă" }, { status: 401 });
   }

@@ -7,7 +7,7 @@ import { cont } from '@/lib/cont';
 import { mesajEroare } from '@/lib/apel';
 import { useDate } from '@/hooks/useDate';
 import { Avertizare, Buton, Camp, Card, Dialog, Eticheta, Intrare } from '@/components/ui/Baza';
-import { DeCopiat, Pasi } from '@/components/instalare/comun';
+import { DeCopiat, Pasi, Site } from '@/components/instalare/comun';
 
 /** Al doilea pas la autentificare: un cod din telefon. Funcționează și fără internet. */
 export default function DoiPasi({ id, nume, activ }: { id: string; nume: string; activ: boolean }) {
@@ -23,7 +23,7 @@ export default function DoiPasi({ id, nume, activ }: { id: string; nume: string;
     {pas === 'parola' && <Dialog titlu="Pornești verificarea în doi pași" descriere="Întâi confirmă parola." onInchide={inchide} actiuni={<Buton type="submit" form="doi-pasi" fel="principal" ocupat={ocupat}>Continuă</Buton>}>{intrebare(() => void incepe())}</Dialog>}
     {pas === 'opreste' && <Dialog titlu="Oprești verificarea în doi pași?" descriere="Contul va fi protejat numai de parolă." onInchide={inchide} actiuni={<Buton type="submit" form="doi-pasi" fel="pericol" ocupat={ocupat}>Oprește</Buton>}>{intrebare(() => void opreste())}</Dialog>}
     {pas === 'scaneaza' && <Dialog titlu="Leagă telefonul" onInchide={inchide} actiuni={<Buton type="submit" form="doi-pasi" fel="principal" ocupat={ocupat} disabled={cod.replace(/\D/g, '').length !== 6}>Verifică și pornește</Buton>}><Avertizare ton="red">{eroare}</Avertizare><form id="doi-pasi" onSubmit={e => { e.preventDefault(); void confirma(); }}><Pasi>{[
-      <p key="1">Instalează pe telefon <b>Google Authenticator</b> sau <b>Microsoft Authenticator</b>, din App Store sau Google Play.</p>,
+      <p key="1">Instalează pe telefon <Site la="support.google.com/accounts/answer/1066447">Google Authenticator</Site> sau <Site la="www.microsoft.com/security/mobile-authenticator-app">Microsoft Authenticator</Site>, din App Store sau Google Play.</p>,
       <div key="2" className="space-y-2"><p>În aplicație apasă <b>+</b> și scanează codul:</p>{/* eslint-disable-next-line @next/next/no-img-element */}{qr && <img src={qr} alt="Cod QR pentru aplicația de autentificare" width={200} height={200} className="rounded-lg border border-slate-200"/>}<details><summary className="cursor-pointer text-xs text-slate-600">Nu poți scana?</summary><p className="my-1.5 text-xs text-slate-600">Alege introducerea manuală și scrie cheia, cu tipul „Time based”:</p><DeCopiat text={cheie.replace(/(.{4})(?=.)/g, '$1 ')}/></details></div>,
       <Camp key="3" nume="Scrie codul de 6 cifre afișat în telefon"><Intrare inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="max-w-44 font-mono text-lg tracking-widest" value={cod} onChange={e => setCod(e.target.value)}/></Camp>]}</Pasi></form></Dialog>}
     {pas === 'coduri' && <Dialog titlu="Păstrează codurile de rezervă" descriere="Fiecare înlocuiește o singură dată codul din telefon, dacă îl pierzi. Nu mai sunt afișate." onInchide={inchide} actiuni={<><Buton onClick={() => void navigator.clipboard?.writeText(coduri.join('\n'))}>Copiază</Buton><Buton fel="principal" onClick={inchide}>Le-am notat</Buton></>}><ul className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-4 font-mono text-sm">{coduri.map(k => <li key={k} className="select-all">{k}</li>)}</ul></Dialog>}

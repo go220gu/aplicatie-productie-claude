@@ -50,4 +50,9 @@ const folosesteCod = (app, r, brut) => {
   const a = amprenta(r.id, cod); if (cod.length !== 10 || !coduri.includes(a)) return false; r.set('doi_pasi_coduri', coduri.filter(x => x !== a)); app.saveNoValidate(r); return true;
 };
 const opreste = (app, r) => { r.set('doi_pasi', false); r.set('doi_pasi_cheie', ''); r.set('doi_pasi_coduri', []); r.set('doi_pasi_ultim', 0); app.saveNoValidate(r); };
-module.exports = { ALFABET, limiteaza, citeste, scrie, sterge, activ, trimite, codNou, verificaCod, totp, pasValid, folosesteCod, amprenta, opreste };
+// ---- Verificarea cerută de administrator ----
+const ceruta = (app) => { const x = citeste('verificare-ceruta'); if (x) return x.v; let v = ''; try { v = app.findRecordsByFilter('app_settings', 'id != ""', '', 1, 0)[0].getString('verificare_ceruta'); } catch (_) { /* bază nouă */ } scrie('verificare-ceruta', { v }, MINUT); return v; };
+const indeplineste = (v, u) => !v || (v === 'email' ? u.verified() : v === 'doi_pasi' ? u.getBool('doi_pasi') : u.verified() || u.getBool('doi_pasi'));
+/** E-mailul nu se cere cât timp aplicația nu poate trimite coduri; altfel nimeni nu ar mai putea intra. */
+const lipseste = (app, u) => { const v = ceruta(app); return !!v && !indeplineste(v, u) && !(v === 'email' && !activ(app)); };
+module.exports = { ceruta, indeplineste, lipseste, ALFABET, limiteaza, citeste, scrie, sterge, activ, trimite, codNou, verificaCod, totp, pasValid, folosesteCod, amprenta, opreste };

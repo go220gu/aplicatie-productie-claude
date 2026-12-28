@@ -56,6 +56,8 @@ export function creeazaPoarta({ jurnal, adresaRetea, porturi, administrare, sigu
       const iesire = { ...r.headers };
       for (const h of HOP) delete iesire[h];
       if (iesire.location) iesire.location = iesire.location.replace(new RegExp(`^https?://(127\\.0\\.0\\.1|localhost):${port}`), '') || '/';
+      // Browserul nu păstrează paginile: după instalare sau actualizare ar deschide una veche, care cere fișiere dispărute.
+      if (!baza && String(iesire['content-type']).startsWith('text/html')) iesire['cache-control'] = 'no-cache, must-revalidate';
       iesire['x-content-type-options'] = 'nosniff'; iesire['referrer-policy'] = 'same-origin'; iesire['x-frame-options'] ??= 'SAMEORIGIN';
       if (autentificare) { if (r.statusCode === 428) { /* parola este bună, urmează codul */ } else if (r.statusCode >= 400) esec(ip); else esecuri.delete(ip); }
       res.writeHead(r.statusCode, iesire);

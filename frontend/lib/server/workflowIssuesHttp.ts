@@ -20,8 +20,8 @@ async function authenticate(request: Request) {
   if (!token) throw new WorkflowIssueError('Autentificarea este necesară.', 401);
   const pb = client(); pb.authStore.save(token, null);
   let user: RecordModel;
-  try { user = (await pb.collection('users').authRefresh()).record; }
-  catch { throw new WorkflowIssueError('Sesiunea a expirat. Autentifică-te din nou.', 401); }
+  try { user = (await pb.collection('users').authRefresh({ headers: { 'X-Craftelis-Server': '1' } })).record; }
+  catch (e) { if ((e as { status?: number })?.status === 403) throw new WorkflowIssueError('Verifică întâi contul, din pagina Contul meu.', 403); throw new WorkflowIssueError('Sesiunea a expirat. Autentifică-te din nou.', 401); }
   return { id: user.id, client: pb };
 }
 const technicalAdministrator = createPocketBaseAdministrator({

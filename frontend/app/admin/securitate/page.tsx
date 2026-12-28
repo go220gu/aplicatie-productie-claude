@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,ShieldCheck} from 'lucide-react';
+import VerificareCeruta from '@/components/VerificareCeruta';
 import AdminAccountMail from '@/components/AdminAccountMail';
 import {DoiPasiEchipa} from '@/components/DoiPasi';
 import Sidebar from '@/components/Sidebar';
@@ -100,6 +101,7 @@ function SecuritySettings(){
     <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-indigo-700"><ArrowLeft size={16}/>Administrare</Link>
     <h1 className="flex items-center gap-3 text-2xl font-semibold"><ShieldCheck className="shrink-0 text-indigo-600"/>Securitate și autentificare</h1>
     <AdminAccountMail/>
+    <VerificareCeruta/>
     <DoiPasiEchipa/>
     {saved && <p role="status" className="rounded-xl bg-emerald-50 p-4">Configurația a fost salvată. Redeschide formularul de utilizatori pentru a vedea modificările.</p>}
     {error?<div role="alert" className={card}>{error} <button className="text-indigo-700" onClick={()=>{setError('');reload(n=>n+1);}}>Reîncearcă</button></div>:

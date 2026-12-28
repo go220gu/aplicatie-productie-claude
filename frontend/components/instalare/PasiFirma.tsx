@@ -5,6 +5,8 @@ import { MODULE } from '@/lib/module';
 import { TIPOLOGII } from '@/lib/comercial';
 import { compune, desface, exempluSerie, type Serie, type Serii, type TipSerie } from '@/lib/serii';
 import { Alegere, Avertizare, Buton, Camp, Intrare, Text } from '@/components/ui/Baza';
+import type { ContBancar } from '@/lib/firma';
+import ConturiBancare from './ConturiBancare';
 import { CardAlegere } from './comun';
 
 /** Pașii comuni primei porniri și reluării din Administrare. Fiecare primește valoarea și anunță schimbarea; salvarea o face pagina. */
@@ -20,8 +22,9 @@ export function PasLimba({ valoare, onSchimba }: { valoare: Limba; onSchimba: (l
 }
 
 export function PasDateFirma({ firma, onSchimba, sigla, onSigla }: { firma: DateFirma; onSchimba: (f: DateFirma) => void; sigla?: string; onSigla: (f: File | null) => void }) {
+  const [conturi, setConturi] = useState<ContBancar[]>(() => { try { return JSON.parse(firma.conturi || '[]'); } catch { return []; } });
   const c = (k: string) => ({ value: firma[k] || '', onChange: (e: { target: { value: string } }) => onSchimba({ ...firma, [k]: e.target.value }) });
-  return <><Titlu titlu="Datele firmei" text="Apar pe oferte și pe avize. Obligatoriu este numai numele; restul se poate completa mai târziu."/><div className="grid gap-4 sm:grid-cols-2"><Camp nume="Numele firmei" obligatoriu className="sm:col-span-2"><Intrare autoFocus {...c('nume')}/></Camp><Camp nume="CUI"><Intrare {...c('cui')}/></Camp><Camp nume="Registrul Comerțului"><Intrare {...c('reg_com')}/></Camp><Camp nume="Adresa" className="sm:col-span-2"><Intrare {...c('adresa')}/></Camp><Camp nume="Telefon"><Intrare {...c('telefon')}/></Camp><Camp nume="E-mail"><Intrare type="email" {...c('email')}/></Camp><Camp nume="Sigla" ajutor={`PNG, JPG sau SVG, cel mult 2 MB${sigla ? '. Alege un fișier numai ca să o înlocuiești pe cea de acum.' : ''}`} className="sm:col-span-2"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="text-sm" onChange={e => onSigla(e.target.files?.[0] || null)}/></Camp></div></>;
+  return <><Titlu titlu="Datele firmei" text="Apar pe oferte și pe avize. Obligatoriu este numai numele; restul se poate completa mai târziu."/><div className="grid gap-4 sm:grid-cols-2"><Camp nume="Numele firmei" obligatoriu className="sm:col-span-2"><Intrare autoFocus {...c('nume')}/></Camp><Camp nume="CUI"><Intrare {...c('cui')}/></Camp><Camp nume="Registrul Comerțului"><Intrare {...c('reg_com')}/></Camp><Camp nume="Adresa" className="sm:col-span-2"><Intrare {...c('adresa')}/></Camp><Camp nume="Telefon"><Intrare {...c('telefon')}/></Camp><Camp nume="E-mail"><Intrare type="email" {...c('email')}/></Camp><div className="sm:col-span-2"><ConturiBancare conturi={conturi} onSchimba={l => { setConturi(l); onSchimba({ ...firma, conturi: JSON.stringify(l) }); }}/></div><Camp nume="Sigla" ajutor={`PNG, JPG sau SVG, cel mult 2 MB${sigla ? '. Alege un fișier numai ca să o înlocuiești pe cea de acum.' : ''}`} className="sm:col-span-2"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="text-sm" onChange={e => onSigla(e.target.files?.[0] || null)}/></Camp></div></>;
 }
 
 export function PasModule({ module, onSchimba }: { module: string[]; onSchimba: (m: string[]) => void }) {

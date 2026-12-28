@@ -36,7 +36,7 @@ export async function authenticate(request: Request) {
   if (!token) throw new RequestError('Autentifică-te pentru a folosi cotațiile rapide.', 401);
   const pb = new PocketBase(envUrl()); pb.autoCancellation(false); pb.authStore.save(token, null);
   let user: RecordModel;
-  try { user = (await pb.collection('users').authRefresh()).record; }
+  try { user = (await pb.collection('users').authRefresh({ headers: { 'X-Craftelis-Server': '1' } })).record; }
   catch { throw new RequestError('Sesiunea a expirat. Autentifică-te din nou.', 401); }
   const roles = Array.isArray(user.roluri) && user.roluri.includes('admin') || user.username === 'admin' ? [] : await pb.collection('role_permissions').getFullList({ fields: 'role_id,role_name,permissions' });
   return { pb, user, access: quoteRoleAccess(user, roles) };

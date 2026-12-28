@@ -55,3 +55,16 @@ test('codurile greșite repetate blochează încercările', async () => {
   const { cheie } = (await post(boss, 'doi-pasi/incepe', { parola: PAROLA })).d; await post(boss, 'doi-pasi/confirma', { cod: totp(cheie) }); let s; for (let i = 0; i < 12; i++) s = await k.client().collection('users').authWithPassword('boss', PAROLA, { body: { identity: 'boss', password: PAROLA, cod: 'aaaaabbbbb' } }).catch(e => e.status); assert.equal(s, 429);
   assert.equal((await post(boss, 'doi-pasi/opreste', { parola: PAROLA })).s, 200); await k.client().collection('users').authWithPassword('boss', PAROLA);
 });
+
+test('verificarea obligatorie se pornește după contul administratorului și ține restul conturilor pe pagina contului', async () => {
+  const cere = (pb, o) => pb.send('/api/craftelis/cont/stare', { method: 'GET', requestKey: null, ...o }), lista = pb => pb.collection('clienti').getList(1, 1, { requestKey: null }).then(() => 200, e => e.status);
+  const nou = (await k.persoana('nou.coleg', ['vanzari'])).pb, id = nou.authStore.record.id, setari = (await boss.collection('app_settings').getList(1, 1)).items[0];
+  assert.equal((await post(nou, 'ceruta', { ceruta: 'oricare' })).s, 403); assert.equal((await post(boss, 'ceruta', { ceruta: 'doi_pasi' })).s, 400); assert.equal((await post(boss, 'ceruta', { ceruta: 'altceva' })).s, 400);
+  await boss.collection('app_settings').update(setari.id, { verificare_ceruta: 'doi_pasi' }); assert.equal((await k.db.collection('app_settings').getOne(setari.id)).verificare_ceruta, ''); assert.equal(await lista(nou), 200);
+  await k.db.collection('users').update(boss.authStore.record.id, { email: 'boss2@example.invalid', verified: true }); await boss.collection('users').authWithPassword('boss', PAROLA); assert.equal((await post(boss, 'ceruta', { ceruta: 'oricare' })).s, 200);
+  assert.equal((await cere(nou)).lipseste, true); assert.equal(await lista(nou), 403); assert.equal(await lista(boss), 200); assert.equal((await nou.collection('users').getOne(id)).id, id); await nou.collection('users').authRefresh();
+  await assert.rejects(nou.collection('users').getOne(boss.authStore.record.id)); await assert.rejects(nou.collection('users').authRefresh({ headers: { 'X-Craftelis-Server': '1' } }), e => e.status === 403);
+  await assert.rejects(nou.send('/api/batch', { method: 'POST', body: { requests: [{ method: 'POST', url: '/api/collections/clienti/records', body: { nume: 'X' } }] } }), e => e.status === 403);
+  const { cheie } = (await post(nou, 'doi-pasi/incepe', { parola: PAROLA })).d; assert.equal((await post(nou, 'doi-pasi/confirma', { cod: totp(cheie) })).s, 200); assert.equal((await cere(nou)).lipseste, false); assert.equal(await lista(nou), 200);
+  assert.equal((await post(boss, 'ceruta', { ceruta: '' })).s, 200);
+});

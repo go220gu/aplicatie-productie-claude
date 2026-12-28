@@ -7,7 +7,7 @@ import Sidebar from "@/components/Sidebar";
 import { useLanguage } from "@/context/LanguageContext";
 
 type ClientRecord = {
-  id: string; nume: string; cui: string; adresa: string; email: string; telefon: string; persoana_contact: string;
+  id: string; nume: string; cui: string; adresa: string; email: string; telefon: string; persoana_contact: string; agent?: string; cont_bancar?: string; nr_reg_com?: string; expand?: { agent?: { nume: string } };
   info_extra?: Record<string, unknown> | null;
 };
 
@@ -27,6 +27,10 @@ function ClientiContent() {
   const [editMode, setEditMode] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
 
+  const [cauta, setCauta] = useState(''), [cautat, setCautat] = useState(''), [total, setTotal] = useState(0), [agenti, setAgenti] = useState<{ id: string; nume: string; activ?: boolean }[]>([]);
+  useEffect(() => { const t = setTimeout(() => setCautat(cauta.trim()), 250); return () => clearTimeout(t); }, [cauta]);
+  useEffect(() => { let viu = true; pb.collection('agenti_vanzari').getFullList<{ id: string; nume: string; activ?: boolean }>({ sort: 'nume', requestKey: null }).then(l => { if (viu) setAgenti(l); }).catch(() => { /* lista rămâne goală */ }); return () => { viu = false; }; }, []);
+
   // Date formular
   const [formData, setFormData] = useState({
     nume: '',
@@ -34,7 +38,7 @@ function ClientiContent() {
     adresa: '',
     email: '',
     telefon: '',
-    persoana_contact: ''
+    persoana_contact: '', agent: '', cont_bancar: '', nr_reg_com: ''
   });
 
   // Gestionare campuri extra (JSON)
@@ -45,17 +49,17 @@ function ClientiContent() {
     const version = ++loadVersion.current;
     setLoading(true); setLoadError(false);
     try {
-      const res = await pb.collection('clienti').getList<ClientRecord>(1, 100, { sort: 'nume', signal, requestKey: null, ...(selectedClient ? { filter: pb.filter('id = {:id}', { id: selectedClient }) } : {}) });
-      if (!signal?.aborted && version === loadVersion.current) setClients(res.items);
+      const res = await pb.collection('clienti').getList<ClientRecord>(1, 100, { sort: 'nume', expand: 'agent', signal, requestKey: null, ...(selectedClient ? { filter: pb.filter('id = {:id}', { id: selectedClient }) } : cautat ? { filter: pb.filter('nume ~ {:q} || cui ~ {:q} || persoana_contact ~ {:q} || agent.nume ~ {:q}', { q: cautat }) } : {}) });
+      if (!signal?.aborted && version === loadVersion.current) { setClients(res.items); setTotal(res.totalItems); }
     } catch (e) { if (!signal?.aborted && version === loadVersion.current) { console.error(e); setClients([]); setLoadError(true); } }
     finally { if (!signal?.aborted && version === loadVersion.current) setLoading(false); }
-  }, [selectedClient]);
+  }, [selectedClient, cautat]);
 
   useEffect(() => { const controller = new AbortController(); void fetchClients(controller.signal); return () => controller.abort(); }, [fetchClients]);
 
   const handleOpenCreate = () => {
     setEditMode(false);
-    setFormData({ nume: '', cui: '', adresa: '', email: '', telefon: '', persoana_contact: '' });
+    setFormData({ nume: '', cui: '', adresa: '', email: '', telefon: '', persoana_contact: '', agent: '', cont_bancar: '', nr_reg_com: '' });
     setExtraFields([]);
     setShowForm(true);
   };
@@ -69,7 +73,7 @@ function ClientiContent() {
       adresa: c.adresa,
       email: c.email,
       telefon: c.telefon,
-      persoana_contact: c.persoana_contact
+      persoana_contact: c.persoana_contact, agent: c.agent || '', cont_bancar: c.cont_bancar || '', nr_reg_com: c.nr_reg_com || ''
     });
 
     // Parsam JSON-ul din info_extra in array pentru formular
@@ -131,6 +135,7 @@ function ClientiContent() {
             )}
         </div>
 
+        {!selectedClient && !showForm && <div className="mb-4 flex flex-wrap items-center gap-3"><input type="search" aria-label="Caută clienți" placeholder="Caută după nume, CUI, contact sau agent" value={cauta} onChange={e => setCauta(e.target.value)} className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-2.5 text-sm"/>{total > clients.length && <span className="text-sm text-slate-500">Primii {clients.length} din {total}. Caută pentru ceilalți.</span>}</div>}
         {selectedClient && !showForm && <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm text-indigo-800"><span>Client selectat din căutare</span><button type="button" onClick={() => router.push('/clienti')} className="font-semibold underline">Arată toți clienții</button></div>}
         {!showForm && loading && <div role="status" className="mb-4 text-sm text-slate-500">Se încarcă clienții…</div>}
         {!showForm && loadError && <div role="alert" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Clienții nu au putut fi încărcați. <button type="button" onClick={() => void fetchClients()} className="font-semibold underline">Reîncearcă</button></div>}
@@ -170,6 +175,14 @@ function ClientiContent() {
                             <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" 
                                 value={formData.adresa} onChange={e => setFormData({...formData, adresa: e.target.value})} />
                         </div>
+                        <label><span className="block text-xs font-bold text-slate-500 uppercase">Agent care se ocupă de client</span>
+                            <select className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" value={formData.agent} onChange={e => setFormData({...formData, agent: e.target.value})}><option value="">Nealocat</option>{agenti.filter(a => a.activ !== false || a.id === formData.agent).map(a => <option key={a.id} value={a.id}>{a.nume}</option>)}</select></label>
+                        <label><span className="block text-xs font-bold text-slate-500 uppercase">Nr. Registrul Comerțului (opțional)</span>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+                                value={formData.nr_reg_com} onChange={e => setFormData({...formData, nr_reg_com: e.target.value})} /></label>
+                        <label><span className="block text-xs font-bold text-slate-500 uppercase">Cont bancar (opțional)</span>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+                                value={formData.cont_bancar} onChange={e => setFormData({...formData, cont_bancar: e.target.value})} /></label>
                     </div>
 
                     {/* ZONA CAMPURI EXTRA / CUSTOM */}
@@ -206,6 +219,7 @@ function ClientiContent() {
                                 <button onClick={() => handleDelete(client.id)} className="text-red-500 hover:bg-red-50 p-1 rounded"><Trash2 size={16} aria-hidden="true"/></button>
                             </div>
                         </div>
+                        {client.expand?.agent?.nume && <p className="mb-1 text-xs font-semibold text-indigo-700">Agent: {client.expand.agent.nume}</p>}
                         {client.persoana_contact && <p className="text-sm text-slate-600">{client.persoana_contact}</p>}
                         {client.email && <p className="text-sm text-slate-500">{client.email}</p>}
                         {client.telefon && <p className="text-sm text-slate-500">{client.telefon}</p>}

@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
+import { conturiFirma } from '@/lib/firma';
 import { useParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
 import pb from '@/lib/pocketbase';
@@ -29,6 +30,6 @@ export default function OfertaTipar() {
       <table className="w-full border-collapse"><thead className="!bg-white"><tr className="border-b border-slate-900 text-left text-[8.5pt]"><th className="w-8 py-2">Nr.</th><th className="py-2">Denumire</th><th className="px-3 py-2 text-right">Cantitate</th><th className="px-3 py-2 text-right">Preț unitar</th><th className="py-2 text-right">Valoare</th></tr></thead><tbody>{o.linii.map((l, i) => <tr key={l.id} className="border-b border-slate-200 align-top"><td className="py-2">{i + 1}</td><td className="py-2"><p className="font-semibold">{l.nume}</p>{l.descriere && <p className="whitespace-pre-wrap text-[9pt] text-slate-600">{l.descriere}</p>}</td><td className="whitespace-nowrap px-3 py-2 text-right">{formatCantitate(l.cantitate)} {l.um}</td><td className="whitespace-nowrap px-3 py-2 text-right">{formatBani(l.pret, o.moneda)}</td><td className="whitespace-nowrap py-2 text-right">{formatBani(Math.round(l.cantitate * l.pret * 100) / 100, o.moneda)}</td></tr>)}</tbody></table>
       <div className="mt-4 ml-auto w-72 break-inside-avoid space-y-1"><p className="flex justify-between"><span>Total fără TVA</span><span>{formatBani(o.total_net, o.moneda)}</span></p><p className="flex justify-between"><span>TVA {formatCantitate(o.cota_tva)}%</span><span>{formatBani(o.total_tva, o.moneda)}</span></p><p className="flex justify-between border-t border-slate-900 pt-1 text-[12pt] font-bold"><span>Total</span><span>{formatBani(o.total_brut, o.moneda)}</span></p></div>
       {o.conditii && <section className="mt-8 break-inside-avoid"><p className="mb-1 font-bold">Condiții</p><p className="whitespace-pre-wrap text-[9.5pt]">{o.conditii}</p></section>}
-      <footer className="mt-10 break-inside-avoid text-[9.5pt]"><p>Întocmit: {date.autor?.nume_complet || date.autor?.name}</p>{firma.iban && <p className="mt-1 text-slate-600">IBAN {firma.iban}{firma.banca ? `, ${firma.banca}` : ''}</p>}</footer>
+      <footer className="mt-10 break-inside-avoid text-[9.5pt]"><p>Întocmit: {date.autor?.nume_complet || date.autor?.name}</p>{conturiFirma(firma).map(c => <p key={c.iban} className="mt-1 text-slate-600">Cont {c.moneda === 'RON' ? 'lei' : c.moneda}: {c.iban}{c.banca ? `, ${c.banca}` : ''}</p>)}</footer>
     </article></main>;
 }

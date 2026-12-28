@@ -6,6 +6,7 @@ import AppRecoveryPanel from './AppRecoveryPanel';
 export default function AppRecovery() {
   const [message, setMessage] = useState('');
   useEffect(() => {
+    (window as { __craftelis?: boolean }).__craftelis = true; try { sessionStorage.removeItem('craftelis-reluari'); } catch { /* fără stocare */ }
     let live = true, lastCheck = 0;
     const show = (event: Event) => setMessage((event as CustomEvent<string>).detail || 'Poți reîncărca aplicația sau repara sesiunea dacă pagina nu mai răspunde.');
     const stale = (event: Event) => { const value = event instanceof ErrorEvent ? event.message : (event as PromiseRejectionEvent).reason; if (isStaleApplicationError(value)) setMessage('O parte a interfeței nu mai corespunde versiunii publicate. Reîncarcă aplicația pentru a continua.'); };

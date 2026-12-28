@@ -48,11 +48,12 @@ function LoginContent() {
   // Identitatea firmei; o instalare nouă merge întâi la asistentul de configurare.
   useEffect(() => {
     let activ = true;
-    fetch('/api/identitate', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(date => {
-      if (!activ || !date) return;
+    const citeste = () => fetch('/api/identitate', { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw Error(); return r.json(); }).then(date => {
+      if (!activ) return;
       if (!date.configurat) return window.location.replace('/instalare');
       setFirma(date.firma); setAppLogo(date.sigla);
-    }).catch(() => {});
+    }).catch(() => { if (activ) setTimeout(citeste, 3000); });
+    void citeste();
     return () => { activ = false; };
   }, []);
 
@@ -206,7 +207,7 @@ function LoginContent() {
 // Aceasta rezolvă eroarea de build pe Vercel
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-400 font-bold">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-400 font-bold">Se încarcă…</div>}>
       <LoginContent />
     </Suspense>
   );

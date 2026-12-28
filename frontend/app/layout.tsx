@@ -27,6 +27,7 @@ import ProductionRevisionCenter from '@/components/ProductionRevisionCenter';
 import AppRecovery from '@/components/AppRecovery';
 import NotificationCenterProvider from '@/components/NotificationCenterProvider';
 import MobileDesktopControls from '@/components/MobileDesktopControls';
+import GardaVerificare from '@/components/GardaVerificare';
 import GardaHala from "@/components/GardaHala";
 
 export async function generateViewport(): Promise<Viewport> {
@@ -40,6 +41,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
 };
 
+// Dacă interfața nu pornește (browser deschis chiar când serverul se instalează sau un fișier lipsă), pagina se reia singură, de cel mult trei ori.
+const PORNIRE = `(function(){var k='craftelis-reluari',n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}function reia(){if(window.__craftelis||n>2)return;try{sessionStorage.setItem(k,n+1)}catch(e){return}location.reload()}addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&t.src)setTimeout(reia,1500)},true);setTimeout(reia,15000)})()`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -49,6 +53,7 @@ export default function RootLayout({
     <html lang="ro">
       {/* Am pastrat suppressHydrationWarning */}
       <body suppressHydrationWarning={true}>
+        <script dangerouslySetInnerHTML={{ __html: PORNIRE }}/>
         <AppRecovery />
         <Suspense fallback={null}><MobileDesktopControls /></Suspense>
        <Suspense fallback={null}>
@@ -69,6 +74,7 @@ export default function RootLayout({
           <MachineAlertsProvider>
           <UiCustomizationProvider>
           <GardaHala />
+          <GardaVerificare />
           <GlobalShortcuts />
           <CommandPalette />
           <WorkflowIssueLauncher />

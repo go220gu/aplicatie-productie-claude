@@ -1,6 +1,22 @@
 /// <reference path="../pb_data/types.d.ts" />
 // Contul propriu: adresa de e-mail verificată cu un cod, parola uitată și verificarea în doi pași.
-routerAdd('GET', '/api/craftelis/cont/stare', (e) => { e.response.header().set('Cache-Control', 'no-store'); return e.json(200, { email: require(`${__hooks}/cont.js`).activ(e.app) }); });
+routerAdd('GET', '/api/craftelis/cont/stare', (e) => { e.response.header().set('Cache-Control', 'no-store'); const c = require(`${__hooks}/cont.js`), u = e.auth && e.auth.collection().name === 'users' ? e.auth : null; return e.json(200, { email: c.activ(e.app), ceruta: u ? c.ceruta(e.app) : '', lipseste: !!u && c.lipseste(e.app, u) }); });
+
+// Verificarea obligatorie: o pornește administratorul al cărui cont o are deja, iar restul conturilor pot doar să se verifice.
+routerAdd('POST', '/api/craftelis/cont/ceruta', (e) => {
+  const c = require(`${__hooks}/cont.js`), v = String(e.requestInfo().body.ceruta || ''), u = e.app.findRecordById('users', e.auth.id); if (!require(`${__hooks}/ajutor.js`).are(e.auth, 'admin')) throw new ForbiddenError('Numai administratorul poate schimba regula.');
+  if (!['', 'email', 'doi_pasi', 'oricare'].includes(v)) throw new BadRequestError('Alege una dintre variante.'); if (v === 'email' && !c.activ(e.app)) throw new BadRequestError('Pornește întâi trimiterea de e-mailuri.'); if (!c.indeplineste(v, u)) throw new BadRequestError('Verifică întâi contul tău, apoi cere același lucru colegilor.');
+  const s = e.app.findRecordsByFilter('app_settings', 'id != ""', '', 1, 0)[0]; s.set('verificare_ceruta', v); e.app.save(s); c.sterge('verificare-ceruta');
+  e.app.save(new Record(e.app.findCollectionByNameOrId('jurnal'), { entitate: 'cont', entitate_id: u.id, actiune: 'verificare_ceruta', descriere: v ? `Verificare obligatorie: ${{ email: 'e-mail', doi_pasi: 'doi pași', oricare: 'e-mail sau doi pași' }[v]}` : 'Verificarea conturilor este opțională', actor: u.id, actor_nume: u.getString('name') }));
+  return e.json(200, { email: c.activ(e.app), ceruta: v, lipseste: false });
+}, $apis.requireAuth('users'));
+routerUse((e) => {
+  const u = e.auth; if (!u || u.collection().name !== 'users') return e.next();
+  const cale = e.request.url.path, server = !!e.request.header.get('X-Craftelis-Server') && cale.endsWith('/auth-refresh'); // rutele aplicației lucrează în numele colegului, deci cer și ele contul verificat
+  if (!cale.startsWith('/api/') || !server && /^\/api\/(craftelis\/cont\/(stare|email|email-cod|doi-pasi\/(incepe|confirma))$|health|realtime|files\/|collections\/users\/auth-)/.test(cale) || !server && cale === `/api/collections/users/records/${u.id}`) return e.next();
+  if (require(`${__hooks}/cont.js`).lipseste(e.app, u)) throw new ForbiddenError('Verifică întâi contul, din pagina Contul meu.'); return e.next();
+});
+onRecordUpdateRequest((e) => { if (!e.hasSuperuserAuth()) e.record.set('verificare_ceruta', e.record.original().getString('verificare_ceruta')); e.next(); }, 'app_settings');
 
 // Adresa devine a contului numai după ce codul primit pe ea este scris în aplicație.
 routerAdd('POST', '/api/craftelis/cont/email', (e) => {

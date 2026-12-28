@@ -47,9 +47,11 @@ async function instaleaza() {
   fs.writeFileSync(path.join(radacina, 'Craftelis.url'), `[InternetShortcut]\r\nURL=http://localhost:${c.port}/\r\nIconFile=${path.join(radacina, 'craftelis.ico')}\r\nIconIndex=0\r\n`);
   await porneste();
 }
+/** Prima deschidere a paginilor durează; o face instalatorul, nu omul care așteaptă în browser. */
+const incalzeste = async port => { for (const cale of ['/api/instalare', '/api/identitate', '/instalare', '/login']) for (let i = 0; i < 5; i++) { if (await fetch(`http://localhost:${port}${cale}`, { signal: AbortSignal.timeout(15e3) }).then(r => r.text().then(() => r.ok), () => false)) break; await dorme(1000); } };
 async function porneste() {
   cmd('schtasks', ['/Run', '/TN', SARCINA]);
-  for (let i = 0; i < 120; i++) { const c = config(), v = c && await viu(c.port); if (v?.pregatit) return; await dorme(1000); }
+  for (let i = 0; i < 120; i++) { const c = config(), v = c && await viu(c.port); if (v?.pregatit) return incalzeste(c.port); await dorme(1000); }
   throw Error(`The application did not start within two minutes. The log is in ${path.join(date, 'jurnale', 'craftelis.log')}`);
 }
 function pregateste() {

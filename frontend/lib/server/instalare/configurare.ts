@@ -1,3 +1,4 @@
+import { conturiFirma } from '../../firma';
 import { timingSafeEqual } from 'node:crypto';
 import type PocketBase from 'pocketbase';
 import { LOGIN_PATTERN } from '@/lib/loginIdentity';
@@ -35,7 +36,7 @@ export async function configureaza(db: PocketBase, d: Record<string, unknown>, s
     departamente.forEach((x, i) => b.collection('global_tags').create({ nume: x, tip: 'utilaj', culoare: CULORI[i % CULORI.length], activ: true }));
     b.collection('app_settings').update(setari.id, {
       nume_firma: nume, module: alese, configurat: true, limba: d.limba === 'en' ? 'en' : 'ro', serii: s.serii, ...(tipologii.length ? { tipologii } : {}), ramase, cota_tva: cat(d.tva ?? 21, 'Cota TVA', { max: 100 }), curs_eur: d.curs ? cat(d.curs, 'Cursul', { min: 0.0001, max: 1000 }) : 0, moneda_implicita: d.moneda === 'EUR' ? 'EUR' : 'RON',
-      firma: Object.fromEntries(['cui', 'reg_com', 'adresa', 'telefon', 'email', 'iban', 'banca', 'conditii'].map(k => [k, text(f[k], k === 'conditii' ? 5000 : 300)]).filter(([, v]) => v)), ...(sigla ? { logo: sigla } : {}),
+      firma: { ...Object.fromEntries(['cui', 'reg_com', 'adresa', 'telefon', 'email', 'conditii'].map(k => [k, text(f[k], k === 'conditii' ? 5000 : 300)]).filter(([, v]) => v)), conturi: conturiFirma(f) }, ...(sigla ? { logo: sigla } : {}),
     });
     b.collection('jurnal').create({ entitate: 'instalare', entitate_id: setari.id, actiune: 'configurata', descriere: `Configurare inițială pentru ${nume}`, actor_nume: numeAdmin });
     await b.send({ requestKey: null });

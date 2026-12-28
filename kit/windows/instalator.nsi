@@ -83,7 +83,8 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 Function Deschide
-  ExecShell "open" "$INSTDIR\Craftelis.url"
+  ; Prin Explorer, browserul pornește cu drepturile obișnuite ale utilizatorului, nu cu cele de administrator ale instalatorului.
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\Craftelis.url"'
 FunctionEnd
 
 Function un.onInit
