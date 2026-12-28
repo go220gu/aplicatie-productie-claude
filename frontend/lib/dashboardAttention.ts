@@ -34,7 +34,7 @@ export function dashboardAttentionLists(orders: AttentionOrder[], standalone: St
   const unique = [...new Map(orders.map(order => [order.id, order])).values()];
   const open = unique.filter(order => order.status !== 'livrat' && order.status !== 'anulata');
   for (const order of open) {
-    const row = { id: order.id, orderId: order.id, client: order.client || '', title: order.titlu || '', detail: order.ibee_id ? `#${order.ibee_id}` : '', date: dateKey(order.termen_limita) };
+    const row = { id: order.id, orderId: order.id, client: order.client || '', title: order.titlu || '', detail: order.ibee_id || order.numar ? `#${order.ibee_id || order.numar}` : '', date: dateKey(order.termen_limita) };
     if (order.status !== 'cotatie' && order.tip_deadline !== 'tbd' && row.date && row.date < today) lists.late.push(row);
     if (priceCodes.has(order.status || '')) lists.prices.push(row);
     if (!['oprit', 'in_curs', 'terminat'].includes(order.status_flux?.aprovizionare || '')) continue;

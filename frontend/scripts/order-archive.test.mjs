@@ -30,7 +30,7 @@ test('archive/search/pagination, native access rules and atomic reopen are verif
     const agent=await admin.collection('agenti_vanzari').create({nume:'Agent test',user_account:actor.id});
     await admin.collections.create({name:'workflow_statuses',type:'base',listRule:'',viewRule:'',fields:[{name:'slug',type:'text'},{name:'nume',type:'text'}]});
     const schema=await admin.collections.create({name:'comenzi',type:'base',listRule:'@request.auth.id!=""',viewRule:'@request.auth.id!=""',updateRule:'@request.auth.id!=""',fields:[
-      ...['status','titlu','client','ibee_id','descriere','manual_path','path_nas_print','prioritate','info_livrare','tip_deadline'].map(name=>({name,type:'text'})),
+      ...['status','titlu','client','ibee_id','numar','descriere','manual_path','path_nas_print','prioritate','info_livrare','tip_deadline'].map(name=>({name,type:'text'})),
       ...['tags_utilaje','tags_persoane','elemente_oferta'].map(name=>({name,type:'json'})),
       ...['arhivata_la','livrata_la','termen_limita'].map(name=>({name,type:'date'})),
       ...['in_productie','montaj','livrare_curier','este_ferma'].map(name=>({name,type:'bool'})),

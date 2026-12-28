@@ -46,7 +46,7 @@ export async function postponeOperatorTask(task: MachineOrder, key: string, mach
   const next = retry ? old : postponedPlan(old, standaloneId ? task : fresh as unknown as MachineOrder, machine, day);
   const envelope: AlertEnvelope = retry ? { ...retry, recipients } : {
     kind: "postponed", group: crypto.randomUUID(), machineId: machine.id, machineName: machine.nume, senderId: actor.id, recipients,
-    text: `${alertActorName(actor)} a împins ${standaloneId ? "taskul" : "comanda"} ${task.ibee_id ? `#${task.ibee_id} · ` : ""}${fresh.titlu || fresh.text || task.titlu || task.id} în ziua următoare, pe ${machine.nume}. Noua dată: ${machineDay(next.start)}.`,
+    text: `${alertActorName(actor)} a împins ${standaloneId ? "taskul" : "comanda"} ${task.ibee_id || task.numar ? `#${task.ibee_id || task.numar} · ` : ""}${fresh.titlu || fresh.text || task.titlu || task.id} în ziua următoare, pe ${machine.nume}. Noua dată: ${machineDay(next.start)}.`,
   };
   if (!retry) {
     const pending = { ...next, pending_postpone_alert: envelope };
@@ -77,7 +77,7 @@ export async function reportOperatorProblem(task: MachineOrder, key: string, mac
   // Store the problem even if settings or notification delivery are unavailable.
   const envelope: AlertEnvelope = retry || {
     kind: "problem", group: crypto.randomUUID(), machineId: machine.id, machineName: machine.nume, senderId: actor.id, recipients: [],
-    text: `${alertActorName(actor)} a raportat o problemă la ${machine.nume}, ${task._standaloneTaskId ? "taskul" : "comanda"} ${fresh.ibee_id ? `#${fresh.ibee_id} · ` : ""}${fresh.titlu || fresh.text || task.titlu || task.id}: ${change.problem_desc}`,
+    text: `${alertActorName(actor)} a raportat o problemă la ${machine.nume}, ${task._standaloneTaskId ? "taskul" : "comanda"} ${fresh.ibee_id || fresh.numar ? `#${fresh.ibee_id || fresh.numar} · ` : ""}${fresh.titlu || fresh.text || task.titlu || task.id}: ${change.problem_desc}`,
   };
   if (!retry) await pb.collection(collection).update(id, standaloneId ? standalonePlanPayload(fresh as unknown as StandaloneTaskRecord, { ...change, pending_problem_alert: envelope }) : {
     planificare_resurse: { ...fresh.planificare_resurse, [key]: { ...old, ...change, pending_problem_alert: envelope } },

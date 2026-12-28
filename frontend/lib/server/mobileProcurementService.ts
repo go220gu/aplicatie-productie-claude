@@ -58,7 +58,7 @@ export async function listOrderedMaterials(admin: PocketBase, actor: WarehouseAc
       if (state) { const identity = createHash('sha256').update('procurement:' + JSON.stringify([row.nume.trim().toLowerCase(), String(row.format || '').trim().toLowerCase()])).digest('hex'); state = { ...state, outdated: state.identity !== identity || !!stock && Number(object(stock.cursor).transferred) > 0 && object(stock.cursor).identity !== identity }; }
       if (row.status !== 'comandat' && row.status !== 'stoc' && !(state?.ordered || state?.received)) continue;
       const key = invoiceRowKey(order.id, row.id);
-      items.push({ key, orderId: order.id, orderNumber: String(order.ibee_id || ''), client: String(order.client || ''), orderTitle: String(order.titlu || ''), orderStatus: String(order.status || ''), procurementFlow: object(order.status_flux).aprovizionare as OrderedMaterial['procurementFlow'], row, state, invoices: invoices[key] || [] });
+      items.push({ key, orderId: order.id, orderNumber: String(order.ibee_id || order.numar || ''), client: String(order.client || ''), orderTitle: String(order.titlu || ''), orderStatus: String(order.status || ''), procurementFlow: object(order.status_flux).aprovizionare as OrderedMaterial['procurementFlow'], row, state, invoices: invoices[key] || [] });
     }
   }
   return { items, page: orders.page, pages: orders.totalPages, canReceive: access.provisionEdit && access.warehouseEdit, canInvoice: access.provisionEdit, invoiceError };

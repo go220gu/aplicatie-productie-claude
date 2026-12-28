@@ -46,7 +46,7 @@ export async function availableProcurementInvoices(admin: PocketBase, actor: War
   if (!Number.isInteger(page) || page < 1 || page > 10000 || search.length > 120) throw new WorkflowIssueError('Căutare invalidă.');
   let filter = 'image!=""';
   if (search.trim()) {
-    const matches = await actor.client!.collection('comenzi').getList(1,100,{filter:admin.filter('ibee_id~{:q} || client~{:q} || titlu~{:q} || necesar_aprovizionare~{:q}',{q:search.trim()}),fields:'id',sort:'-updated',requestKey:null});
+    const matches = await actor.client!.collection('comenzi').getList(1,100,{filter:admin.filter('ibee_id~{:q} || numar~{:q} || client~{:q} || titlu~{:q} || necesar_aprovizionare~{:q}',{q:search.trim()}),fields:'id',sort:'-updated',requestKey:null});
     if (!matches.items.length) return {items:[] as ExistingInvoice[],hasMore:false};
     filter += ' && ('+matches.items.map(order => admin.filter('links~{:id}',{id:order.id})).join(' || ')+')';
   }

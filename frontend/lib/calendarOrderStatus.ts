@@ -12,7 +12,7 @@ export async function calendarOrderInProduction(orderId?: string | null): Promis
     if (order.status === production.slug) return;
     const definition = statuses.find(row => row.slug === order.status), normalized = key(definition?.nume || order.status);
     if (['livrat', 'livrata', 'on_hold', 'onhold'].includes(normalized) || ['livrat','livrata','on_hold','onhold'].includes(key(order.status))) {
-      const label = definition?.nume || order.status, name = [order.ibee_id && `#${order.ibee_id}`, order.titlu].filter(Boolean).join(' · ') || order.id;
+      const label = definition?.nume || order.status, name = [(order.ibee_id || order.numar) && `#${order.ibee_id || order.numar}`, order.titlu].filter(Boolean).join(' · ') || order.id;
       if (!window.confirm(`Comanda ${name} are statusul „${label}”. Ești sigur că vrei să îl schimbi în „${production.nume || 'În producție'}”?`)) return;
     }
     const latest = await pb.collection('comenzi').getOne(orderId, { requestKey: null });

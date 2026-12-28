@@ -176,7 +176,7 @@ function ClientiContent() {
                                 value={formData.adresa} onChange={e => setFormData({...formData, adresa: e.target.value})} />
                         </div>
                         <label><span className="block text-xs font-bold text-slate-500 uppercase">Agent care se ocupă de client</span>
-                            <select className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" value={formData.agent} onChange={e => setFormData({...formData, agent: e.target.value})}><option value="">Nealocat</option>{agenti.filter(a => a.activ !== false || a.id === formData.agent).map(a => <option key={a.id} value={a.id}>{a.nume}</option>)}</select></label>
+                            <select className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition bg-white" value={formData.agent} onChange={e => setFormData({...formData, agent: e.target.value})}><option value="">Nealocat</option>{agenti.filter(a => a.activ !== false || a.id === formData.agent).map(a => <option key={a.id} value={a.id}>{a.nume}</option>)}</select></label>
                         <label><span className="block text-xs font-bold text-slate-500 uppercase">Nr. Registrul Comerțului (opțional)</span>
                             <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
                                 value={formData.nr_reg_com} onChange={e => setFormData({...formData, nr_reg_com: e.target.value})} /></label>

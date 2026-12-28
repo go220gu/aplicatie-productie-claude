@@ -13,7 +13,7 @@ routerAdd('POST', '/api/craftelis/cont/ceruta', (e) => {
 routerUse((e) => {
   const u = e.auth; if (!u || u.collection().name !== 'users') return e.next();
   const cale = e.request.url.path, server = !!e.request.header.get('X-Craftelis-Server') && cale.endsWith('/auth-refresh'); // rutele aplicației lucrează în numele colegului, deci cer și ele contul verificat
-  if (!cale.startsWith('/api/') || !server && /^\/api\/(craftelis\/cont\/(stare|email|email-cod|doi-pasi\/(incepe|confirma))$|health|realtime|files\/|collections\/users\/auth-)/.test(cale) || !server && cale === `/api/collections/users/records/${u.id}`) return e.next();
+  if (!cale.startsWith('/api/') || !server && /^\/api\/(craftelis\/cont\/(stare|email|email-cod|doi-pasi\/(incepe|confirma))$|health|realtime|files\/|collections\/users\/auth-)/.test(cale) || !server && cale === `/api/collections/users/records/${u.id}` || e.request.method === 'GET' && /^\/api\/collections\/(app_settings|role_permissions)\/records/.test(cale)) return e.next();
   if (require(`${__hooks}/cont.js`).lipseste(e.app, u)) throw new ForbiddenError('Verifică întâi contul, din pagina Contul meu.'); return e.next();
 });
 onRecordUpdateRequest((e) => { if (!e.hasSuperuserAuth()) e.record.set('verificare_ceruta', e.record.original().getString('verificare_ceruta')); e.next(); }, 'app_settings');

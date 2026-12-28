@@ -258,3 +258,6 @@ html[data-rail-wide] .ui-home-control { display: none; }
   [role="dialog"], .ui-login-card { animation: none; }
   .ui-dashboard-header { background: white; }
 }
+
+/* Cât timp contul trebuie verificat, rămân pe ecran numai pașii de verificare. */
+html[data-verificare] [data-ascuns-verificare]{display:none}

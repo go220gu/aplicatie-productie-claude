@@ -17,7 +17,7 @@ export default function MobileControls() {
 
   return (
     // AM SCOS "md:hidden" -> Acum apare si pe PC, si pe Mobil
-    <div className="ui-quick-actions fixed bottom-2 right-2 sm:bottom-6 sm:right-4 z-[9999] flex sm:flex-col items-center gap-1 sm:gap-3 opacity-100">
+    <div data-ascuns-verificare className="ui-quick-actions fixed bottom-2 right-2 sm:bottom-6 sm:right-4 z-[9999] flex sm:flex-col items-center gap-1 sm:gap-3 opacity-100">
       
       {/* 1. Clopoțel Notificări (Sus) */}
       <div className="shadow-xl rounded-full bg-white relative">

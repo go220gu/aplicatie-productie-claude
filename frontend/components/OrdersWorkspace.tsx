@@ -159,7 +159,7 @@ function getDefaultViews(): OrderListView[] {
 }
 
 const DEFAULT_COL_WIDTHS: Record<string, number> = {
-    plan: 30, ibee: 84, client: 180, titlu: 250, agent: 35, flux: 60, logistica: 70, utilaje: 150, echipa: 150, status: 110, prioritate: 80, deadline: 90, livrata_la: 115, aprov: 52, actiuni: 40
+    plan: 30, ibee: 118, client: 170, titlu: 235, agent: 35, flux: 60, logistica: 70, utilaje: 150, echipa: 145, status: 110, prioritate: 80, deadline: 90, livrata_la: 115, aprov: 52, actiuni: 40
 };
 
 const LIST_CONFIG_MOBILE_BREAKPOINT = 1024; // px: sub acest prag = mobil/tabletă
@@ -218,8 +218,8 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const hiddenCols = mobileConfig ? configMobile.hiddenCols : configDesktop.hiddenCols;
   const configuredWidths = mobileConfig ? configMobile.widths : configDesktop.widths;
   const colWidths = useMemo(() => {
-    if (!desktopOnPhone) return { ...configuredWidths, ibee: Math.max(78, Number(configuredWidths.ibee) || 0) };
-    const minimums: Record<string, number> = { plan: 30, ibee: 80, client: 220, titlu: 300, agent: 48, flux: 68, logistica: 96, utilaje: 160, echipa: 150, status: 110, prioritate: 96, deadline: 134, aprov: 96 };
+    if (!desktopOnPhone) return { ...configuredWidths, ibee: Math.max(116, Number(configuredWidths.ibee) || 0) };
+    const minimums: Record<string, number> = { plan: 30, ibee: 124, client: 220, titlu: 300, agent: 48, flux: 68, logistica: 96, utilaje: 160, echipa: 150, status: 110, prioritate: 96, deadline: 134, aprov: 96 };
     return Object.fromEntries(Object.entries(DEFAULT_COL_WIDTHS).map(([id, fallback]) => [id, Math.max(minimums[id] || fallback, Number(configuredWidths[id]) || fallback)]));
   }, [desktopOnPhone, configuredWidths]);
   const colWidthsRef = useRef(DEFAULT_COL_WIDTHS);
@@ -607,7 +607,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       const currentView = views.find(v => v.id === activeViewId) || views[0]; 
       if (!currentView) return []; 
       let list = comenzi.filter(c => applyRules(c, currentView.rules, currentUser));
-      if (searchTerm) { const lower = searchTerm.toLowerCase(); list = list.filter(c => { const basicMatch = (c.titlu && c.titlu.toLowerCase().includes(lower)) || (c.client && c.client.toLowerCase().includes(lower)) || (c.ibee_id && c.ibee_id.toLowerCase().includes(lower)); if (basicMatch) return true; if (deepSearch) { const descMatch = c.descriere && c.descriere.toLowerCase().includes(lower); const itemsMatch = c.elemente_oferta && Array.isArray(c.elemente_oferta) && c.elemente_oferta.some((el) => el.denumire && el.denumire.toLowerCase().includes(lower)); return descMatch || itemsMatch; } return false; }); }
+      if (searchTerm) { const lower = searchTerm.toLowerCase(); list = list.filter(c => { const basicMatch = (c.titlu && c.titlu.toLowerCase().includes(lower)) || (c.client && c.client.toLowerCase().includes(lower)) || [c.ibee_id, c.numar, c.expand?.cerere_ref?.numar].some(n => n && n.toLowerCase().includes(lower)); if (basicMatch) return true; if (deepSearch) { const descMatch = c.descriere && c.descriere.toLowerCase().includes(lower); const itemsMatch = c.elemente_oferta && Array.isArray(c.elemente_oferta) && c.elemente_oferta.some((el) => el.denumire && el.denumire.toLowerCase().includes(lower)); return descMatch || itemsMatch; } return false; }); }
       if (sortConfig.key === 'custom') { if (customOrder.length > 0) { const orderMap = new Map(customOrder.map((id, index) => [id, index])); list.sort((a, b) => { const indexA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999999; const indexB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999999; return indexA - indexB; }); } } else { list.sort((a, b) => { const valA = orderSortValue(a, sortConfig.key); const valB = orderSortValue(b, sortConfig.key); if (valA < valB) return sortConfig.dir === 'asc' ? -1 : 1; if (valA > valB) return sortConfig.dir === 'asc' ? 1 : -1; return 0; }); } return list;
   }, [comenzi, activeViewId, views, searchTerm, deepSearch, sortConfig, customOrder, currentUser,archiveData.serverMode]);
   

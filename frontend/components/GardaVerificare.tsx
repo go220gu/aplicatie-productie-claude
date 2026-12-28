@@ -14,6 +14,7 @@ export default function GardaVerificare() {
     const citeste = () => pb.send<StareCont>('/api/craftelis/cont/stare', { method: 'GET', cache: 'no-store', requestKey: null }).then(s => { if (viu) setLipsa(s.lipseste ? id : null); }).catch(() => { /* server oprit */ });
     void citeste(); window.addEventListener('focus', citeste); return () => { viu = false; window.removeEventListener('focus', citeste); };
   }, [id, cale]);
+  useEffect(() => { document.documentElement.toggleAttribute('data-verificare', !!id && lipsa === id); }, [id, lipsa]);
   useEffect(() => { if (muta) window.location.replace('/cont'); }, [muta]);
   return muta ? <div className="fixed inset-0 z-[300] grid place-items-center bg-slate-50 text-sm text-slate-500" role="status">Se deschide verificarea contului…</div> : null;
 }

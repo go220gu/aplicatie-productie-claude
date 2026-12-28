@@ -205,6 +205,6 @@ export function exportAprovizionarePdf(
     doc.text(formatAprovPret(aprovGrandTotal(rows), moneda), totalX, totalY);
   }
 
-  const fileName = `Aprovizionare_${stripDiacritics(String(cmd.ibee_id || cmd.id)).replace(/\s/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
+  const fileName = `Aprovizionare_${stripDiacritics(String(cmd.ibee_id || cmd.numar || cmd.id)).replace(/\s/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(fileName);
 }

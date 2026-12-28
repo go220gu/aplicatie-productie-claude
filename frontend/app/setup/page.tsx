@@ -82,7 +82,8 @@ export default function SetupPage() {
                                     </div>
                                     <p className="text-xs font-bold text-slate-700 mb-1">Cum se folosește?</p>
                                     <p className="text-[10px] text-slate-500">
-                                        Intră pe o comandă în iBee, apoi apasă iconița <span className="font-bold">(Puzzle)</span> din bara Chrome și selectează extensia noastră.
+                                        Intră pe o comandă în iBee, apoi apasă iconița <span className="font-bold">(Puzzle)</span> din bara Chrome și selectează extensia noastră. Prețurile, TVA-ul și moneda vin din iBee și rămân cele de acolo.
+                                        <br/><br/>Extensia descărcată de aici știe deja adresa <b>{typeof window === 'undefined' ? '' : window.location.origin}</b>. Dacă folosești altă adresă, clic dreapta pe extensie, <b>Options</b>. Ai versiunea veche? Șterge-o și instaleaz-o pe aceasta.
                                     </p>
                                 </div>
                             </div>

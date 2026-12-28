@@ -39,12 +39,12 @@ export function orderHistoryFilter(view:OrderListView,statuses:DeliveryStatus[],
     if(r.date_mode==='interval'&&r.custom_interval?.start&&r.custom_interval?.end){start=new Date(r.custom_interval.start);end=new Date(r.custom_interval.end);if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime()))add('id=""');else add(`termen_limita>=${quote(start.toISOString())} && termen_limita<=${quote(end.toISOString())}`);start=end=undefined;}
     if(start&&end)add(`termen_limita>=${quote(start.toISOString())} && termen_limita<${quote(end.toISOString())}`);
   }
-  const search=options.search?.trim();if(search){const fields=['titlu','client','ibee_id',...(options.deep?['descriere','elemente_oferta','manual_path','path_nas_print']:[])];add(any(fields.map(field=>`${field} ~ ${quote(search)}`)));}
+  const search=options.search?.trim();if(search){const fields=['titlu','client','ibee_id','numar',...(options.deep?['descriere','elemente_oferta','manual_path','path_nas_print']:[])];add(any(fields.map(field=>`${field} ~ ${quote(search)}`)));}
   return parts.map(part=>`(${part})`).join(' && ');
 }
 export function orderHistorySort(key:string,dir:'asc'|'desc',deliveryReady=true){
   const fields:Record<string,string>={created:'created',termen_limita:'termen_limita',livrata_la:'livrata_la',ibee_id:'ibee_id',client:'client',agent:'agent_vanzari_ref.nume',prioritate:'prioritate'};
-  return key==='custom'?(deliveryReady?'-livrata_la,-created,-id':'-created,-id'):`${dir==='desc'?'-':''}${key==='livrata_la'&&!deliveryReady?'created':fields[key]||'created'},-id`;
+  return key==='custom'?(deliveryReady?'-livrata_la,-created,-id':'-created,-id'):`${dir==='desc'?'-':''}${key==='livrata_la'&&!deliveryReady?'created':fields[key]||'created'}${key==='ibee_id'?`,${dir==='desc'?'-':''}numar`:''},-id`;
 }
 export async function archiveOrders(client:PocketBase,ids:string[],restore:boolean,statuses:DeliveryStatus[],progress?:(done:number,total:number)=>void){
   let done=0;const unique=[...new Set(ids)],identity=client.authStore.record?.id;

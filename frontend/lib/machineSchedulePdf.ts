@@ -36,7 +36,7 @@ export function exportMachineSchedulePdf({ machine, orders, names, day, mode }: 
         const state = machineStatus(machineHasProblem(task.plan) ? "problem" : task.plan.status);
         const carryover = machineCarryoverInfo(task, date);
         return [String(position + 1), pdfText([
-          task.order._standaloneTaskId ? "Task fara comanda" : `#${task.order.ibee_id || task.order.id}`,
+          task.order._standaloneTaskId ? "Task fara comanda" : `#${task.order.ibee_id || task.order.numar || task.order.id}`,
           task.order._standaloneTaskId ? "" : task.order.client || "", task.order.titlu || "",
         ].filter(Boolean).join("\n")), pdfText([
           carryover ? `${carryover.finished ? "Terminat cu intarziere" : "Reportata automat"}: ${carryover.days} zile. Ultima zi planificata: ${carryover.plannedEnd}.` : "",

@@ -1,4 +1,4 @@
-# Craftelis 1.4 – ghid de instalare
+# Craftelis 1.5 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Dezarhivează tot pachetul primit într-un dosar. Lângă instalator trebuie să rămână fișierul `Craftelis-harta-Romania-….harta`; instalatorul îl preia singur.
-2. Pornește `Craftelis-1.4.2-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.5.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -25,7 +25,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.4.2-linux-x64.tar.gz
+tar xzf Craftelis-1.5.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -43,10 +43,15 @@ Tot ce urmează se află în **Administrare, Găzduire și stocare**.
 - **Copia dosarelor de comenzi** trimite aceleași dosare și fișiere și într-un al doilea loc, de exemplu în Google Drive, la aproximativ 10 minute. Copierea merge într-un singur sens și nu șterge nimic; alegi ce subdosare se copiază. Se copiază comenzile în lucru și cele modificate în ultimele 30 de zile.
 - **Copiile datelor din aplicație** nu conțin fișierele din dosarele comenzilor. Ele pot fi trimise automat și într-unul sau mai multe dintre aceste locuri.
 
-Pentru un dosar pe server, scrie calea unuia nou, de exemplu `D:\Comenzi`: Craftelis îl creează și își reface singur accesul dacă îl partajezi mai târziu. La un dosar care exista deja, partajarea din Windows poate opri accesul aplicației. Îl redai o singură dată din Command Prompt pornit ca administrator, cu dosarul tău:
+Pentru un dosar pe server, scrie calea unuia nou, de exemplu `D:\Comenzi`, iar Craftelis îl creează.
+
+**Când partajezi dosarul din Windows** (Properties, Sharing, Share), adaugă în lista „Choose people to share with”, pe lângă colegi, și **LOCAL SERVICE**, cu **Read/Write**. Este contul sub care rulează Craftelis; fără el, aplicația nu mai poate citi dosarul.
+
+Craftelis încearcă să își refacă singur accesul. Dacă nu reușește, îl redai o singură dată din Command Prompt pornit ca administrator, cu dosarul tău:
 
 ```
-icacls "D:\Comenzi" /grant "*S-1-5-19:(OI)(CI)M" /T
+icacls "D:\Comenzi" /setowner "*S-1-5-19"
+icacls "D:\Comenzi" /grant "*S-1-5-19:(OI)(CI)M" /T /C
 ```
 
 Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Craftelis; în Explorer contează drepturile date pe NAS.
@@ -61,10 +66,11 @@ Căutarea găsește localități, străzi și multe firme, dar nu și numerele d
 
 ## E-mail și verificarea în doi pași
 
-Ambele sunt opționale și se află în **Administrare, Securitate și autentificare**.
+Se află în **Administrare, Securitate și autentificare**.
 
 - **E-mail pentru conturi**: conectezi un cont de e-mail al firmei, urmând pașii afișați. Colegii își verifică apoi adresa cu un cod, din **Contul meu**, și își pot schimba singuri parola uitată.
 - **Verificarea în doi pași**: fiecare coleg o pornește din **Contul meu**, cu o aplicație gratuită de coduri de pe telefon. Merge și fără internet. Dacă telefonul s-a pierdut, folosește un cod de rezervă sau administratorul o oprește.
+- **Verificarea obligatorie**: administratorul poate cere tuturor e-mail verificat, doi pași sau oricare dintre ele. Contul lui trebuie să respecte regula înainte să o pornească. Colegii care nu o îndeplinesc văd numai pagina **Contul meu** până termină verificarea.
 
 ## Acces din afara firmei
 

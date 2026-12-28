@@ -1137,7 +1137,7 @@ export default function CalendarPage() {
         data = {
           articole,
           observatii: String(cmd.descriere || "").trim(),
-          ibee: cmd.ibee_id,
+          ibee: cmd.ibee_id || cmd.numar,
           client: cmd.client,
           titlu: cmd.titlu,
         };

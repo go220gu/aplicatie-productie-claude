@@ -90,7 +90,7 @@ export function orderCopyPatch(field: CopyableField, value: unknown): Partial<Li
 export function orderSortValue(order: ListOrder, key: string): string | number {
   switch (key) {
     case 'agent': return order.expand?.agent_vanzari_ref?.nume || '';
-    case 'ibee_id': return parseInt(order.ibee_id, 10) || order.ibee_id || 0;
+    case 'ibee_id': return parseInt(order.ibee_id, 10) || order.ibee_id || order.numar || 0;
     case 'created':
     case 'client':
     case 'prioritate':

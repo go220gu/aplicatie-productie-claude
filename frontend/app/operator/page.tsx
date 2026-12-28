@@ -447,7 +447,7 @@ export default function OperatorInterface() {
                 data_finalizare: new Date().toISOString(),
                 titlu: task.titlu || '',
                 client: task.client || '',
-                ibee_id: task.ibee_id || '',
+                ibee_id: task.ibee_id || task.numar || '',
                 machine_key: machineKey,
             });
         } catch (err) {
@@ -492,7 +492,7 @@ export default function OperatorInterface() {
         catch (error) { alert(error instanceof Error ? error.message : "Mutarea nu a putut fi salvată."); }
         finally { postponeLock.current = false; setPostponingTask(null); await fetchTasks(); }
     };
-    const getFolderActiv = (cmd: OperatorTask) => { const prefix = cmd.este_ferma ? (safeText(cmd.ibee_id) || 'IBEE') : 'Cotatie'; return `${prefix}_${safeText(cmd.client)}_${safeText(cmd.titlu)}`; };
+    const getFolderActiv = (cmd: OperatorTask) => { const prefix = cmd.este_ferma ? (safeText(cmd.ibee_id || cmd.numar) || 'IBEE') : 'Cotatie'; return `${prefix}_${safeText(cmd.client)}_${safeText(cmd.titlu)}`; };
     const getDisplayPath = (task: OperatorTask) => { if (task._standaloneTaskId) return task.manual_path || ''; if (task.manual_path) return task.manual_path; if (task.path_nas) return task.path_nas; if (!nasRoot || !task.client) return ''; return `${nasRoot}\\${task.client}\\${getFolderActiv(task)}`; };
     const getDisplayPathPrint = (task: OperatorTask) => (task.path_nas_print || '').trim();
     // Ordinea din zi este la alegerea operatorului; zilele rămân cele stabilite de producție.

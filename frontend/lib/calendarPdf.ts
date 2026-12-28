@@ -55,7 +55,7 @@ function buildCellLines(entry: CalendarEntry): string[] {
     : CALENDAR_COLOR_LEGEND.find((i) => i.id === (entry.orderInProduction ? 'amber' : entry.color))?.label;
   if (legend && !entry.done) lines.push(legend.toUpperCase());
   if (cmd) {
-    if (cmd.ibee_id) lines.push(`#${cmd.ibee_id}`);
+    if (cmd.ibee_id || cmd.numar) lines.push(`#${cmd.ibee_id || cmd.numar}`);
     if (cmd.client) lines.push(String(cmd.client));
     if (cmd.titlu) lines.push(String(cmd.titlu));
   } else if (entry.text) {
