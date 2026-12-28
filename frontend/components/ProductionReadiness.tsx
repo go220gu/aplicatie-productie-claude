@@ -18,7 +18,7 @@ type Props = {
   productionPath: string; printPath: string; description: string; articleCount: number;
   flux: Record<string, string>; plans: unknown; onSection: (section: OrderSheetSection) => void;
 };
-const fluxLabels = [['aprobare_grafica', 'Grafică', 'Graphics'], ['proiectare', 'Proiectare', 'Design'], ['dtp', 'DTP', 'DTP'], ['aprovizionare', 'Aprovizionare', 'Procurement']] as const;
+const fluxLabels = [['aprobare_grafica', 'Client Service', 'Client Service'], ['proiectare', 'Proiectare', 'Design'], ['dtp', 'DTP', 'DTP'], ['aprovizionare', 'Aprovizionare', 'Procurement']] as const;
 const linkClass = 'text-xs font-semibold text-indigo-700 hover:underline';
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 p-3"><h3 className="mb-1.5 text-xs font-semibold text-slate-800">{title}</h3><div className="space-y-1.5 text-xs leading-relaxed text-slate-600">{children}</div></div>;

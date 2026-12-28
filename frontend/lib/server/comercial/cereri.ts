@@ -245,7 +245,7 @@ export class Cereri {
       const campuri = {
         numar, titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, agent_vanzari_ref: agent, descriere: c.detalii,
         status: 'noua', prioritate: c.deadline_tip === 'asap' ? 'urgenta' : 'normala', este_ferma: true, data_start: new Date().toISOString(), termen_limita: null, tip_deadline: 'tbd', termen_solicitat: faraTermen ? null : c.deadline || null, termen_solicitat_motiv: c.deadline ? `Termen cerut de client (${DEADLINE[String(c.deadline_tip) as keyof typeof DEADLINE]?.toLowerCase()})` : '',
-        valoare_totala: curenta ? curenta.total_net : 0, moneda_valoare_totala: curenta?.moneda || s.moneda, moneda: curenta?.moneda || s.moneda, curs_la_data_comenzii: Number(curenta?.curs) || s.curs || 0, cerere_ref: c.id, oferta_ref: curenta?.id || null, tags_utilaje: [], tags_persoane: [], planificare_resurse: {},
+        valoare_totala: curenta ? curenta.total_net : 0, valoare_cu_tva: curenta ? curenta.total_brut : 0, moneda_valoare_totala: curenta?.moneda || s.moneda, moneda: curenta?.moneda || s.moneda, curs_la_data_comenzii: Number(curenta?.curs) || s.curs || 0, cerere_ref: c.id, oferta_ref: curenta?.id || null, tags_utilaje: [], tags_persoane: [], planificare_resurse: {},
         status_flux: { aprobare_grafica: 'nepornit', proiectare: 'nepornit', dtp: 'nepornit', aprovizionare: (fisa?.status_flux as Record<string, string> | undefined)?.aprovizionare || 'nepornit' },
         elemente_oferta: linii.map((l, k) => ({ id: k + 1, denumire: l.nume, descriere: l.descriere || '', cantitate: l.cantitate, um: l.um })),
       };

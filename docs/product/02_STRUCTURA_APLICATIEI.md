@@ -7,7 +7,7 @@
 | Ziua mea | `/`, `/personal-tasks`, `/pontaj` | Vede priorități, blocaje, cereri de preluat și pontaj |
 | Comercial | `/clienti`, `/comenzi`, `/produse-standard`, `/cotatii-rapide` | Urmărește clientul, cererile și oferta acceptată, inclusiv comenzile importate |
 | Dosarul lucrării | `/comenzi/[id]`, `/comenzi/[id]/estimari` | Consultă articole, documente, versiuni, responsabilități și decizii |
-| Planificare | `/calendar`, `/productie` | DP stabilește intervalele și vede dependențele |
+| Planificare | `/calendar` | DP stabilește intervalele și vede dependențele |
 | Execuție | `/operator`, `/hala`, `/probleme` | Organizează execuția, raportează progres și incidente |
 | Materiale | `/aprovizionare`, `/magazie` | Urmărește cantitățile de la necesar la consum |
 | Teren | `/relevee`, `/transport` | Organizează măsurători, deplasări, livrări și montaj |

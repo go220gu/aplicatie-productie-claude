@@ -50,7 +50,7 @@ export default function AdminOperatorAlertsSettings() {
     <button type="button" disabled={readOnly || loading || saving || !users.length} className="rounded-lg bg-indigo-600 px-4 py-2 font-bold text-white disabled:opacity-50" onClick={async () => {
       setSaving(true); setError(""); setSaved(false);
       try {
-        // Always merge with fresh settings so print roots, Gantt access and order defaults survive.
+        // Always merge with fresh settings so print roots and order defaults survive.
         const settings = await pb.collection("app_settings").getList(1, 1, { fields: "id,comenzi_defaults", requestKey: null });
         const current = settings.items[0];
         const payload = { comenzi_defaults: withOperatorAlertRecipients(current?.comenzi_defaults, selected.filter((id) => users.some((user) => user.id === id))) };

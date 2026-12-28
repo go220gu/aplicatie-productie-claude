@@ -2,7 +2,7 @@
  * Script de diagnostic pentru câmpul Partener pe pagina iBee.
  * 
  * Cum folosești:
- * 1. Deschide o comandă iBee (ex: https://flashposm.ibee.ro/Order/42502)
+ * 1. Deschide o comandă iBee (ex: https://firma.ibee.ro/Order/1)
  * 2. Deschide DevTools: F12 sau click dreapta → Inspect → tab Console
  * 3. Copiază și lipește tot acest fișier în consolă, apoi apasă Enter
  * 4. Verifică rezultatele: vei vedea ce selectoare găsesc ce, și cum arată HTML-ul pentru Partener

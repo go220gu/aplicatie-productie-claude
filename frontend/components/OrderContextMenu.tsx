@@ -12,15 +12,14 @@ import { createPortal } from 'react-dom';
 import pb from '@/lib/pocketbase';
 import { sendFromRule, sendSmartNotification, sendStatusNotificationRules } from '@/lib/notifications';
 import { usePermissions } from '@/hooks/usePermissions';
-import { isOrderDelivered } from '@/lib/orderDelivery';
 import { syncCalendarChecks } from '@/lib/calendarDelivery';
 import { useActivity } from '@/hooks/useActivity';
 import { useLanguage } from '@/context/LanguageContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Settings, ChevronLeft, Play, Square, PauseCircle, PlusCircle, Copy, RefreshCw, Trash2, ListTodo, Package, Truck, SlidersHorizontal, FileText, ChevronDown } from 'lucide-react';
+import { Settings, ChevronLeft, Play, Square, PauseCircle, PlusCircle, ListTodo, Package, Truck, SlidersHorizontal, FileText, ChevronDown } from 'lucide-react';
 import FileManager from '@/app/comenzi/[id]/FileManager';
-import { activateMachineOnOrder, getMachinesNotInGantt, getMachinesOnOrder } from '@/lib/ganttOrderActions';
+import { departamenteNeprogramate, getMachinesOnOrder, programeazaDepartament } from '@/lib/planificareRapida';
 import { openWorkflowIssueForm } from '@/lib/workflowIssueLauncher';
 
 // --- DATEPICKER ---
@@ -29,7 +28,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import { ro } from 'date-fns/locale';
 registerLocale('ro', ro);
 
-export type MenuSource = 'dashboard' | 'gantt_order' | 'gantt_machine' | 'calendar' | 'calendar_machine' | 'orders';
+export type MenuSource = 'dashboard' | 'calendar' | 'calendar_machine' | 'orders';
 
 const LED_KEYS = [ 
     { key: 'aprobare_grafica', labelKey: 'flux_grafica' }, 
@@ -40,27 +39,13 @@ const LED_KEYS = [
 
 type MentionUser = { id: string; nume_complet?: string; name?: string; email?: string };
 type DeliveryPreview = Pick<ListOrder, 'client' | 'titlu'>;
-type MenuTarget = { orderId: string | null; machineKey?: string };
-type ContextAction = (...args:
-    | ['date', MenuTarget & { start: Date; end: Date }]
-    | ['progress', MenuTarget & { progress: number }]
-) => Promise<void>;
-
 interface ContextMenuProps {
     orderId: string | null;
-    machineKey?: string; 
     x: number;
     y: number;
     onClose: () => void;
     onUpdate?: () => void;
-    onContextAction?: ContextAction;
     source?: MenuSource;
-    inactiveMachines?: string[];
-    onActivateMachine?: (machine: string) => void;
-    onDeleteMachine?: (machineKey: string) => void;
-    // --- NOI ---
-    onSplitMachine?: (key: string) => void;
-    onReworkMachine?: (key: string) => void;
     isInSarcinileMele?: boolean;
     onToggleSarcinileMele?: () => void;
     onEditProduction?: (anchor: HTMLElement) => void;
@@ -87,7 +72,7 @@ const MenuSection = ({ id, title, children, defaultOpen = false, visible = true 
     ); 
 };
 
-export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, onUpdate, onContextAction, source = 'dashboard', inactiveMachines = [], onActivateMachine, onDeleteMachine, onSplitMachine, onReworkMachine, isInSarcinileMele, onToggleSarcinileMele, onEditProduction, onOpenOperationDetails }: ContextMenuProps) {
+export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, source = 'dashboard', isInSarcinileMele, onToggleSarcinileMele, onEditProduction, onOpenOperationDetails }: ContextMenuProps) {
     const { t, locale } = useLanguage();
     const issuesEnabled=useAppFeature('workflowIssues'), operationEditingEnabled=useAppFeature('calendarOperationEditing');
     const workflowMachinesEnabled = useAppFeature('operationDependencies');
@@ -131,11 +116,8 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const [moreActions, setMoreActions] = useState(false);
     const [visibleSections, setVisibleSections] = useState<Record<string, boolean>>({
         progress: false, 
-        time: true,
-        available_machines: true,
-        gantt_quick_machine: true,
+        programare: true,
         file_storage: true,
-        gantt_actions: true,
         tags: true,
         planning: true,
         logistics: true,
@@ -148,7 +130,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const [transportVehicleId, setTransportVehicleId] = useState<string>('');
     const [transportDate, setTransportDate] = useState<Date | null>(null);
     const [transportSaving, setTransportSaving] = useState(false);
-    const [activatingGanttMachine, setActivatingGanttMachine] = useState<string | null>(null);
+    const [seProgrameaza, setSeProgrameaza] = useState<string | null>(null);
     const router = useRouter();
 
     useEffect(() => {
@@ -224,16 +206,15 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
         setLoading(true);
         pb.collection('comenzi').getOne<ListOrder>(orderId, { requestKey: null }).then(order => {
             if (!active) return;
-            const plan = machineKey ? order.planificare_resurse?.[machineKey] : undefined;
             setOrderData(order);
-            setLocalProgress(Number((plan ? plan.progress : order.progres_manual) || 0));
+            setLocalProgress(Number(order.progres_manual || 0));
         }).catch(() => {
             if (active) setOrderData(null);
         }).finally(() => {
             if (active) setLoading(false);
         });
         return () => { active = false; };
-    }, [orderId, machineKey]);
+    }, [orderId]);
 
     useEffect(() => {
         async function fetchDeliveries() {
@@ -282,34 +263,25 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     };
 
     const handleCloseWithRefresh = () => { if (hasChanges && onUpdate) onUpdate(); onClose(); };
-    const handleDateChange = async (date: Date | null) => { if (isReadOnly || !orderData || !date) return; const offsetDate = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)); const isoString = offsetDate.toISOString(); if (onContextAction) { await onContextAction('date', { start: new Date(orderData.data_start), end: offsetDate, orderId, machineKey }); } else { await pb.collection('comenzi').update(orderId!, { termen_limita: isoString }); } setOrderData({ ...orderData, termen_limita: isoString }); setHasChanges(true); };
-    const handleActivate = (m: string) => { if (onActivateMachine && !isReadOnly) { onActivateMachine(m); setHasChanges(true); } };
-    const handleQuickGanttMachine = async (machineName: string) => {
+    const handleDateChange = async (date: Date | null) => { if (isReadOnly || !orderData || !date) return; const offsetDate = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)); const isoString = offsetDate.toISOString(); await pb.collection('comenzi').update(orderId!, { termen_limita: isoString }); setOrderData({ ...orderData, termen_limita: isoString }); setHasChanges(true); };
+    const programeaza = async (machineName: string) => {
         if (isReadOnly || !orderId) return;
-        setActivatingGanttMachine(machineName);
+        setSeProgrameaza(machineName);
         try {
-            if (onActivateMachine) {
-                onActivateMachine(machineName);
-                setHasChanges(true);
-            } else {
-                const { addedToProduction } = await activateMachineOnOrder(orderId, machineName);
-                const updated = await pb.collection('comenzi').getOne<ListOrder>(orderId, { requestKey: null });
-                setOrderData(updated);
-                setHasChanges(true);
-                if (addedToProduction) playDing();
-            }
+            const { addedToProduction } = await programeazaDepartament(orderId, machineName);
+            const updated = await pb.collection('comenzi').getOne<ListOrder>(orderId, { requestKey: null });
+            setOrderData(updated);
+            setHasChanges(true);
+            if (addedToProduction) playDing();
         } catch (e: unknown) {
-            const msg = e instanceof Error ? e.message : 'Nu s-a putut adăuga departamentul în Gantt.';
+            const msg = e instanceof Error ? e.message : 'Departamentul nu a putut fi programat.';
             alert(msg);
         } finally {
-            setActivatingGanttMachine(null);
+            setSeProgrameaza(null);
         }
     };
-    const handleDeleteCurrentMachine = () => { if (onDeleteMachine && machineKey && !isReadOnly) { if(confirm(t('confirm_remove_machine'))) { onDeleteMachine(machineKey); onClose(); } } };
-    const shiftTime = (days: number) => { if (isReadOnly || !orderData || !onContextAction) return; let start, end; if (machineKey) { const machine = orderData.planificare_resurse?.[machineKey]; if (!machine) return; start = new Date(machine.start); end = new Date(machine.end); } else { start = new Date(orderData.data_start); end = new Date(orderData.termen_limita); } const deltaMs = days * 24 * 60 * 60 * 1000; start.setTime(start.getTime() + deltaMs); end.setTime(end.getTime() + deltaMs); onContextAction('date', { start, end, orderId, machineKey }); setHasChanges(true); if(!machineKey) { setOrderData({...orderData, data_start: start.toISOString(), termen_limita: end.toISOString()}); } };
-    const extendTime = (days: number) => { if (isReadOnly || !orderData || !onContextAction) return; let start, end; if (machineKey) { const machine = orderData.planificare_resurse?.[machineKey]; if (!machine) return; start = new Date(machine.start); end = new Date(machine.end); } else { start = new Date(orderData.data_start); end = new Date(orderData.termen_limita); } const deltaMs = days * 24 * 60 * 60 * 1000; end.setTime(end.getTime() + deltaMs); onContextAction('date', { start, end, orderId, machineKey }); setHasChanges(true); if(!machineKey) { setOrderData({...orderData, termen_limita: end.toISOString()}); } };
     const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => { if(!isReadOnly) setLocalProgress(parseInt(e.target.value)); };
-    const commitProgress = async () => { if (isReadOnly || !orderData) return; if (onContextAction) await onContextAction('progress', { progress: localProgress, orderId, machineKey }); else if(!machineKey) await pb.collection('comenzi').update(orderId!, { progres_manual: localProgress }); setOrderData(prev => prev ? { ...prev, progres_manual: localProgress } : prev); setHasChanges(true); };
+    const commitProgress = async () => { if (isReadOnly || !orderData) return; await pb.collection('comenzi').update(orderId!, { progres_manual: localProgress }); setOrderData(prev => prev ? { ...prev, progres_manual: localProgress } : prev); setHasChanges(true); };
     const handleQuickMessage = async () => {
         if (!msg.trim() || !orderData) return;
         setIsSending(true);
@@ -383,7 +355,6 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     const updateField = async (f: 'status' | 'prioritate' | 'tip_deadline', v: string) => {
         if(isReadOnly) return; 
         const updates: Partial<ListOrder> = { [f]: v };
-        if (f === 'status' && (isOrderDelivered(v, statusList) || v === 'livrat_partial')) { updates.in_productie = false; }
         const prevStatus = orderData?.status;
         await pb.collection('comenzi').update(orderId!, updates); 
         setOrderData(prev => prev ? { ...prev, ...updates } : prev);
@@ -401,18 +372,15 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     };
     const cycleLed = async (key: string) => { if(isReadOnly || !orderData) return; const states = ['nepornit', 'in_curs', 'terminat', 'oprit']; const nextVal = states[(states.indexOf(orderData.status_flux?.[key] || 'nepornit') + 1) % states.length]; const newFlux = { ...orderData.status_flux, [key]: nextVal }; setOrderData(prev => prev ? { ...prev, status_flux: newFlux } : prev); await pb.collection('comenzi').update(orderId!, { status_flux: newFlux }); setHasChanges(true); };
     const getLedColor = (val: string) => { switch(val) { case 'terminat': return 'bg-green-500 border-green-600'; case 'in_curs': return 'bg-yellow-400 border-yellow-500'; case 'oprit': return 'bg-red-500 border-red-600'; default: return 'bg-slate-200 border-slate-300'; } };
-    const toggleGantt = async () => { if (!orderData) return; if (!orderData.in_productie) { if (orderData.tip_deadline === 'tbd' || (!orderData.termen_limita && orderData.tip_deadline !== 'in_transe')) { alert("" + t('cannot_plan_tbd')); return; } } const newVal = !orderData.in_productie; await pb.collection('comenzi').update(orderId!, { in_productie: newVal }); setOrderData({...orderData, in_productie: newVal}); setHasChanges(true); };
     const updateLogisticsType = async (type: string) => { if (isReadOnly || !orderData) return; const updates: Partial<ListOrder> = { montaj: false, livrare_curier: false }; if (type === 'montaj') updates.montaj = true; else if (type === 'curier') updates.livrare_curier = true; else if (type === 'ridicare') updates.info_livrare = 'RIDICARE'; else if (type === 'livrare' && orderData.info_livrare === 'RIDICARE') updates.info_livrare = ''; await pb.collection('comenzi').update(orderId!, updates); setOrderData({...orderData, ...updates}); setHasChanges(true); };
     const updateLogisticsDetails = async (text: string) => { if (isReadOnly || !orderData) return; const field = orderData.montaj ? 'info_montaj' : 'info_livrare'; await pb.collection('comenzi').update(orderId!, { [field]: text }); setOrderData({...orderData, [field]: text}); setHasChanges(true); };
     const currentLogisticsType = orderData?.montaj ? 'montaj' : orderData?.livrare_curier ? 'curier' : (orderData?.info_livrare === 'RIDICARE' ? 'ridicare' : 'livrare');
     const machinesOnOrder = orderData ? getMachinesOnOrder(orderData) : [];
-    const machinesNotInGantt = orderData ? getMachinesNotInGantt(orderData) : [];
+    const neprogramate = orderData ? departamenteNeprogramate(orderData) : [];
 
     if (!mounted || !orderId) return null;
     let left = x; let top = y;
-    const isMachine = !!machineKey;
-    const primarySections = isMachine ? ['progress', 'time', 'planning'] : source === 'calendar_machine' ? ['file_storage'] : ['planning', 'file_storage', 'progress'];
-    const showMoveControls = (source === 'gantt_order' || source === 'gantt_machine') && !isReadOnly;
+    const primarySections = source === 'calendar_machine' ? ['file_storage'] : ['planning', 'file_storage', 'progress'];
 
     if (typeof window !== 'undefined') {
         const winW = window.innerWidth;
@@ -440,8 +408,8 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 <>
                                     <div className="flex justify-between items-start gap-2 mb-1.5">
                                         <div className="flex flex-col overflow-hidden flex-1 min-w-0">
-                                            <span className="font-bold truncate text-sm">{isMachine ? `${machineKey}` : orderData.client}</span>
-                                            {!isMachine && <span className="text-[10px] text-slate-300 truncate">{orderData.titlu}</span>}
+                                            <span className="font-bold truncate text-sm">{orderData.client}</span>
+                                            {<span className="text-[10px] text-slate-300 truncate">{orderData.titlu}</span>}
                                             {orderData.ibee_id && <span className="text-[9px] font-mono text-yellow-400">#{orderData.ibee_id}</span>}
                                         </div>
                                         <div className="flex items-center gap-0.5 shrink-0">
@@ -461,10 +429,10 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                             </>
                                         )}
                                         {issuesEnabled && <button type="button" onClick={() => { if (openWorkflowIssueForm(orderId)) handleCloseWithRefresh(); }} className="rounded border border-rose-300/40 bg-rose-500/15 px-2 py-1 text-[10px] font-bold text-rose-100 hover:bg-rose-500/30">{english ? 'Report a problem' : 'Semnalează problemă'}</button>}<WorkflowIssueResolveButton orderId={orderId} onResolved={onUpdate} className="rounded border border-emerald-300/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-100 hover:bg-emerald-500/30" />
-                                        {!isMachine && onToggleSarcinileMele && (
+                                        {onToggleSarcinileMele && (
                                             <button onClick={onToggleSarcinileMele} className={`px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-0.5 border ${isInSarcinileMele ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-600/80 text-slate-200 border-slate-500 hover:bg-slate-500'}`} title={isInSarcinileMele ? 'Scoate din Sarcinile mele' : 'Adaugă la Sarcinile mele'}><ListTodo size={10}/> Sarcinile mele</button>
                                         )}
-                                        {!isMachine && orderId && (
+                                        {orderId && (
                                             <Link href={`/comenzi/${orderId}/estimari?tab=aprovizionare`} onClick={(e) => e.stopPropagation()} className="w-7 h-7 flex items-center justify-center rounded border border-slate-500 bg-slate-600/80 text-slate-200 hover:bg-amber-600 hover:text-white hover:border-amber-500 transition shrink-0" title="Centralizator Aprovizionare"><Package size={14}/></Link>
                                         )}
                                     </div>
@@ -479,11 +447,8 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                     <label key={key} className="flex items-center justify-between p-2 bg-white rounded border border-slate-200 cursor-pointer">
                                         <span className="capitalize text-sm text-slate-700">{({
                                             progress: t('progress_section'),
-                                            time: t('time_change'),
-                                            available_machines: t('machines_available'),
-                                            gantt_quick_machine: t('gantt_quick_machine'),
+                                            programare: t('programare_departament'),
                                             file_storage: t('file_storage_section'),
-                                            gantt_actions: t('gantt_actions'),
                                             tags: t('quick_tags'),
                                             planning: t('planning_info'),
                                             logistics: t('logistics'),
@@ -522,79 +487,40 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                 {visibleSections.progress && (
                                     <MenuSection id="progress" title={t('progress_section')} defaultOpen={false} visible={visibleSections.progress}>
                                             <div className="p-1">
-                                                <div className="flex justify-between mb-1"><span className="font-bold text-blue-800 text-xs uppercase">{isMachine ? t('progress_machine') : t('progress_order')}</span><span className="font-bold text-blue-900">{localProgress}%</span></div>
+                                                <div className="flex justify-between mb-1"><span className="font-bold text-blue-800 text-xs uppercase">{t('progress_order')}</span><span className="font-bold text-blue-900">{localProgress}%</span></div>
                                                 <input type="range" min="0" max="100" step="5" value={localProgress} disabled={isReadOnly} onChange={handleSliderChange} onMouseUp={commitProgress} onTouchEnd={commitProgress} className={`w-full h-2 bg-blue-200 rounded-lg accent-blue-600 ${isReadOnly ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`} />
                                             </div>
                                     </MenuSection>
                                 )}
 
-                                {/* SECTIUNE GANTT */}
-                                {isMachine && !isReadOnly && (
-                                    <MenuSection id="gantt_actions" title={"" + t('gantt_actions')} defaultOpen={true} visible={visibleSections.gantt_actions}>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {onSplitMachine && (
-                                                <button onClick={() => { onSplitMachine(machineKey!); onClose(); }} className="flex items-center gap-1 bg-blue-50 text-blue-700 px-2 py-1.5 rounded text-xs font-bold hover:bg-blue-100 border border-blue-100 justify-center">
-                                                    <Copy size={12}/> {t('split_pause')}
-                                                </button>
-                                            )}
-                                            {onReworkMachine && (
-                                                <button onClick={() => { onReworkMachine(machineKey!); onClose(); }} className="flex items-center gap-1 bg-purple-50 text-purple-700 px-2 py-1.5 rounded text-xs font-bold hover:bg-purple-100 border border-purple-100 justify-center">
-                                                    <RefreshCw size={12}/> {t('rework')}
-                                                </button>
-                                            )}
-                                        </div>
-                                        <button onClick={handleDeleteCurrentMachine} className="w-full mt-2 flex items-center justify-center gap-1 bg-red-50 text-red-600 px-2 py-1.5 rounded text-xs font-bold hover:bg-red-100 border border-red-100">
-                                            <Trash2 size={12}/> {t('remove_from_planning')}
-                                        </button>
-                                    </MenuSection>
-                                )}
-
-                                {showMoveControls && visibleSections.time && (
-                                    <MenuSection id="time" title={"" + t('time_change')} defaultOpen={false} visible={visibleSections.time}>
-                                            <div className="grid grid-cols-2 gap-2 mb-2"><button onClick={() => shiftTime(-1)} className="bg-white border hover:bg-slate-100 rounded py-1 text-xs font-bold text-slate-700">« {t('day_back')}</button><button onClick={() => shiftTime(1)} className="bg-white border hover:bg-slate-100 rounded py-1 text-xs font-bold text-slate-700">{t('day_forward')} »</button></div>
-                                            <div className="grid grid-cols-2 gap-2"><button onClick={() => extendTime(-1)} className="bg-white border hover:bg-red-50 rounded py-1 text-xs font-bold text-red-600 border-red-100">{t('shorten')}</button><button onClick={() => extendTime(1)} className="bg-white border hover:bg-green-50 rounded py-1 text-xs font-bold text-green-600 border-green-100">{t('extend')}</button></div>
-                                    </MenuSection>
-                                )}
-
-                                {!isMachine && inactiveMachines.length > 0 && !isReadOnly && onActivateMachine && (
-                                    <MenuSection id="available_machines" title={`${t('machines_available')} (${inactiveMachines.length})`} defaultOpen={false} visible={visibleSections.available_machines}>
-                                            <div className="flex flex-wrap gap-1">
-                                                {inactiveMachines.map(m => ( <button key={m} onClick={() => handleActivate(m)} className="px-2 py-1 rounded text-white text-[10px] font-bold shadow-sm flex items-center gap-1 hover:opacity-80" style={{ backgroundColor: machineColors[m] || '#94a3b8' }}> + {m} </button> ))}
-                                            </div>
-                                    </MenuSection>
-                                )}
-
-                                {!isMachine && !isReadOnly && (
-                                    <MenuSection id="gantt_quick_machine" title={`${t('gantt_quick_machine')}`} defaultOpen={false} visible={visibleSections.gantt_quick_machine}>
-                                        {machinesNotInGantt.length === 0 ? (
+                                {!isReadOnly && (
+                                    <MenuSection id="programare" title={`${t('programare_departament')}`} defaultOpen={false} visible={visibleSections.programare}>
+                                        {neprogramate.length === 0 ? (
                                             <p className="text-[10px] text-slate-400 leading-snug">
                                                 {machinesOnOrder.length === 0
-                                                    ? t('gantt_quick_machine_none')
-                                                    : t('gantt_quick_machine_all_in')}
+                                                    ? t('programare_fara_departamente')
+                                                    : t('programare_completa')}
                                             </p>
                                         ) : (
                                             <div className="flex flex-wrap gap-1">
-                                                {machinesNotInGantt.map((m) => (
+                                                {neprogramate.map((m) => (
                                                     <button
                                                         key={m}
                                                         type="button"
-                                                        disabled={activatingGanttMachine === m}
-                                                        onClick={() => handleQuickGanttMachine(m)}
+                                                        disabled={seProgrameaza === m}
+                                                        onClick={() => programeaza(m)}
                                                         className="px-2 py-1 rounded text-white text-[10px] font-bold shadow-sm flex items-center gap-1 hover:opacity-80 disabled:opacity-60"
                                                         style={{ backgroundColor: machineColors[m] || '#94a3b8' }}
                                                     >
-                                                        + {activatingGanttMachine === m ? '...' : m}
+                                                        + {seProgrameaza === m ? '...' : m}
                                                     </button>
                                                 ))}
                                             </div>
                                         )}
-                                        {!orderData?.in_productie && machinesNotInGantt.length > 0 && (
-                                            <p className="text-[9px] text-amber-600 mt-1.5">{t('gantt_quick_machine_hint')}</p>
-                                        )}
                                     </MenuSection>
                                 )}
 
-                                {!isMachine && visibleSections.file_storage && (
+                                {visibleSections.file_storage && (
                                     <MenuSection id="file_storage" title={`${t('file_storage_section')}`} defaultOpen={false} visible={visibleSections.file_storage}>
                                         <FileManager
                                             comandaId={orderId}
@@ -606,7 +532,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                     </MenuSection>
                                 )}
 
-                                {!isMachine && !isReadOnly && (
+                                {!isReadOnly && (
                                     <MenuSection id="tags" title={"" + t('quick_tags')} defaultOpen={false} visible={visibleSections.tags}>
                                             <OrderQuickTags key={orderData.id} order={orderData} tags={allTagsList}
                                                 save={async (field, name) => {
@@ -644,7 +570,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                     </div>
                                 </MenuSection>
 
-                                {!isMachine && (
+                                {(
                                     <>
                                     <MenuSection id="logistics" title={"" + t('logistics')} defaultOpen={false} visible={visibleSections.logistics}>
                                             <div className="space-y-2">
@@ -659,7 +585,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
                                                 )}
                                             </div>
                                     </MenuSection>
-                                    {!isMachine && (
+                                    {(
                                     <MenuSection id="transport" title={"Transport"} defaultOpen={false} visible={visibleSections.transport}>
                                         <div className="space-y-2">
                                             <select value={transportVehicleId} onChange={(e) => setTransportVehicleId(e.target.value)} className="w-full border rounded text-xs p-1.5 bg-white outline-none font-medium">
@@ -727,11 +653,6 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
             {orderData && !showSettings && (
                 <div className="bg-slate-50 px-3 py-2 flex justify-between items-center shrink-0 gap-2 border-t border-slate-200 rounded-b-xl">
                       <button onClick={() => window.open(`/comenzi/${orderData.id}`, '_self')} className="text-blue-600 text-xs font-bold hover:underline">↗ {t('open_order')}</button>
-                      {!isMachine && !isReadOnly && (source !== 'calendar_machine' || moreActions) && (
-                          <button onClick={toggleGantt} className={`flex-1 text-xs font-bold px-2 py-1 rounded border text-center ${orderData.in_productie ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-600 border-green-200'}`}>
-                              {orderData.in_productie ? '' + t('stop_gantt') : '' + t('start_gantt')}
-                          </button>
-                      )}
                 </div>
             )}
         </div>,

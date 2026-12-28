@@ -31,7 +31,7 @@ export async function setCalendarOrderDelivery(orderId: string, done: boolean): 
   if (done ? isOrderDelivered(order.status, statuses) : isProductionStatus(order.status, statuses)) return null;
   const titlu = String(order.titlu || '');
   const client = String(order.client || '');
-  await pb.collection('comenzi').update(orderId, done ? { status: slug, in_productie: false } : { status: slug });
+  await pb.collection('comenzi').update(orderId, { status: slug });
   await syncCalendarChecks(pb, orderId, slug, statuses);
   const statusNume = statuses.find(s => s.slug === slug)?.nume || slug;
   try {

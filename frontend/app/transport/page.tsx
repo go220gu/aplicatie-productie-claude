@@ -573,7 +573,7 @@ function AddOrderModal({ onClose, onSelect }: { onClose: () => void; onSelect: (
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [q, setQ] = useState("");
   useEffect(() => {
-    pb.collection("comenzi").getFullList<DeliveryOrder>({ filter: 'in_productie = true && status != "livrat"', sort: "-created", fields: "id,ibee_id,numar,client,titlu" }).then(setOrders).catch(() => setOrders([]));
+    pb.collection("comenzi").getFullList<DeliveryOrder>({ filter: 'status != "cerere" && status != "anulata" && status != "livrat"', sort: "-created", fields: "id,ibee_id,numar,client,titlu" }).then(setOrders).catch(() => setOrders([]));
   }, []);
   const filtered = q.trim() ? orders.filter((o) => (o.client || "").toLowerCase().includes(q.toLowerCase()) || (o.titlu || "").toLowerCase().includes(q.toLowerCase()) || (o.ibee_id || "").toString().includes(q)) : orders.slice(0, 30);
   return (

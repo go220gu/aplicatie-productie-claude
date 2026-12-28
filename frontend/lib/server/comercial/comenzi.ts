@@ -1,5 +1,6 @@
 import type PocketBase from 'pocketbase';
-import { bani, converteste, postcalcul, situatieLivrari, type Articol, type Consum, type Cost, type Livrare, type LinieLivrare } from '@/lib/comercial';
+import { converteste, postcalcul, situatieLivrari, totaluriOferta, type Articol, type Consum, type Cost, type Livrare, type LinieLivrare } from '@/lib/comercial';
+import { legaturaIbee } from '@/lib/ibee';
 import { anunta, are, cat, cere, data, eroare, idNou, idValid, jurnal, lista, peRand, persoaneCuRol, setari, text, trimite, type Actor, type Rand } from './nucleu';
 
 type Intrare = Record<string, unknown>;
@@ -31,19 +32,20 @@ export class Comenzi {
   }
   /** Prețurile pe articol: le scriu și le văd numai vânzările, directorul de producție și administratorul. */
   async preturi(comanda: unknown, i: Intrare) {
-    this.rol('Prețurile se completează de vânzări sau de directorul de producție.', 'vanzari', 'productie'); const c = await this.comanda(comanda), moneda = i.moneda === 'EUR' ? 'EUR' : 'RON', linii = lista(i.linii).map(x => x as Intrare); if (!linii.length) throw eroare('Lipsesc prețurile.');
+    this.rol('Prețurile se completează de vânzări sau de directorul de producție.', 'vanzari', 'productie'); const c = await this.comanda(comanda), cerut = legaturaIbee(c.ibee_link) && c.moneda_valoare_totala || i.moneda, moneda = cerut === 'EUR' ? 'EUR' : 'RON', linii = lista(i.linii).map(x => x as Intrare); if (!linii.length) throw eroare('Lipsesc prețurile.');
     return peRand(`articole:${c.id}`, async () => {
       const art = new Map((await this.toate('comenzi_articole', c.id)).map(a => [a.id, a])), b = this.db.createBatch(), scrise: string[] = [];
       for (const l of linii.slice(0, 95)) { const a = art.get(cere(l.id, 'Articolul')); if (!a) throw eroare('Articolul nu aparține comenzii.'); const pret = Math.round(cat(l.pret || 0, 'Prețul') * 1e6) / 1e6; if (pret === Number(a.pret_unitar || 0) && moneda === (a.moneda || moneda)) continue; b.collection('comenzi_articole').update(a.id, { pret_unitar: pret, moneda, revizie: Number(a.revizie) + 1 }); scrise.push(`${a.nume}: ${pret} ${moneda}`); }
       if (scrise.length) { jurnal(b, this.actor, 'comanda', c.id, 'pret', scrise.length > 3 ? `Prețuri modificate la ${scrise.length} articole` : 'Preț modificat', { dupa: scrise }); await trimite(b); await this.valoarea(c.id, moneda); } return { ok: true };
     });
   }
-  /** Când toate articolele au preț, valoarea comenzii este suma lor, fără TVA. */
+  /** Valoarea comenzii este suma articolelor cu preț, fără și cu TVA. La comenzile din iBee rămâne cea de acolo. */
   private async valoarea(comanda: string, moneda: 'RON' | 'EUR') {
-    const art = (await this.toate('comenzi_articole', comanda)).filter(a => !a.exclus); if (!art.length || !art.every(a => Number(a.pret_unitar) > 0)) return;
-    const c = await this.comanda(comanda), curs = Number(c.curs_preferential) || Number(c.curs_la_data_comenzii) || (await setari(this.db)).curs; let suma = 0;
-    try { for (const a of art) suma += bani(converteste(Number(a.cantitate) * Number(a.pret_unitar), String(a.moneda || moneda), moneda, curs)); } catch { return; }
-    if (bani(suma) !== Number(c.valoare_totala) || c.moneda_valoare_totala !== moneda) await this.db.collection('comenzi').update(comanda, { valoare_totala: bani(suma), moneda_valoare_totala: moneda }, { requestKey: null });
+    const art = (await this.toate('comenzi_articole', comanda)).filter(a => !a.exclus && Number(a.pret_unitar) > 0), c = await this.comanda(comanda); if (!art.length || legaturaIbee(c.ibee_link)) return;
+    const s = await setari(this.db), curs = Number(c.curs_preferential) || Number(c.curs_la_data_comenzii) || s.curs; let linii;
+    try { linii = art.map(a => ({ cantitate: Number(a.cantitate), pret: converteste(Number(a.pret_unitar), String(a.moneda || moneda), moneda, curs) })); } catch { return; }
+    const t = totaluriOferta(linii, s.tva);
+    if (t.net !== Number(c.valoare_totala) || t.brut !== Number(c.valoare_cu_tva) || c.moneda_valoare_totala !== moneda) await this.db.collection('comenzi').update(comanda, { valoare_totala: t.net, valoare_cu_tva: t.brut, moneda_valoare_totala: moneda }, { requestKey: null });
   }
   async cerePostcalcul(comanda: unknown, i: Intrare) {
     this.rol('Postcalculul se cere de vânzări sau de directorul de producție.', 'vanzari', 'productie'); const c = await this.comanda(comanda), da = i.cere !== false; if (!!c.postcalcul_cerut === da) return { ok: true };

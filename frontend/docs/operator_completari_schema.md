@@ -1,6 +1,6 @@
 # Colecție PocketBase: operator_completari
 
-Istoric persistent al task-urilor finalizate pe utilaj. Folosit ca la „Task finalizat” să rămână cartonasul în secțiunea **Completate Azi** și după ce comanda este scoasă din Gantt.
+Istoric persistent al task-urilor finalizate pe utilaj. Folosit ca la „Task finalizat” să rămână cartonasul în secțiunea **Completate Azi** și după ce comanda este scoasă din calendar.
 
 **Crează în Admin → Collections → New collection: `operator_completari`**
 

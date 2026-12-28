@@ -46,7 +46,7 @@ import ActiveOnStrip from "@/components/ActiveOnStrip";
 import PageSkeleton from "@/components/ui/PageSkeleton";
 import { applyRules, normalizeRules } from '@/lib/viewHelpers';
 import { useLanguage } from "@/context/LanguageContext";
-import { findIbeeDuplicate, getLivratStatusSlug, isIbeeDuplicateCheckSkipped } from '@/lib/ibeeIdRules';
+import { getLivratStatusSlug } from '@/lib/ibeeIdRules';
 
 registerLocale('ro', ro);
 
@@ -159,7 +159,7 @@ function getDefaultViews(): OrderListView[] {
 }
 
 const DEFAULT_COL_WIDTHS: Record<string, number> = {
-    plan: 30, ibee: 50, client: 180, titlu: 250, agent: 35, flux: 60, logistica: 70, utilaje: 150, echipa: 150, status: 110, prioritate: 80, deadline: 90, livrata_la: 115, aprov: 52, actiuni: 40
+    plan: 30, ibee: 84, client: 180, titlu: 250, agent: 35, flux: 60, logistica: 70, utilaje: 150, echipa: 150, status: 110, prioritate: 80, deadline: 90, livrata_la: 115, aprov: 52, actiuni: 40
 };
 
 const LIST_CONFIG_MOBILE_BREAKPOINT = 1024; // px: sub acest prag = mobil/tabletă
@@ -218,7 +218,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const hiddenCols = mobileConfig ? configMobile.hiddenCols : configDesktop.hiddenCols;
   const configuredWidths = mobileConfig ? configMobile.widths : configDesktop.widths;
   const colWidths = useMemo(() => {
-    if (!desktopOnPhone) return configuredWidths;
+    if (!desktopOnPhone) return { ...configuredWidths, ibee: Math.max(78, Number(configuredWidths.ibee) || 0) };
     const minimums: Record<string, number> = { plan: 30, ibee: 80, client: 220, titlu: 300, agent: 48, flux: 68, logistica: 96, utilaje: 160, echipa: 150, status: 110, prioritate: 96, deadline: 134, aprov: 96 };
     return Object.fromEntries(Object.entries(DEFAULT_COL_WIDTHS).map(([id, fallback]) => [id, Math.max(minimums[id] || fallback, Number(configuredWidths[id]) || fallback)]));
   }, [desktopOnPhone, configuredWidths]);
@@ -254,8 +254,6 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const [orderIdsWithPersonalTasks, setOrderIdsWithPersonalTasks] = useState<Set<string>>(new Set());
   const [orderIdsWithAprovizionare, setOrderIdsWithAprovizionare] = useState<Set<string>>(new Set());
   const [isShiftPressed, setIsShiftPressed] = useState(false);
-  const [ibeeEdits, setIbeeEdits] = useState<Record<string, string>>({});
-  const [savingIbeeId, setSavingIbeeId] = useState<string | null>(null);
   const [markingLivrataId, setMarkingLivrataId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -314,41 +312,6 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     } catch (e) { console.error('Copy field failed:', e); }
   };
 
-  const getIbeeValue = (cmd: { id: string; ibee_id?: string; numar?: string }) =>
-    ibeeEdits[cmd.id] !== undefined ? ibeeEdits[cmd.id] : (cmd.ibee_id ?? '');
-
-  const handleIbeeSave = async (cmdId: string) => {
-    const cmd = comenzi.find((c) => c.id === cmdId);
-    if (!cmd) return;
-    const trimmed = getIbeeValue(cmd).trim();
-    if ((cmd.ibee_id ?? '') === trimmed) {
-      setIbeeEdits((prev) => { const n = { ...prev }; delete n[cmdId]; return n; });
-      return;
-    }
-    if (!isIbeeDuplicateCheckSkipped(trimmed)) {
-      try {
-        const conflict = await findIbeeDuplicate(trimmed, cmdId);
-        if (conflict) {
-          alert(`${t('duplicate_ibee_msg')} #${trimmed}!\n\n${t('client')}: ${conflict.client}\n${t('title')}: ${conflict.titlu}`);
-          setIbeeEdits((prev) => ({ ...prev, [cmdId]: cmd.ibee_id ?? '' }));
-          return;
-        }
-      } catch (e) {
-        console.error('IBEE duplicate check failed:', e);
-      }
-    }
-    setSavingIbeeId(cmdId);
-    try {
-      await pb.collection('comenzi').update(cmdId, { ibee_id: trimmed });
-      setComenzi((prev) => prev.map((c) => (c.id === cmdId ? { ...c, ibee_id: trimmed } : c)));
-      setIbeeEdits((prev) => { const n = { ...prev }; delete n[cmdId]; return n; });
-    } catch (err) {
-      alert(t('save_error_label') + ': ' + (err instanceof Error ? err.message : String(err)));
-      setIbeeEdits((prev) => ({ ...prev, [cmdId]: cmd.ibee_id ?? '' }));
-    } finally {
-      setSavingIbeeId(null);
-    }
-  };
 
   const archiveData=useOrdersArchiveData({ready:listReady,views,activeViewId,statuses:statusesList,user:currentUser,page:currentPage,search:searchTerm,deep:deepSearch,sort:sortConfig,includeArchive,setOrders:setComenzi,setPage:setCurrentPage,setLoading});
   const changeView=(id:string)=>{setCurrentPage(1);setArchiveSelection([]);setIncludeArchive(false);setActiveViewId(id);};
@@ -357,7 +320,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
     const slug = getLivratStatusSlug(statusesList);
     setMarkingLivrataId(cmdId);
     try {
-      const saved=await pb.collection('comenzi').update(cmdId, { status: slug, in_productie: false });
+      const saved=await pb.collection('comenzi').update(cmdId, { status: slug });
       archiveData.refresh();
       await syncCalendarChecks(pb, cmdId, slug, statusesList);
       setComenzi((prev) =>
@@ -716,7 +679,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const deliveredOnlyView=!!(views.find(v=>v.id===activeViewId)||views[0])?.rules?.archive_only||isDeliveredOnlyView((views.find(v=>v.id===activeViewId)||views[0])?.rules,statusesList);
   const deliveryDate=(value?:string)=>value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString('ro-RO'):'—';
   const restoreColumns=()=>{if(mobileConfig){setConfigMobile(m=>({...m,hiddenCols:[]}));void saveUserPrefs({listConfigMobile:{...configMobile,hiddenCols:[]}});}else{setConfigDesktop(d=>({...d,hiddenCols:[]}));void saveUserPrefs({listConfigDesktop:{...configDesktop,hiddenCols:[]}});}};
-  const columnLabels:Record<string,string>={plan:'Planificare',ibee:'IBEE',client:'Client',titlu:'Titlu',agent:'Agent',flux:'Flux',logistica:'Logistică',utilaje:'Departamente',echipa:'Echipă',status:'Status',prioritate:'Prioritate',deadline:'Deadline',livrata_la:'Data livrare (taburi Livrate)',aprov:'Aprovizionare'};
+  const columnLabels:Record<string,string>={plan:'Planificare',ibee:'Număr',client:'Client',titlu:'Titlu',agent:'Agent',flux:'Flux',logistica:'Logistică',utilaje:'Departamente',echipa:'Echipă',status:'Status',prioritate:'Prioritate',deadline:'Deadline',livrata_la:'Data livrare (taburi Livrate)',aprov:'Aprovizionare'};
   const historyView=(views.find(v=>v.id===activeViewId)||views[0]),archiveOnly=!!historyView?.rules?.archive_only;
   const toggleArchiveSelection=(id:string)=>setArchiveSelection(previous=>previous.includes(id)?previous.filter(value=>value!==id):[...previous,id]);
   const runArchive=async(all=false)=>{
@@ -825,16 +788,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                                 return ( <Row key={cmd.id} {...(embedded ? { dragDisabled: calendarReadOnly } : {})} order={{...cmd,_historyList:archiveData.serverMode}} index={index} highlightColor={hlColor} data-order-touch={cmd.id} data-workflow-problem={problemOrderIds.includes(cmd.id) || undefined} onContextMenu={(e: React.MouseEvent<HTMLTableRowElement>) => handleContextMenu(e, cmd.id)} onDoubleClick={() => router.push(adresaComanda(cmd))} onMouseMove={(e: React.MouseEvent<HTMLTableRowElement>) => handleRowMouseMove(e, cmd)} onMouseLeave={handleRowMouseLeave} className="hover:bg-blue-50/50 transition group cursor-pointer border-b border-slate-100 last:border-0">
                                         {!hiddenCols.includes('plan') && <td className="p-1 text-center overflow-hidden"><div className="flex items-center justify-center gap-0.5"><span className={cmd.in_productie ? 'text-green-500' : 'text-slate-200'} title={t('planned')}>●</span><span className={orderIdsWithPersonalTasks.has(cmd.id) ? 'text-blue-500' : 'text-slate-200'} title="Tasks personale">■</span></div></td>}
                                         {!hiddenCols.includes('ibee') && <td className="p-0.5 overflow-hidden" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-                                            {archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="mr-1"/>}<input
-                                              type="text"
-                                              className="w-full min-w-0 font-mono font-bold text-slate-600 text-xs bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-400 focus:bg-white rounded px-0.5 outline-none disabled:opacity-50"
-                                              data-ui-type="ordersNumber" value={getIbeeValue(cmd)}
-                                              disabled={savingIbeeId === cmd.id || esteCerere(cmd)}
-                                              placeholder={(cmd.numar || cmd.expand?.cerere_ref?.numar)?.split("-").pop() || "-"} title={cmd.numar || cmd.expand?.cerere_ref?.numar}
-                                              onChange={(e) => setIbeeEdits((prev) => ({ ...prev, [cmd.id]: e.target.value }))}
-                                              onBlur={() => handleIbeeSave(cmd.id)}
-                                              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { setIbeeEdits((prev) => { const n = { ...prev }; delete n[cmd.id]; return n; }); (e.target as HTMLInputElement).blur(); } }}
-                                            />
+                                            {archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="mr-1"/>}<span className="block break-words px-0.5 text-[11px] font-semibold leading-tight tabular-nums text-slate-600" data-ui-type="ordersNumber" title={cmd.ibee_id ? `Comandă din iBee: ${cmd.ibee_id}` : undefined}>{cmd.ibee_id || cmd.numar || cmd.expand?.cerere_ref?.numar || '-'}</span>
                                         </td>}
                                         {!hiddenCols.includes('client') && <td className="p-1 font-bold text-slate-700 whitespace-normal break-words leading-tight" data-ui-type="ordersClient" title={cmd.client}>{cmd.client}</td>}
                                         {!hiddenCols.includes('titlu') && <td className="p-1 whitespace-normal break-words leading-tight"><span className="font-medium text-slate-800" data-ui-type="ordersTitle" title={cmd.titlu}>{cmd.titlu}</span>{esteCerere(cmd) && <span className="ml-1 whitespace-nowrap rounded border border-slate-300 px-1 align-middle text-[8px] text-slate-600">cerere</span>}{cmd.este_ferma && <span className="ml-1 text-[8px] bg-green-100 text-green-700 px-1 rounded border border-green-200 whitespace-nowrap align-middle">{t('farm_badge')}</span>}</td>}
@@ -859,7 +813,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                 </div>
                 <div data-tour="orders-pagination" className="bg-slate-50 border-t border-slate-200 p-3 flex items-center gap-4"><div className="flex items-center gap-2"><button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="p-1.5 rounded border bg-white hover:bg-slate-100 disabled:opacity-50"><ChevronLeft size={16} /></button><span className="text-xs font-bold text-slate-700">{t('page_label')} {currentPage} / {totalPages || 1}</span><button disabled={currentPage === totalPages || totalPages === 0} onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} className="p-1.5 rounded border bg-white hover:bg-slate-100 disabled:opacity-50"><ChevronRight size={16} /></button></div><span className="text-xs text-slate-400 hidden sm:inline">({t('display_range')} {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, archiveData.serverMode?archiveData.totals.totalItems:filteredAndSortedOrders.length)})</span></div>
             </div>
-            <div className="md:hidden space-y-3 pb-20">{paginatedOrders.length === 0 ? <div className="text-center p-10 text-slate-400">{t('no_orders_mobile')}</div> : paginatedOrders.map(cmd => { const st = esteCerere(cmd) ? insignaCerere(cmd) : isSurveyJob(cmd.id) ? {label:'RELEVEU',color:'#0891b2'} : getBadgeStyle(cmd.status, 'status'); const agent = cmd.expand?.agent_vanzari_ref?.nume || '-'; const log = getLogisticsInfo(cmd); const hasFolder = !!cmd.path_nas; return ( <div key={cmd.id} data-order-touch={cmd.id} onContextMenu={event => handleContextMenu(event, cmd.id)} onClick={() => router.push(adresaComanda(cmd))} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 flex flex-col gap-2 relative active:scale-[0.99] transition-all duration-200" style={{ backgroundColor: problemOrderIds.includes(cmd.id) ? '#fee2e2' : highlights[cmd.id] || (esteCerere(cmd) ? fundalCerere(cmd) : isSurveyJob(cmd.id) ? '#ecfeff' : 'white') }}><div className="flex justify-between items-start"><div className="flex gap-2 items-center flex-wrap" onClick={(e) => e.stopPropagation()}>{archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="h-5 w-5"/>}{embedded && <CalendarOrderHandle order={cmd} disabled={calendarReadOnly} surface="mobile"/>}<input type="text" className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-bold w-20 min-w-0 border border-transparent focus:border-blue-400 focus:bg-white outline-none disabled:opacity-50" data-ui-type="ordersNumber" value={getIbeeValue(cmd)} disabled={savingIbeeId === cmd.id || esteCerere(cmd)} placeholder={cmd.numar || cmd.expand?.cerere_ref?.numar || t('no_id')} onChange={(e) => setIbeeEdits((prev) => ({ ...prev, [cmd.id]: e.target.value }))} onBlur={() => handleIbeeSave(cmd.id)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }} />{cmd.in_productie && <span className="text-[10px] text-green-600 bg-green-50 px-1 rounded font-bold">{t('plan_badge')}</span>}{hasFolder && <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold flex items-center gap-1 border border-blue-100"><FolderCheck size={10}/> {t('folder_badge')}</span>}</div><OrderStatusBadge label={st.label} color={st.color} /></div><div><h4 data-ui-type="ordersClient" className="font-bold text-slate-800 text-sm leading-tight">{cmd.client}</h4><p data-ui-type="ordersTitle" className="text-xs text-slate-500 mt-0.5">{cmd.titlu}</p></div><div className="flex justify-between items-center mt-1"><div className="text-xs text-slate-400 flex items-center gap-1"><span className="uppercase font-bold text-[9px]">{t('agent_label')}</span> {agent}</div><div className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${log.class}`}>{log.icon} {log.label}</div></div><div className="flex flex-col gap-1 border-t border-slate-100 pt-2 mt-1"><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_utilaje, cmd.expand?.tags_utilaje)}</div><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_persoane, cmd.expand?.tags_persoane)}</div><div className="flex justify-between items-center mt-1"><div>{renderDeadline(cmd)}{deliveredOnlyView&&!hiddenCols.includes('livrata_la')&&<span className="mt-1 block text-xs text-black">Livrată: {deliveryDate(cmd.livrata_la)}</span>}</div><div className="flex items-center gap-1">{!isSurveyJob(cmd.id) && !esteCerere(cmd) && !isOrderDelivered(cmd.status, statusesList) && <button onClick={(e) => handleMarkLivrata(cmd.id, e)} disabled={markingLivrataId === cmd.id} className="text-green-500 p-2 active:bg-green-50 rounded disabled:opacity-40" title="Marchează Livrată"><CheckCircle2 size={18}/></button>}<button onClick={(e) => { e.stopPropagation(); handleContextMenu(e, cmd.id); }} className="text-slate-400 px-4 py-2 text-xl font-bold active:bg-slate-100 rounded">⋮</button></div></div></div></div> ) })}</div>
+            <div className="md:hidden space-y-3 pb-20">{paginatedOrders.length === 0 ? <div className="text-center p-10 text-slate-400">{t('no_orders_mobile')}</div> : paginatedOrders.map(cmd => { const st = esteCerere(cmd) ? insignaCerere(cmd) : isSurveyJob(cmd.id) ? {label:'RELEVEU',color:'#0891b2'} : getBadgeStyle(cmd.status, 'status'); const agent = cmd.expand?.agent_vanzari_ref?.nume || '-'; const log = getLogisticsInfo(cmd); const hasFolder = !!cmd.path_nas; return ( <div key={cmd.id} data-order-touch={cmd.id} onContextMenu={event => handleContextMenu(event, cmd.id)} onClick={() => router.push(adresaComanda(cmd))} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 flex flex-col gap-2 relative active:scale-[0.99] transition-all duration-200" style={{ backgroundColor: problemOrderIds.includes(cmd.id) ? '#fee2e2' : highlights[cmd.id] || (esteCerere(cmd) ? fundalCerere(cmd) : isSurveyJob(cmd.id) ? '#ecfeff' : 'white') }}><div className="flex justify-between items-start"><div className="flex gap-2 items-center flex-wrap" onClick={(e) => e.stopPropagation()}>{archiveData.serverMode&&archiveData.archiveReady&&can('lista_comenzi')==='edit'&&isOrderDelivered(cmd.status,statusesList)&&(archiveOnly||!cmd.arhivata_la)&&<input type="checkbox" aria-label={`Selectează pentru arhivă ${cmd.ibee_id||cmd.titlu}`} checked={archiveSelection.includes(cmd.id)} disabled={archiveBusy} onChange={()=>toggleArchiveSelection(cmd.id)} className="h-5 w-5"/>}{embedded && <CalendarOrderHandle order={cmd} disabled={calendarReadOnly} surface="mobile"/>}<span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold tabular-nums text-slate-600" data-ui-type="ordersNumber">{cmd.ibee_id || cmd.numar || cmd.expand?.cerere_ref?.numar || t('no_id')}</span>{cmd.in_productie && <span className="text-[10px] text-green-600 bg-green-50 px-1 rounded font-bold">{t('plan_badge')}</span>}{hasFolder && <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold flex items-center gap-1 border border-blue-100"><FolderCheck size={10}/> {t('folder_badge')}</span>}</div><OrderStatusBadge label={st.label} color={st.color} /></div><div><h4 data-ui-type="ordersClient" className="font-bold text-slate-800 text-sm leading-tight">{cmd.client}</h4><p data-ui-type="ordersTitle" className="text-xs text-slate-500 mt-0.5">{cmd.titlu}</p></div><div className="flex justify-between items-center mt-1"><div className="text-xs text-slate-400 flex items-center gap-1"><span className="uppercase font-bold text-[9px]">{t('agent_label')}</span> {agent}</div><div className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${log.class}`}>{log.icon} {log.label}</div></div><div className="flex flex-col gap-1 border-t border-slate-100 pt-2 mt-1"><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_utilaje, cmd.expand?.tags_utilaje)}</div><div className="flex gap-1 overflow-x-auto no-scrollbar">{renderTags(cmd.tags_persoane, cmd.expand?.tags_persoane)}</div><div className="flex justify-between items-center mt-1"><div>{renderDeadline(cmd)}{deliveredOnlyView&&!hiddenCols.includes('livrata_la')&&<span className="mt-1 block text-xs text-black">Livrată: {deliveryDate(cmd.livrata_la)}</span>}</div><div className="flex items-center gap-1">{!isSurveyJob(cmd.id) && !esteCerere(cmd) && !isOrderDelivered(cmd.status, statusesList) && <button onClick={(e) => handleMarkLivrata(cmd.id, e)} disabled={markingLivrataId === cmd.id} className="text-green-500 p-2 active:bg-green-50 rounded disabled:opacity-40" title="Marchează Livrată"><CheckCircle2 size={18}/></button>}<button onClick={(e) => { e.stopPropagation(); handleContextMenu(e, cmd.id); }} className="text-slate-400 px-4 py-2 text-xl font-bold active:bg-slate-100 rounded">⋮</button></div></div></div></div> ) })}</div>
             </>
           )}
 

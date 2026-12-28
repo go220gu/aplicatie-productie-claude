@@ -20,7 +20,7 @@ export default function CommandPalette() {
   const router = useRouter();
   const { user } = useAuth();
   const { can, loading: permissionsLoading } = usePermissions();
-  const { preferences, ganttAllowed } = useUiCustomization();
+  const { preferences } = useUiCustomization();
   const [open, setOpen] = useState(false), [query, setQuery] = useState(''), [retry, setRetry] = useState(0);
   const [response, setResponse] = useState<{ key: string; searchKey: string; results: SearchResult[]; errors: SearchKind[] } | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -32,7 +32,7 @@ export default function CommandPalette() {
   const openerRef = useRef<HTMLElement | null>(null);
   // can() is recreated by the permissions hook; stabilize its result to avoid repeating requests.
   const issuesEnabled=useAppFeature('workflowIssues');
-  const pageSnapshot = JSON.stringify(searchPages(can, ganttAllowed, preferences).filter(item => issuesEnabled || item.url !== '/probleme'));
+  const pageSnapshot = JSON.stringify(searchPages(can, preferences).filter(item => issuesEnabled || item.url !== '/probleme'));
   const pages = useMemo<SearchResult[]>(() => JSON.parse(pageSnapshot), [pageSnapshot]);
   const orders = can('lista_comenzi') !== 'none' && can('fise_comanda') !== 'none';
   const clients = can('clienti') !== 'none', materials = can('magazie') !== 'none';

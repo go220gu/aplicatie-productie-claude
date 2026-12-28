@@ -25,27 +25,26 @@ function fixture(fail = '') {
   }) };
   return { pb, reads };
 }
-test('pages use navigation catalog, permissions and Gantt availability; matching accepts Romanian without accents', () => {
-  const pages = search.searchPages(zone => zone === 'magazie' ? 'none' : 'view', false);
-  assert(!pages.some(page => ['/magazie', '/productie'].includes(page.url)));
+test('pages use navigation catalog, permissions; matching accepts Romanian without accents', () => {
+  const pages = search.searchPages(zone => zone === 'magazie' ? 'none' : 'view');
+  assert(!pages.some(page => page.url === '/magazie'));
   assert(search.matchingPages(pages, 'incadrari').some(page => page.url === '/cotatii-rapide'));
-  assert(search.searchPages(() => 'view', true).some(page => page.url === '/productie'));
 });
 
 test('search navigation follows personal sidebar order and visibility while retaining permissions', () => {
   const preferences = { order: ['calendar', 'issues', 'warehouse', 'dashboard', 'calendar', 'unknown'], hidden: ['dashboard', 'issues'] };
-  const pages = search.searchPages(zone => zone === 'magazie' ? 'none' : 'view', false, preferences);
+  const pages = search.searchPages(zone => zone === 'magazie' ? 'none' : 'view', preferences);
   assert.equal(pages[0].url, '/calendar');
-  for (const path of ['/', '/probleme', '/magazie', '/productie']) assert(!pages.some(page => page.url === path), path);
+  for (const path of ['/', '/probleme', '/magazie']) assert(!pages.some(page => page.url === path), path);
   assert.equal(new Set(pages.map(page => page.id)).size, pages.length);
-  const reordered = search.searchPages(() => 'view', true, { order: ['transport', 'personalTasks', 'calendar'], hidden: [] });
+  const reordered = search.searchPages(() => 'view', { order: ['transport', 'personalTasks', 'calendar'], hidden: [] });
   assert.deepEqual(plain(reordered.slice(0, 3).map(page => page.url)), ['/transport', '/personal-tasks', '/calendar']);
-  assert.equal(search.matchingPages(search.searchPages(() => 'view', true, { hidden: ['orders'], order: [] }), 'comenzi').length, 0);
+  assert.equal(search.matchingPages(search.searchPages(() => 'view', { hidden: ['orders'], order: [] }), 'comenzi').length, 0);
 });
 test('all groups remain visible at independent limits, with order metadata and record-specific links', async () => {
   const f = fixture(), value = await search.searchRecords(f.pb, ' PVC ', { orders: true, clients: true, materials: true });
   assert.equal(value.results.length, 35); assert.deepEqual(plain(value.errors), []);
-  const groups = search.groupedResults([...value.results, ...search.searchPages(() => 'view', false)]);
+  const groups = search.groupedResults([...value.results, ...search.searchPages(() => 'view')]);
   assert.deepEqual(plain(groups.map(group => group.items.length)), [15, 10, 10, 17]);
   assert(groups.flatMap(group => group.items).some(item => item.url === '/aprovizionare/materiale-comandate'));
   const order = value.results[0]; assert.equal(order.number, '100'); assert.equal(order.status, 'În lucru'); assert.equal(order.subtitle, 'Client');

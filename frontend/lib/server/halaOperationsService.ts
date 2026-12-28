@@ -128,7 +128,7 @@ export class HalaOperationsService {
       batch.collection(STORE).create({ id: eventId, kind: 'cursor', issue_key: orderId, fingerprint: 'hala-operation:event', cursor: { actorId: actor.id, at, requestSignature, orderId, machineId, action: input.action, ...(input.nodeId ? { nodeId: input.nodeId } : {}), ...(input.key ? { key: input.key } : {}), source: { collection, id: recordId, key }, before, after: snapshot(next), result } });
       batch.collection(collection).update(recordId, collection === 'calendar_entries' ? standalonePlanPayload(latest as unknown as StandaloneTaskRecord, next) : {
         planificare_resurse: { ...object(latest.planificare_resurse), [key]: next },
-        ...(input.action === 'start' ? { in_productie: true, tags_utilaje: ids(latest.tags_utilaje).some(tag => tag === machine.id || tag === machine.nume) ? ids(latest.tags_utilaje) : [...ids(latest.tags_utilaje), machine.nume] } : {}),
+        ...(input.action === 'start' ? { tags_utilaje: ids(latest.tags_utilaje).some(tag => tag === machine.id || tag === machine.nume) ? ids(latest.tags_utilaje) : [...ids(latest.tags_utilaje), machine.nume] } : {}),
       });
       notices.forEach(notice => batch.collection('notificari').create(notice));
     };

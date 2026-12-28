@@ -39,7 +39,7 @@ export class Acces {
   async porneste(poarta) {
     this.poarta = poarta; const c = this.config; if (c.fel === 'domeniu') this.incarcaCertificat();
     // Tunelul intră pe un port separat, numai local: cererile lui vin din internet și nu primesc drepturile calculatorului-server.
-    this.tunelHttp = http.createServer({ requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true, exterior: true })); await new Promise(ok => { this.tunelHttp.once('error', e => { this.server.jurnal(`Portul tunelului nu este disponibil: ${e.message}`); this.tunelHttp = null; ok(); }); this.tunelHttp.listen(this.portTunel, '127.0.0.1', ok); });
+    this.tunelHttp = http.createServer({ maxHeaderSize: 65536, requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true, exterior: true })); await new Promise(ok => { this.tunelHttp.once('error', e => { this.server.jurnal(`Portul tunelului nu este disponibil: ${e.message}`); this.tunelHttp = null; ok(); }); this.tunelHttp.listen(this.portTunel, '127.0.0.1', ok); });
     await this.aplica(); this.ceas = setInterval(() => void this.bate(), 5 * 60e3);
   }
   get portTunel() { return this.server.config.portTunel || this.server.config.port + 1000; }
@@ -47,7 +47,7 @@ export class Acces {
     const c = this.config; await this.opresteTunel();
     if (c.fel === 'domeniu' && c.gazduire === 'propriu' && !this.standard.length) {
       for (const [port, sigur] of [[this.server.config.portPublic || 80, false], [this.server.config.portPublicSigur || 443, true]]) {
-        const s = sigur ? https.createServer({ ...this.server.certificatLocal, SNICallback: (n, r) => this.sni(n, r), requestTimeout: 0 }, creeazaPoarta({ ...this.poarta, sigur })) : http.createServer({ requestTimeout: 0 }, creeazaPoarta({ ...this.poarta, sigur }));
+        const s = sigur ? https.createServer({ ...this.server.certificatLocal, SNICallback: (n, r) => this.sni(n, r), maxHeaderSize: 65536, requestTimeout: 0 }, creeazaPoarta({ ...this.poarta, sigur })) : http.createServer({ maxHeaderSize: 65536, requestTimeout: 0 }, creeazaPoarta({ ...this.poarta, sigur }));
         await new Promise(ok => { s.once('error', e => { this.eroarePorturi = e.code === 'EADDRINUSE' ? `Portul ${port} este ocupat de alt program.` : `Portul ${port} nu poate fi deschis de aplicație.`; this.server.jurnal(`${this.eroarePorturi} ${e.message}`); ok(); }); s.listen(port, () => { this.standard.push(s); ok(); }); });
       }
     }

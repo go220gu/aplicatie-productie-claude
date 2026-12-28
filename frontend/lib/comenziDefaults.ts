@@ -8,7 +8,6 @@ export type ComenziDefaultsConfig = {
   prioritate?: string;
   tip_deadline?: string;
   tip_livrare?: '' | 'livrare' | 'curier' | 'ridicare' | 'montaj';
-  in_productie?: boolean;
   este_ferma?: boolean;
 };
 
@@ -20,7 +19,6 @@ export const EMPTY_COMENZI_DEFAULTS: ComenziDefaultsConfig = {
   prioritate: '',
   tip_deadline: '',
   tip_livrare: '',
-  in_productie: false,
   este_ferma: false,
 };
 
@@ -47,7 +45,6 @@ export function parseComenziDefaults(raw: unknown): ComenziDefaultsConfig {
       d.tip_livrare === 'montaj'
         ? d.tip_livrare
         : '',
-    in_productie: !!d.in_productie,
     este_ferma: !!d.este_ferma,
   };
 }

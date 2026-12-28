@@ -75,7 +75,7 @@ try {
   assert(en&&bn);assert.equal(initial.nodes.length,2);
   const first=input(electrical,'start','idle',0,{nodeId:en.id});
   const started=await service.change(da,first);assert.equal(started.autoScheduled,true);assert.equal(started.day,'2026-12-07');
-  let saved=await fresh();assert.equal(saved.in_productie,true,'The machine calendar loader can see the newly scheduled order');assert.equal(saved.planificare_resurse.Electrica.start,'2026-12-07');assert.equal(saved.planificare_resurse.Electrica.end,'2026-12-07');assert.equal(saved.planificare_resurse.Electrica.status,'running');
+  let saved=await fresh();assert.equal(saved.planificare_resurse.Electrica.start,'2026-12-07');assert.equal(saved.planificare_resurse.Electrica.end,'2026-12-07');assert.equal(saved.planificare_resurse.Electrica.status,'running');
   const bound=await view();assert.equal(bound.nodes.length,2,'Scheduling binds the existing node, without a duplicate');assert.equal(bound.nodes.find(n=>n.id===en.id).binding.key,'Electrica');
   assert.equal((await service.change(da,first)).replayed,true,'Retry after a lost response does not repeat the scheduling');
   await assert.rejects(service.change(da,{...first,action:'finish'}),e=>e.status===409);

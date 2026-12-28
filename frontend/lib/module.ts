@@ -10,7 +10,6 @@ export const MODULE = [
   { id: 'costuri', nume: 'Consumuri și postcalcul', descriere: 'Materiale ridicate, folosite și returnate; cost real față de estimare.', zone: ['costuri'], implicit: true },
   { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu produse repetitive și prețuri calculate.', zone: ['produse_standard'], implicit: false },
   { id: 'relevee', nume: 'Relevee', descriere: 'Fotografii și cote luate la fața locului.', zone: ['relevee'], implicit: false },
-  { id: 'gantt', nume: 'Gantt', descriere: 'Planificare detaliată pe utilaje.', zone: ['gantt'], implicit: false },
   { id: 'pontaj', nume: 'Pontaj', descriere: 'Sosiri și plecări, cu rapoarte.', zone: ['pontaj', 'pontaj_admin'], implicit: false },
   { id: 'asistent', nume: 'Asistent AI pentru cotații', descriere: 'Încadrări și estimări rapide. Are nevoie de internet și de un cont OpenAI.', zone: ['cotatii_rapide'], implicit: false, internet: true },
 ] as const;

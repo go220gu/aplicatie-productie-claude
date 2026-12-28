@@ -35,7 +35,6 @@ test('calendar check and uncheck use the statuses of the delivered and active or
   await api.setCalendarOrderDelivery(row.id,true);
   assert.equal(row.status,'sent');
   assert.ok(delivered.rules.status_is.includes(row.status));
-  assert.equal(row.in_productie,false);
   await api.setCalendarOrderDelivery(row.id,true);
   assert.equal(writes.length,1);
   await api.setCalendarOrderDelivery(row.id,false);

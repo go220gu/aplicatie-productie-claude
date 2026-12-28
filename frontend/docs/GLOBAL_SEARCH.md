@@ -6,7 +6,7 @@ Implementat la 10 noiembrie 2026. Deschiderea folosește în continuare evenimen
 
 - Rezultate grupate: Comenzi, Clienți, Materiale, Pagini. Limitele sunt independente: 15 comenzi, 10 clienți, 10 materiale; paginile nu sunt tăiate de aceste limite.
 - Comenzile afișează numărul, denumirea, clientul și statusul din `workflow_statuses`. Dacă definițiile nu sunt accesibile, se păstrează statusul salvat și apare avertismentul pentru rezultate incomplete.
-- Paginile folosesc catalogul comun `NAV_ITEMS`, inclusiv modulele care lipseau din vechea căutare. Se respectă permisiunile și activarea Gantt. Ascunderea unei categorii din sidebar nu elimină accesul prin căutare, similar shortcut-urilor de navigare.
+- Paginile folosesc catalogul comun `NAV_ITEMS`, inclusiv modulele care lipseau din vechea căutare. Se respectă permisiunile. Ascunderea unei categorii din sidebar nu elimină accesul prin căutare, similar shortcut-urilor de navigare.
 - Săgețile sus/jos selectează rezultatul și îl mențin vizibil; Enter îl deschide. Escape închide. Focusul rămâne în dialog și revine la controlul care l-a deschis. Click dreapta pe o comandă păstrează meniul contextual existent.
 - Comanda deschide fișa existentă. Materialul folosește `/magazie?material=ID&section=data`, inclusiv protecția existentă a editorului. Clientul folosește `/clienti?client=ID`, filtrat pe ID pe server, inclusiv clienții din afara primei pagini de 100 de înregistrări. Butonul „Arată toți clienții” elimină filtrul.
 - Navigarea rezultatelor folosește `allowAppNavigation`, păstrând protecția formularelor nesalvate.

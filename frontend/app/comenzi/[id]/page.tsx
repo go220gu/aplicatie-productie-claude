@@ -11,7 +11,6 @@ import OrderSheetTutorial from '@/components/OrderSheetTutorial';
 import { allowAppNavigation } from '@/lib/saveFeedback';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link'; 
 import { adresaComanda, converteste, esteCerere, totaluriOferta, type Moneda } from '@/lib/comercial';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
@@ -27,7 +26,7 @@ import PreturiArticole, { CampuriPret, TotaluriArticole, vedePreturi } from "@/c
 import { CerePostcalcul } from "@/components/comercial/PostcalculMateriale";
 import AlegeSerie, { NumarSerie } from "@/components/comercial/AlegeSerie";
 import { useSerie } from "@/hooks/useSerie";
-import { useSetariFirma } from "@/lib/setariFirma";
+import { citesteSetariFirma, useSetariFirma } from "@/lib/setariFirma";
 import { useAuth } from "@/context/AuthProvider";
 import DosarComanda from "@/components/comercial/DosarComanda";
 import Istoric from "@/components/comercial/Istoric";
@@ -41,7 +40,9 @@ import { sendFromRule, sendSmartNotification, getLinkedUserIdsForTags, sendStatu
 import { safeUnsubscribe } from '@/lib/pocketbase';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { useLanguage } from "@/context/LanguageContext";
+import { legaturaIbee, liniiDinImport, valoareDinImport, type ValoareIbee } from '@/lib/ibee';
 import { findIbeeDuplicate, isIbeeDuplicateCheckSkipped } from '@/lib/ibeeIdRules';
+import { isProductionStatus } from '@/lib/orderDelivery';
 import { collectDefaultPersoaneTags, parseComenziDefaults } from '@/lib/comenziDefaults';
 import { readQuoteOrder, quoteOrderKey, quoteOrderDefaults, saveQuoteOrder, type QuoteOrderTransfer } from '@/lib/quickQuoteOrder';
 import {surveysRequest} from '@/lib/surveysClient';
@@ -93,7 +94,6 @@ type SheetTag = OrderTag & { expand?: { linked_operators?: LinkedOperator | Link
 type Delivery = { termen_limita: string; client: string; titlu: string };
 type DeliveryPart = { id: string; data: string; detalii: string };
 type OfferLine = { id: number; denumire: string; descriere?: string; cantitate: number; um: string };
-type ImportedLine = Omit<OfferLine, 'id' | 'cantitate'> & { cantitate: number | string };
 type ReferenceFile = RecordModel & { imagine: string; nume_original?: string };
 type PdfResource = { data: string; format: 'PNG' | 'JPEG'; isPdf: false } | { data: ArrayBuffer; format: 'PDF'; isPdf: true };
 type OrderSnapshot = Partial<{
@@ -130,20 +130,6 @@ const parseRoDate = (roDateStr: string) => {
     } catch {return ""; }
 };
 
-/** Parsează "3.025,00 EUR" / "3025,50" / "3025.50" la număr (pentru câmp number în PB). */
-const parseValoareToNumber = (str: string | number | null | undefined): number | undefined => {
-    if (str == null || str === "") return undefined;
-    if (typeof str === "number" && !Number.isNaN(str)) return str;
-    const s = String(str).replace(/\s/g, "").replace(/^(eur|ron|usd)\s*/i, "").replace(/\s*(eur|ron|usd)$/i, "");
-    let numStr: string;
-    if (s.includes(",")) {
-        numStr = s.replace(/\./g, "").replace(",", ".");
-    } else {
-        numStr = s;
-    }
-    const n = parseFloat(numStr);
-    return Number.isNaN(n) ? undefined : n;
-};
 
 const fileToBase64 = (file: Blob): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -278,18 +264,18 @@ function DetaliiComandaForm() {
   const [esteFerma, setEsteFerma] = useState(false);
   const [ibeeId, setIbeeId] = useState("");
   const [ibeeLink, setIbeeLink] = useState("");
-  const [valoareTotala, setValoareTotala] = useState("");
-  const [monedaValoareTotala, setMonedaValoareTotala] = useState<string>("EUR");
+  const [valoareIbee, setValoareIbee] = useState<ValoareIbee | null>(null);
 
   const [liniiOferta, setLiniiOferta] = useState<OfferLine[]>([]);
   const { user: contul } = useAuth(), firma = useSetariFirma(), vedePret = vedePreturi(contul?.roluri);
   // Prețurile nu intră în lista vizibilă tuturor: după creare se scriu pe articole, unde le văd numai vânzările și producția.
+  const liniiOfertaRef = useRef(liniiOferta); useEffect(() => { liniiOfertaRef.current = liniiOferta; }, [liniiOferta]);
   const [preturi, setPreturi] = useState<Record<number, number>>({}), [monedaPret, setMonedaPret] = useState<Moneda | ''>('');
-  const moneda: Moneda = monedaPret || firma?.moneda || 'RON', arePreturi = liniiOferta.some(l => preturi[l.id] > 0);
-  const schimbaMoneda = (m: Moneda) => { if (arePreturi) { if (!firma?.curs) { alert('Completează cursul euro în Acasă sau în Setări generale, apoi schimbă moneda.'); return; } setPreturi(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, converteste(v, moneda, m, firma.curs)]))); } setMonedaPret(m); };
+  const dinIbee = !!ibeeLink, moneda: Moneda = (dinIbee && valoareIbee?.moneda) || monedaPret || firma?.moneda || 'RON', arePreturi = liniiOferta.some(l => preturi[l.id] > 0);
+  const schimbaMoneda = (m: Moneda) => { if (dinIbee) return; if (arePreturi) { if (!firma?.curs) { alert('Completează cursul euro în Acasă sau în Setări generale, apoi schimbă moneda.'); return; } setPreturi(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, converteste(v, moneda, m, firma.curs)]))); } setMonedaPret(m); };
   const [cerPostcalcul, setCerPostcalcul] = useState(false), [arataPregatire, setArataPregatire] = useState(false), [estimareDeschisa, setEstimareDeschisa] = useState(false);
   const [numarComanda, setNumarComanda] = useState(""), [cerereRef, setCerereRef] = useState("");
-  const serie = useSerie('comenzi', esteComandaNoua && !searchParams.get('quoteTransfer') && !!contul);
+  const serie = useSerie('comenzi', esteComandaNoua && !dinIbee && !searchParams.get('quoteTransfer') && !searchParams.get('importIBee') && !!contul);
   const [storedSurveyMode,setStoredSurveyMode]=useState({id:'',survey:false});
   const isSurveyOrder=(storedSurveyMode.id===comandaId&&storedSurveyMode.survey)||isSurveyOrderTitle(titlu)||(esteComandaNoua&&!!searchParams.get('survey'));
   const surveyRequirements=surveyOrderRequirements(isSurveyOrder);
@@ -327,7 +313,7 @@ function DetaliiComandaForm() {
   const [statusFlux, setStatusFlux] = useState<Record<string, StatusLed>>({ 'aprobare_grafica': 'nepornit', 'proiectare': 'nepornit', 'dtp': 'nepornit', 'aprovizionare': 'nepornit' });
   const [planificareResurse, setPlanificareResurse] = useState<Record<string, { start?: string; end?: string }>>({});
 
-  const formSnapshot = { titlu, client, clientId, agentId, status, prioritate, dataStart, termenLimitaDate, tipDeadline, transeLivrare, inProductie, esteFerma, ibeeId, ibeeLink, valoareTotala, monedaValoareTotala, liniiOferta, preturi, cerPostcalcul, descriere, manualPath, pathNasPrint, tipLivrare, detaliiLivrare, infoMontaj, tagsUtilaje, tagsPersoane, statusFlux, planificareResurse };
+  const formSnapshot = { titlu, client, clientId, agentId, status, prioritate, dataStart, termenLimitaDate, tipDeadline, transeLivrare, inProductie, esteFerma, ibeeId, ibeeLink, valoareIbee, liniiOferta, preturi, cerPostcalcul, descriere, manualPath, pathNasPrint, tipLivrare, detaliiLivrare, infoMontaj, tagsUtilaje, tagsPersoane, statusFlux, planificareResurse };
   const save = useManualSave(formSnapshot, `order:${comandaId}`, definitionsLoaded && !loading && !permLoading && accessLevel === 'edit');
   useUnsavedChanges(() => save.hasChanges() || save.isSaving());
 
@@ -440,7 +426,7 @@ function DetaliiComandaForm() {
   const updateLinie = (id: number, field: keyof Omit<OfferLine, "id">, value: string | number) => setLiniiOferta(liniiOferta.map(l => l.id === id ? { ...l, [field]: value } : l));
   const applyPreset = (presetId: string) => { if (!presetId) return; const preset = presetsList.find(p => p.id === presetId); if (!preset) return; const newUtilaje = Array.from(new Set([...tagsUtilaje, ...(preset.tags_utilaje || [])])); const newPersoane = Array.from(new Set([...tagsPersoane, ...(preset.tags_persoane || [])])); setTagsUtilaje(newUtilaje); setTagsPersoane(newPersoane); };
 
-  const handleSave = async (forceInProduction?: boolean) => {
+  const handleSave = async () => {
       if (saving || save.isSaving()) return;
       if (esteComandaNoua && searchParams.get('quoteTransfer') && !quoteTransfer) { save.failed(null, 'Transferul AI nu a fost încărcat. Revino la cotație și încearcă din nou.'); return; }
       // 1. VALIDARE CAMPURI OBLIGATORII
@@ -456,8 +442,7 @@ function DetaliiComandaForm() {
       if (surveyRequirements.logistics && !tipLivrare) errors.push("Logistică");
       if (errors.length > 0) { if (!prioritate || liniiOferta.length === 0) setActiveSection('general'); else if (surveyRequirements.logistics && !tipLivrare) setActiveSection('general'); save.failed(null, "" + t("missing_fields_alert") + " " + errors.join(", ")); return; }
 
-      const nextInProductie = forceInProduction !== undefined ? forceInProduction : inProductie;
-      const ticket = save.begin({ ...formSnapshot, inProductie: nextInProductie });
+      const ticket = save.begin(formSnapshot);
       if (!ticket) return;
       setSaving(true);
       // 2. VERIFICARE DUPLICATE
@@ -468,13 +453,12 @@ function DetaliiComandaForm() {
                   save.failed(ticket, `${t("duplicate_ibee_msg")} #${ibeeId}!\n\n${t("client")}: ${conflict.client}\n${t("title")}: ${conflict.titlu}`);
                   setSaving(false); return;
               }
-          } else if (!ibeeId.trim()) {
+          } else if (!ibeeId.trim() && titlu !== incarcatRef.current?.titlu) {
               const duplicateFilter = `status!="cerere" && titlu="${titlu.trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" ${!esteComandaNoua ? `&& id!="${comandaId}"` : quoteTransfer ? `&& id!="${quoteTransfer.id}"` : ''}`;
               const existing = await pb.collection('comenzi').getList(1, 1, { filter: duplicateFilter });
               if (existing.totalItems > 0) {
                   const conflict = existing.items[0];
-                  save.failed(ticket, `${t("duplicate_title_msg")} "${titlu}"!\n\n${t("client")}: ${conflict.client}\n\n${t("change_title_or_ibee")}`);
-                  setSaving(false); return;
+if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${conflict.client}\n\nSalvezi totuși?`)) { save.failed(ticket, t("duplicate_title_msg")); setSaving(false); return; }
               }
           }
       } catch(err) {
@@ -516,19 +500,20 @@ function DetaliiComandaForm() {
               transeSerialized = [];
           }
 
+          const totalNou = totaluriOferta(liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 })), firma?.tva ?? 21);
           const orderFields = {
               titlu, client, client_ref: clientId || null, agent_vanzari_ref: agentId || null, 
               status, prioritate, descriere, 
               termen_limita: termenLimitaStr, 
               tip_deadline: tipDeadline, 
               data_start: dataStart ? new Date(dataStart).toISOString() : new Date().toISOString(), 
-              in_productie: nextInProductie, 
               elemente_oferta: liniiOferta, livrare_curier: livrareCurierDB, info_livrare: infoLivrareDB, 
               montaj: montajDB, info_montaj: infoMontajDB, tags_utilaje: tagsUtilaje, tags_persoane: tagsPersoane, 
               status_flux: statusFlux, planificare_resurse: newPlan, este_ferma: esteFerma, ibee_id: ibeeId,
               ibee_link: ibeeLink,
-              ...(esteComandaNoua && arePreturi ? { valoare_totala: totaluriOferta(liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 })), 0).net, moneda_valoare_totala: moneda } : { valoare_totala: parseValoareToNumber(valoareTotala) ?? undefined, ...(monedaValoareTotala ? { moneda_valoare_totala: monedaValoareTotala } : {}) }),
-              ...(esteComandaNoua && serie.numar ? { numar: serie.numar } : {}),
+              // Comenzile din iBee păstrează totalurile de acolo; la celelalte serverul adună articolele.
+              ...(dinIbee && valoareIbee ? { valoare_totala: valoareIbee.net, valoare_cu_tva: valoareIbee.brut, moneda_valoare_totala: valoareIbee.moneda } : esteComandaNoua && arePreturi ? { valoare_totala: totalNou.net, valoare_cu_tva: totalNou.brut, moneda_valoare_totala: moneda } : {}),
+              ...(esteComandaNoua && !dinIbee && serie.numar ? { numar: serie.numar } : {}),
           };
           const dataPayload: typeof orderFields & { transe_livrare?: DeliveryPart[] | null; manual_path?: string; path_nas_print?: string } = orderFields;
           
@@ -563,16 +548,13 @@ function DetaliiComandaForm() {
               if (modificari.status_flux) { const acum = await pb.collection('comenzi').getOne(comandaId, { fields: 'id,status_flux', requestKey: null }); modificari.status_flux = { ...acum.status_flux, ...doarModificarile(incarcatRef.current?.status_flux, statusFlux) }; }
               if (Object.keys(modificari).length) incarcatRef.current = await pb.collection('comenzi').update(comandaId, modificari);
               persistedId = comandaId;
-              setInProductie(nextInProductie); 
               if (initialDataRef.current.status !== status) {
                   await sendFromRule('comanda_status', { titlu, client, status }, { comandaId, link: `/comenzi/${comandaId}` });
                   await sendStatusNotificationRules(comandaId, status, { titlu, client, status: statusesList.find((s) => s.slug === status)?.nume || status });
                 }
               if (initialDataRef.current.prioritate !== prioritate) await sendFromRule('comanda_prioritate', { titlu, client, prioritate }, { comandaId, link: `/comenzi/${comandaId}` });
-              if (nextInProductie !== initialDataRef.current.inProductie) { 
-                  if(nextInProductie) await sendFromRule('comanda_in_productie', { titlu, client }, { comandaId, link: `/comenzi/${comandaId}` }); 
-                  else await sendFromRule('comanda_iesit_productie', { titlu, client }, { comandaId, link: `/comenzi/${comandaId}` }); 
-              }
+              const eraInProductie = isProductionStatus(initialDataRef.current.status, statusesList), esteInProductie = isProductionStatus(status, statusesList);
+              if (eraInProductie !== esteInProductie) await sendFromRule(esteInProductie ? 'comanda_in_productie' : 'comanda_iesit_productie', { titlu, client }, { comandaId, link: `/comenzi/${comandaId}` });
               if (initialDataRef.current.termenLimita !== termenLimitaStr) {
                   const dataVeche = initialDataRef.current.termenLimita ? new Date(initialDataRef.current.termenLimita).toLocaleDateString('ro-RO') : '—';
                   const dataNoua = termenLimitaStr ? new Date(termenLimitaStr).toLocaleDateString('ro-RO') : '—';
@@ -597,31 +579,13 @@ function DetaliiComandaForm() {
 
           }
 
-          if (nextInProductie && newPlan && Object.keys(newPlan).length > 0) {
-            const todayStart = new Date(); todayStart.setHours(0,0,0,0);
-            const todayEnd = new Date(); todayEnd.setHours(23,59,59,999);
-            for (const [machineKey, planData] of Object.entries(newPlan)) {
-                const tStart = planData.start ? new Date(planData.start) : (dataStart ? new Date(dataStart) : new Date());
-                const tEnd = planData.end ? new Date(planData.end) : (termenLimitaDate ? new Date(termenLimitaDate) : new Date());
-                tStart.setHours(0,0,0,0); tEnd.setHours(0,0,0,0);
-                if (todayStart <= tEnd && todayEnd >= tStart) {
-                    const machineName = machineKey.split('_')[0];
-                    const tagObj = allGlobalTags.find((t) => t.nume === machineName || t.nume === machineKey);
-                    if (tagObj?.expand?.linked_operators) {
-                        const operators = Array.isArray(tagObj.expand.linked_operators) ? tagObj.expand.linked_operators : [tagObj.expand.linked_operators];
-                        const opIds = operators.map((op) => op?.id).filter(Boolean);
-                        if (opIds.length) await sendSmartNotification('gantt_job_zi_curenta', { titlu, client, utilaj: machineName }, opIds, `/comenzi/${comandaId}`);
-                    }
-                }
-            }
-        }
           let syncedMachineTags = tagsUtilaje;
           if (workflowMachinesEnabled && persistedId) {
             try { const synced = await workflowRequest<{ tags: string[]; warning?: string }>({ action: 'syncMachines', target: persistedId, previousTags: initialDataRef.current.tagsUtilaje || [] }); syncedMachineTags = synced.tags; setTagsUtilaje(synced.tags); prevTagsUtilajeRef.current = synced.tags; signalWorkflow(); if (synced.warning) alert(synced.warning); }
             catch (error) { alert('Comanda a fost salvata, dar departamentele nu au putut fi sincronizate cu workflow-ul: ' + (error instanceof Error ? error.message : 'Reincearca salvarea.')); }
           }
           if(isSurveyOrder&&persistedId)void surveysRequest('/order-mode',{order:persistedId}).catch(()=>{});
-          initialDataRef.current = { status, prioritate, termenLimita: termenLimitaStr, descriere, liniiCount: liniiOferta.length, inProductie: nextInProductie, tagsUtilaje: syncedMachineTags || [], tagsPersoane: tagsPersoane || [], infoLivrare: infoLivrareDB, infoMontaj: infoMontajDB, montaj: montajDB, livrareCurier: livrareCurierDB };
+          initialDataRef.current = { status, prioritate, termenLimita: termenLimitaStr, descriere, liniiCount: liniiOferta.length, inProductie, tagsUtilaje: syncedMachineTags || [], tagsPersoane: tagsPersoane || [], infoLivrare: infoLivrareDB, infoMontaj: infoMontajDB, montaj: montajDB, livrareCurier: livrareCurierDB };
           initialTagsRef.current = tagsPersoane || [];
           save.saved(ticket, 'Comanda a fost salvată.');
           if (esteComandaNoua && persistedId) router.push(`/comenzi/${persistedId}`);
@@ -704,9 +668,8 @@ function DetaliiComandaForm() {
           }
         }
         if (data.ibeeId) { setIbeeId(data.ibeeId); setEsteFerma(true); }
-        if (data.url) { setIbeeLink(data.url); }
-        if (data.valoareTotala) setValoareTotala(data.valoareTotala);
-        if (data.moneda) setMonedaValoareTotala(String(data.moneda).toUpperCase());
+        setIbeeLink(legaturaIbee(data.url));
+        const valoare = valoareDinImport(data, (await citesteSetariFirma().catch(() => null))?.tva); if (valoare) setValoareIbee(valoare);
         const isoLivrare = data.dataLivrare ? parseRoDate(data.dataLivrare) : "";
         const isoComanda = data.data ? parseRoDate(data.data) : "";
         if (isoLivrare) setTermenLimitaDate(new Date(isoLivrare));
@@ -718,8 +681,7 @@ function DetaliiComandaForm() {
         }
         if (data.note) { setDescriere(data.note); }
         if (data.linii && Array.isArray(data.linii)) {
-          const liniiMapate = data.linii.map((l: ImportedLine, idx: number) => ({ id: Date.now() + idx, denumire: l.denumire, descriere: l.descriere || "", cantitate: Number(l.cantitate) || 1, um: l.um || 'buc' }));
-          setLiniiOferta(liniiMapate);
+          const linii = liniiDinImport(data.linii); setLiniiOferta(linii.map(l => ({ id: l.id, denumire: l.denumire, descriere: l.descriere, cantitate: l.cantitate, um: l.um }))); setPreturi(Object.fromEntries(linii.map(l => [l.id, l.pret])));
         }
       } catch (e) { console.error("Err import:", e); } finally {
         importHandledRef.current = null;
@@ -771,9 +733,8 @@ function DetaliiComandaForm() {
           }
         }
         if (data.ibeeId) { setIbeeId(data.ibeeId); setEsteFerma(true); }
-        if (data.url) { setIbeeLink(data.url); }
-        if (data.valoareTotala) setValoareTotala(data.valoareTotala);
-        if (data.moneda) setMonedaValoareTotala(String(data.moneda).toUpperCase());
+        setIbeeLink(legaturaIbee(data.url));
+        const valoare = valoareDinImport(data, (await citesteSetariFirma().catch(() => null))?.tva); if (valoare) setValoareIbee(valoare);
         const isoLivrare = data.dataLivrare ? parseRoDate(data.dataLivrare) : "";
         const isoComanda = data.data ? parseRoDate(data.data) : "";
         if (isoLivrare) setTermenLimitaDate(new Date(isoLivrare));
@@ -785,8 +746,10 @@ function DetaliiComandaForm() {
         }
         if (data.note) { setDescriere(data.note); }
         if (data.linii && Array.isArray(data.linii)) {
-          const liniiMapate = data.linii.map((l: ImportedLine, idx: number) => ({ id: Date.now() + idx, denumire: l.denumire, descriere: l.descriere || "", cantitate: Number(l.cantitate) || 1, um: l.um || 'buc' }));
-          setLiniiOferta(liniiMapate);
+          // Articolele au deja BT și livrări, deci rămân cele din fișă; diferențele se văd aici.
+          const linii = liniiDinImport(data.linii), semn = (x: { denumire?: string; cantitate?: number }) => `${String(x.denumire || '').trim()}|${Number(x.cantitate)}`, vechi = liniiOfertaRef.current.map(semn);
+          if (!vechi.length) setLiniiOferta(linii.map(l => ({ id: l.id, denumire: l.denumire, descriere: l.descriere, cantitate: l.cantitate, um: l.um })));
+          else if (linii.length !== vechi.length || linii.some(l => !vechi.includes(semn(l)))) alert(`Articolele din iBee diferă de cele din fișă:\n\n${linii.map(l => `• ${l.denumire}: ${l.cantitate} ${l.um}`).join('\n')}\n\nDacă este nevoie, modifică-le din „Modifică articolele”.`);
         }
       } catch (e) { console.error("Err import update:", e); } finally {
         updateImportHandledRef.current = null;
@@ -982,7 +945,7 @@ function DetaliiComandaForm() {
         try { const qrDataUrl = await QRCode.toDataURL(window.location.href); doc.addImage(qrDataUrl, 'PNG', pageWidth - margin - 20, 10, 20, 20); } catch {}
 
         doc.setFontSize(22); doc.setFont("helvetica", "bold");
-        doc.text(ibeeId ? `#${ibeeId}` : "Cotatie", pageWidth / 2, 20, { align: 'center' });
+        doc.text(ibeeId ? `#${ibeeId}` : numarComanda || "Cotatie", pageWidth / 2, 20, { align: 'center' });
         doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(100);
         doc.text("Fisa de Productie", pageWidth / 2, 26, { align: 'center' });
         doc.setTextColor(0);
@@ -1144,7 +1107,7 @@ function DetaliiComandaForm() {
 
         const finalPdfBytes = await mergedPdf.save();
         const blob = new Blob([new Uint8Array(finalPdfBytes)], { type: 'application/pdf' });
-        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Fisa_${cleanText(client)}_${ibeeId}.pdf`; link.click();
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Fisa_${cleanText(client)}_${ibeeId || numarComanda}.pdf`; link.click();
 
     } catch (e) { alert("Eroare PDF: " + errorText(e)); } finally { setGeneratingPdf(false); }
   };
@@ -1185,7 +1148,6 @@ function DetaliiComandaForm() {
                 if (comenziDefaults.prioritate) setPrioritate(comenziDefaults.prioritate);
                 if (comenziDefaults.tip_deadline) setTipDeadline(comenziDefaults.tip_deadline);
                 if (comenziDefaults.tip_livrare) setTipLivrare(comenziDefaults.tip_livrare);
-                if (comenziDefaults.in_productie) setInProductie(true);
                 if (comenziDefaults.este_ferma) setEsteFerma(true);
                 if (comenziDefaults.tags_utilaje?.length) setTagsUtilaje(Array.from(new Set(comenziDefaults.tags_utilaje)));
             }
@@ -1303,9 +1265,8 @@ function DetaliiComandaForm() {
         setDataStart(record.data_start ? new Date(record.data_start).toISOString().split('T')[0] : "");
         setDescriere(record.descriere || ""); setEsteFerma(!!record.este_ferma); setIbeeId(record.ibee_id || ""); setInProductie(!!record.in_productie); 
         
-        setIbeeLink(record.ibee_link || "");
-        setValoareTotala(record.valoare_totala != null && record.valoare_totala !== "" ? (typeof record.valoare_totala === "number" ? record.valoare_totala.toLocaleString("ro-RO", { minimumFractionDigits: 2 }) : String(record.valoare_totala)) : "");
-        setMonedaValoareTotala(record.moneda_valoare_totala || "EUR");
+        setIbeeLink(legaturaIbee(record.ibee_link));
+        setValoareIbee(record.ibee_link && record.valoare_totala ? { net: record.valoare_totala, brut: record.valoare_cu_tva || 0, moneda: record.moneda_valoare_totala === 'EUR' ? 'EUR' : 'RON' } : null);
 
         // SETAM PATH NAS
         setPathNas(record.path_nas || "");
@@ -1439,7 +1400,7 @@ function DetaliiComandaForm() {
 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{(ibeeId || numarComanda) && <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-semibold tabular-nums">{ibeeId ? `#${ibeeId}` : numarComanda}</span>}<span>{inProductie ? sheetText.inProduction : sheetText.outsideProduction}</span>{tipDeadline === 'in_transe' && <button type="button" onClick={() => setActiveSection('general')} className="font-semibold text-indigo-700 underline">{sheetText.tranches} ({transeLivrare.length})</button>}</div>
 {!esteComandaNoua && <TermenComanda comanda={comandaId} onSchimbat={() => window.location.reload()}/>}
 <OrderSheetTabs hiddenSections={isSurveyOrder?[...surveyOrderHiddenSections,'articole','costuri']:esteComandaNoua?['articole','costuri','estimare']:can('costuri')==='none'?['costuri']:[]} active={activeSection} onChange={s => { setActiveSection(s); if (s === 'estimare') setEstimareDeschisa(true); }} locale={locale} fileCount={simulari.length}
-  actions={<div className="flex flex-wrap items-center gap-x-1 gap-y-1"><div data-tour="sheet-flux" role="group" aria-label={t('control_flux')} className="flex flex-wrap items-center"><FluxMic nume={t('flux_grafica')} stare={statusFlux['aprobare_grafica']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprobare_grafica', t('flux_grafica'), s)}/><FluxMic nume={t('flux_proiectare')} stare={statusFlux['proiectare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('proiectare', t('flux_proiectare'), s)}/><FluxMic nume={t('flux_dtp')} stare={statusFlux['dtp']} blocat={isReadOnly} onSchimba={s => schimbaFlux('dtp', t('flux_dtp'), s)}/><FluxMic nume={t('flux_aprov')} stare={statusFlux['aprovizionare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprovizionare', t('flux_aprov'), s)}/></div>{!isReadOnly && !esteComandaNoua && (<button disabled={saving} onClick={() => handleSave(!inProductie)} className={`ml-1 rounded-lg px-2.5 py-1.5 font-bold text-xs  bg-slate-50 text-slate-700 border-2 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ${inProductie ? 'border-amber-400 hover:border-amber-500 hover:bg-amber-50/50' : 'border-slate-400 hover:border-slate-500 hover:bg-slate-100'}`}>{inProductie ? '' + t('prod_btn') : '' + t('plan_btn')}</button>)}</div>}/>
+  actions={<div className="flex flex-wrap items-center gap-x-1 gap-y-1"><div data-tour="sheet-flux" role="group" aria-label={t('control_flux')} className="flex flex-wrap items-center"><FluxMic nume={t('flux_grafica')} stare={statusFlux['aprobare_grafica']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprobare_grafica', t('flux_grafica'), s)}/><FluxMic nume={t('flux_proiectare')} stare={statusFlux['proiectare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('proiectare', t('flux_proiectare'), s)}/><FluxMic nume={t('flux_dtp')} stare={statusFlux['dtp']} blocat={isReadOnly} onSchimba={s => schimbaFlux('dtp', t('flux_dtp'), s)}/><FluxMic nume={t('flux_aprov')} stare={statusFlux['aprovizionare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprovizionare', t('flux_aprov'), s)}/></div></div>}/>
 {isSurveyOrder&&<span className="rounded border border-cyan-300 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">Comandă de releveu · formular simplificat</span>}{!esteComandaNoua&&<OrderSurveyLink order={comandaId}/>}
 </div>
 <div className="min-w-0">
@@ -1520,43 +1481,9 @@ function DetaliiComandaForm() {
                         </div>
                     </div>
                 )}</div>
-<div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4"><section data-tour="sheet-identification" className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.identification}</h2><div className="mt-3 space-y-3">{(serie.numar || numarComanda) && (esteComandaNoua ? <NumarSerie serie={serie}/> : <p className="text-sm font-bold tabular-nums text-slate-900">{numarComanda}</p>)}<div className="flex gap-2 md:gap-3 items-center flex-wrap">
-                {!esteComandaNoua ? (
-                    <>
-                        {isReadOnly ? (
-                            ibeeId ? (
-                                <div className="flex items-center gap-1"><span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded border border-green-200 font-bold">{ibeeId}</span>{ibeeLink && (<a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="bg-blue-50 text-blue-600 p-1 rounded border border-blue-200 hover:bg-blue-100 transition" title={t('open_ibee')}><ExternalLink size={14} /></a>)}</div>
-                            ) : (
-                                <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded border border-yellow-200 font-bold">{t('quote_badge')}</span>
-                            )
-                        ) : (
-                            <div className="flex items-center gap-1 flex-wrap">
-                                <label className="text-xs font-bold text-slate-500 uppercase">IBEE</label>
-                                <input type="text" placeholder={t('quote_badge')} value={ibeeId} onChange={e => setIbeeId(e.target.value)} className="border border-slate-300 bg-white rounded px-2 py-1 w-24 text-sm font-mono font-bold text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" title={t('edit_ibee_hint') || 'Modifică numărul IBEE; salvează cu butonul pentru a actualiza peste tot (Gantt, operator, listă)'} />
-                                {ibeeId && <span className="text-slate-400 text-xs">→ Gantt, operator, listă se actualizează la Salvare</span>}
-                                {ibeeLink && <a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="bg-blue-50 text-blue-600 p-1 rounded border border-blue-200 hover:bg-blue-100 transition" title={t('open_ibee')}><ExternalLink size={14} /></a>}
-                            </div>
-                        )}
-                        {vedePret && valoareTotala ? (
-                            <span className="bg-slate-100 text-slate-700 text-xs px-2 py-1 rounded border border-slate-200 font-semibold" title={t('total_value_placeholder') + (monedaValoareTotala ? ` (${monedaValoareTotala})` : '')}>Σ {valoareTotala} <span className="text-slate-500 font-bold">{monedaValoareTotala}</span></span>
-                        ) : null}
-                    </>
-                ) : (
-                    <div className="flex items-center gap-3 bg-blue-50 p-2 rounded-md border border-blue-100 w-fit">
-                        <label className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={esteFerma} onChange={e => setEsteFerma(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" /><span className="text-sm font-bold text-slate-700">{t('farm')}</span></label>
-                        {esteFerma && (<div className="flex items-center gap-2"><input type="text" placeholder="IBEE..." value={ibeeId} onChange={e => setIbeeId(e.target.value)} className="border-b border-blue-300 bg-transparent outline-none w-28 text-sm font-mono font-bold text-slate-800 placeholder-blue-300 px-1" />{ibeeLink && <a href={ibeeLink} target="_blank" className="text-blue-600 hover:text-blue-800 bg-white p-1 rounded-full shadow-sm"><ExternalLink size={14} /></a>}</div>)}
-                        {vedePret && !arePreturi && (esteFerma || valoareTotala) && (
-                            <div className="flex items-center gap-1">
-                                <input type="text" placeholder={t('total_value_placeholder')} value={valoareTotala} onChange={e => setValoareTotala(e.target.value)} className="border-b border-slate-300 bg-transparent outline-none w-32 text-sm font-semibold text-slate-700 placeholder-slate-400 px-1" />
-                                <select value={monedaValoareTotala} onChange={e => setMonedaValoareTotala(e.target.value)} className="border-b border-slate-300 bg-transparent outline-none text-sm font-bold text-slate-600 py-0.5" title={t('currency_ibee_hint')}>
-                                    <option value="EUR">EUR</option>
-                                    <option value="RON">RON</option>
-                                </select>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}{esteComandaNoua ? vedePret && !isSurveyOrder && <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={cerPostcalcul} onChange={e => setCerPostcalcul(e.target.checked)}/><span className="font-medium text-slate-800">Cer postcalcul</span></label> : !isSurveyOrder && <CerePostcalcul comanda={comandaId} blocat={isReadOnly}/>}</div></section>
+<div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="min-w-0 space-y-4"><section data-tour="sheet-identification" className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-semibold text-slate-700">{sheetText.identification}</h2><div className="mt-3 space-y-3">{ibeeId ? <p className="flex flex-wrap items-center gap-2 text-sm font-bold tabular-nums text-slate-900">iBee #{ibeeId}{ibeeLink ? <a href={ibeeLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-xs font-medium text-indigo-700 hover:bg-slate-50"><ExternalLink size={12}/>{t('open_ibee')}</a> : !isReadOnly && <button type="button" onClick={() => setIbeeId('')} className="text-xs font-medium text-indigo-700 hover:underline">Folosește numărul din aplicație</button>}</p> : (serie.numar || numarComanda) && (esteComandaNoua ? <NumarSerie serie={serie}/> : <p className="text-sm font-bold tabular-nums text-slate-900">{numarComanda}</p>)}
+{esteComandaNoua && <label className="flex w-fit cursor-pointer select-none items-center gap-2 text-sm"><input type="checkbox" checked={esteFerma} onChange={e => setEsteFerma(e.target.checked)} className="h-4 w-4"/><span className="font-medium text-slate-800">{t('farm')}</span></label>}
+{!isReadOnly && !esteFerma && !esteComandaNoua && status !== 'anulata' && (<div><TransformaInFerma comandaId={comandaId} numar={ibeeId || numarComanda} numeVechi={numeFolderCotatie} client={client} titlu={titlu} onSuccess={() => window.location.reload()} /></div>)}{esteComandaNoua ? vedePret && !isSurveyOrder && <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={cerPostcalcul} onChange={e => setCerPostcalcul(e.target.checked)}/><span className="font-medium text-slate-800">Cer postcalcul</span></label> : !isSurveyOrder && <CerePostcalcul comanda={comandaId} blocat={isReadOnly}/>}</div></section>
 {!isSurveyOrder&&!esteComandaNoua&&<div data-tour="sheet-articles"><PreturiArticole comanda={comandaId} blocat={isReadOnly} onModifica={() => setActiveSection('articole')}/></div>}{!isSurveyOrder&&esteComandaNoua&&<div data-tour="sheet-articles" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b"><span className="font-bold text-slate-700">Articole <span className="text-red-500">*</span></span></div>
                         {/* Mobil: listă carduri */}
@@ -1615,7 +1542,7 @@ function DetaliiComandaForm() {
                             </table>
                             {!isReadOnly && <button onClick={adaugaLinie} className="mt-4 text-sm text-blue-600 font-bold hover:underline">+ Adaugă rând</button>}
                         </div>
-                        {vedePret && liniiOferta.length > 0 && <TotaluriArticole linii={liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 }))} tva={firma?.tva ?? 21} moneda={moneda} curs={firma?.curs || 0} blocat={isReadOnly} onMoneda={schimbaMoneda}/>}
+                        {vedePret && liniiOferta.length > 0 && <TotaluriArticole linii={liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 }))} tva={firma?.tva ?? 21} moneda={moneda} curs={firma?.curs || 0} blocat={isReadOnly} onMoneda={schimbaMoneda} ibee={dinIbee ? { valoare: valoareIbee, link: ibeeLink } : undefined}/>}
                     </div>}<div data-tour="sheet-details" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
                         <div className="bg-slate-100 p-3 border-b font-bold text-slate-700 text-sm">Detalii (Text Liber)</div>
                         <div className="p-4 space-y-3">

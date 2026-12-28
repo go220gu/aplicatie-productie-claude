@@ -65,7 +65,7 @@ test('rail picks only the most specific active route, keeps input order and disa
   assert.equal(personal.props.inert,true);
 });
 test('mobile navigation and rail share filtering without restoring the large sidebar',()=>{
-  const preferences=normalizeCustomization({order:['calendar','warehouse','orders','gantt','issues','orderedMaterials'],hidden:['calendar']});
+  const preferences=normalizeCustomization({order:['calendar','warehouse','orders','issues','orderedMaterials'],hidden:['calendar']});
   const effects=[];
   const {default:Sidebar}=load('../components/Sidebar.tsx',{
     react:{...react,useEffect:effect=>effects.push(effect)},'react/jsx-runtime':jsx,'next/link':'a',
@@ -73,7 +73,7 @@ test('mobile navigation and rail share filtering without restoring the large sid
     '@/lib/pocketbase':{authStore:{model:{id:'test',roluri:[]}}},
     '@/hooks/usePermissions':{usePermissions:()=>({loading:false,can:zone=>zone==='magazie'?'none':'view'})},
     '@/context/LanguageContext':{useLanguage:()=>({t:key=>key,locale:'ro'})},
-    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences,ganttAllowed:false})},
+    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences})},
     '@/hooks/useIdentitate':{useIdentitate:()=>null},
     '@/hooks/useNotificationPermission':{useNotificationPermission:()=> 'default'},
     '@/hooks/useOperatorChatUnread':{useOperatorChatUnread:()=>({unreadUtilaje:[]})},
@@ -90,7 +90,7 @@ test('mobile navigation and rail share filtering without restoring the large sid
   const tree=Sidebar({onToggle:value=>reported.push(value)});
   assert.equal(nodes(tree,node=>node.props?.className?.includes('ui-sidebar-toggle')).length,0,'No top-left sidebar toggle remains');
   const rail=nodes(tree,node=>node.type===Rail)[0];
-  assert.equal(rail.props.items.some(item=>['calendar','warehouse','gantt','issues','orderedMaterials'].includes(item.id)),false);
+  assert.equal(rail.props.items.some(item=>['calendar','warehouse','issues','orderedMaterials'].includes(item.id)),false);
   assert.equal(rail.props.items[0].id,'orders');
   const menu=nodes(tree,node=>node.props?.id==='app-account-menu')[0];
   const mobile=nodes(menu,node=>node.props?.['aria-label']==='Navigație mobilă')[0];

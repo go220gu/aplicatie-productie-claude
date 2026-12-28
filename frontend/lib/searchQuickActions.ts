@@ -25,7 +25,6 @@ export async function saveQuickFields(pb: PocketBase, id: string, section: Quick
   if (section === 'status') {
     if (!draft.status) throw Error('Alege un status.');
     payload.status = draft.status;
-    if (['livrat', 'livrat_partial'].includes(draft.status)) payload.in_productie = false;
   } else if (section === 'deadline') {
     if (draft.date && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || !Number.isFinite(Date.parse(draft.date)) || new Date(draft.date).toISOString().slice(0, 10) !== draft.date)) throw Error('Introdu o dată validă.');
     if (!['fix', 'estimat', 'in_transe', 'tbd'].includes(draft.type)) throw Error('Tip de deadline invalid.');

@@ -12,17 +12,17 @@ routerAdd('POST', '/api/craftelis/serii/{tip}/{actiune}', (e) => {
   return e.json(200, r);
 }, $apis.requireAuth());
 
-// Fiecare comandă și fiecare cerere primește automat un număr. Fișa de estimare a unei cereri nu este încă o comandă.
+// Fiecare comandă și fiecare cerere primește automat un număr. Comenzile importate din iBee îl păstrează pe cel de acolo. Fișa de estimare a unei cereri nu este încă o comandă.
 onRecordCreateRequest((e) => { if (e.auth && e.auth.collection().name === 'users') e.record.set('@autor', e.auth.id); e.next(); }, 'comenzi');
 onRecordCreateExecute((e) => {
-  const tip = e.record.collection().name; if (tip === 'comenzi' && e.record.getString('status') === 'cerere') e.record.set('numar', ''); else require(`${__hooks}/serii.js`).atribuie(e.app, tip, e.record, e.record.getString('@autor') || (tip === 'cereri' ? e.record.getString('agent') : ''));
+  const tip = e.record.collection().name; if (tip === 'comenzi' && (e.record.getString('status') === 'cerere' || e.record.getString('ibee_link'))) e.record.set('numar', ''); else require(`${__hooks}/serii.js`).atribuie(e.app, tip, e.record, e.record.getString('@autor') || (tip === 'cereri' ? e.record.getString('agent') : ''));
   e.next();
 }, 'comenzi', 'cereri');
 onRecordUpdateExecute((e) => {
   const s = require(`${__hooks}/serii.js`), vechi = e.record.original().getString('status'), nou = e.record.getString('status'); let eliberat = '';
   if (vechi !== nou && e.record.original().getString('numar')) {
     if (nou === 'anulata') eliberat = s.anuleaza(e.app, e.record) || ''; else if (vechi === 'anulata') s.readu(e.app, e.record);
-  } else if (vechi !== nou && !['', 'cerere', 'anulata'].includes(nou)) s.atribuie(e.app, 'comenzi', e.record, '');
+  } else if (vechi !== nou && !['', 'cerere', 'anulata'].includes(nou) && !e.record.getString('ibee_link')) s.atribuie(e.app, 'comenzi', e.record, '');
   // Materialele cerute pentru o ofertă ajung la aprovizionare fără alt pas.
   if (nou === 'cerere') { const u = require(`${__hooks}/ajutor.js`), n = u.json(e.record, 'necesar_aprovizionare'), f = u.json(e.record, 'status_flux'); if (Array.isArray(n) && n.length && !f.aprovizionare) { f.aprovizionare = 'oprit'; e.record.set('status_flux', f); } }
   e.next();

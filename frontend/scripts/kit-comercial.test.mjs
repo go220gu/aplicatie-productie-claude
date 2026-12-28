@@ -157,6 +157,17 @@ test('prețurile pe articol le văd numai vânzările și directorul de producț
   const act = await una('comenzi_articole', a.id); await ok(p.paul, `comenzi/${c.id}/articol`, { id: a.id, revizie: act.revizie, nume: act.nume, cantitate: 20, um: 'buc', pret_unitar: 1 }); x = await una('comenzi', c.id); assert.equal(x.valoare_totala, 246.91);
   await refuz(403, p.dora, `comenzi/${c.id}/postcalcul-cere`); await ok(p.ana, `comenzi/${c.id}/postcalcul-cere`); x = await una('comenzi', c.id); assert.equal(x.postcalcul_cerut_de, p.ana.id); assert.ok((await toate('notificari', `user_id="${p.sef.id}"`)).some(n => /Postcalcul cerut/.test(JSON.stringify(n)))); await ok(p.sef, `comenzi/${c.id}/postcalcul-cere`, { cere: false }); assert.equal((await una('comenzi', c.id)).postcalcul_cerut, false);
 });
+test('comanda din iBee păstrează numărul și valoarea de acolo; celelalte adună articolele, cu și fără TVA', async () => {
+  const c = await comanda(10), a = c.articol; await ok(p.ana, `comenzi/${c.id}/preturi`, { moneda: 'RON', linii: [{ id: a.id, pret: 10 }] }); let x = await una('comenzi', c.id); assert.equal(x.valoare_totala, 100); assert.ok(x.valoare_cu_tva > 100); assert.equal(x.moneda_valoare_totala, 'RON');
+  const i = await p.ana.pb.collection('comenzi').create({ titlu: 'Din iBee', client: 'Client Fictiv', status: 'noua', este_ferma: true, ibee_id: '4200', ibee_link: 'https://firma.ibee.ro/Order/4200', valoare_totala: 50, valoare_cu_tva: 60.5, moneda_valoare_totala: 'EUR', elemente_oferta: [{ id: 1, denumire: 'Panou', cantitate: 2, um: 'buc' }] });
+  assert.equal(i.numar, ''); await ok(p.ana, `comenzi/${i.id}/articole-din-fisa`, { moneda: 'RON', preturi: [30] }); x = await una('comenzi', i.id); assert.deepEqual([x.valoare_totala, x.valoare_cu_tva, x.moneda_valoare_totala], [50, 60.5, 'EUR']);
+  await p.ana.pb.collection('comenzi').update(i.id, { status: 'in_lucru' }); assert.equal((await una('comenzi', i.id)).numar, '', 'seria aplicației nu se consumă');
+});
+test('comanda este în producție cât timp are operații în calendar și nu este livrată', async () => {
+  const c = await comanda(1), pb = p.sef.pb.collection('comenzi'), stare = async d => { await pb.update(c.id, d); return (await una('comenzi', c.id)).in_productie; };
+  assert.equal(await stare({ in_productie: true }), false); assert.equal(await stare({ planificare_resurse: { Print: { start: '2026-12-01', end: '2026-12-01', status: 'idle' } } }), true);
+  assert.equal(await stare({ status: 'livrat' }), false); assert.equal(await stare({ status: 'in_productie' }), true); assert.equal(await stare({ planificare_resurse: {} }), false);
+});
 test('avizele au serie proprie, fără goluri și fără numere repetate', async () => {
   const c = await comanda(10), l = n => ({ linii: [{ articol: c.articol.id, cantitate: n }] }), unu = await ok(p.sef, `comenzi/${c.id}/livrare`, { ...l(4), livrata: true, aviz: true, delegat: 'Ion', masina: 'B 1 X' }); assert.match(unu.aviz.numar, /^AV-\d{5}$/); const n = Number(unu.aviz.numar.slice(3));
   const a = await una('avize', unu.aviz.id); assert.equal(a.linii[0].cantitate, 4); assert.equal(a.firma.nume, 'Firma Test'); assert.equal(a.client.nume, 'Client Fictiv'); assert.equal((await una('livrari', unu.id)).document, a.numar); await refuz(409, p.sef, `livrari/${unu.id}/aviz`);

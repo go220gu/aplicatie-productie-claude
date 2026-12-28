@@ -6,7 +6,6 @@ export const NAV_ITEMS = [
   { id: 'clients', label: 'Clienți', path: '/clienti', icon: '🏢', zone: 'clienti', defaultKey: '7', group: 'Comenzi' },
   { id: 'operator', label: 'Mod Operator', path: '/operator', icon: '👷', zone: 'mod_operator', defaultKey: '8', group: 'Producție' },
   { id: 'hall', label: 'Mod Hală', path: '/hala', icon: '🏭', zone: 'mod_hala', defaultKey: '', group: 'Producție' },
-  { id: 'gantt', label: 'Gantt', path: '/productie', icon: '🏭', zone: 'gantt', defaultKey: '4', group: 'Producție' },
   { id: 'issues', label: 'Probleme și blocaje', path: '/probleme', icon: '⚠️', zone: '', defaultKey: '', group: 'Producție' },
   { id: 'deliveries', label: 'Livrări', path: '/livrari', icon: '🚚', zone: 'livrari', defaultKey: '', group: 'Producție' },
   { id: 'transport', label: 'Programul mașinilor', path: '/transport', icon: '🚚', zone: 'transport', defaultKey: '9', group: 'Producție' },

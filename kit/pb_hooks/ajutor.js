@@ -17,16 +17,20 @@ module.exports = {
     app.save(new Record(app.findCollectionByNameOrId('curs_istoric'), Object.assign({ curs, data_curs: String(zi.data || '').slice(0, 10), sursa: String(zi.sursa || 'setări') }, rand)));
   },
   CAMPURI_COMERCIALE: {
-    comenzi: ['valoare_totala', 'moneda_valoare_totala', 'elemente_oferta', 'curs_la_data_comenzii', 'curs_preferential', 'oferta_ref'],
+    comenzi: ['valoare_totala', 'valoare_cu_tva', 'moneda_valoare_totala', 'elemente_oferta', 'curs_la_data_comenzii', 'curs_preferential', 'oferta_ref'],
     comenzi_articole: ['pret_unitar', 'moneda', 'cost_estimat'],
     materiale: ['pret_unitar', 'pret_baza'], formate: ['pret_unitar'], clienti: ['info_extra', 'CUI'],
   },
-  CAMPURI_PROTEJATE_COMANDA: ['titlu', 'client', 'client_ref', 'agent_vanzari_ref', 'este_ferma', 'ibee_id', 'valoare_totala', 'elemente_oferta', 'termen_limita', 'cerere_ref', 'oferta_ref', 'numar'],
+  CAMPURI_PROTEJATE_COMANDA: ['titlu', 'client', 'client_ref', 'agent_vanzari_ref', 'este_ferma', 'ibee_id', 'ibee_link', 'valoare_totala', 'valoare_cu_tva', 'elemente_oferta', 'termen_limita', 'cerere_ref', 'oferta_ref', 'numar'],
   doarHala: (info) => {
     const auth = info && info.auth;
     if (!auth || auth.collection().name !== 'users') return false;
     const roluri = auth.getStringSlice('roluri');
     return !roluri.some(r => BIROU.includes(r));
+  },
+  inProductie: (record) => {
+    let plan = {}; try { plan = JSON.parse(toString(record.get('planificare_resurse'))) || {}; } catch (_) { /* fără plan */ }
+    return !Array.isArray(plan) && Object.keys(plan).length > 0 && !/^(cerere|livrat|livrata|livrate|anulata)$/.test(record.getString('status'));
   },
   json: (record, camp) => {
     try { return JSON.parse(toString(record.get(camp))) || {}; } catch (_) { return {}; }

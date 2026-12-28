@@ -1,12 +1,12 @@
 "use client";
 import { Fragment, useLayoutEffect, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { LayoutDashboard, ClipboardList, Clock, Package, CalendarDays, TriangleAlert, Boxes, Sparkles, ChartGantt, Warehouse, ShoppingCart, PackageCheck, Users, Factory, Truck, Settings, UserRound, Inbox, MapPinned, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, Clock, Package, CalendarDays, TriangleAlert, Boxes, Sparkles, Warehouse, ShoppingCart, PackageCheck, Users, Factory, Truck, Settings, UserRound, Inbox, MapPinned, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { NAV_ITEMS } from '@/lib/uiCustomization';
 import { useSidebarScroll } from '@/hooks/useSidebarScroll';
 
 type Item = (typeof NAV_ITEMS)[number];
-const icons = { dashboard: LayoutDashboard, requests: Inbox, deliveries: Truck, personalTasks: ClipboardList, pontaj: Clock, orders: Package, calendar: CalendarDays, issues: TriangleAlert, standardProducts: Boxes, quickQuotes: Sparkles, gantt: ChartGantt, warehouse: Warehouse, supplies: ShoppingCart, orderedMaterials: PackageCheck, clients: Users, operator: Factory, hall: Factory, transport: MapPinned };
+const icons = { dashboard: LayoutDashboard, requests: Inbox, deliveries: Truck, personalTasks: ClipboardList, pontaj: Clock, orders: Package, calendar: CalendarDays, issues: TriangleAlert, standardProducts: Boxes, quickQuotes: Sparkles, warehouse: Warehouse, supplies: ShoppingCart, orderedMaterials: PackageCheck, clients: Users, operator: Factory, hall: Factory, transport: MapPinned };
 
 // Meniul pornește restrâns; alegerea se ține minte pe calculator și este aceeași pe toate paginile.
 const CHEIE = 'vertex-meniu-extins', EVENIMENT = 'vertex-meniu';

@@ -3,15 +3,14 @@ import { useState } from "react";
 import pb from "@/lib/pocketbase";
 import { apel } from "@/lib/apel";
 
-export default function TransformaInFerma({ comandaId, numeVechi, client, titlu, onSuccess }: { comandaId: string; numeVechi: string; client: string; titlu: string; onSuccess?: () => void }) {
+export default function TransformaInFerma({ comandaId, numar, numeVechi, client, titlu, onSuccess }: { comandaId: string; numar: string; numeVechi: string; client: string; titlu: string; onSuccess?: () => void }) {
   const [showModal, setShowModal] = useState(false);
-  const [ibee, setIbee] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleTransform = async () => {
     if (loading) return;
     setLoading(true);
-    const numeNou = `${ibee.trim() || comandaId}_${client}_${titlu}`.replace(/[^a-z0-9]/gi, '_');
+    const numeNou = `${numar || comandaId}_${client}_${titlu}`.replace(/[^a-z0-9]/gi, '_');
 
     try {
         const today = new Date().toISOString().split('T')[0];
@@ -20,7 +19,6 @@ export default function TransformaInFerma({ comandaId, numeVechi, client, titlu,
         const curs = await apel<{ rate: number }>('/api/curs').then(r => r.rate).catch(() => 0);
 
         await pb.collection('comenzi').update(comandaId, {
-            ...(ibee.trim() ? { ibee_id: ibee.trim() } : {}),
             este_ferma: true,
             ...(curs ? { curs_la_data_comenzii: curs } : {}),
             data_start: new Date(today).toISOString(),
@@ -52,12 +50,11 @@ export default function TransformaInFerma({ comandaId, numeVechi, client, titlu,
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in zoom-in duration-100">
             <div className="bg-white p-6 rounded-lg shadow-xl w-96">
-                <h3 className="font-bold text-lg mb-4">Confirmare Comandă</h3>
-                <label className="block text-sm font-bold text-slate-500 mb-1">Cod iBee (opțional)</label>
-                <input autoFocus className="w-full border p-2 rounded mb-4" placeholder="ex: 10234" value={ibee} onChange={e => setIbee(e.target.value)} />
+                <h3 className="font-bold text-lg mb-4">Comandă fermă</h3>
+                <p className="mb-4 text-sm text-slate-600">Cotația {numar} devine comandă fermă, cu același număr.</p>
                 <div className="flex justify-end gap-2">
                     <button onClick={() => setShowModal(false)} className="px-4 py-2 text-slate-500">Anulează</button>
-                    <button onClick={handleTransform} disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded">{loading ? '...' : 'Salvează'}</button>
+                    <button onClick={handleTransform} disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded">{loading ? '...' : 'Transformă'}</button>
                 </div>
             </div>
         </div>

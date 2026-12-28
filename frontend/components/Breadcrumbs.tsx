@@ -11,7 +11,6 @@ export type BreadcrumbItem = {
 
 const PATH_LABELS: Record<string, string> = {
   comenzi: 'Comenzi',
-  productie: 'Gantt',
   magazie: 'Magazie',
   clienti: 'Clienți',
   operator: 'Operator',

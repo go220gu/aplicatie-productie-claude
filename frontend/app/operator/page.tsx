@@ -437,7 +437,7 @@ export default function OperatorInterface() {
         await pb.collection('comenzi').update(task.id, { planificare_resurse: currentPlan });
     };
 
-    /** Istoric persistent: la "Task finalizat" salvăm în operator_completari ca să rămână în "Completate Azi" și după ce comanda e scoasă din Gantt. */
+    /** Istoric persistent: la "Task finalizat" salvăm în operator_completari ca să rămână în "Completate Azi" și după ce operația iese din calendar. */
     const saveCompletionToHistory = async (task: OperatorTask, machineKey: string) => {
         if (task._standaloneTaskId) return;
         try {

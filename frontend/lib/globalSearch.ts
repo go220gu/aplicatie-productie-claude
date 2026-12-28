@@ -10,10 +10,10 @@ export const SEARCH_GROUPS: { type: SearchKind; label: string }[] = [
   { type: 'material', label: 'Materiale' }, { type: 'page', label: 'Pagini' },
 ];
 const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export function searchPages(can: (zone: string) => string, ganttAllowed: boolean, preferences?: Pick<UiCustomization, 'order' | 'hidden'>): SearchResult[] {
+export function searchPages(can: (zone: string) => string, preferences?: Pick<UiCustomization, 'order' | 'hidden'>): SearchResult[] {
   const navigation = normalizeCustomization(preferences);
   return navigation.order.map(id => NAV_ITEMS.find(item => item.id === id)).filter((item): item is (typeof NAV_ITEMS)[number] => !!item)
-    .filter(item => !navigation.hidden.includes(item.id) && (!item.zone || can(item.zone) !== 'none') && (item.id !== 'gantt' || ganttAllowed))
+    .filter(item => !navigation.hidden.includes(item.id) && (!item.zone || can(item.zone) !== 'none'))
     .map(item => ({ id: `page-${item.id}`, type: 'page', title: item.label, url: item.path }));
 }
 export function matchingPages(pages: SearchResult[], query: string) {

@@ -39,13 +39,13 @@ export class Server {
   schimbaDosar(date) { this.date = date; this.fisierProcese = path.join(date, 'procese.json'); this.jurnal.date = date; if (this.autoritate) this.autoritate = path.join(date, 'certificat', 'autoritate.crt'); }
   async asculta() {
     const poarta = { inainte: (...a) => this.acces.inainte(...a), jurnal: this.jurnal, porturi: () => this.porturi, adresaRetea: () => { const a = adreseRetea()[0]; return a ? `http://${a}:${this.config.port}` : ''; }, administrare: administrareInstalare(this) };
-    this.http = http.createServer({ requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
+    this.http = http.createServer({ maxHeaderSize: 65536, requestTimeout: 0, headersTimeout: 60e3, keepAliveTimeout: 65e3 }, creeazaPoarta(poarta));
     await new Promise((ok, nu) => { this.http.once('error', nu); this.http.listen(this.config.port, () => ok()); });
     try {
       const c = certificat(this.date);
       if (c) {
         this.autoritate = c.autoritate; this.certificatLocal = { key: c.key, cert: c.cert };
-        this.https = https.createServer({ ...this.certificatLocal, SNICallback: (n, r) => this.acces.sni(n, r), requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true }));
+        this.https = https.createServer({ ...this.certificatLocal, SNICallback: (n, r) => this.acces.sni(n, r), maxHeaderSize: 65536, requestTimeout: 0 }, creeazaPoarta({ ...poarta, sigur: true }));
         await new Promise((ok, nu) => { this.https.once('error', nu); this.https.listen(this.config.portSigur, () => ok()); });
       }
     } catch (e) { this.https = null; this.jurnal(`Conexiunea sigură nu este disponibilă: ${e.message}`); }
@@ -145,7 +145,7 @@ export class Server {
       VERTEX_VERSIUNE: this.versiune, VERTEX_HARTA: dosarHarta(this.date), VERTEX_COD_INSTALARE: this.config.codInstalare, ...(this.config.fusOrar ? { TZ: this.config.fusOrar } : {}),
     };
     const dosar = path.join(this.dosar, 'aplicatie');
-    this.lanseaza('aplicatie', process.execPath, ['server.js'], { cwd: dosar, env: mediu });
+    this.lanseaza('aplicatie', process.execPath, ['--max-http-header-size=65536', 'server.js'], { cwd: dosar, env: mediu });
     await this.asteapta('aplicatie', `http://127.0.0.1:${port}/login`, 90);
     this.porturi.aplicatie = port;
   }

@@ -14,7 +14,6 @@ type Status = { id: string; nume: string; slug: string };
 
 const CATEGORY_KEYS: Record<string, string> = {
     comenzi: 'notif_cat_orders',
-    gantt: 'notif_cat_gantt',
     operator: 'notif_cat_operator',
 };
 

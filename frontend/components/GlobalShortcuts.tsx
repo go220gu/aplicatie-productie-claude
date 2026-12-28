@@ -12,7 +12,7 @@ export default function GlobalShortcuts() {
   const router = useRouter(), pathname = usePathname();
   const { user } = useAuth();
   const { homePage, can, loading } = usePermissions();
-  const { preferences, ganttAllowed } = useUiCustomization();
+  const { preferences } = useUiCustomization();
   useEffect(() => {
     let executed = '';
     const blocked = () => !!document.querySelector('[data-machine-alert-overlay], [data-shortcut-capture="true"]');
@@ -30,7 +30,7 @@ export default function GlobalShortcuts() {
       const events: Record<string, string> = { search: 'app-command-palette-toggle', newTask: 'personal-task-quick-create', quickTasks: 'personal-task-quick-view', sidebar: 'app-sidebar-toggle' };
       if (events[action]) { window.dispatchEvent(new CustomEvent(events[action])); return; }
       const item = NAV_ITEMS.find((nav) => `nav:${nav.id}` === action);
-      if (item && !loading && (!item.zone || can(item.zone) !== 'none') && (item.id !== 'gantt' || ganttAllowed) && allowAppNavigation()) router.push(item.path);
+      if (item && !loading && (!item.zone || can(item.zone) !== 'none') && allowAppNavigation()) router.push(item.path);
     };
     const dispatcher = createShortcutDispatcher(preferences.shortcuts, run);
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -48,6 +48,6 @@ export default function GlobalShortcuts() {
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('blur', dispatcher.reset);
     return () => { dispatcher.reset(); window.removeEventListener('keydown', handleKeyDown, true); window.removeEventListener('blur', dispatcher.reset); };
-  }, [router, pathname, homePage, user, preferences, ganttAllowed, can, loading]);
+  }, [router, pathname, homePage, user, preferences, can, loading]);
   return null;
 }

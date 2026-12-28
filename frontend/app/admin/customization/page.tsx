@@ -105,7 +105,7 @@ export default function CustomizationPage() {
       </section>
       <section className="rounded-xl border bg-white p-4 sm:p-6" aria-label="Ordine și vizibilitate sidebar">
         <h2 className="text-lg font-bold">Ordine și vizibilitate sidebar</h2>
-        <p className="my-2 text-sm text-slate-600">Trage rândurile în ordinea dorită sau folosește săgețile. Debifează categoriile pe care vrei să le ascunzi. Permisiunile și activarea separată a Gantt rămân valabile; ascunderea nu dezactivează scurtătura categoriei.</p>
+        <p className="my-2 text-sm text-slate-600">Trage rândurile în ordinea dorită sau folosește săgețile. Debifează categoriile pe care vrei să le ascunzi. Permisiunile rămân valabile; ascunderea nu dezactivează scurtătura categoriei.</p>
         <div className="space-y-2">{draft.order.map((id, index) => {
           const item = NAV_ITEMS.find((nav) => nav.id === id)!;
           return <div key={id} draggable={!saving && !loading && mayEdit} onDragStart={(event) => { event.dataTransfer.setData('text/plain', id); setDragged(id); }} onDragOver={(event) => { if (dragged) event.preventDefault(); }} onDragEnd={() => setDragged(null)} onDrop={(event) => { event.preventDefault(); if (dragged) move(dragged, id); setDragged(null); }} className="flex items-center gap-3 rounded border bg-slate-50 p-3">

@@ -26,7 +26,6 @@ function fixture() {
 test('order status retains delivered behavior; deadline and files update only requested fields', async () => {
   const f = fixture(); f.db.comenzi.set('o', { id: 'o', status: 'in_lucru', in_productie: true, termen_limita: '2026-11-10 15:00:00Z', tip_deadline: 'fix', manual_path: 'keep', custom: 'keep' });
   await actions.saveQuickFields(f.pb, 'o', 'status', { status: 'livrat' }, { status: 'in_lucru' }, true);
-  assert.equal(f.db.comenzi.get('o').in_productie, false);
   await actions.saveQuickFields(f.pb, 'o', 'deadline', { date: '2026-11-10', type: 'estimat' }, { date: '2026-11-10', type: 'fix' }, true);
   assert.equal(f.db.comenzi.get('o').termen_limita, '2026-11-10 15:00:00Z');
   await actions.saveQuickFields(f.pb, 'o', 'files', { production: 'keep', print: '"X:\\Print"' }, { production: 'keep', print: '' }, true);

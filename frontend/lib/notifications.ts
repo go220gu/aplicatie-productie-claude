@@ -105,7 +105,6 @@ export async function getRecipientIdsForOrder(comandaId: string, recipientsType:
 
 function getIconType(category: string): string {
     switch (category) {
-        case 'gantt': return 'alert';
         case 'operator': return 'success';
         default: return 'info';
     }
@@ -123,10 +122,6 @@ export function getIconForSlug(slug: string): string {
         chat_mesaj: '💬',
         chat_fisiere: '📎',
         chat_mesaj_rapid: '✉️',
-        gantt_suplimentare: '📅',
-        gantt_perioada_modificata: '📆',
-        gantt_comanda_mutata: '🔀',
-        gantt_job_zi_curenta: '🆕',
         operator_activitate: '🔧',
         estimari_modificate: '📐',
         aprovizionare_modificata: '📦',

@@ -1,9 +1,7 @@
 "use client";
-import { ganttUserIds } from "@/lib/appNavigation";
 import AdminOperatorAlertsSettings from "@/components/AdminOperatorAlertsSettings";
 import AdminOperatorReportsSettings from '@/components/AdminOperatorReportsSettings';
 import AdminSurveyAccessSettings from '@/components/AdminSurveyAccessSettings';
-import { settingsObject } from "@/lib/serverPaths";
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import Link from 'next/link';
@@ -43,7 +41,7 @@ const ROLE_COLORS: Record<string, string> = {
   operator: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
-const APP_ZONE_IDS = ['dashboard', 'zona_admin', 'cereri', 'oferte', 'lista_comenzi', 'fise_comanda', 'calendar', 'gantt', 'livrari', 'transport', 'costuri', 'produse_standard', 'cotatii_rapide', 'magazie', 'aprovizionare', 'clienti', 'mod_operator', 'mod_hala', 'meniu_contextual', 'coloana_aprov', 'pontaj', 'pontaj_admin'] as const;
+const APP_ZONE_IDS = ['dashboard', 'zona_admin', 'cereri', 'oferte', 'lista_comenzi', 'fise_comanda', 'calendar', 'livrari', 'transport', 'costuri', 'produse_standard', 'cotatii_rapide', 'magazie', 'aprovizionare', 'clienti', 'mod_operator', 'mod_hala', 'meniu_contextual', 'coloana_aprov', 'pontaj', 'pontaj_admin'] as const;
 
 /** Rute valide pentru pagina de start (după login). Folosit și la redirect la acces interzis. */
 export const HOME_PAGE_OPTIONS = [
@@ -54,7 +52,6 @@ export const HOME_PAGE_OPTIONS = [
   { value: '/aprovizionare', labelKey: 'home_option_aprovizionare' as const },
   { value: '/livrari', labelKey: 'home_option_livrari' as const },
   { value: '/calendar', labelKey: 'home_option_calendar' as const },
-  { value: '/productie', labelKey: 'home_option_gantt' as const },
   { value: '/magazie', labelKey: 'home_option_magazie' as const },
   { value: '/clienti', labelKey: 'home_option_clienti' as const },
   { value: '/operator', labelKey: 'home_option_operator' as const },
@@ -93,8 +90,6 @@ function UsersWorkspace() {
   const [machinesTags, setMachinesTags] = useState<OrderTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [ganttUsers, setGanttUsers] = useState<string[]>([]);
-  const [showGantt, setShowGantt] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
 
@@ -166,7 +161,6 @@ function UsersWorkspace() {
       if (settingsRes.items?.length > 0) {
         const item = settingsRes.items[0];
         setSettingsId(item.id);
-        setGanttUsers(ganttUserIds(item.comenzi_defaults));
         setOrderDefaults(parseComenziDefaults(item.comenzi_defaults));
       }
 
@@ -189,14 +183,12 @@ function UsersWorkspace() {
 
   // --- 2. LOGICĂ FORMULAR USER ---
   const handleOpenCreate = () => {
-    setShowGantt(false);
     setEditMode(false);
     setFormData({ name: '', login_name:'', email: '', password: '', passwordConfirm: '', roluri: [], assigned_machines: [], home_page: '' });
     setShowForm(true);
   };
 
   const handleOpenEdit = (user: AdminUser) => {
-    setShowGantt(ganttUsers.includes(user.id));
     setEditMode(true);
     setCurrentId(user.id);
     setFormData({
@@ -245,7 +237,6 @@ function UsersWorkspace() {
 
       }
 
-      let savedUserId = currentId;
       if (editMode) {
         if (!currentId) {
           alert('ID utilizator lipsă — redeschide formularul de editare.');
@@ -253,17 +244,7 @@ function UsersWorkspace() {
         }
         await pb.collection('users').update(currentId, dataToSend);
       } else {
-        const created = await pb.collection('users').create(dataToSend);
-        savedUserId = created.id;
-      }
-      if (savedUserId && (showGantt !== ganttUsers.includes(savedUserId))) {
-        const settings = settingsId ? await pb.collection('app_settings').getOne(settingsId, {fields: 'comenzi_defaults'}) : null;
-        const defaults = settingsObject(settings?.comenzi_defaults);
-        const ids = new Set(ganttUserIds(defaults));
-        if (showGantt) ids.add(savedUserId); else ids.delete(savedUserId);
-        const payload = {comenzi_defaults: {...defaults, ui_preferences: {...settingsObject(defaults.ui_preferences), gantt_user_ids: [...ids]}}};
-        if (settingsId) await pb.collection('app_settings').update(settingsId, payload);
-        else { const created = await pb.collection('app_settings').create(payload); setSettingsId(created.id); }
+        await pb.collection('users').create(dataToSend);
       }
       setShowForm(false);
       fetchData();
@@ -504,8 +485,6 @@ function UsersWorkspace() {
                                    ))}
                                </select>
                                <p className="text-[10px] text-slate-400 mt-1">{t('home_page_hint')}</p>
-                               <label className="mt-3 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={showGantt} onChange={(event) => setShowGantt(event.target.checked)} /> Afișează Gantt în sidebar pentru acest utilizator</label>
-                               <p className="text-[10px] text-slate-400">Ascuns implicit. Permisiunile rolului pentru Gantt se aplică în continuare.</p>
                            </div>
                        </div>
 
@@ -854,15 +833,6 @@ function UsersWorkspace() {
                                             onChange={(e) => setOrderDefaults((prev) => ({ ...prev, este_ferma: e.target.checked }))}
                                         />
                                         <span className="text-sm font-bold text-slate-700">{t('order_defaults_firm_order')}</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                                        <input
-                                            type="checkbox"
-                                            className="accent-indigo-600 w-4 h-4"
-                                            checked={!!orderDefaults.in_productie}
-                                            onChange={(e) => setOrderDefaults((prev) => ({ ...prev, in_productie: e.target.checked }))}
-                                        />
-                                        <span className="text-sm font-bold text-slate-700">{t('order_defaults_in_production')}</span>
                                     </label>
                                 </div>
                                 {machinesTags.length > 0 && (

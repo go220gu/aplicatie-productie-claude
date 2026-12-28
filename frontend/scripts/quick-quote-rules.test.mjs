@@ -26,8 +26,8 @@ test('versioned rules JSON round-trips categories, selections and built-in optio
 });
 test('shared rules preserve sibling user preferences and resolve live source changes without writing another user', async () => {
   const alice = 'aaaaaaaaaaaaaaa', bob = 'bbbbbbbbbbbbbbb';
-  const stored = { [alice]: sharing.mergeSharedQuoteRules({ ganttCustomOrder: ['CNC'], dashboard_highlights: { x: 1 } }, categorized(), bob), [bob]: sharing.mergeSharedQuoteRules({}, categorized(), null) };
-  assert.deepEqual(plain(stored[alice].ganttCustomOrder), ['CNC']); assert.equal(stored[alice].dashboard_highlights.x, 1);
+  const stored = { [alice]: sharing.mergeSharedQuoteRules({ ordinePersonala: ['CNC'], dashboard_highlights: { x: 1 } }, categorized(), bob), [bob]: sharing.mergeSharedQuoteRules({}, categorized(), null) };
+  assert.deepEqual(plain(stored[alice].ordinePersonala), ['CNC']); assert.equal(stored[alice].dashboard_highlights.x, 1);
   assert.equal((await sharing.resolveSharedQuoteRules(alice, async id => stored[id])).custom[0].text, categorized().custom[0].text);
   stored[bob] = sharing.mergeSharedQuoteRules(stored[bob], { ...categorized(), custom: [{ id: 'new', text: 'Regulă nouă', enabled: true }] }, null);
   assert.equal((await sharing.resolveSharedQuoteRules(alice, async id => stored[id])).custom[0].text, 'Regulă nouă');

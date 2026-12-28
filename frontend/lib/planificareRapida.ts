@@ -23,8 +23,8 @@ export function getMachinesOnOrder(order: { tags_utilaje?: string[] | null }): s
   return Array.isArray(order.tags_utilaje) ? order.tags_utilaje.filter(Boolean) : [];
 }
 
-/** Utilaje de pe comandă care nu sunt încă în planificare_resurse (Gantt). */
-export function getMachinesNotInGantt(order: {
+/** Departamentele comenzii care nu au încă nicio operație programată. */
+export function departamenteNeprogramate(order: {
   tags_utilaje?: string[] | null;
   planificare_resurse?: Record<string, unknown> | null;
 }): string[] {
@@ -38,24 +38,24 @@ export function getMachinesNotInGantt(order: {
   });
 }
 
-export function canAddOrderToGantt(order: {
+export function poateFiProgramata(order: {
   in_productie?: boolean;
   tip_deadline?: string;
   termen_limita?: string;
 }): { ok: boolean; reason?: string } {
   if (order.in_productie) return { ok: true };
   if (order.tip_deadline === "tbd" || (!order.termen_limita && order.tip_deadline !== "in_transe")) {
-    return { ok: false, reason: "Comanda are termen TBD sau fără dată – nu poate intra în Gantt." };
+    return { ok: false, reason: "Comanda nu are termen. Stabilește întâi termenul." };
   }
   return { ok: true };
 }
 
-/** Adaugă utilaj în Gantt; pune comanda în producție dacă nu era deja. */
-export async function activateMachineOnOrder(
+/** Programează departamentul în calendar, din prima zi a comenzii. */
+export async function programeazaDepartament(
   orderId: string,
   machineName: string
 ): Promise<{ addedToProduction: boolean; alreadyActive: boolean }> {
-  const record = await pb.collection("comenzi").getOne<Parameters<typeof canAddOrderToGantt>[0] & {
+  const record = await pb.collection("comenzi").getOne<Parameters<typeof poateFiProgramata>[0] & {
     planificare_resurse?: Record<string, unknown>;
     data_start?: string;
     created: string;
@@ -66,8 +66,8 @@ export async function activateMachineOnOrder(
   );
   if (alreadyActive) return { addedToProduction: false, alreadyActive: true };
 
-  const gate = canAddOrderToGantt(record);
-  if (!gate.ok) throw new Error(gate.reason || "Nu se poate adăuga în Gantt.");
+  const gate = poateFiProgramata(record);
+  if (!gate.ok) throw new Error(gate.reason || "Departamentul nu poate fi programat.");
 
   const startCmd = getVisualStartOfDay(record.data_start || record.created);
   const endCmd = new Date(startCmd);
@@ -82,10 +82,6 @@ export async function activateMachineOnOrder(
     status: "idle",
   };
 
-  const update: Record<string, unknown> = { planificare_resurse: plan };
-  const addedToProduction = !record.in_productie;
-  if (addedToProduction) update.in_productie = true;
-
-  await pb.collection("comenzi").update(orderId, update);
-  return { addedToProduction, alreadyActive: false };
+  await pb.collection("comenzi").update(orderId, { planificare_resurse: plan });
+  return { addedToProduction: !record.in_productie, alreadyActive: false };
 }

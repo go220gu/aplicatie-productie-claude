@@ -216,25 +216,6 @@ test("status appearance and progress agree with operator states", () => {
   assert.equal(helpers.machineProgress({ progress: 130 }), 100); assert.equal(helpers.machineProgress({ progress: -5 }), 0);
 });
 
-test("Gantt ignores cancelled drops and preserves hidden orders after a valid move", () => {
-  const saved = [];
-  const { handleDragEnd } = extracted("app/productie/page.tsx", ["handleDragEnd"], {
-    filteredTasks: ["a", "b"].map(id => ({ id, originalId: id, isCustomParent: true })),
-    customOrder: ["a", "b", "hidden"], sortBy: "custom",
-    arrayMove: (items, from, to) => {
-      const next = [...items];
-      next.splice(to, 0, ...next.splice(from, 1));
-      return next;
-    },
-    setCustomOrder: order => saved.push([...order]),
-    saveGanttPrefs: prefs => saved.push([...prefs.ganttCustomOrder]),
-  });
-  const active = { id: "a" };
-  for (const over of [null, active, { id: "missing" }]) handleDragEnd({ active, over });
-  assert.deepEqual(saved, []);
-  handleDragEnd({ active, over: { id: "b" } });
-  assert.deepEqual(saved, [["b", "a", "hidden"], ["b", "a", "hidden"]]);
-});
 
 function extracted(file, names, context) {
   context.dependenciesEnabled ??= false;
@@ -703,9 +684,7 @@ test("drawer layout restores ranges and dates safely and isolates corrupt storag
   assert.deepEqual(plain(drawerLayouts.readDrawerLayout("broken")), {dates:{},ranges:{}});
   assert.deepEqual(plain(drawerLayouts.readDrawerLayout('{"ranges":{"cnc":{"before":-1,"after":999999}}}')).ranges, {});
 });
-test("Gantt is hidden by default and navigation uses a validated home route", () => {
-  assert.deepEqual(plain(navigation.ganttUserIds({})), []);
-  assert.deepEqual(plain(navigation.ganttUserIds({ui_preferences:{gantt_user_ids:["operator",null,12]}})), ["operator"]);
+test("navigation uses a validated home route", () => {
   assert.equal(navigation.userHomePage("/hala"), "/hala");
   assert.equal(navigation.userHomePage("https://external.invalid"), "/comenzi");
 });
@@ -717,7 +696,7 @@ test("double Escape uses the user's home page from text fields and never also go
     'next/navigation':{useRouter:()=>({push:path=>routes.push(path),back:()=>routes.push('back')}),usePathname:()=>'/calendar'},
     '@/context/AuthProvider':{useAuth:()=>({user:{id:'operator'}})},
     '@/hooks/usePermissions':{usePermissions:()=>({homePage:'/hala',can:()=> 'edit',loading:false})},
-    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences:uiCustomization.normalizeCustomization(),ganttAllowed:true})},
+    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences:uiCustomization.normalizeCustomization()})},
     '@/lib/uiCustomization':uiCustomization,
   }, {document:{querySelector:()=>null,activeElement:{closest:()=>true}},window:{addEventListener:(type, callback, flag)=>{if(type==='keydown'){handler=callback;capture=flag;}},removeEventListener:()=>{}}});
   Shortcuts();
@@ -756,20 +735,6 @@ test("directory indexing streams a first page and cancels the remaining network 
 });
 
 
-test("per-user Gantt visibility can be enabled without changing roles, print settings or other users", async () => {
-  const writes=[];
-  const context={...load('lib/loginIdentity.ts'),mode:'mixed',savingUser:false,setSavingUser:()=>{},passwordMin:8,
-    original:{email:'operator@example.invalid',login_name:'operator1'},
-    formData:{name:'Operator',email:'operator@example.invalid',login_name:'operator1',roluri:['operator'],assigned_machines:['cnc'],home_page:'/hala',password:''},editMode:true,currentId:'operator',settingsId:'settings',showGantt:true,ganttUsers:[],
-    settingsObject:serverPaths.settingsObject,ganttUserIds:navigation.ganttUserIds,setShowForm:()=>{},fetchData:()=>{},alert:()=>{},t:key=>key,
-    pb:{collection:name=>({listAuthMethods:async()=>({password:{identityFields:['email','login_name']}}),getOne:async()=>({comenzi_defaults:{server_paths:{print:'P:/Print'},ui_preferences:{gantt_user_ids:['other']}}}),update:async(id,data)=>writes.push({name,id,data:plain(data)})})}};
-  await extracted('app/admin/users/page.tsx',['handleSaveUser'],context).handleSaveUser({preventDefault(){}});
-  assert.deepEqual(writes[0].data.roluri,['operator']);
-  assert.equal('email' in writes[0].data,false);
-  assert.equal('login_name' in writes[0].data,false);
-  assert.deepEqual(writes[1].data.comenzi_defaults.ui_preferences.gantt_user_ids,['other','operator']);
-  assert.equal(writes[1].data.comenzi_defaults.server_paths.print,'P:/Print');
-});
 test("a free task participates in the daily execution queue and retains operator metadata", async () => {
   const normal={...order({CNC:{start:iso('2026-10-19'),end:iso('2026-10-21'),calendar_slot:0}}),id:'a'};
   const record={id:'free-order',...standalone.standaloneTaskPayload({...freeInput,printServerPath:'P:/Print'})};
@@ -800,7 +765,7 @@ test("one Escape still goes Back and a double Escape cancels the pending Back", 
     'next/navigation':{useRouter:()=>({push:route=>routes.push(route),back:()=>routes.push('back')}),usePathname:()=>'/calendar'},
     '@/context/AuthProvider':{useAuth:()=>({user:{id:'operator'}})},
     '@/hooks/usePermissions':{usePermissions:()=>({homePage:'/hala',can:()=> 'edit',loading:false})},
-    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences:uiCustomization.normalizeCustomization(),ganttAllowed:true})},
+    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences:uiCustomization.normalizeCustomization()})},
     '@/lib/uiCustomization':uiCustomization,
   },{document:{querySelector:()=>null,activeElement:{closest:()=>false}},window:{addEventListener:(type,callback)=>{if(type==='keydown')handler=callback;},removeEventListener:()=>{}}});
   Shortcuts();
@@ -960,8 +925,8 @@ test('explicit recipients are read from settings without querying roles', async 
   assert.deepEqual(plain(await f.alerts.configuredOperatorAlertRecipients()),['sales-user','operator-user']);
 });
 
-test('recipient settings deduplicate selections and preserve server roots, Gantt and order defaults', () => {
-  const old={server_paths:{print:'P:/Print'},ui_preferences:{gantt_user_ids:['a']},prioritate:'high',operator_alerts:{future:true}};
+test('recipient settings deduplicate selections and preserve server roots and order defaults', () => {
+  const old={server_paths:{print:'P:/Print'},ui_preferences:{altele:['a']},prioritate:'high',operator_alerts:{future:true}};
   const next=operatorAlertSettings.withOperatorAlertRecipients(old,['sales','operator','sales']);
   assert.deepEqual(plain(operatorAlertSettings.operatorAlertRecipientIds(next)),['sales','operator']);
   assert.equal(next.operator_alerts.future,true);assert.deepEqual(plain(next.server_paths),old.server_paths);
@@ -1302,8 +1267,8 @@ test('link validation refuses delivered orders, invalid periods and moved source
 });
 
 
-test('customization merges only the selected user and preserves print, Gantt, recipients and future settings',()=>{
-  const original={server_paths:{print:'P:/Print'},operator_alerts:{recipient_user_ids:['recipient']},ui_preferences:{gantt_user_ids:['gantt'],customization_users:{other:{hidden:['calendar']}}}};
+test('customization merges only the selected user and preserves print, recipients and future settings',()=>{
+  const original={server_paths:{print:'P:/Print'},operator_alerts:{recipient_user_ids:['recipient']},ui_preferences:{altele:['x'],customization_users:{other:{hidden:['calendar']}}}};
   const mine=uiCustomization.normalizeCustomization();mine.hidden=['warehouse'];mine.order.reverse();mine.shortcuts.home='Ctrl+H';
   const updated=uiCustomization.withUserCustomization(original,'me',mine);
   assert.deepEqual(plain(updated.server_paths),original.server_paths);assert.deepEqual(plain(updated.operator_alerts),original.operator_alerts);
@@ -1351,7 +1316,7 @@ function shortcutHarness(preferences, options={}){
     'next/navigation':{useRouter:()=>({push:route=>routes.push(route),back:()=>routes.push('back')}),usePathname:()=>'/calendar'},
     '@/context/AuthProvider':{useAuth:()=>({user:{id:'me'}})},
     '@/hooks/usePermissions':{usePermissions:()=>({homePage:'/hala',can:zone=>options.denied===zone?'none':'edit',loading:false})},
-    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences,ganttAllowed:!!options.gantt})},
+    '@/context/UiCustomizationProvider':{useUiCustomization:()=>({preferences})},
     '@/lib/uiCustomization':uiCustomization,
   },{document,CustomEvent:class{constructor(type){this.type=type;}},window:{dispatchEvent:event=>events.push(event.type),addEventListener:(type,fn)=>{if(type==='keydown')handler=fn;},removeEventListener(){}}});
   Shortcuts();
@@ -1365,11 +1330,10 @@ test('global actions use saved chords immediately and no longer respond to repla
   assert.equal(f.press('`'),true,'Prefix remains available for the unchanged Quick Tasks action');f.cleanup();
 });
 
-test('customization navigation respects permissions and separate Gantt activation, while hiding is only visual',()=>{
+test('customization navigation respects permissions, while hiding is only visual',()=>{
   const settings=uiCustomization.normalizeCustomization();settings.hidden=['orders'];
   const f=shortcutHarness(settings,{denied:'calendar'});settings.shortcuts['nav:calendar']='Alt+C';
   f.press('4');assert.deepEqual(f.routes,[]);f.press('3');assert.deepEqual(f.routes,['/comenzi']);f.cleanup();
-  const allowed=shortcutHarness(settings,{gantt:true});allowed.press('4');assert.deepEqual(allowed.routes,['/productie']);allowed.cleanup();
 });
 
 test('shortcuts do not interfere with typing, dialogs, recording, repeated events or operator alerts',()=>{

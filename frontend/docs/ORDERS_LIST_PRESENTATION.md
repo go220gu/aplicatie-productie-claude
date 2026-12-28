@@ -16,7 +16,7 @@ Punctul 14, etapa 2. Implementat la 10 noiembrie 2026.
 
 Nu sunt modificate filtrele efective, permisiunile, încărcarea datelor, salvarea vederilor, reordonarea, redimensionarea coloanelor, copierea cu Shift, editarea IBEE, ștergerea, marcarea livrării sau exportul PDF.
 
-Extensia din `chrome-extension/background.js` continuă să deschidă `/comenzi/noua?importIBee=...`; formularul din `app/comenzi/[id]/page.tsx` și tratarea parametrului `importIBee` nu au fost modificate în această etapă. Compatibilitatea a fost verificată prin inspecția traseului de integrare; nu s-a executat o importare din iBee real.
+Extensia din `public/downloads/ibee-extension/` continuă să deschidă `/comenzi/noua?importIBee=...`; formularul din `app/comenzi/[id]/page.tsx` și tratarea parametrului `importIBee` nu au fost modificate în această etapă. Compatibilitatea a fost verificată prin inspecția traseului de integrare; nu s-a executat o importare din iBee real.
 
 Nu sunt necesare colecții sau câmpuri noi în PocketBase.
 
