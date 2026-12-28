@@ -1,5 +1,5 @@
 import type PocketBase from 'pocketbase';
-import { converteste, postcalcul, situatieLivrari, totaluriOferta, type Articol, type Consum, type Cost, type Livrare, type LinieLivrare } from '@/lib/comercial';
+import { articoleEstimate, converteste, costAchizitii, postcalcul, situatieLivrari, totaluriOferta, type Articol, type Consum, type Cost, type EstimarePret, type RandAchizitie, type Livrare, type LinieLivrare } from '@/lib/comercial';
 import { legaturaIbee } from '@/lib/ibee';
 import { anunta, are, cat, cere, data, eroare, idNou, idValid, jurnal, lista, peRand, persoaneCuRol, setari, text, trimite, type Actor, type Rand } from './nucleu';
 
@@ -210,10 +210,32 @@ export class Comenzi {
     if (i.id) { const x = await this.una('costuri_comanda', i.id, 'Costul'); if (x.comanda !== c.id) throw eroare('Costul aparține altei comenzi.'); b.collection('costuri_comanda').update(x.id, camp); } else b.collection('costuri_comanda').create({ comanda: c.id, ...camp });
     jurnal(b, this.actor, 'comanda', c.id, 'cost', `Cost: ${camp.nume || tip}`); await trimite(b); return { ok: true };
   }
+  private async estimarea(comanda: string, moneda: 'RON' | 'EUR', curs: number, tva: number) {
+    const f = this.db.filter('comanda_id={:comanda}', { comanda }), [articole, estimari] = await Promise.all([this.db.collection('estimari_articole').getFullList<Rand>({ filter: f, sort: 'created', requestKey: null }), this.db.collection('estimari').getFullList<Rand>({ filter: f, sort: 'created', requestKey: null })]);
+    return articoleEstimate(articole as unknown as { id: string; nume?: string; tiraj?: number }[], estimari as unknown as EstimarePret[], moneda, curs, tva);
+  }
   async postcalcul(comanda: unknown) {
     this.rol('Postcalculul este vizibil pentru vânzări și producție.', 'vanzari', 'productie'); const c = await this.comanda(comanda), s = await setari(this.db), curs = Number(c.curs_preferential) || Number(c.curs_la_data_comenzii) || s.curs;
-    try { return { ...postcalcul(await this.toate('consumuri', c.id) as unknown as Consum[], await this.toate('costuri_comanda', c.id) as unknown as Cost[], c.valoare_totala ? { suma: Number(c.valoare_totala), moneda: String(c.moneda_valoare_totala || 'RON') } : null, s.moneda, curs), moneda: s.moneda, curs }; }
-    catch (e) { throw eroare(`${(e as Error).message} Completează cursul în Setări generale.`, 422); }
+    const [consumuri, costuri, estimate, mutari] = await Promise.all([this.toate('consumuri', c.id) as unknown as Promise<Consum[]>, this.toate('costuri_comanda', c.id) as unknown as Promise<Cost[]>, this.estimarea(c.id, s.moneda, curs, s.tva), this.db.collection('workflow_issue_commits').getFullList<Rand>({ filter: this.db.filter('issue_key={:id} && fingerprint="procurement:stock-state"', { id: c.id }), requestKey: null })]);
+    const mutate = Object.fromEntries(mutari.map(m => m.cursor as { rowId?: string; transferred?: number } | null).filter(m => m?.rowId).map(m => [m!.rowId!, Number(m!.transferred) || 0])), json = (v: unknown) => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return null; } };
+    const suma = (fel: string) => estimate.reduce((t, a) => t + a.randuri.filter(r => r.fel === fel).reduce((x, r) => x + r.cost, 0) / a.tirajCalcul * a.tiraj, 0), estimat = { materiale: suma('material'), procese: suma('proces'), incomplet: estimate.some(a => a.incomplet || !a.randuri.length) };
+    try {
+      const achizitii = costAchizitii(lista(json(c.necesar_aprovizionare)) as RandAchizitie[], consumuri, mutate, (json(c.aprovizionare_extra) as { moneda_preturi?: string } | null)?.moneda_preturi === 'RON' ? 'RON' : 'EUR', s.moneda, curs);
+      return { ...postcalcul(consumuri, costuri, c.valoare_totala ? { suma: Number(c.valoare_totala), moneda: String(c.moneda_valoare_totala || 'RON') } : null, s.moneda, curs, achizitii, estimat), moneda: s.moneda, curs };
+    } catch (e) { throw eroare(`${(e as Error).message} Completează cursul în Setări generale.`, 422); }
+  }
+  /** Operațiile din estimare devin costuri ale comenzii, care se corectează apoi cu valorile reale. */
+  async costuriDinEstimare(comanda: unknown) {
+    this.rol('Costurile se completează de producție.', 'productie'); const c = await this.comanda(comanda), s = await setari(this.db), curs = Number(c.curs_preferential) || Number(c.curs_la_data_comenzii) || s.curs;
+    return peRand(`costuri:${c.id}`, async () => {
+      const existente = new Set((await this.toate('costuri_comanda', c.id)).map(x => String(x.nume).trim().toLowerCase())), b = this.db.createBatch(); let n = 0;
+      for (const a of await this.estimarea(c.id, s.moneda, curs, s.tva)) for (const r of a.randuri) {
+        const nume = text(a.nume ? `${r.nume} (${a.nume})` : r.nume, 200), total = Math.round(r.cost / a.tirajCalcul * a.tiraj * 100) / 100; if (r.fel !== 'proces' || !(total > 0) || existente.has(nume.toLowerCase()) || n >= 90) continue;
+        const cantitate = Math.round(r.cantitate / a.tirajCalcul * a.tiraj * 1000) / 1000 || 1; existente.add(nume.toLowerCase()); n++;
+        b.collection('costuri_comanda').create({ comanda: c.id, tip: 'manopera', nume, cantitate, um: text(r.format, 20), estimat: total, cost_unitar: Math.round(total / cantitate * 1e4) / 1e4, moneda: s.moneda, autor: this.actor.id });
+      }
+      if (!n) throw eroare('Estimarea nu are alte operații cu preț.', 409); jurnal(b, this.actor, 'comanda', c.id, 'cost', n === 1 ? 'O operație preluată din estimare' : `${n} operații preluate din estimare`); await trimite(b); return { create: n };
+    });
   }
   /** Scăderea din hală, prin scanare: stocul și mișcarea se scriu într-o singură tranzacție. */
   async scade(i: Intrare) {

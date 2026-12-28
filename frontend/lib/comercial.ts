@@ -67,17 +67,33 @@ export function situatieLivrari(articole: readonly Articol[], livrari: readonly 
 
 export type Consum = { nume?: string; estimat?: number; ridicat?: number; folosit?: number; returnat?: number; pierdut?: number; pret_unitar?: number; moneda?: string; curs?: number };
 export type Cost = { tip: string; nume?: string; estimat?: number; cantitate?: number; cost_unitar?: number; moneda?: string };
-/** Cost real = ce a plecat din magazie și nu s-a întors. Pierderile sunt deci incluse. */
-export function postcalcul(consumuri: readonly Consum[], costuri: readonly Cost[], valoare: { suma: number; moneda: string } | null, moneda: Moneda, curs: number) {
+export type RandAchizitie = { id?: string; nume?: string; format?: string; cantitate?: number; status?: string; pret_unitate?: number };
+export type FelAchizitie = 'cumparat' | 'stoc' | 'magazie' | 'necomandat';
+const faraSemne = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+/** Costul materialelor din aprovizionare. Ce a trecut prin magazie se numără o singură dată, la consum. */
+export function costAchizitii(randuri: readonly RandAchizitie[], consumuri: readonly Consum[], mutate: Readonly<Record<string, number>>, dinMoneda: string, moneda: Moneda, curs: number) {
+  const consum = consumuri.map(c => { const [nume, ...f] = String(c.nume || '').split(' · '); return { nume: faraSemne(nume), format: faraSemne(f.join(' · ')) }; });
+  return randuri.filter(r => r?.nume?.trim()).map(r => {
+    const nume = faraSemne(r.nume!), format = faraSemne(r.format || ''), cantitate = Number(r.cantitate) || 0, mutat = Math.min(cantitate, Number(mutate[r.id || '']) || 0);
+    const notat = consum.some(c => c.nume === nume && (!c.format || !format || format === 'buc' || c.format === format)), status = r.status || 'necomandat';
+    const fel: FelAchizitie = notat || mutat > 0 && mutat >= cantitate ? 'magazie' : status === 'comandat' ? 'cumparat' : status === 'stoc' ? 'stoc' : 'necomandat', numarat = fel === 'cumparat' || fel === 'stoc' ? q(cantitate - mutat) : 0;
+    return { id: r.id || '', nume: r.nume!.trim(), format: r.format || '', cantitate, fel, faraPret: numarat > 0 && !(Number(r.pret_unitate) > 0), cost: bani(converteste(numarat * (Number(r.pret_unitate) || 0), dinMoneda, moneda, curs)) };
+  });
+}
+type Estimat = { materiale: number; procese: number; incomplet: boolean };
+/** Cost real = ce a plecat din magazie și nu s-a întors, plus ce s-a cumpărat direct pentru comandă, plus manopera și celelalte costuri. */
+export function postcalcul(consumuri: readonly Consum[], costuri: readonly Cost[], valoare: { suma: number; moneda: string } | null, moneda: Moneda, curs: number, achizitii: ReturnType<typeof costAchizitii> = [], estimat: Estimat | null = null) {
   const materiale = consumuri.map(c => {
     const net = q((c.ridicat || 0) - (c.returnat || 0)), pret = converteste(c.pret_unitar || 0, c.moneda || 'RON', moneda, c.curs || curs);
     return { nume: c.nume || '', net, estimat: c.estimat || 0, fdEstimare: !c.estimat, cost: bani(net * pret), costEstimat: bani((c.estimat || 0) * pret), pierdere: bani((c.pierdut || 0) * pret), nejustificat: q(Math.max(0, net - (c.folosit || 0) - (c.pierdut || 0))) };
   });
   const altele = costuri.map(c => ({ nume: c.nume || c.tip, tip: c.tip, cost: bani(converteste((c.cantitate || 0) * (c.cost_unitar || 0), c.moneda || 'RON', moneda, curs)), costEstimat: bani(converteste(c.estimat || 0, c.moneda || 'RON', moneda, curs)), fdEstimare: !c.estimat }));
-  const suma = (l: { cost: number; costEstimat: number }[], k: 'cost' | 'costEstimat') => bani(l.reduce((s, x) => s + x[k], 0));
-  const cost = bani(suma(materiale, 'cost') + suma(altele, 'cost')), costEstimat = bani(suma(materiale, 'costEstimat') + suma(altele, 'costEstimat'));
+  const suma = (l: readonly { cost: number; costEstimat?: number }[], k: 'cost' | 'costEstimat') => bani(l.reduce((s, x) => s + (x[k] || 0), 0));
+  // Estimarea din „Estimare și materiale” are prioritate; cantitățile scrise la consum contează numai când ea lipsește.
+  const real = { materiale: bani(suma(materiale, 'cost') + suma(achizitii, 'cost')), altele: suma(altele, 'cost') }, prevazut = estimat && estimat.materiale + estimat.procese > 0 ? { materiale: bani(estimat.materiale), altele: bani(estimat.procese) } : { materiale: suma(materiale, 'costEstimat'), altele: suma(altele, 'costEstimat') };
+  const cost = bani(real.materiale + real.altele), costEstimat = bani(prevazut.materiale + prevazut.altele), dinEstimare = !!estimat && costEstimat > 0;
   const venit = valoare && valoare.suma > 0 ? bani(converteste(valoare.suma, valoare.moneda || 'RON', moneda, curs)) : null;
-  return { materiale, altele, cost, costEstimat, diferenta: costEstimat > 0 ? bani(cost - costEstimat) : null, venit, profit: venit === null ? null : bani(venit - cost), marja: venit ? bani((venit - cost) / venit * 100) : null, estimareIncompleta: [...materiale, ...altele].some(x => x.fdEstimare && x.cost > 0) };
+  return { materiale, altele, achizitii, real, prevazut, dinEstimare, cost, costEstimat, diferenta: costEstimat > 0 && cost > 0 ? bani(cost - costEstimat) : null, venit, profit: venit === null ? null : bani(venit - cost), marja: venit ? bani((venit - cost) / venit * 100) : null, estimareIncompleta: dinEstimare ? estimat!.incomplet : [...materiale, ...altele].some(x => x.fdEstimare && x.cost > 0), realIncomplet: achizitii.some(a => a.faraPret || a.fel === 'necomandat') };
 }
 /** Preț mediu ponderat, folosit la recepții cu prețuri diferite. */
 export const pretMediu = (randuri: readonly { cantitate: number; pret: number }[]) => { const c = randuri.reduce((s, r) => s + r.cantitate, 0); return c > 0 ? randuri.reduce((s, r) => s + r.cantitate * r.pret, 0) / c : 0; };
@@ -119,6 +135,6 @@ export function articoleEstimate(articole: readonly { id: string; nume?: string;
     // Prețul de vânzare, dacă a fost calculat în zona „prețuri și ofertă”: rândul cu tirajul clientului.
     const g = dinJson(e?.price_grid), grila = (Array.isArray(g) ? g : (g as { rows?: unknown[] } | null)?.rows || []) as { id?: string; qty?: number; finalPrice?: number }[], f = (dinJson(e?.formula_config) || {}) as { currency?: string; vat?: boolean };
     const tinta = grila.find(r => r.id === 'target'), pret = tinta?.finalPrice && tinta.qty ? fel(f.currency === 'RON' ? 'RON' : 'EUR', tinta.finalPrice / tinta.qty / (f.vat ? 1 + tva / 100 : 1)) : 0;
-    return { id: a.id, nume: a.nume?.trim() || 'Articol', tiraj: a.tiraj || 1, varianta: e?.nume_varianta || '', cost: bani(pe(toate)), pret: bani(pret), materiale: bani(pe(materiale)), procese: bani(pe(procese)), ambalare: bani(pe(ambalare)), incomplet: toate.some(x => x.pret_unitar == null || x.cantitate_necesara == null), faraCurs: !(cursul > 0) && toate.some(x => lei(x) !== (moneda === 'RON')), randuri: toate.map(x => ({ nume: x.nume!.trim(), format: x.format || x.um || '', cantitate: x.cantitate_necesara || 0, cost: bani(cost(x)) })) };
+    return { id: a.id, nume: a.nume?.trim() || 'Articol', tiraj: a.tiraj || 1, tirajCalcul, varianta: e?.nume_varianta || '', cost: bani(pe(toate)), pret: bani(pret), materiale: bani(pe(materiale)), procese: bani(pe(procese)), ambalare: bani(pe(ambalare)), incomplet: toate.some(x => x.pret_unitar == null || x.cantitate_necesara == null), faraCurs: !(cursul > 0) && toate.some(x => lei(x) !== (moneda === 'RON')), randuri: toate.map(x => ({ fel: procese.includes(x) ? 'proces' as const : 'material' as const, nume: x.nume!.trim(), format: x.format || x.um || '', cantitate: x.cantitate_necesara || 0, cost: bani(cost(x)) })) };
   });
 }

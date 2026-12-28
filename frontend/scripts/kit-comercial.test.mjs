@@ -99,6 +99,15 @@ test('S7 12 plăci ridicate, 10 folosite, 2 returnate: cost 1100, stoc refăcut,
   assert.deepEqual((await toate('stoc_miscari', `material_id="${m.id}"`)).map(x => [x.tip, x.cantitate]).sort(), [['iesire', 12], ['intrare', 2]]);
   await assert.rejects(p.opi.pb.collection('costuri_comanda').getFullList({ filter: 'cost_unitar>0' }).then(l => { if (!l.length) throw Error('ascuns'); }));
 });
+test('postcalculul ia estimarea și prețurile din aprovizionare, fără să numere de două ori ce trece prin magazie', async () => {
+  const c = await comanda(), db = k.db, art = await db.collection('estimari_articole').create({ comanda_id: c.id, nume: 'Panou', tiraj: 10 }), rand = (nume, total_cost, moneda) => ({ nume, format: 'buc', cantitate_necesara: 1, pret_unitar: total_cost, total_cost, moneda });
+  await db.collection('estimari').create({ articol_id: art.id, comanda_id: c.id, nume_varianta: 'A', selectata: true, setari_financiare: { tiraj: 1, curs: 5 }, json_materiale: [rand('Forex', 40, 'RON')], json_procese: [rand('Debitare', 15, 'RON')], json_ambalare: [rand('Carton', 5, 'RON')] });
+  const r = (id, nume, cantitate, status, pret_unitate) => ({ id, nume, format: 'buc', cantitate, status, pret_unitate });
+  await db.collection('comenzi').update(c.id, { aprovizionare_extra: { moneda_preturi: 'RON' }, necesar_aprovizionare: [r('a', 'Forex', 3, 'comandat', 100), r('b', 'Surse', 2, 'stoc', 30), r('c', 'Vopsea', 1, 'necomandat', 500), r('d', 'Bandă', 1, 'comandat', 70)] });
+  await ok(p.maga, `comenzi/${c.id}/consum`, { nume: 'bandă', ridicat: 1, folosit: 1, pret_unitar: 60 }); const calc = () => ruta(new Request('http://localhost/x', { headers: { authorization: p.sef.token } }), ['comenzi', c.id, 'postcalcul']).then(x => x.json());
+  let x = await calc(); assert.equal(x.costEstimat, 600); assert.deepEqual(x.prevazut, { materiale: 450, altele: 150 }); assert.deepEqual(x.achizitii.map(a => [a.fel, a.cost]), [['cumparat', 300], ['stoc', 60], ['necomandat', 0], ['magazie', 0]]); assert.equal(x.cost, 420); assert.equal(x.realIncomplet, true);
+  assert.equal((await ok(p.sef, `comenzi/${c.id}/costuri-din-estimare`)).create, 1); await refuz(409, p.sef, `comenzi/${c.id}/costuri-din-estimare`); x = await calc(); assert.equal(x.real.altele, 150); assert.equal(x.cost, 570);
+});
 test('S8 livrat 65 din 100, rămân 35; livrările simultane nu depășesc comanda', async () => {
   const c = await comanda(100, false), liv = (n, extra = {}) => cere(p.sef, `comenzi/${c.id}/livrare`, { linii: [{ articol: c.articol.id, cantitate: n }], livrata: true, ...extra });
   assert.equal((await liv(65)).s, 200); assert.equal((await una('comenzi', c.id)).status, 'livrat_partial');
