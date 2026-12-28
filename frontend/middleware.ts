@@ -27,7 +27,7 @@ export function middleware(request: NextRequest) {
   // (Orice pagină care nu e login, setup sau resurse statice)
   if (!isLoggedIn && !currentPath.startsWith('/login') && !currentPath.startsWith('/instalare') && !currentPath.startsWith('/setup') && !currentPath.includes('.')) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('returnUrl', currentPath);
+    loginUrl.searchParams.set('returnUrl', currentPath + request.nextUrl.search);
     const redirect = NextResponse.redirect(loginUrl);
     if (authCookie?.value) redirect.cookies.delete('pb_auth');
     return redirect;

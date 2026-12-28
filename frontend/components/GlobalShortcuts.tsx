@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthProvider';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useUiCustomization } from '@/context/UiCustomizationProvider';
-import { NAV_ITEMS, createShortcutDispatcher, keyboardChord } from '@/lib/uiCustomization';
+import { NAV_ITEMS, accesNav, createShortcutDispatcher, keyboardChord } from '@/lib/uiCustomization';
 import {surveyToolChord} from '@/lib/surveyToolShortcuts';
 
 export default function GlobalShortcuts() {
@@ -14,7 +14,8 @@ export default function GlobalShortcuts() {
   const { homePage, can, loading } = usePermissions();
   const { preferences } = useUiCustomization();
   useEffect(() => {
-    let executed = '';
+    // «Înapoi» se execută cu întârziere (Escape poate începe și altă scurtătură), când fereastra poate fi deja închisă.
+    let executed = '', escapeLocal = false;
     const blocked = () => !!document.querySelector('[data-machine-alert-overlay], [data-shortcut-capture="true"]');
     const editable = () => {
       const target = document.activeElement as HTMLElement | null;
@@ -25,12 +26,12 @@ export default function GlobalShortcuts() {
       if (!user || blocked()) return;
       executed = action;
       if (action === 'home') { if (pathname !== homePage && allowAppNavigation()) router.push(homePage || '/comenzi'); return; }
-      if (action === 'back') { if (!editable() && !dialog() && pathname !== '/' && pathname !== '/instalare' && allowAppNavigation()) router.back(); return; }
+      if (action === 'back') { if (!escapeLocal && !editable() && !dialog() && pathname !== '/' && pathname !== '/instalare' && allowAppNavigation()) router.back(); return; }
       if (editable() || dialog()) return;
       const events: Record<string, string> = { search: 'app-command-palette-toggle', newTask: 'personal-task-quick-create', quickTasks: 'personal-task-quick-view', sidebar: 'app-sidebar-toggle' };
       if (events[action]) { window.dispatchEvent(new CustomEvent(events[action])); return; }
       const item = NAV_ITEMS.find((nav) => `nav:${nav.id}` === action);
-      if (item && !loading && (!item.zone || can(item.zone) !== 'none') && allowAppNavigation()) router.push(item.path);
+      if (item && !loading && accesNav(item, can) && allowAppNavigation()) router.push(item.path);
     };
     const dispatcher = createShortcutDispatcher(preferences.shortcuts, run);
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -41,6 +42,7 @@ export default function GlobalShortcuts() {
       const chord = keyboardChord(event);
       // Escape keeps its local dismissal role in dialogs and forms.
       const localEscape = chord === 'Escape' && (editable() || dialog());
+      escapeLocal = localEscape;
       if ((editable() || dialog()) && !localEscape) { dispatcher.reset(); return; }
       executed = '';
       if (dispatcher.feed(chord) && (!localEscape || executed === 'home')) { event.preventDefault(); event.stopImmediatePropagation(); }

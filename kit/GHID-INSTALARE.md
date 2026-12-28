@@ -1,4 +1,4 @@
-# Craftelis 1.5 – ghid de instalare
+# Craftelis 1.6 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Dezarhivează tot pachetul primit într-un dosar. Lângă instalator trebuie să rămână fișierul `Craftelis-harta-Romania-….harta`; instalatorul îl preia singur.
-2. Pornește `Craftelis-1.5.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.6.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -25,7 +25,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.5.0-linux-x64.tar.gz
+tar xzf Craftelis-1.6.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -60,9 +60,13 @@ Pentru Google Drive apeși **Conectează Google Drive** și accepți în fereast
 
 ## Harta României
 
-Hărțile, căutarea străzilor și traseele de transport folosesc date OpenStreetMap păstrate pe server și merg fără internet. Pachetul se instalează odată cu aplicația sau, mai târziu, din **Administrare, Instalare și copii, Harta României**. Ocupă aproximativ 240 MB.
+Hărțile, căutarea străzilor și traseele de transport folosesc date OpenStreetMap păstrate pe server și merg fără internet. Pachetul se instalează odată cu aplicația sau, mai târziu, din **Administrare, Instalare și copii, Harta României**. Ocupă aproximativ 270 MB.
 
-Căutarea găsește localități, străzi și multe firme, dar nu și numerele de casă. Pentru locul exact apasă **Fixează locul exact** și alege punctul pe hartă; el rămâne salvat în adresă. Distanțele și duratele sunt estimate, fără trafic.
+Căutarea găsește localități, străzi, multe firme și peste un milion de numere de casă. Unde lipsește numărul, aplicația spune că poziția este aproximativă: apasă **Fixează locul exact** și alege punctul pe hartă; el rămâne salvat în adresă. Distanțele și duratele sunt estimate, fără trafic.
+
+## Etichetele QR din Magazie
+
+Codul de pe etichetă deschide materialul la adresa aleasă când printezi: adresa din rețeaua firmei sau, dacă ai configurat accesul din afară, adresa web. Telefonul trebuie să ajungă la acea adresă. **Dacă adresa se schimbă, etichetele se printează din nou**; de aceea rezervă în router adresa serverului înainte de a le lipi pe rafturi.
 
 ## E-mail și verificarea în doi pași
 
