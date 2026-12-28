@@ -20,12 +20,12 @@ export default function GlobalShortcuts() {
       const target = document.activeElement as HTMLElement | null;
       return !!target?.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
     };
-    const dialog = () => !!document.querySelector('[role="dialog"], [aria-modal="true"]');
+    const dialog = () => !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"], [role="listbox"], [role="menu"]');
     const run = (action: string) => {
       if (!user || blocked()) return;
       executed = action;
       if (action === 'home') { if (pathname !== homePage && allowAppNavigation()) router.push(homePage || '/comenzi'); return; }
-      if (action === 'back') { if (!editable() && !dialog() && pathname !== '/' && allowAppNavigation()) router.back(); return; }
+      if (action === 'back') { if (!editable() && !dialog() && pathname !== '/' && pathname !== '/instalare' && allowAppNavigation()) router.back(); return; }
       if (editable() || dialog()) return;
       const events: Record<string, string> = { search: 'app-command-palette-toggle', newTask: 'personal-task-quick-create', quickTasks: 'personal-task-quick-view', sidebar: 'app-sidebar-toggle' };
       if (events[action]) { window.dispatchEvent(new CustomEvent(events[action])); return; }

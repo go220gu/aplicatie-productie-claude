@@ -62,7 +62,7 @@ for (const p of platforme) {
   const n = await binar(p, 'node'), nd = surse[p].node.fisier.replace(/\.(zip|tar\.xz)$/, ''), dn = path.join(lucru, 'node'); fs.mkdirSync(dn);
   if (win) ruleaza('unzip', ['-q', n, `${nd}/node.exe`, `${nd}/LICENSE`, '-d', dn]); else ruleaza('tar', ['-xJf', n, '-C', dn, `${nd}/bin/node`, `${nd}/LICENSE`]);
   fs.copyFileSync(path.join(dn, nd, win ? 'node.exe' : 'bin/node'), path.join(radacina, win ? 'node.exe' : 'node')); if (!win) fs.chmodSync(path.join(radacina, 'node'), 0o755); fs.copyFileSync(path.join(dn, nd, 'LICENSE'), path.join(radacina, 'LICENTA-NODE.txt'));
-  fs.copyFileSync(path.join(kit, 'porneste.mjs'), path.join(radacina, 'porneste.mjs')); fs.writeFileSync(path.join(radacina, 'versiuni/curent.json'), JSON.stringify({ versiune }, null, 2));
+  fs.copyFileSync(path.join(kit, 'porneste.mjs'), path.join(radacina, 'porneste.mjs')); fs.copyFileSync(path.join(kit, 'curatenie.mjs'), path.join(radacina, 'curatenie.mjs')); fs.writeFileSync(path.join(radacina, 'versiuni/curent.json'), JSON.stringify({ versiune }, null, 2));
   copiaza(path.join(kit, win ? 'windows' : 'linux'), radacina, f => !f.endsWith('.nsi')); fs.copyFileSync(path.join(kit, 'GHID-INSTALARE.md'), path.join(radacina, 'GHID-INSTALARE.md'));
   const lung = Math.max(...toateFisierele(radacina).map(f => f.length)); if (win && lung > 215) throw Error(`Cale prea lungă pentru Windows: ${lung} caractere.`);
   if (!v['fara-instalator']) {

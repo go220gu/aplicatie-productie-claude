@@ -65,7 +65,22 @@ export class Acces {
     if (!verifica(b)) throw eroare('Programul descărcat nu are amprenta așteptată și nu a fost folosit.', 502);
     fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(`${f}.tmp`, b, { mode: 0o755 }); fs.renameSync(`${f}.tmp`, f);
   }
-  pornesteTunel() { if (!fs.existsSync(this.executabilTunel) || !this.config.jeton) return; this.tunelConectat = false; this.server.lanseaza('tunel', this.executabilTunel, ['tunnel', '--no-autoupdate', 'run'], { env: { ...process.env, TUNNEL_TOKEN: this.config.jeton } }, l => { if (/Registered tunnel connection/.test(l)) { this.tunelConectat = true; this.stareAcces = { eroare: '', la: new Date().toISOString() }; } else if (/Unauthorized|Invalid tunnel secret|token.*(invalid|not valid)/i.test(l)) this.stareAcces = { eroare: 'Cloudflare a refuzat codul tunelului. Copiază-l din nou.', la: new Date().toISOString() }; }); }
+  /** Rutele alese în Cloudflare ajung la tunel ca o configurație JSON, scrisă în jurnalul lui. */
+  citesteRute(l) { if (!/Updated to new configuration/.test(l)) return; const t = l.match(/config="?(\{.*\})"?/)?.[1]; try { this.ruteTunel = JSON.parse(t.replace(/\\"/g, '"')).ingress.filter(r => r.hostname).map(r => ({ gazda: String(r.hostname).toLowerCase(), serviciu: String(r.service) })); } catch { /* alt format de jurnal */ } }
+  /** Spune concret ce este greșit în Cloudflare, în loc de „Bad gateway”. */
+  async verificaTunel() {
+    const d = this.config.domeniu, p = this.portTunel, r = this.ruteTunel?.find(x => x.gazda === d || x.gazda.startsWith('*.') && d.endsWith(x.gazda.slice(1)));
+    if (this.ruteTunel && !r) return `Tunelul este conectat, dar în Cloudflare nu are adresa ${d}.${this.ruteTunel.length ? ` Are: ${this.ruteTunel.map(x => x.gazda).join(', ')}.` : ' Adaug-o la adresele publice ale tunelului.'}`;
+    if (r) { const s = r.serviciu.match(/^(\w+):\/\/([^/:]+)(?::(\d+))?/); if (s?.[1] === 'https') return `În Cloudflare, tipul serviciului este HTTPS. Schimbă-l în HTTP și păstrează localhost:${p}.`; if (s && (s[1] !== 'http' || !/^(localhost|127\.0\.0\.1)$/.test(s[2]) || Number(s[3] || 80) !== p)) return `În Cloudflare, serviciul este ${r.serviciu}. Trebuie să fie HTTP, cu localhost:${p}.`; }
+    const x = await fetch(`${this.server.config.probaTunel || `https://${d}`}/__kit/viu`, { redirect: 'manual', signal: AbortSignal.timeout(10e3) }).then(async y => ({ cod: y.status, t: await y.text() })).catch(e => ({ cod: 0, t: `${e.cause?.code || e.message}` }));
+    if (x.cod === 200 && x.t.includes('"vertex"')) return '';
+    if (x.cod === 0) return /ENOTFOUND|EAI_AGAIN/.test(x.t) ? `Adresa ${d} nu există încă pe internet. Dacă tocmai ai adăugat-o, așteaptă câteva minute și verifică din nou.` : `Adresa ${d} nu a răspuns la verificare. Serverul poate fi fără internet; încearcă din nou.`;
+    if (x.cod === 502) return `Cloudflare ajunge la server, dar nu la aplicație. Verifică în Cloudflare: tipul HTTP, serviciul localhost:${p}.`;
+    if ([301, 302, 303, 307, 401, 403].includes(x.cod)) return `Adresa ${d} cere o altă autentificare sau trimite în altă parte. Dacă ai pus o regulă Cloudflare Access pe ea, este în regulă.`;
+    if (x.cod === 200) return `La adresa ${d} răspunde alt site, nu Craftelis. Verifică în Cloudflare adresa publică a tunelului.`;
+    return `Adresa ${d} răspunde cu eroarea ${x.cod}. Verifică adresa publică a tunelului în Cloudflare.`;
+  }
+  pornesteTunel() { if (!fs.existsSync(this.executabilTunel) || !this.config.jeton) return; this.tunelConectat = false; this.ruteTunel = null; this.server.lanseaza('tunel', this.executabilTunel, ['tunnel', '--no-autoupdate', 'run'], { env: { ...process.env, TUNNEL_TOKEN: this.config.jeton } }, l => { this.citesteRute(l); if (/Registered tunnel connection/.test(l)) { this.tunelConectat = true; this.stareAcces = { eroare: '', la: new Date().toISOString() }; } else if (/Unauthorized|Invalid tunnel secret|token.*(invalid|not valid)/i.test(l)) this.stareAcces = { eroare: 'Cloudflare a refuzat codul tunelului. Copiază-l din nou.', la: new Date().toISOString() }; }); }
   async opresteTunel() { this.tunelConectat = false; await this.server.opresteCopil('tunel'); }
 
   // ---- Domeniu ----
@@ -81,7 +96,8 @@ export class Acces {
     } catch (e) { this.server.jurnal(`Certificatul pentru ${c.domeniu} nu a fost obținut: ${e.message} ${e.detalii || ''}`); throw e.cod ? e : eroare('Certificatul nu a putut fi obținut. Detaliile sunt în jurnalul tehnic.', 502); }
   }
   async bate() {
-    const c = this.config; if (c.fel !== 'domeniu') return;
+    const c = this.config; if (c.fel === 'tunel' && this.tunelConectat && this.stareAcces.eroare) this.stareAcces = { eroare: await this.verificaTunel(), la: new Date().toISOString() };
+    if (c.fel !== 'domeniu') return;
     try {
       await this.duckdns(); const x = this.certificat, expira = x && x.checkHost(c.domeniu) ? Date.parse(x.validTo) : 0;
       if (expira - Date.now() < 30 * 864e5 && Date.now() - (this.ultimaIncercare || 0) > 6 * 3600e3) { this.ultimaIncercare = Date.now(); await this.certifica(); }
@@ -97,6 +113,7 @@ export class Acces {
     if (x.fel === 'domeniu') try { await this.duckdns(); if (!this.incarcaCertificat()) { this.ultimaIncercare = Date.now(); await this.certifica(); } }
     catch (e) { this.server.config.acces = vechi; this.salveaza({ gazduire: nou.gazduire }); this.incarcaCertificat(); await this.aplica(); throw this.eroarePorturi ? eroare(`${this.eroarePorturi} ${e.message}`, 502) : e; }
     if (x.fel === 'tunel') for (let i = 0; i < 40 && !this.tunelConectat && !this.stareAcces.eroare; i++) await new Promise(r => setTimeout(r, 250));
+    if (x.fel === 'tunel' && this.tunelConectat) { for (let i = 0; i < 12 && !this.ruteTunel; i++) await new Promise(r => setTimeout(r, 250)); const e = await this.verificaTunel(); this.stareAcces = { eroare: e, la: new Date().toISOString() }; }
   }
   stare() {
     const { jeton, duckdns, ...c } = this.config, x = this.certificat;

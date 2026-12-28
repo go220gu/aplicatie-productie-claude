@@ -11,14 +11,15 @@ after(() => k?.inchide());
 test('configurarea cere calculatorul-server sau codul și date complete', async () => {
   assert.equal((await cere(bun, {})).s, 403); assert.equal((await cere(bun, { 'x-cod-instalare': '87654321' })).s, 403);
   assert.equal((await cere({ ...bun, firma: {} })).s, 400); assert.equal((await cere({ ...bun, admin: { ...bun.admin, parola: 'scurt' } })).s, 400); assert.equal((await cere({ ...bun, admin: { ...bun.admin, utilizator: 'Mara Ion' } })).s, 400);
+  assert.equal((await cere({ ...bun, serii: { comenzi: { model: '{NR}' }, cereri: { model: '{NR}' } } })).s, 400);
   assert.equal((await k.db.collection('users').getFullList()).length, 0);
 });
 test('S11 firma cu calendar și operator se configurează o singură dată, fără SMTP, cu date demonstrative complete', async () => {
-  const [a, b] = await Promise.all([cere({ ...bun, demo: true }, { 'x-cod-instalare': '12345678' }), cere({ ...bun, admin: { ...bun.admin, utilizator: 'alt.admin' } })]);
+  const [a, b] = await Promise.all([cere({ ...bun, demo: true, limba: 'en', serii: { comenzi: { model: 'FFP{NR}', cifre: 5, start: 50 } }, tipologii: ['Totem', 'Totem', 'Machete'], ramase: ['gazduire', 'altceva'] }, { 'x-cod-instalare': '12345678' }), cere({ ...bun, admin: { ...bun.admin, utilizator: 'alt.admin' } })]);
   assert.equal(a.s, 200, JSON.stringify(a.d)); assert.equal(b.s, 409); assert.equal(a.d.demo.eroare, undefined, JSON.stringify(a.d.demo)); assert.equal(a.d.demo.conturi.length, 8);
-  const s = (await k.db.collection('app_settings').getFullList())[0]; assert.equal(s.configurat, true); assert.deepEqual([...s.module].sort(), ['calendar', 'comenzi', 'operator']);
+  const s = (await k.db.collection('app_settings').getFullList())[0]; assert.equal(s.configurat, true); assert.equal(s.limba, 'en'); assert.deepEqual(s.tipologii, ['Totem', 'Machete']); assert.deepEqual(s.ramase, ['gazduire']); assert.deepEqual([...s.module].sort(), ['calendar', 'comenzi', 'operator']);
   assert.equal((await k.db.collection('global_tags').getFullList({ filter: 'tip="utilaj"' })).length, 2);
-  assert.equal((await cere(bun)).s, 409);
+  assert.equal((await cere(bun)).s, 409); assert.deepEqual((await k.db.collection('comenzi').getFullList({ filter: 'numar!=""', fields: 'numar', sort: 'numar' })).map(c => c.numar), ['FFP00050', 'FFP00051', 'FFP00052', 'FFP00053']);
   const comenzi = await k.db.collection('comenzi').getFullList(); assert.equal(comenzi.filter(c => c.status !== 'cerere').length, 4); assert.equal(comenzi.filter(c => c.status === 'cerere').length, 4); assert.ok(comenzi.every(c => c.status === 'cerere' ? !c.numar && c.cerere_ref : c.numar)); assert.equal((await k.db.collection('cereri').getFullList({ filter: 'stare="feedback"' })).length, 1);
 });
 test('„Ziua mea” arată fiecărui rol numai ce are de făcut', async () => {

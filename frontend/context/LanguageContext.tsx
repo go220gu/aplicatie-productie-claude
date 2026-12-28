@@ -33,6 +33,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = next === "ro" ? "ro" : "en";
   };
 
+  // Cine nu a ales o limbă o primește pe cea a firmei.
+  useEffect(() => {
+    try { if (localStorage.getItem(STORAGE_KEY)) return; } catch { return; }
+    let viu = true;
+    void fetch("/api/identitate").then(r => r.ok ? r.json() : null).then(d => {
+      if (viu && d?.configurat && d.limba === "en" && !localStorage.getItem(STORAGE_KEY)) setLocaleState("en");
+    }).catch(() => {});
+    return () => { viu = false; };
+  }, []);
+
   useEffect(() => {
     if (mounted) document.documentElement.lang = locale === "ro" ? "ro" : "en";
   }, [mounted, locale]);

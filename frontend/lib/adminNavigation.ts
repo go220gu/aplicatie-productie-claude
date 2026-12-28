@@ -5,6 +5,7 @@ export const ADMIN_GROUPS = [
 ] as const;
 
 export const ADMIN_PAGES = [
+  { path: '/admin/initializare', label: 'Inițializare', description: 'Reia pașii de la prima pornire: limbă, firmă, numerotare, tipologii, stocare și acces.', group: 'business', access: 'admin', icon: 'sliders' },
   { path: '/admin/module', label: 'Firma și modulele', description: 'Datele de pe oferte, TVA, curs și ce apare în meniu.', group: 'business', access: 'admin', icon: 'settings' },
   { path: '/admin/instalare', label: 'Instalare și copii', description: 'Copii de siguranță, adrese pentru colegi, actualizări și licență.', group: 'app', access: 'admin', icon: 'health' },
   { path: '/admin/gazduire', label: 'Găzduire și stocare', description: 'NAS sau cloud, dosarele comenzilor și accesul din afara firmei.', group: 'app', access: 'admin', icon: 'settings' },

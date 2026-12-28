@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type PocketBase from 'pocketbase';
 import { LOGIN_PATTERN } from '@/lib/loginIdentity';
 import { MODULE, MODULE_IMPLICITE } from '@/lib/module';
+import { curataSerii } from '@/lib/serii';
 import { cat, eroare, lista, peRand, text } from '../comercial/nucleu';
 
 const CULORI = ['#2563eb', '#0891b2', '#7c3aed', '#c2410c', '#15803d', '#be185d', '#a16207', '#475569', '#4f46e5', '#0f766e'];
@@ -27,11 +28,13 @@ export async function configureaza(db: PocketBase, d: Record<string, unknown>, s
     if (sigla && (sigla.size > 2 * 1048576 || !/^image\/(png|jpeg|webp|svg\+xml)$/.test(sigla.type))) throw eroare('Sigla trebuie să fie o imagine de cel mult 2 MB.');
     const alese = MODULE.map(m => m.id as string).filter(id => (Array.isArray(d.module) ? d.module : MODULE_IMPLICITE).includes(id) || id === 'comenzi');
     const departamente = lista(d.departamente).map(x => text(x, 60).replace(/_/g, ' ')).filter((x, i, l) => x && l.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 40);
+    const s = curataSerii(d.serii); if (s.eroare) throw eroare(s.eroare);
+    const tipologii = [...new Set(lista(d.tipologii).map(x => text(x, 60)).filter(Boolean))].slice(0, 200), ramase = lista(d.ramase).filter(x => ['gazduire', 'serii', 'tipologii'].includes(String(x)));
     const b = db.createBatch();
     b.collection('users').create({ login_name: utilizator, name: numeAdmin, nume_complet: numeAdmin, roluri: ['admin'], password: parola, passwordConfirm: parola, emailVisibility: false });
     departamente.forEach((x, i) => b.collection('global_tags').create({ nume: x, tip: 'utilaj', culoare: CULORI[i % CULORI.length], activ: true }));
     b.collection('app_settings').update(setari.id, {
-      nume_firma: nume, module: alese, configurat: true, cota_tva: cat(d.tva ?? 21, 'Cota TVA', { max: 100 }), curs_eur: d.curs ? cat(d.curs, 'Cursul', { min: 0.0001, max: 1000 }) : 0, moneda_implicita: d.moneda === 'EUR' ? 'EUR' : 'RON',
+      nume_firma: nume, module: alese, configurat: true, limba: d.limba === 'en' ? 'en' : 'ro', serii: s.serii, ...(tipologii.length ? { tipologii } : {}), ramase, cota_tva: cat(d.tva ?? 21, 'Cota TVA', { max: 100 }), curs_eur: d.curs ? cat(d.curs, 'Cursul', { min: 0.0001, max: 1000 }) : 0, moneda_implicita: d.moneda === 'EUR' ? 'EUR' : 'RON',
       firma: Object.fromEntries(['cui', 'reg_com', 'adresa', 'telefon', 'email', 'iban', 'banca', 'conditii'].map(k => [k, text(f[k], k === 'conditii' ? 5000 : 300)]).filter(([, v]) => v)), ...(sigla ? { logo: sigla } : {}),
     });
     b.collection('jurnal').create({ entitate: 'instalare', entitate_id: setari.id, actiune: 'configurata', descriere: `Configurare inițială pentru ${nume}`, actor_nume: numeAdmin });

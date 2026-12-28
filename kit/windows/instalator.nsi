@@ -2,6 +2,8 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
+!include "nsDialogs.nsh"
+!include "FileFunc.nsh"
 Name "Craftelis"
 OutFile "${IESIRE}"
 InstallDir "$PROGRAMFILES64\Craftelis"
@@ -11,7 +13,7 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 VIProductVersion "${VERSIUNE}.0"
 VIAddVersionKey "ProductName" "Craftelis"
-VIAddVersionKey "FileDescription" "Instalare Craftelis"
+VIAddVersionKey "FileDescription" "Craftelis Setup"
 VIAddVersionKey "FileVersion" "${VERSIUNE}"
 VIAddVersionKey "ProductVersion" "${VERSIUNE}"
 VIAddVersionKey "LegalCopyright" "Craftelis"
@@ -19,27 +21,47 @@ VIAddVersionKey "LegalCopyright" "Craftelis"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Craftelis ${VERSIUNE}"
-!define MUI_WELCOMEPAGE_TEXT "Aplicația se instalează pe un singur calculator, care devine serverul firmei. Colegii o deschid din browser, prin rețeaua locală.$\r$\n$\r$\nInstalarea nu are nevoie de internet și durează câteva minute. Alege un calculator care rămâne pornit în timpul programului.$\r$\n$\r$\nLa final se deschide pagina de configurare."
-!define MUI_FINISHPAGE_TITLE "Craftelis este instalat"
-!define MUI_FINISHPAGE_TEXT "Aplicația pornește singură odată cu calculatorul. Continuă cu datele firmei și contul de administrator."
+!define MUI_WELCOMEPAGE_TEXT "Craftelis is installed on a single computer, which becomes the company server. Everyone else opens it in a browser over the local network.$\r$\n$\r$\nThe installation does not need internet access and takes a few minutes. Choose a computer that stays on during working hours.$\r$\n$\r$\nWhen it finishes, the setup page opens in your browser."
+!define MUI_FINISHPAGE_TITLE "Craftelis is installed"
+!define MUI_FINISHPAGE_TEXT "The application starts automatically with the computer. Continue with your company details and the administrator account."
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Deschide configurarea"
+!define MUI_FINISHPAGE_RUN_TEXT "Open the setup page"
 !define MUI_FINISHPAGE_RUN_FUNCTION Deschide
+Var Curat
+Var Bifa
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
+Page custom PaginaDate PaginaDateGata
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "Romanian"
+!insertmacro MUI_LANGUAGE "English"
+
+Function PaginaDate
+  !insertmacro MUI_HEADER_TEXT "Existing data" "Choose what happens to data from an earlier installation."
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateCheckbox} 0 0 100% 14u "&Fresh install: do not look for earlier files or data"
+  Pop $Bifa
+  ${If} $Curat == 1
+    ${NSD_Check} $Bifa
+  ${EndIf}
+  ${NSD_CreateLabel} 12u 18u 95% 70u "Leave this unticked for a first installation, or to repair Craftelis and keep working with your existing orders.$\r$\n$\r$\nTick it to start from zero. Earlier data is not deleted: it is set aside in a folder with $\"-old-$\" in its name, next to the original one. Order folders are not touched."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+Function PaginaDateGata
+  ${NSD_GetState} $Bifa $Curat
+FunctionEnd
 
 Function .onInit
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Craftelis are nevoie de Windows pe 64 de biți." /SD IDOK
+    MessageBox MB_ICONSTOP "Craftelis requires 64-bit Windows." /SD IDOK
     Abort
   ${EndIf}
   ${IfNot} ${AtLeastWin10}
-    MessageBox MB_ICONSTOP "Craftelis are nevoie de Windows 10, Windows Server 2016 sau mai nou." /SD IDOK
+    MessageBox MB_ICONSTOP "Craftelis requires Windows 10, Windows Server 2016 or later." /SD IDOK
     Abort
   ${EndIf}
   SetRegView 64
@@ -49,6 +71,13 @@ Function .onInit
   ${EndIf}
   ${If} $0 != ""
     StrCpy $INSTDIR $0
+  ${EndIf}
+  StrCpy $Curat 0
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/FRESH" $1
+  ${IfNot} ${Errors}
+    StrCpy $Curat 1
   ${EndIf}
 FunctionEnd
 Function Deschide
@@ -71,13 +100,27 @@ Section "Craftelis"
   SetRegView 64
   SetShellVarContext all
   ${If} ${FileExists} "$INSTDIR\versiuni\curent.json"
-    DetailPrint "Verific instalarea existentă"
-    !insertmacro Ruleaza "pregateste ${VERSIUNE}" "Instalarea s-a oprit."
-    !insertmacro Ruleaza "opreste" "Aplicația nu a putut fi oprită."
+    DetailPrint "Checking the existing installation"
+    ${If} $Curat != 1
+      !insertmacro Ruleaza "pregateste ${VERSIUNE}" "The installation has stopped."
+    ${EndIf}
+    !insertmacro Ruleaza "opreste" "The application could not be stopped."
     RMDir /r "$INSTDIR\versiuni\${VERSIUNE}"
   ${EndIf}
   SetOutPath "$INSTDIR"
   File /r "${SURSA}\*.*"
+  ${If} $Curat == 1
+    DetailPrint "Setting earlier data aside"
+    nsExec::ExecToStack '"$INSTDIR\node.exe" "$INSTDIR\curatenie.mjs" pune-deoparte'
+    Pop $0
+    Pop $1
+    DetailPrint "$1"
+    ${If} $0 != 0
+      MessageBox MB_ICONSTOP "Earlier data could not be set aside. Close any window opened in its folder and run the installer again.$\r$\n$\r$\n$1" /SD IDOK
+      SetErrorLevel 2
+      Abort
+    ${EndIf}
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Dezinstaleaza.exe"
   WriteRegStr HKLM "Software\Craftelis" "Dosar" "$INSTDIR"
   !define U "Software\Microsoft\Windows\CurrentVersion\Uninstall\Craftelis"
@@ -88,8 +131,8 @@ Section "Craftelis"
   WriteRegStr HKLM "${U}" "UninstallString" '"$INSTDIR\Dezinstaleaza.exe"'
   WriteRegDWORD HKLM "${U}" "NoModify" 1
   WriteRegDWORD HKLM "${U}" "NoRepair" 1
-  DetailPrint "Pornesc aplicația; prima pornire poate dura un minut"
-  !insertmacro Ruleaza "instaleaza" "Fișierele au fost copiate, dar aplicația nu a pornit."
+  DetailPrint "Starting the application; the first start can take a minute"
+  !insertmacro Ruleaza "instaleaza" "The files were copied, but the application did not start."
   Delete "$DESKTOP\Vertex.lnk"
   RMDir /r "$SMPROGRAMS\Vertex"
   Delete "$INSTDIR\Vertex.url"
@@ -98,8 +141,8 @@ Section "Craftelis"
   DeleteRegKey HKLM "Software\Vertex"
   CreateDirectory "$SMPROGRAMS\Craftelis"
   CreateShortCut "$SMPROGRAMS\Craftelis\Craftelis.lnk" "$INSTDIR\Craftelis.url" "" "$INSTDIR\craftelis.ico"
-  CreateShortCut "$SMPROGRAMS\Craftelis\Ghid de instalare.lnk" "notepad.exe" '"$INSTDIR\GHID-INSTALARE.md"'
-  CreateShortCut "$SMPROGRAMS\Craftelis\Dezinstalare.lnk" "$INSTDIR\Dezinstaleaza.exe"
+  CreateShortCut "$SMPROGRAMS\Craftelis\Installation guide.lnk" "notepad.exe" '"$INSTDIR\GHID-INSTALARE.md"'
+  CreateShortCut "$SMPROGRAMS\Craftelis\Uninstall.lnk" "$INSTDIR\Dezinstaleaza.exe"
   CreateShortCut "$DESKTOP\Craftelis.lnk" "$INSTDIR\Craftelis.url" "" "$INSTDIR\craftelis.ico"
 SectionEnd
 
@@ -114,6 +157,7 @@ Section "Uninstall"
   Delete "$INSTDIR\node.exe"
   Delete "$INSTDIR\porneste.mjs"
   Delete "$INSTDIR\serviciu.mjs"
+  Delete "$INSTDIR\curatenie.mjs"
   Delete "$INSTDIR\craftelis.ico"
   Delete "$INSTDIR\Craftelis.url"
   Delete "$INSTDIR\GHID-INSTALARE.md"
@@ -129,5 +173,5 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Vertex"
   DeleteRegKey HKLM "Software\Vertex"
   ReadEnvStr $0 ProgramData
-  MessageBox MB_ICONINFORMATION "Aplicația a fost dezinstalată. Datele firmei și copiile de siguranță au rămas pe calculator, în $0\Craftelis sau în dosarul ales de tine." /SD IDOK
+  MessageBox MB_ICONINFORMATION "Craftelis was uninstalled. The company data and backups are still on this computer, in $0\Craftelis or in the folder you chose." /SD IDOK
 SectionEnd

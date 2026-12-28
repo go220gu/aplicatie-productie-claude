@@ -36,7 +36,7 @@ async function instaleaza() {
   cmd('icacls', [date, '/inheritance:r', '/grant:r', '*S-1-5-19:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '/Q']);
   cmd('icacls', [path.join(radacina, 'versiuni'), '/grant', '*S-1-5-19:(OI)(CI)M', '/Q']);
   const fisier = path.join(date, 'config.json');
-  if (!fs.existsSync(fisier)) { let port = 8080; while (!await liber(port) || !await liber(port + 363)) if (++port > 8180) throw Error('Nu există un port liber între 8080 și 8180.'); fs.writeFileSync(fisier, JSON.stringify({ port, portSigur: port + 363 }, null, 2)); }
+  if (!fs.existsSync(fisier)) { let port = 8080; while (!await liber(port) || !await liber(port + 363)) if (++port > 8180) throw Error('No free port between 8080 and 8180.'); fs.writeFileSync(fisier, JSON.stringify({ port, portSigur: port + 363 }, null, 2)); }
   const c = config(), f = path.join(os.tmpdir(), `craftelis-sarcina-${process.pid}.xml`); fs.writeFileSync(f, `\ufeff${definitie()}`, 'utf16le');
   cmd('schtasks', ['/Delete', '/TN', 'Vertex', '/F'], true);
   try { cmd('schtasks', ['/Create', '/TN', SARCINA, '/XML', f, '/F']); } finally { fs.rmSync(f, { force: true }); }
@@ -48,12 +48,12 @@ async function instaleaza() {
 async function porneste() {
   cmd('schtasks', ['/Run', '/TN', SARCINA]);
   for (let i = 0; i < 120; i++) { const c = config(), v = c && await viu(c.port); if (v?.pregatit) return; await dorme(1000); }
-  throw Error(`Aplicația nu a pornit în două minute. Jurnalul este în ${path.join(date, 'jurnale', 'craftelis.log')}`);
+  throw Error(`The application did not start within two minutes. The log is in ${path.join(date, 'jurnale', 'craftelis.log')}`);
 }
 function pregateste() {
   // Actualizările se fac din aplicație, cu copie automată; instalatorul nu calcă peste altă versiune.
   const nou = process.argv[3]; let vechi = null; try { vechi = JSON.parse(fs.readFileSync(path.join(radacina, 'versiuni', 'curent.json'), 'utf8')).versiune; } catch { /* prima instalare */ }
-  if (vechi && vechi !== nou) throw Error(`Este instalată versiunea ${vechi}. Actualizează din aplicație: Administrare, Instalare și copii.`);
+  if (vechi && vechi !== nou) throw Error(`Version ${vechi} is already installed. Update it from inside the application: Administrare, Instalare și copii. To start over, tick Fresh install.`);
 }
 const COMENZI = { pregateste, instaleaza, opreste, porneste, async dezinstaleaza() { await opreste(); for (const s of SARCINI) cmd('schtasks', ['/Delete', '/TN', s, '/F'], true); for (const n of REGULI) cmd('netsh', ['advfirewall', 'firewall', 'delete', 'rule', `name=${n}`], true); } };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { try { await COMENZI[process.argv[2]](); } catch (e) { console.error(e.message); process.exit(1); } }
