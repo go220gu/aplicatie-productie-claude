@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,ShieldCheck} from 'lucide-react';
 import AdminAccountMail from '@/components/AdminAccountMail';
+import {DoiPasiEchipa} from '@/components/DoiPasi';
 import Sidebar from '@/components/Sidebar';
 import {useAuth} from '@/context/AuthProvider';
 import pb from '@/lib/pocketbase';
@@ -45,7 +46,7 @@ function Configuration({settings:s,onSaved}:{settings:Settings;onSaved:()=>void}
         {([['Conturi',s.total],['Fără nume de login',s.missing],['E-mailuri verificate',s.verified],['Marcaj public în baza de date',s.publicEmails]] as const).map(([label,count])=>
           <div key={label} className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-1 text-2xl font-semibold">{count}</dd></div>)}
       </dl>
-      <p className="mt-4 text-sm">Parolă de minimum {s.min} caractere · MFA {s.mfa?'activ':'inactiv'} · Alerte de conectare {s.mailAlerts?'active':'inactive'}</p>
+      <p className="mt-4 text-sm">Parolă de minimum {s.min} caractere · Alerte de conectare {s.mailAlerts?'active':'inactive'}</p>
       <Link href="/admin/users" className="mt-4 inline-block text-sm font-semibold text-indigo-700">Gestionează utilizatorii →</Link>
     </section>
     {s.blocked && <p role="alert" className="rounded-xl bg-amber-100 p-4">{s.blocked}</p>}
@@ -98,8 +99,8 @@ function SecuritySettings(){
   return <div className="mx-auto max-w-3xl space-y-5">
     <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-indigo-700"><ArrowLeft size={16}/>Administrare</Link>
     <h1 className="flex items-center gap-3 text-2xl font-semibold"><ShieldCheck className="shrink-0 text-indigo-600"/>Securitate și autentificare</h1>
-    <Link href="/admin/emailuri" className="block font-semibold text-indigo-700">Personalizează e-mailurile →</Link>
     <AdminAccountMail/>
+    <DoiPasiEchipa/>
     {saved && <p role="status" className="rounded-xl bg-emerald-50 p-4">Configurația a fost salvată. Redeschide formularul de utilizatori pentru a vedea modificările.</p>}
     {error?<div role="alert" className={card}>{error} <button className="text-indigo-700" onClick={()=>{setError('');reload(n=>n+1);}}>Reîncearcă</button></div>:
       settings?<Configuration settings={settings} onSaved={()=>{setSettings(undefined);setSaved(true);reload(n=>n+1);}}/>:<p role="status">Citesc configurația…</p>}

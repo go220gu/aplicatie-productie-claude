@@ -5,6 +5,7 @@ import PreviewImage from 'next/image';
 import { useState, useEffect, Suspense } from "react";
 import { BaseAuthStore } from "pocketbase";
 import pb from "@/lib/pocketbase";
+import { codLipsa } from '@/lib/cont';
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { loginMode, normalizeIdentity, type LoginMode } from '@/lib/loginIdentity';
@@ -42,6 +43,7 @@ function LoginContent() {
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [cereCod, setCereCod] = useState(false);
 
   // Identitatea firmei; o instalare nouă merge întâi la asistentul de configurare.
   useEffect(() => {
@@ -66,7 +68,7 @@ function LoginContent() {
 
     try {
       try { localStorage.setItem("pb_remember_me", rememberMe ? "1" : "0"); } catch { /* Session only */ }
-      const authData = await pb.collection("users").authWithPassword(username, secret);
+      const authData = await pb.collection("users").authWithPassword(username, secret, cereCod ? { body: { identity: username, password: secret, cod: String(data.get('cod') ?? '') } } : {});
       const session = new BaseAuthStore();
       session.loadFromCookie(document.cookie);
       if (!session.isValid || session.token !== authData.token) {
@@ -85,6 +87,8 @@ function LoginContent() {
       window.location.replace(/^\/(?![\/\\])[^\\\u0000-\u001f]*$/.test(target) ? target : '/');
 
     } catch (err) {
+      const lipsa = codLipsa(err);
+      if (lipsa) { setCereCod(true); setError(lipsa === 'gresit' ? t('login_code_wrong') : ''); return; }
       const status = (err as {status?:number})?.status;
       setError(status===429?t('login_retry'):status===0?t('login_unreachable'):status===400?t('login_error_bad_credentials'):t('login_server_error') + (status ? ' (' + status + ')' : ''));
     } finally {
@@ -128,7 +132,7 @@ function LoginContent() {
               className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all duration-200 bg-slate-50/80 focus:bg-white"
               placeholder={mode==="legacy"?t("email_placeholder"):mode==="local"?"ion.popescu":t("login_example")}
               value={identity}
-              onChange={(e) => setIdentity(e.target.value)}
+              onChange={(e) => { setIdentity(e.target.value); setCereCod(false); }}
             />
           </div>
           
@@ -154,6 +158,12 @@ function LoginContent() {
               </button>
             </div>
           </div>
+
+          {cereCod && <div>
+            <label htmlFor="cod" className="block text-xs font-bold text-slate-600 mb-2 ml-1">{t('login_code')}</label>
+            <input id="cod" name="cod" autoFocus required autoComplete="one-time-code" maxLength={12} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-center font-mono text-xl tracking-widest outline-none focus:ring-2 focus:ring-blue-500"/>
+            <p className="ml-1 mt-1.5 text-xs text-slate-500">{t('login_code_help')}</p>
+          </div>}
 
           <div className="flex items-center">
             <input

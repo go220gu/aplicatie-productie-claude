@@ -72,7 +72,7 @@ test('expired cookies do not keep middleware redirecting login back into an empt
   const lib = load('../middleware.ts', {}, { 'next/server': { NextResponse: { next: () => make('next'), redirect: url => make('redirect', url) } }, pocketbase: { BaseAuthStore } });
   const request = path => ({ url: 'https://app.example' + path, headers: { get: () => 'pb_auth=broken' }, cookies: { get: () => ({ value: 'broken' }) }, nextUrl: { pathname: path, searchParams: new URLSearchParams() } });
   const login = lib.middleware(request('/login')); assert.equal(login.kind, 'next'); assert(login.deleted.includes('pb_auth'));
-  assert.equal(lib.middleware(request('/confirmare-cont')).kind,'next');
+  assert.equal(lib.middleware(request('/instalare')).kind,'next');
   assert.equal(new URL(lib.middleware(request('/cont')).url).pathname,'/login');
   const protectedPage = lib.middleware(request('/calendar')); assert.equal(new URL(protectedPage.url).pathname, '/login'); assert(protectedPage.deleted.includes('pb_auth'));
 });

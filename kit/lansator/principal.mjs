@@ -63,7 +63,7 @@ const COMENZI = {
     try {
       const r = await s.cere('GET', `/api/collections/users/records?filter=${encodeURIComponent(`login_name=${JSON.stringify(nume)} || email=${JSON.stringify(nume)}`)}`);
       if (!r.items[0]) throw Error('Utilizatorul nu există.');
-      await s.cere('PATCH', `/api/collections/users/records/${r.items[0].id}`, { password: parola, passwordConfirm: parola, dezactivat: false }); console.log('Parola a fost schimbată.');
+      await s.cere('PATCH', `/api/collections/users/records/${r.items[0].id}`, { password: parola, passwordConfirm: parola, dezactivat: false, doi_pasi: false, doi_pasi_cheie: '', doi_pasi_coduri: [], doi_pasi_ultim: 0 }); console.log('Parola a fost schimbată. Verificarea în doi pași este oprită pentru acest cont.');
     } finally { await s.inchide(); }
   },
 };

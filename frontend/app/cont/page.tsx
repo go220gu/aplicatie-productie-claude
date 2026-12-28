@@ -4,6 +4,8 @@ import {Mail,KeyRound,UserRound} from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import {useAuth} from '@/context/AuthProvider';
 import {useAccountMail} from '@/hooks/useAccountMail';
+import DoiPasi from '@/components/DoiPasi';
+import {cont,type Autentificare} from '@/lib/cont';
 import pb from '@/lib/pocketbase';
 
 const input='mt-1 w-full rounded-xl border border-slate-300 p-3 font-normal';
@@ -11,25 +13,28 @@ const button='rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-whit
 const card='space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
 const title='flex items-center gap-2 text-lg font-semibold';
 
-function Account({id,email,verified}:{id:string;email:string;verified:boolean}) {
+function Account({id,email,verified,name,twoStep}:{id:string;email:string;verified:boolean;name:string;twoStep:boolean}) {
   const enabled=useAccountMail();
   const [busy,setBusy]=useState(false);
   const [mailMessage,setMailMessage]=useState('');
   const [error,setError]=useState('');
-  const [changing,setChanging]=useState(!email);
-  async function send(address:string,verify:boolean) {
+  const [changing,setChanging]=useState(false);
+  const [sent,setSent]=useState('');
+  const [done,setDone]=useState('');
+  async function send(address:string,password:string) {
     if(busy || pb.authStore.record?.id!==id)return;
-    if(!address || (verify && (address!==email||verified)))return;
-    if(!window.confirm('Confirmi că '+address+' este adresa ta și vrei să primești un link la această adresă?'))return;
+    setMailMessage('');setDone('');setBusy(true);
+    try {await cont('email',{adresa:address,parola:password});setSent(address);}
+    catch(e){setMailMessage(e instanceof Error?e.message:'Codul nu a putut fi trimis.');}
+    finally {setBusy(false);}
+  }
+  async function confirmCode(code:string) {
     setMailMessage('');setBusy(true);
     try {
-      if(verify) await pb.collection('users').requestVerification(email);
-      else {
-        if(pb.authStore.record?.emailVisibility) await pb.collection('users').update(id,{emailVisibility:false});
-        await pb.collection('users').requestEmailChange(address);
-      }
-      setMailMessage('Verifică mesajele primite și folderul Spam. Finalizează operația din linkul temporar.');
-    } catch {setMailMessage('Cererea nu a putut fi confirmată. Verifică adresa și reîncearcă mai târziu.');}
+      const r=await cont<Autentificare>('email-cod',{cod:code});
+      setSent('');setChanging(false);setDone('Adresa este verificată.');
+      if(pb.authStore.record?.id===id)pb.authStore.save(r.token,r.record);
+    }catch(e){setMailMessage(e instanceof Error?e.message:'Codul nu a putut fi verificat.');}
     finally {setBusy(false);}
   }
   async function changePassword(e:React.FormEvent<HTMLFormElement>) {
@@ -54,20 +59,21 @@ function Account({id,email,verified}:{id:string;email:string;verified:boolean}) 
         <p className="break-all">{email||'Fără adresă de e-mail'}</p>
         <span className={'rounded-full px-3 py-1 text-xs font-semibold '+(!email?'bg-slate-100':verified?'bg-emerald-100 text-emerald-900':'bg-amber-100 text-amber-900')}>{!email?'Neasociată':verified?'Verificată':'Neverificată'}</span>
       </div>
-      {!enabled?<p className="text-sm text-slate-600">Serviciul de e-mail nu este disponibil. Pentru recuperarea contului contactează administratorul.</p>:<>
-        <p className="text-sm text-slate-600">Dacă adresa veche este fictivă, asociază adresa ta reală. Nu trimite verificări către o adresă care nu îți aparține.</p>
-        {email && <div className="flex flex-wrap gap-3 text-sm font-semibold text-indigo-700">
-          <button disabled={busy} onClick={()=>{setChanging(!changing);setMailMessage('');}}>{changing?'Renunță':'Schimbă adresa'}</button>
-          {!verified && !changing && <button disabled={busy} onClick={()=>send(email,true)}>Trimite din nou verificarea</button>}
-        </div>}
-        {changing && <form className="space-y-3" onSubmit={e=>{e.preventDefault();void send(String(new FormData(e.currentTarget).get('email')).trim(),false);}}>
-          <label className="block text-sm font-semibold">Adresa ta reală<input type="email" name="email" required autoComplete="email" className={input}/></label>
-          <p className="text-xs text-slate-600">La solicitare, adresa devine privată. După confirmare, adresa nouă o înlocuiește pe cea veche și trebuie să te autentifici din nou.</p>
-          <button disabled={busy} className={button}>Asociază adresa de e-mail</button>
+      {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{done}</p>}
+      {!enabled?<p className="text-sm text-slate-600">Trimiterea de e-mailuri nu este pornită în aplicație. Dacă uiți parola, o schimbă administratorul.</p>:sent?<form className="space-y-3" onSubmit={e=>{e.preventDefault();void confirmCode(String(new FormData(e.currentTarget).get('cod')));}}>
+          <label className="block text-sm font-semibold">Scrie codul de 6 cifre trimis la {sent}<input name="cod" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className={input+' max-w-52 font-mono text-xl tracking-widest'} /></label>
+          <p className="text-xs text-slate-600">Codul este valabil 15 minute. Dacă nu a ajuns, verifică și folderul Spam.</p>
+          <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className={button}>Verifică adresa</button><button type="button" className="text-sm font-semibold text-indigo-700" onClick={()=>{setSent('');setMailMessage('');}}>Altă adresă sau alt cod</button></div>
+        </form>:verified&&!changing?<><p className="text-sm text-slate-600">Dacă uiți parola, primești aici un cod cu care alegi alta.</p><button className="text-sm font-semibold text-indigo-700" onClick={()=>{setChanging(true);setDone('');}}>Schimbă adresa</button></>:
+        <form className="space-y-3" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void send(String(f.get('email')).trim(),String(f.get('parola')||''));}}>
+          <label className="block text-sm font-semibold">Adresa ta de e-mail<input type="email" name="email" required autoComplete="email" defaultValue={changing?'':email} className={input}/></label>
+          {verified && <label className="block text-sm font-semibold">Parola contului<input type="password" name="parola" required autoComplete="current-password" className={input}/></label>}
+          <p className="text-xs text-slate-600">Primești un cod de 6 cifre, pe care îl scrii aici. Colegii nu îți văd adresa.</p>
+          <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className={button}>Trimite codul</button>{changing && <button type="button" className="text-sm font-semibold text-indigo-700" onClick={()=>setChanging(false)}>Renunță</button>}</div>
         </form>}
-        {mailMessage && <p role="status" className="text-sm">{mailMessage}</p>}
-      </>}
+      {mailMessage && <p role="alert" className="text-sm text-red-700">{mailMessage}</p>}
     </section>
+    <DoiPasi id={id} nume={name} activ={twoStep}/>
     <form className={card} onSubmit={changePassword}>
       <h2 className={title}><KeyRound size={20}/>Schimbă parola</h2>
       <label className="block text-sm font-semibold">Parola actuală<input className={input} name="old" type="password" autoComplete="current-password" required/></label>
@@ -86,6 +92,6 @@ export default function AccountPage(){
     <header><h1 className="flex items-center gap-2 text-2xl font-semibold"><UserRound/>Contul meu</h1>
       <p className="mt-2 break-words text-slate-600">{user?.name||user?.nume_complet||'Utilizator'}{user?.login_name?' · '+user.login_name:''}</p>
     </header>
-    {user?.id && <Account key={user.id} id={user.id} email={user.email||''} verified={!!user.verified}/>}
+    {user?.id && <Account key={user.id} id={user.id} email={user.email||''} verified={!!user.verified} name={String(user.login_name||user.email||user.name||'')} twoStep={!!user.doi_pasi}/>}
   </main></div>;
 }

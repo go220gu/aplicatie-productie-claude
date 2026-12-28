@@ -1,16 +1,14 @@
-export const kinds=['verificationTemplate','confirmEmailChangeTemplate','resetPasswordTemplate'] as const;
+export const kinds=['verificationTemplate','resetPasswordTemplate'] as const;
 export type Kind=typeof kinds[number];
-export const actions={verificationTemplate:'verificare',confirmEmailChangeTemplate:'asociere',resetPasswordTemplate:'resetare'};
-export const titles={verificationTemplate:'Verificarea adresei',confirmEmailChangeTemplate:'Schimbarea adresei',resetPasswordTemplate:'Resetarea parolei'};
-function message(title:string,body:string,button:string){
-  return {subject:'{firma} · '+title,title,body,button};
+export const titles={verificationTemplate:'Verificarea adresei',resetPasswordTemplate:'Resetarea parolei'};
+function message(title:string,body:string){
+  return {subject:'{firma} · '+title,title,body};
 }
 export function defaults(logo=''){
   return {
     logo,company:'',color:'#4338ca',signature:'Echipa {firma}',contact:'',
-    verificationTemplate:message('Verifică adresa de e-mail','Confirmă că această adresă îți aparține.','Confirmă adresa'),
-    confirmEmailChangeTemplate:message('Asociază adresa de e-mail','Confirmă adresa nouă folosind parola contului tău.','Continuă asocierea'),
-    resetPasswordTemplate:message('Resetarea parolei','Ai solicitat o parolă nouă pentru contul tău.','Alege o parolă nouă'),
+    verificationTemplate:message('Verifică adresa de e-mail','Scrie codul de mai jos în aplicație, ca să confirmi că această adresă îți aparține.'),
+    resetPasswordTemplate:message('Resetarea parolei','Scrie codul de mai jos în aplicație, apoi alege parola nouă.'),
   };
 }
 export type Design=ReturnType<typeof defaults>;
@@ -36,7 +34,7 @@ export function parseDesign(raw:unknown):Design{
   result.signature=read(raw,'signature',200,true,true);
   for(const key of kinds){
     const row=(raw as Design)[key];
-    result[key]={subject:read(row,'subject',140),title:read(row,'title',100),body:read(row,'body',900,false,true),button:read(row,'button',48)};
+    result[key]={subject:read(row,'subject',140),title:read(row,'title',100),body:read(row,'body',900,false,true)};
     if(result[key].subject.includes('{nume}'))throw Error('În subiect folosește doar {firma}.');
   }
   return result;
@@ -52,24 +50,23 @@ export function savedDesign(collection:Record<Kind,{body:string}>,logo=''){
   }
   return parseDesign(design);
 }
-export function renderMail(d:Design,key:Kind,brand:string,url:string,preview=false){
+export function renderMail(d:Design,key:Kind,brand:string,preview=false){
   brand=d.company||brand;
   const row=d[key];
   const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const html=(s:string)=>escape(s).replaceAll('{firma}',()=>escape(brand)).replaceAll('{nume}',preview?'Alex':'{RECORD:name}').replaceAll('\n','<br>');
   const [r,g,b]=[1,3,5].map(i=>parseInt(d.color.slice(i,i+2),16));
-  const ink=(r*299+g*587+b*114)>145000?'#101828':'#ffffff';
+  const ink=(r*299+g*587+b*114)>145000?'#101828':d.color;
   const data=!preview?' data-vertex-design="'+encodeURIComponent(JSON.stringify({company:d.company,color:d.color,contact:d.contact,signature:d.signature,logo:d.logo,[key]:row}))+'"':'';
   return {subject:row.subject.replaceAll('{firma}',()=>brand),
     body:'<!-- vertex-account-mail:on --><div'+data+' style="font:16px/1.6 Arial,sans-serif;background:#f1f5f9;padding:18px;color:#17233c;overflow-wrap:anywhere">'+
       '<div style="max-width:520px;margin:auto;background:white;border-radius:12px;padding:24px;border-top:5px solid '+d.color+'">'+
       (d.logo?'<img data-vertex-logo="1" src="'+escape(d.logo)+'" alt="" style="max-width:160px;max-height:64px">':'')+
       '<p><b>'+escape(brand)+'</b></p><h2 style="line-height:1.25">'+html(row.title)+'</h2><p>'+html(row.body)+'</p>'+
-      '<p style="margin:26px 0"><a style="text-decoration:none;font-weight:bold;display:inline-block;color:'+ink+';background:'+d.color+';padding:12px 18px;border-radius:8px"'+
-      (preview?'':' href="'+escape(url)+'/confirmare-cont#'+actions[key]+'={TOKEN}"')+'>'+html(row.button)+'</a></p>'+
+      '<p style="margin:26px 0;text-align:center"><span style="display:inline-block;font:bold 32px/1 Consolas,monospace;letter-spacing:8px;color:'+ink+';background:#f1f5f9;padding:16px 12px 16px 20px;border-radius:8px">'+(preview?'123456':'{COD}')+'</span></p>'+
       '<p>'+html(d.signature)+'</p><p style="font-size:14px">'+html(d.contact)+'</p>'+
-      '<p style="border-top:1px solid #e2e8f0;padding-top:14px;color:#475569;font-size:13px">Linkul este temporar. Dacă nu ai solicitat această operațiune, ignoră mesajul și nu distribui linkul.</p></div></div>'};
+      '<p style="border-top:1px solid #e2e8f0;padding-top:14px;color:#475569;font-size:13px">Codul este valabil 15 minute. Dacă nu ai cerut tu această operațiune, ignoră mesajul și nu spune nimănui codul.</p></div></div>'};
 }
-export function templates(url:string,brand:string,d:Design){
-  return Object.fromEntries(kinds.map(key=>[key,renderMail(d,key,brand,url)]));
+export function templates(brand:string,d:Design){
+  return Object.fromEntries(kinds.map(key=>[key,renderMail(d,key,brand)]));
 }

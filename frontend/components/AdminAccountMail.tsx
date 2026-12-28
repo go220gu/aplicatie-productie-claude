@@ -1,92 +1,41 @@
 "use client";
-import {useState} from 'react';
-import {Mail} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Mail } from 'lucide-react';
 import pb from '@/lib/pocketbase';
-import type {mailInfo} from '@/lib/server/accountMail';
+import { mesajEroare } from '@/lib/apel';
+import type { mailInfo } from '@/lib/server/accountMail';
+import { Alegere, Avertizare, Buton, Camp, Card, Dialog, Eticheta, Intrare, SeIncarca } from '@/components/ui/Baza';
+import { CardAlegere, Pasi } from '@/components/instalare/comun';
 
-type Config=Awaited<ReturnType<typeof mailInfo>>;
-const field='mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal';
-const button='rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
+type Info = Awaited<ReturnType<typeof mailInfo>>;
+type Furnizor = 'google' | 'microsoft' | 'yahoo' | 'altul';
+const FURNIZORI: Record<Furnizor, { nume: string; text: string; gazda: string; port: number; pasi: React.ReactNode[] }> = {
+  google: { nume: 'Gmail sau Google Workspace', text: 'Adrese @gmail.com sau ale firmei, administrate de Google.', gazda: 'smtp.gmail.com', port: 465, pasi: [<p key="1">Deschide <b>myaccount.google.com</b> cu contul din care se vor trimite mesajele. La <b>Security</b> pornește <b>2-Step Verification</b>, dacă nu este deja pornită.</p>, <p key="2">Deschide <b>myaccount.google.com/apppasswords</b>, scrie numele „Craftelis” și apasă <b>Create</b>.</p>, <p key="3">Google arată o parolă din 16 litere. Copiaz-o mai jos; parola obișnuită a contului nu funcționează aici.</p>] },
+  microsoft: { nume: 'Microsoft 365', text: 'Adresele firmei administrate de Microsoft.', gazda: 'smtp.office365.com', port: 587, pasi: [<p key="1">Administratorul Microsoft 365 deschide <b>admin.microsoft.com</b>, <b>Users, Active users</b>, alege contul, apoi <b>Mail, Manage email apps</b>.</p>, <p key="2">Bifează <b>Authenticated SMTP</b> și salvează. Efectul poate întârzia câteva minute.</p>, <p key="3">Dacă firma impune verificarea în doi pași, creează pentru cont o <b>parolă de aplicație</b>. Unele firme blochează complet această metodă; atunci folosește alt cont de trimitere.</p>] },
+  yahoo: { nume: 'Yahoo', text: 'Adrese @yahoo.com sau @yahoo.ro.', gazda: 'smtp.mail.yahoo.com', port: 465, pasi: [<p key="1">În contul Yahoo deschide <b>Account security</b> și alege <b>Generate app password</b>.</p>, <p key="2">Scrie „Craftelis”, apoi copiază mai jos parola afișată.</p>] },
+  altul: { nume: 'E-mailul găzduit al firmei', text: 'Căsuța de la firma care vă ține site-ul sau alt serviciu.', gazda: '', port: 465, pasi: [<p key="1">Caută în mesajul primit de la furnizor ori în panoul lui (cPanel, Plesk) datele pentru „trimitere” sau <b>SMTP</b>: serverul, de obicei <b>mail.firma.ro</b>, și portul, de obicei 465.</p>, <p key="2">Utilizatorul este aproape întotdeauna adresa întreagă, iar parola este cea a căsuței de e-mail.</p>] },
+};
+const alege = (gazda: string): Furnizor => (Object.keys(FURNIZORI) as Furnizor[]).find(k => FURNIZORI[k].gazda === gazda) || 'altul';
 
-export default function AdminAccountMail(){
-  const [config,setConfig]=useState<Config>();
-  const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState('');
-  const [error,setError]=useState('');
-  const [replace,setReplace]=useState(false);
-  const [revision,setRevision]=useState(0);
-
-  async function run(action:'read'|'enable'|'disable'|'test',form?:HTMLFormElement) {
-    if(busy)return;
-    const values=form?Object.fromEntries(new FormData(form)):{};
-    if(action!=='read'){
-      const confirmation=action==='test'?'Trimiți un mesaj de test la '+values.to+'?':action==='disable'?
-        'Oprești verificările, asocierile și recuperarea pentru toți utilizatorii? Linkurile existente nu vor funcționa cât timp serviciul este oprit.':
-        'Actualizezi expeditorul PocketBase și cele trei șabloane pentru întreaga firmă? Păstrează înainte o copie a setărilor și șabloanelor actuale.';
-      if(!window.confirm(confirmation))return;
-    }
-    setBusy(true);setError('');setMessage('');
-    const request=async(body?:Record<string,unknown>)=>{
-      const response=await fetch('/api/admin/account-mail',{method:body?'POST':'GET',cache:'no-store',
-        headers:{Authorization:'Bearer '+pb.authStore.token,'Content-Type':'application/json'},
-        body:body?JSON.stringify(body):undefined});
-      const data=await response.json();
-      if(!response.ok)throw Error(data.error||'Configurare indisponibilă.');
-      return data;
-    };
-    try{
-      if(action!=='read'){
-        await request({...values,action,replaceSMTP:replace,confirm:true});
-        setMessage(action==='test'?'Cererea de test a fost acceptată. Verifică mesajele primite și Spam.':action==='enable'?'Serviciu activat. Trimite un test către o adresă pe care o controlezi.':'Serviciul de e-mail pentru conturi este oprit.');
-        if(action==='test')return;
-      }
-      const next=await request();
-      setConfig(next);setReplace(!next.smtp&&next.allowSMTP);setRevision(n=>n+1);
-    }catch(e){setError(e instanceof Error?e.message:'Configurare indisponibilă.');}
-    finally{setBusy(false);}
-  }
-  return <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold"><Mail size={20}/>E-mail pentru conturi</h2>
-      <button disabled={busy} className="font-semibold text-indigo-700" onClick={()=>run('read')}>{config?'Reîncarcă':'Verifică și configurează'}</button>
-    </div>
-    <p className="text-slate-600">Opțional. Instalarea locală poate funcționa cu nume de utilizator și parolă, fără SMTP.</p>
-    {config && <div key={revision} className="space-y-4">
-      <p className="rounded-xl bg-slate-100 p-3 font-medium">Conturi {config.enabled?'· activ':'· oprit'} · SMTP {config.smtp?'activ':'oprit'} · Protecția recuperării {config.policy?'instalată':'neconfirmată'}</p>
-      <p className={config.privateEmails?'text-emerald-800':'text-amber-900'}>{config.privateEmails?'Protecție activă. PocketBase ascunde adresele celorlalți utilizatori, inclusiv pentru conturile vechi.':'Protecția adreselor vechi nu este confirmată. Actualizează account_mail.pb.js în PocketBase.'}</p>
-      {!config.policy && <p className="text-amber-900">Instalează extensia account_mail.pb.js în PocketBase pentru a restricționa recuperarea la adrese verificate.</p>}
-      {!config.editable && <p>Setările de e-mail sunt doar pentru consultare. Pentru modificări, administratorul serverului poate activa temporar ALLOW_MAIL_SETUP.</p>}
-      <p className="break-all">Adresă linkuri noi <strong>{config.url||'Configurează ACCOUNT_MAIL_APP_URL pe server'}</strong></p>
-      {config.activeUrl && <p className="break-all">Adresă din șablonul actual · {config.activeUrl}</p>}
-      <form onSubmit={e=>{e.preventDefault();void run('enable',e.currentTarget);}}>
-        <fieldset disabled={!config.editable||!config.policy||busy} className="min-w-0 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="font-semibold">Numele firmei<input className={field} name="brand" required maxLength={80} defaultValue={config.brand}/></label>
-            <label className="font-semibold">Adresa expeditorului<input type="email" className={field} name="sender" required defaultValue={config.sender}/></label>
-          </div>
-          <label className="block font-semibold">Logo public HTTPS (opțional)<input type="url" name="logo" className={field} defaultValue={config.logo} placeholder="https://firma.ro/logo.png"/></label>
-          <p>Se folosesc setările SMTP existente în PocketBase. Expeditorul se aplică întregii instanțe, inclusiv altor mesaje de sistem.</p>
-          {config.allowSMTP?<label className="flex gap-2"><input type="checkbox" checked={replace} onChange={e=>setReplace(e.target.checked)}/>Configurează SMTP pe serverul aprobat · {config.host}</label>:
-            <p className="text-slate-600">Poți configura orice furnizor în panoul PocketBase sau poți seta ACCOUNT_SMTP_HOST pe server pentru a introduce datele aici.</p>}
-          {replace && <div className="grid gap-3 sm:grid-cols-2">
-            <label>Port<select name="port" defaultValue={[465,587,2525].includes(config.port)?config.port:587} className={field}><option value="587">587 · STARTTLS</option><option value="465">465 · TLS</option><option value="2525">2525 · STARTTLS</option></select></label>
-            <label>Utilizator SMTP<input required name="username" autoComplete="off" defaultValue={config.username} className={field}/></label>
-            <label className="sm:col-span-2">Parolă SMTP sau cheie SMTP<input required type="password" autoComplete="new-password" name="password" className={field}/></label>
-          </div>}
-          <button className={button} disabled={!config.url||(!replace&&!config.smtp)}>{config.enabled?'Salvează configurarea':'Activează serviciul'}</button>
-        </fieldset>
-      </form>
-      {config.enabled && config.editable && <div className="space-y-4 border-t pt-4">
-        <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();void run('test',e.currentTarget);}}>
-          <label className="min-w-0 flex-1 font-semibold">Destinatar de test<input type="email" name="to" className={field} required placeholder="Adresa ta reală"/></label>
-          <button className={button} disabled={busy}>Trimite test</button>
-        </form>
-        <p>Mesajul verifică livrarea. Linkul demonstrativ nu confirmă contul.</p>
-        <button className="font-semibold text-red-700" disabled={busy} onClick={()=>run('disable')}>Oprește e-mailurile pentru conturi</button>
-      </div>}
-    </div>}
-    {busy && <p role="status">Se procesează…</p>}
-    {message && <p role="status" className="rounded-lg bg-emerald-50 p-3">{message}</p>}
-    {error && <p role="alert" className="rounded-lg bg-red-50 p-3">{error}</p>}
-  </section>;
+export default function AdminAccountMail() {
+  const [s, setS] = useState<Info | null>(null), [eroare, setEroare] = useState(''), [info, setInfo] = useState(''), [dialog, setDialog] = useState(false), [ocupat, setOcupat] = useState(false);
+  const cere = useCallback(async (corp?: object) => { const r = await fetch('/api/admin/account-mail', { method: corp ? 'POST' : 'GET', cache: 'no-store', headers: { Authorization: `Bearer ${pb.authStore.token}`, 'Content-Type': 'application/json' }, body: corp ? JSON.stringify({ ...corp, confirm: true }) : undefined }), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Configurarea nu este disponibilă.'); return d; }, []);
+  const incarca = useCallback(() => cere().then(setS).catch(e => setEroare(mesajEroare(e))), [cere]); useEffect(() => { void incarca(); }, [incarca]);
+  const opreste = async () => { setOcupat(true); setEroare(''); try { await cere({ action: 'disable' }); await incarca(); setInfo('Trimiterea de e-mailuri este oprită.'); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); } };
+  return <Card titlu="E-mail pentru conturi" descriere="Opțional. Colegii își verifică adresa cu un cod și își pot recupera singuri parola." actiuni={s && <Eticheta ton={s.enabled ? 'green' : 'slate'} punct>{s.enabled ? 'Pornit' : 'Oprit'}</Eticheta>}><Avertizare ton="red">{eroare}</Avertizare><Avertizare ton="green" onInchide={() => setInfo('')}>{info}</Avertizare>
+    {!s ? !eroare && <SeIncarca/> : <div className="flex flex-wrap items-center justify-between gap-4"><p className="min-w-0 text-sm text-slate-600">{s.enabled ? <>Mesajele pleacă de la <b className="break-all">{s.sender}</b>.</> : 'Alege un cont de e-mail al firmei din care aplicația trimite codurile. Durează câteva minute.'}</p><div className="flex flex-wrap gap-2">{s.enabled && <><Link href="/admin/emailuri" className="self-center px-2 text-sm font-medium text-indigo-700">Textul mesajelor</Link><Buton ocupat={ocupat} onClick={() => void opreste()}>Oprește</Buton></>}<Buton fel={s.enabled ? 'secundar' : 'principal'} icon={Mail} disabled={!s.editable} onClick={() => { setInfo(''); setEroare(''); setDialog(true); }}>{s.enabled ? 'Schimbă contul' : 'Conectează un cont'}</Buton></div></div>}
+    {dialog && s && <Conectare s={s} cere={cere} onInchide={() => setDialog(false)} onGata={to => { setDialog(false); setInfo(`Gata. Am trimis un mesaj de probă la ${to}. Dacă nu apare în câteva minute, verifică Spam.`); void incarca(); }}/>}</Card>;
+}
+function Conectare({ s, cere, onInchide, onGata }: { s: Info; cere: (c?: object) => Promise<unknown>; onInchide: () => void; onGata: (to: string) => void }) {
+  const [tip, setTip] = useState<Furnizor | ''>(s.configured ? alege(s.host) : ''), [f, setF] = useState({ host: s.configured ? s.host : '', port: s.configured ? s.port : 465, username: s.username, password: '', brand: s.brand && !/^(acme|pocketbase|support)$/i.test(s.brand) ? s.brand : '', sender: s.sender, to: String(pb.authStore.record?.email || '') }), [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(false);
+  useEffect(() => { if (!f.brand) void fetch('/api/identitate').then(r => r.json()).then(d => setF(x => x.brand ? x : { ...x, brand: d.firma || '' })).catch(() => {}); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  const c = (k: 'host' | 'username' | 'password' | 'brand' | 'sender' | 'to') => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) }), x = tip ? FURNIZORI[tip] : null;
+  const trimite = async () => { setOcupat(true); setEroare(''); try { await cere({ action: 'connect', ...f, sender: tip === 'altul' && f.sender ? f.sender : f.username, to: f.to || f.username }); onGata(f.to || f.username); } catch (e) { setEroare(mesajEroare(e)); setOcupat(false); } };
+  if (!x) return <Dialog lat titlu="Cine vă ține e-mailul?" descriere="Alege serviciul contului din care se trimit mesajele." onInchide={onInchide}><div className="grid gap-2.5 sm:grid-cols-2">{(Object.keys(FURNIZORI) as Furnizor[]).map(k => <CardAlegere key={k} ales={false} icon={<Mail size={18}/>} titlu={FURNIZORI[k].nume} text={FURNIZORI[k].text} onAlege={() => { setTip(k); setF({ ...f, host: FURNIZORI[k].gazda, port: FURNIZORI[k].port }); }}/>)}</div></Dialog>;
+  return <Dialog lat titlu={x.nume} descriere="Ideal, un cont separat, de exemplu notificari@firma.ro." onInchide={() => { if (!ocupat) onInchide(); }} actiuni={<><Buton disabled={ocupat} onClick={() => { setTip(''); setEroare(''); }}>Înapoi</Buton><Buton fel="principal" ocupat={ocupat} onClick={() => void trimite()}>{ocupat ? 'Se conectează și trimite' : 'Conectează și trimite o probă'}</Buton></>}>
+    <Avertizare ton="red">{eroare}</Avertizare><div className="rounded-lg bg-slate-50 px-4 py-3"><Pasi>{x.pasi}</Pasi></div>
+    {tip === 'altul' && <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]"><Camp nume="Serverul de trimitere (SMTP)" obligatoriu><Intrare placeholder="mail.firma.ro" {...c('host')}/></Camp><Camp nume="Portul"><Alegere value={f.port} onChange={e => setF({ ...f, port: Number(e.target.value) })}><option value={465}>465 (recomandat)</option><option value={587}>587</option><option value={2525}>2525</option><option value={25}>25</option></Alegere></Camp></div>}
+    <div className="grid gap-4 sm:grid-cols-2"><Camp nume="Contul de e-mail" obligatoriu><Intrare autoComplete="off" placeholder="notificari@firma.ro" {...c('username')}/></Camp><Camp nume={tip === 'altul' ? 'Parola căsuței' : 'Parola de aplicație'} obligatoriu={!s.configured} ajutor={s.configured ? 'Este salvată. Completează numai ca să o schimbi.' : undefined}><Intrare type="password" autoComplete="new-password" {...c('password')}/></Camp><Camp nume="Numele care apare la expeditor" obligatoriu><Intrare maxLength={80} {...c('brand')}/></Camp><Camp nume="Trimite mesajul de probă la" ajutor="Lasă gol ca să ajungă chiar în contul de mai sus."><Intrare type="email" {...c('to')}/></Camp>{tip === 'altul' && <Camp nume="Adresa expeditorului" ajutor="Numai dacă este alta decât contul."><Intrare type="email" {...c('sender')}/></Camp>}</div>
+  </Dialog>;
 }

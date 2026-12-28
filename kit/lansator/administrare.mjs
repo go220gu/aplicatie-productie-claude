@@ -43,8 +43,8 @@ export function administrareInstalare(server) {
   async function confirma(req, actor) {
     if (actor.secret) return;
     const parola = Buffer.from(String(req.headers['x-kit-parola'] || ''), 'base64').toString('utf8');
-    const r = await fetch(`http://127.0.0.1:${server.porturi.baza}/api/collections/users/auth-with-password`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identity: actor.login_name || actor.email, password: parola }) });
-    if (!r.ok) throw eroare('Parola nu este corectă.', 403);
+    // Cererea vine de la server, deci se verifică numai parola: codul din telefon a fost cerut la intrarea în cont.
+    await server.cere('POST', '/api/collections/users/auth-with-password', { identity: actor.login_name || actor.email, password: parola }).catch(() => { throw eroare('Parola nu este corectă.', 403); });
   }
   const primeste = async (req, extensie) => { const f = path.join(server.date, 'temporar', `primit-${Date.now()}${extensie}`); await pipeline(req, fs.createWriteStream(f, { mode: 0o600 })); return f; };
   const fisierCopie = nume => { if (!NUME.test(nume)) throw eroare('Copie necunoscută.', 404); const f = path.join(server.date, 'copii', nume); if (!fs.existsSync(f)) throw eroare('Copia nu mai există.', 404); return f; };

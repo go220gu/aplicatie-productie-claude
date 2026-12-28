@@ -57,7 +57,7 @@ export function creeazaPoarta({ jurnal, adresaRetea, porturi, administrare, sigu
       for (const h of HOP) delete iesire[h];
       if (iesire.location) iesire.location = iesire.location.replace(new RegExp(`^https?://(127\\.0\\.0\\.1|localhost):${port}`), '') || '/';
       iesire['x-content-type-options'] = 'nosniff'; iesire['referrer-policy'] = 'same-origin'; iesire['x-frame-options'] ??= 'SAMEORIGIN';
-      if (autentificare) { if (r.statusCode >= 400) esec(ip); else esecuri.delete(ip); }
+      if (autentificare) { if (r.statusCode === 428) { /* parola este bună, urmează codul */ } else if (r.statusCode >= 400) esec(ip); else esecuri.delete(ip); }
       res.writeHead(r.statusCode, iesire);
       r.pipe(res);
       r.on('error', () => res.destroy());
