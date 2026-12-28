@@ -2,6 +2,7 @@
 # Instalează Craftelis ca serviciu care pornește odată cu serverul. Nu are nevoie de internet.
 # Usage: sudo ./instaleaza.sh [--fresh]     --fresh sets earlier data aside and starts from zero
 #        sudo ./instaleaza.sh --uninstall   the data is kept
+#        sudo ./instaleaza.sh --uninstall --delete-everything   the database, settings and local backups are deleted for good
 set -euo pipefail
 # Până la 1.1 produsul s-a numit „Vertex”; o instalare veche își păstrează serviciul și dosarele.
 N=craftelis; if [ ! -d /var/lib/craftelis ] && [ -d /var/lib/vertex ]; then N=vertex; fi
@@ -10,6 +11,17 @@ TINTA=/opt/$N; DATE=/var/lib/$N; SERVICIU=/etc/systemd/system/$N.service
 [ "$(uname -m)" = x86_64 ] || { echo "This kit is for x86_64 servers."; exit 1; }
 AICI="$(cd "$(dirname "$0")" && pwd)"
 if [ "${1:-}" = --uninstall ] || [ "${1:-}" = --dezinstaleaza ]; then
+  if [ "${2:-}" = --delete-everything ]; then
+    echo "All orders, clients, users, settings and local backups will be permanently deleted. Order folders, the second backup location and cloud files are kept."
+    if [ -t 0 ]; then read -r -p "Type DELETE to continue: " R; [ "$R" = DELETE ] || { echo "Nothing was changed."; exit 1; }; fi
+    for n in craftelis vertex; do
+      systemctl disable --now "$n" 2>/dev/null || true
+      if systemctl is-active --quiet "$n"; then echo "The application could not be stopped, so nothing was deleted."; exit 1; fi
+    done
+    COD=0; "$AICI/node" "$AICI/curatenie.mjs" sterge-tot || COD=$?
+    for n in craftelis vertex; do rm -f "/etc/systemd/system/$n.service"; rm -rf "/opt/$n"; userdel "$n" 2>/dev/null || true; done
+    systemctl daemon-reload; echo "Craftelis was uninstalled."; exit "$COD"
+  elif [ -n "${2:-}" ]; then echo "Unknown option: $2"; exit 1; fi
   systemctl disable --now "$N" 2>/dev/null || true; rm -f "$SERVICIU"; systemctl daemon-reload; rm -rf "$TINTA"
   echo "Craftelis was uninstalled. The data was kept in $DATE."; exit 0
 fi

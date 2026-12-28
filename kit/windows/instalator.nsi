@@ -29,12 +29,14 @@ VIAddVersionKey "LegalCopyright" "Craftelis"
 !define MUI_FINISHPAGE_RUN_FUNCTION Deschide
 Var Curat
 Var Bifa
+Var Tot
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 Page custom PaginaDate PaginaDateGata
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
+UninstPage custom un.PaginaDate un.PaginaDateGata
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
@@ -82,6 +84,36 @@ Function .onInit
 FunctionEnd
 Function Deschide
   ExecShell "open" "$INSTDIR\Craftelis.url"
+FunctionEnd
+
+Function un.onInit
+  StrCpy $Tot 0
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/DELETEALL" $1
+  ${IfNot} ${Errors}
+    StrCpy $Tot 1
+  ${EndIf}
+FunctionEnd
+Function un.PaginaDate
+  !insertmacro MUI_HEADER_TEXT "Company data" "Choose what happens to the data stored by Craftelis."
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateCheckbox} 0 0 100% 14u "&Delete everything: database, settings and local backups"
+  Pop $Bifa
+  ${If} $Tot == 1
+    ${NSD_Check} $Bifa
+  ${EndIf}
+  ${NSD_CreateLabel} 12u 18u 95% 90u "Leave this unticked to keep the data on this computer. You can install Craftelis again later and continue where you left off.$\r$\n$\r$\nTick it to permanently delete all orders, clients, users, settings, uploaded files and the backups kept on this computer, including data set aside by a Fresh install. This cannot be undone.$\r$\n$\r$\nOrder folders, the second backup location and files in Google Drive or other cloud storage are not deleted."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+Function un.PaginaDateGata
+  ${NSD_GetState} $Bifa $Tot
+  ${If} $Tot == 1
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "All company data stored by Craftelis on this computer will be permanently deleted, together with its local backups.$\r$\n$\r$\nDelete everything?" IDYES +2
+    Abort
+  ${EndIf}
 FunctionEnd
 
 !macro Ruleaza COMANDA MESAJ
@@ -151,6 +183,19 @@ Section "Uninstall"
   SetShellVarContext all
   nsExec::ExecToLog '"$INSTDIR\node.exe" "$INSTDIR\serviciu.mjs" dezinstaleaza'
   Pop $0
+  StrCpy $2 ""
+  ${If} $Tot == 1
+    ${If} $0 != 0
+      MessageBox MB_ICONSTOP "The application could not be stopped, so nothing was deleted. Restart the computer and try again." /SD IDOK
+      SetErrorLevel 2
+      Abort
+    ${EndIf}
+    DetailPrint "Deleting company data"
+    nsExec::ExecToStack '"$INSTDIR\node.exe" "$INSTDIR\curatenie.mjs" sterge-tot'
+    Pop $3
+    Pop $2
+    DetailPrint "$2"
+  ${EndIf}
   Delete "$DESKTOP\Craftelis.lnk"
   RMDir /r "$SMPROGRAMS\Craftelis"
   RMDir /r "$INSTDIR\versiuni"
@@ -172,6 +217,15 @@ Section "Uninstall"
   Delete "$INSTDIR\vertex.ico"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Vertex"
   DeleteRegKey HKLM "Software\Vertex"
+  ${If} $Tot == 1
+    ${If} $3 == 0
+      MessageBox MB_ICONINFORMATION "Craftelis and its data were deleted from this computer.$\r$\n$\r$\n$2" /SD IDOK
+    ${Else}
+      MessageBox MB_ICONEXCLAMATION "Craftelis was uninstalled, but some data could not be deleted.$\r$\n$\r$\n$2" /SD IDOK
+      SetErrorLevel 3
+    ${EndIf}
+    Return
+  ${EndIf}
   ReadEnvStr $0 ProgramData
   MessageBox MB_ICONINFORMATION "Craftelis was uninstalled. The company data and backups are still on this computer, in $0\Craftelis or in the folder you chose." /SD IDOK
 SectionEnd
