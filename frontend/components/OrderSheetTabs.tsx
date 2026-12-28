@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
 export const ORDER_SHEET_SECTIONS = ['general', 'articole', 'estimare', 'costuri', 'fisiere'] as const;
 export type OrderSheetSection = typeof ORDER_SHEET_SECTIONS[number];
@@ -16,7 +16,9 @@ export const orderSheetText = (locale: string) => COPY[locale === 'en' ? 'en' : 
 export function useOrderSheetSection(orderId: string) {
   const [state, setState] = useState<{ orderId: string; section: OrderSheetSection }>({ orderId, section: 'general' });
   if (state.orderId !== orderId) setState({ orderId, section: 'general' });
-  return { section: state.orderId === orderId ? state.section : 'general' as OrderSheetSection, setSection: (section: OrderSheetSection) => setState({ orderId, section }) };
+  // Funcție stabilă și stare păstrată când nu se schimbă nimic: este folosită în efecte, unde altfel ar porni o buclă de redesenare.
+  const setSection = useCallback((section: OrderSheetSection) => setState(s => s.orderId === orderId && s.section === section ? s : { orderId, section }), [orderId]);
+  return { section: state.orderId === orderId ? state.section : 'general' as OrderSheetSection, setSection };
 }
 
 export default function OrderSheetTabs({ active, onChange, locale, fileCount = 0, actions,hiddenSections=[] }: { active: OrderSheetSection; onChange: (section: OrderSheetSection) => void; locale: string; fileCount?: number; actions?: ReactNode;hiddenSections?:readonly OrderSheetSection[] }) {
