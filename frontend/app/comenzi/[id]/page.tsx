@@ -73,7 +73,7 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
-import { MapAddress } from '@/components/TransportMap';
+import { MapAddress } from '@/components/Harta';
 
 import DatePicker, { registerLocale } from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -201,9 +201,9 @@ function AddressModalComanda({ type, value, onSave, onClose }: { type: 'livrare'
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
                 <h3 className="font-bold text-slate-800 mb-4">{title}</h3>
                 <label className="block text-sm font-medium text-slate-600 mb-1">Adresă</label>
-                <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Adresă – librărie sau Google" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
+                <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Stradă, număr, localitate" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
                 <label className="block text-sm font-medium text-slate-600 mb-1">Previzualizare</label>
-                <MapAddress address={adresa} className="w-full h-40 rounded-xl border border-slate-200 mb-4" />
+                <MapAddress address={adresa} onPunct={setAdresa} className="w-full h-40 rounded-xl border border-slate-200 mb-4" />
                 <div className="flex gap-2">
                     <button type="button" onClick={handleSave} disabled={saving} className="flex-1 py-2 bg-teal-600 text-white rounded-lg font-medium text-sm disabled:opacity-50">Salvează</button>
                     <button type="button" onClick={onClose} className="flex-1 py-2 border rounded-lg">Anulare</button>

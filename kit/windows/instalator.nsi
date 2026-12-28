@@ -132,7 +132,7 @@ Section "Craftelis"
   WriteRegDWORD HKLM "${U}" "NoModify" 1
   WriteRegDWORD HKLM "${U}" "NoRepair" 1
   DetailPrint "Starting the application; the first start can take a minute"
-  !insertmacro Ruleaza "instaleaza" "The files were copied, but the application did not start."
+  !insertmacro Ruleaza `instaleaza "$EXEDIR"` "The files were copied, but the application did not start."
   Delete "$DESKTOP\Vertex.lnk"
   RMDir /r "$SMPROGRAMS\Vertex"
   Delete "$INSTDIR\Vertex.url"

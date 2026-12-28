@@ -1,3 +1,6 @@
+// Harta desenează într-un proces separat al browserului; fișierul lui trebuie servit de aplicație, în aceeași versiune cu biblioteca.
+try { require('node:fs').copyFileSync(require('node:path').join(__dirname, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'), require('node:path').join(__dirname, 'public/harta-worker.mjs')); } catch { /* în pachetul construit fișierul există deja */ }
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',

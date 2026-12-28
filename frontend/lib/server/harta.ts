@@ -1,0 +1,136 @@
+// Harta României de pe calculatorul-server: plăci, căutare de adrese și trasee, fără internet.
+import fs from 'node:fs'; import path from 'node:path'; import { PMTiles, type Source } from 'pmtiles';
+import { dinCoordonate, normalizeaza, type Punct, type Rezultat, type Traseu } from '../hartaText';
+
+// Fiecare pachet stă în dosarul lui, ca harta să se poată schimba cât timp aplicația merge.
+let activ = ''; const dosar = () => path.join(process.env.VERTEX_HARTA || '', activ);
+export type StareHarta = { disponibila: boolean; versiune: string };
+let stareCitita: { la: number; v: StareHarta } | null = null;
+export function stareHarta(): StareHarta {
+  if (stareCitita && Date.now() - stareCitita.la < 5000) return stareCitita.v; let nou = '', v: StareHarta = { disponibila: false, versiune: '' };
+  try { const m = JSON.parse(fs.readFileSync(path.join(process.env.VERTEX_HARTA || '', 'harta.json'), 'utf8')); nou = String(m.dosar || ''); v = { disponibila: true, versiune: String(m.versiune) }; } catch { /* harta nu este instalată */ }
+  if (activ !== nou) { elibereaza(); activ = nou; } stareCitita = { la: Date.now(), v }; return v;
+}
+
+// ---- Plăci ----
+class Fisier implements Source {
+  private d: number; private f: string; constructor(f: string) { this.f = f; this.d = fs.openSync(f, 'r'); } getKey() { return this.f; } inchide() { fs.closeSync(this.d); }
+  getBytes(o: number, l: number) { return new Promise<{ data: ArrayBuffer }>((ok, nu) => { const b = new Uint8Array(l); fs.read(this.d, b, 0, l, o, (e, n) => e ? nu(e) : ok({ data: b.buffer.slice(0, n) })); }); }
+}
+const arhive = new Map<string, { f: Fisier; p: PMTiles }>();
+export async function placa(set: 'fond' | 'drumuri', z: number, x: number, y: number) {
+  let a = arhive.get(set); if (!a) { const f = new Fisier(path.join(dosar(), `${set}.pmtiles`)); a = { f, p: new PMTiles(f) }; arhive.set(set, a); }
+  return (await a.p.getZxy(z, x, y))?.data ?? null;
+}
+export const fisierHarta = (nume: 'locuri.json' | 'limite.json') => fs.readFileSync(path.join(dosar(), nume));
+
+// ---- Căutare: datele stau în memorie numai cât sunt folosite ----
+type Intrare = { tip: string; nume: string; loc: string; com: string; jud: string; lat: number; lon: number; g: number; text: string; miez: string };
+let intrari: Intrare[] | null = null, retea: Retea | null = null, ceas: ReturnType<typeof setTimeout> | undefined; const memorie = new Map<string, Punct | null>();
+function elibereaza() { intrari = null; retea = null; memorie.clear(); for (const a of arhive.values()) a.f.inchide(); arhive.clear(); }
+const foloseste = () => { clearTimeout(ceas); ceas = setTimeout(() => { intrari = null; retea = null; }, 20 * 60e3); ceas.unref?.(); };
+// Cuvintele care nu deosebesc o adresă de alta.
+const COMUNE = new Set('strada str st bulevardul bulevard bd bdul blvd calea cal soseaua sos aleea al intrarea intr piata pta drumul dr splaiul spl prelungirea prel fundatura fdt nr numar numarul bloc bl scara sc etaj et apartament ap judet judetul jud municipiul mun orasul oras or comuna com sat satul romania ro cod postal cp de din la si'.split(' '));
+const STRAZI = new Set('strada str bulevardul bulevard bd bdul blvd calea soseaua sos aleea intrarea intr piata splaiul prelungirea fundatura'.split(' '));
+const are2 = (loc: string, m: string[]) => { const l = normalizeaza(loc).split(' '); return m.every(x => l.includes(x)); };
+const miez = (t: string) => { const c = normalizeaza(t).split(' ').filter(Boolean), m = c.filter(x => !COMUNE.has(x)); return m.length ? m : c; };
+function citesteIntrari() {
+  foloseste(); if (intrari) return intrari; const r: Intrare[] = [];
+  for (const l of fs.readFileSync(path.join(dosar(), 'cautare.tsv'), 'utf8').split('\n')) { const [tip, nume, loc, com, jud, lat, lon, g] = l.split('\t'); if (g) r.push({ tip, nume, loc, com, jud, lat: +lat, lon: +lon, g: +g, text: ` ${normalizeaza(`${nume} ${loc} ${com} ${jud}`)}`, miez: miez(nume).join(' ') }); }
+  return intrari = r;
+}
+const judet = (i: Intrare) => i.jud && i.jud !== i.loc && i.jud !== i.nume && i.loc !== 'București' ? `jud. ${i.jud}` : '';
+const eticheta = (i: Intrare, numar = '') => {
+  if (i.tip === 'P') return [i.com || i.nume, i.loc !== i.com && !normalizeaza(i.com).includes(normalizeaza(i.loc)) ? i.loc : '', judet(i)].filter(Boolean).join(', '); const capitala = i.jud === 'București', nume = i.nume + (numar ? ` nr. ${numar}` : '');
+  if (capitala) return i.tip === 'L' ? nume : [nume, i.com, 'București'].filter(Boolean).join(', '); return [nume, i.tip === 'L' ? '' : i.loc, i.com && i.com !== i.jud ? i.com : '', judet(i)].filter(Boolean).join(', ');
+};
+const RANG: Record<string, number> = { L: 40, S: 30, C: 20, P: 10 };
+export function cauta(q: string, limita = 7): Rezultat[] {
+  const c = dinCoordonate(q); if (c) return [{ tip: 'punct', titlu: 'Punct pe hartă', adresa: q.trim(), ...c }];
+  const toate = normalizeaza(q).split(' ').filter(Boolean); if (toate.join('').length < 3) return [];
+  const lista = citesteIntrari(), orase = (n: string) => MARI[normalizeaza(n)] || 0;
+  const pentru = (cuv: string[], numar = '') => {
+    const util = cuv.filter(x => !COMUNE.has(x)), cer = (util.length ? util : cuv).map(x => ` ${x}`), fraza = ` ${(util.length ? util : cuv).join(' ')}`, r: [number, Intrare][] = [];
+    for (const i of lista) { if (!cer.every(x => i.text.includes(x))) continue; const n = ` ${normalizeaza(i.nume)}`, m = ` ${i.miez}`; r.push([(RANG[i.tip] || 0) + i.g * 4 + (n.startsWith(` ${cuv.join(' ')}`) ? (cuv.some(x => STRAZI.has(x)) ? 30 : 6) : 0) - (i.tip === 'L' && cuv.some(x => STRAZI.has(x)) ? 30 : 0) + (m === fraza ? 45 : m.startsWith(fraza) ? 25 : cer.every(x => n.includes(x)) ? 8 : m.startsWith(cer[0]) ? 14 : 0) + orase(i.tip === 'L' ? i.nume : i.loc) - i.nume.length / 40, i]); }
+    r.sort((a, b) => b[0] - a[0]); const vazut = new Set<string>(), iesire: Rezultat[] = [];
+    for (const [, i] of r) { const adresa = eticheta(i, i.tip === 'S' ? numar : ''); if (vazut.has(adresa + i.nume)) continue; vazut.add(adresa + i.nume); iesire.push({ tip: i.tip === 'S' ? 'strada' : i.tip === 'P' ? 'firma' : 'localitate', titlu: i.tip === 'P' ? i.nume : adresa, adresa: i.tip === 'P' ? `${i.nume}, ${adresa}` : adresa, lat: i.lat, lon: i.lon }); if (iesire.length === limita) break; }
+    return iesire;
+  };
+  // Numerele de casă nu sunt în date: se caută strada, iar numărul rămâne scris în adresă.
+  const direct = pentru(toate), numar = toate.findIndex((x, i) => i > 0 && /^\d{1,4}[a-z]?$/.test(x)); if (numar < 0 || direct.some(x => x.tip === 'strada')) return direct;
+  return [...pentru(toate.filter((_, i) => i !== numar), toate[numar].toUpperCase()).filter(x => x.tip === 'strada'), ...direct].slice(0, limita);
+}
+// Când adresa nu spune localitatea, orașele mari sunt mai probabile.
+const MARI: Record<string, number> = { bucuresti: 12, 'cluj napoca': 9, timisoara: 9, iasi: 9, constanta: 9, craiova: 8, brasov: 9, galati: 8, ploiesti: 8, oradea: 8, braila: 7, arad: 7, pitesti: 7, sibiu: 8, bacau: 7, 'targu mures': 7, 'baia mare': 6, buzau: 6, botosani: 6, 'satu mare': 6, suceava: 6 };
+/** Locul unei adrese scrise liber. `precizie` spune cât de aproape este: strada nu înseamnă și numărul. */
+export function gaseste(adresa: string): Punct | null {
+  const q = adresa.trim().slice(0, 400), c = dinCoordonate(q); if (c) return { ...c, precizie: 'punct' }; const n = normalizeaza(q); if (n.length < 3) return null;
+  if (memorie.has(n)) return memorie.get(n)!; const lista = n.split(' '), cuv = new Set(lista), cuStrada = lista.some(x => STRAZI.has(x)), are = (t: string) => !!t && normalizeaza(t).split(' ').every(x => cuv.has(x)); let bun: Intrare | null = null, scor = 0, oras: Intrare | null = null, scorOras = 0;
+  for (const i of citesteIntrari()) {
+    if (!i.miez || (i.tip === 'P' && cuStrada)) continue; const mz = i.miez.split(' '); if (!mz.every(x => cuv.has(x))) continue; const lungime = i.miez.length, l = i.tip === 'L' ? true : are(i.loc), j = are(i.jud); let s: number;
+    if (i.tip === 'S' && l && are2(i.loc, mz) && lista.filter(x => x === mz[0]).length < 2) continue;
+    if (i.tip === 'L') s = 10 + i.g * 2 + (j ? 6 : 0) + (i.com && are(i.com) ? 5 : 0) + lungime / 10; else if (i.tip === 'C') s = l ? 26 + lungime / 10 : 0;
+    else { const loc = l ? 30 : i.com && are(i.com) ? 22 : 0; if (i.tip === 'P' && (!loc || lungime < 4 || are2(i.loc, mz))) continue; s = (i.tip === 'S' ? 20 : 12) + loc + (j ? 4 : 0) + lungime / 2 + (loc ? 0 : MARI[normalizeaza(i.loc)] || 0) + (are(i.nume) ? 3 : 0); if (!loc && lungime < 4) continue; }
+    if (i.tip === 'L' && s > scorOras) { scorOras = s; oras = i; } if (s > scor) { scor = s; bun = i; }
+  }
+  // Dacă adresa numește o localitate, o stradă cu același nume din alt oraș nu este răspunsul.
+  if (oras && bun && bun.tip === 'S' && !are(bun.loc) && !(bun.com && are(bun.com))) bun = oras;
+  const r: Punct | null = bun && { lat: bun.lat, lon: bun.lon, precizie: bun.tip === 'S' ? 'strada' : bun.tip === 'P' ? 'punct' : 'localitate' }; if (memorie.size > 2000) memorie.clear(); memorie.set(n, r); return r;
+}
+
+// ---- Trasee: A* pe rețeaua rutieră ----
+const CEL = 1000; // 0,01 grade
+type Retea = { n: number; m: number; lon: Int32Array; lat: Int32Array; a: Uint32Array; b: Uint32Array; dm: Uint32Array; off: Uint32Array; v: Uint8Array; sens: Uint8Array; geom: Uint8Array; cap: Uint32Array; vec: Uint32Array; celCap: Uint32Array; celule: Uint32Array };
+// Caroiajul acoperă România: 1000 × 500 de celule.
+const LAT = 500, cel = (x: number, y: number) => { const i = Math.floor(x / CEL) - 2015, j = Math.floor(y / CEL) - 4355; return i < 0 || j < 0 || i >= 1000 || j >= LAT ? -1 : i * LAT + j; };
+function linie(r: Retea, e: number) {
+  const g = r.geom; let p = r.off[e]; const u = () => { let v = 0, s = 0, o; do { o = g[p++]; v += (o & 127) * 2 ** s; s += 7; } while (o > 127); return v % 2 ? -(v + 1) / 2 : v / 2; };
+  const n = u(), c: [number, number][] = []; let x = 0, y = 0; for (let i = 0; i < n; i++) { x += u(); y += u(); c.push([x, y]); } return c;
+}
+function citesteRetea() {
+  foloseste(); if (retea) return retea; const f = fs.readFileSync(path.join(dosar(), 'drumuri.bin')), b = f.buffer.slice(f.byteOffset, f.byteOffset + f.length) as ArrayBuffer, h = new DataView(b); if (f.toString('latin1', 0, 4) !== 'CDR1') throw Error('Datele de drum nu pot fi citite.');
+  const n = h.getUint32(4, true), m = h.getUint32(8, true), G = h.getUint32(12, true); let o = 16; const i32 = (k: number) => { const x = new Int32Array(b, o, k); o += 4 * k; return x; }, u32 = (k: number) => { const x = new Uint32Array(b, o, k); o += 4 * k; return x; }, u8 = (k: number) => { const x = new Uint8Array(b, o, k); o += k; return x; };
+  const lon = i32(n), lat = i32(n), a = u32(m), bb = u32(m), dm = u32(m), off = u32(m + 1), v = u8(m), sens = u8(m), geom = u8(G), cap = new Uint32Array(n + 1), vec = new Uint32Array(2 * m), celCap = new Uint32Array(1000 * LAT + 1);
+  for (let e = 0; e < m; e++) { cap[a[e] + 1]++; cap[bb[e] + 1]++; } for (let i = 0; i < n; i++) cap[i + 1] += cap[i]; const poz = cap.slice(); for (let e = 0; e < m; e++) { vec[poz[a[e]]++] = e; vec[poz[bb[e]]++] = e; }
+  const r: Retea = { n, m, lon, lat, a, b: bb, dm, off, v, sens, geom, cap, vec, celCap, celule: new Uint32Array(0) };
+  const parcurge = (f: (celula: number, e: number) => void) => { const vazuta = new Int32Array(1000 * LAT).fill(-1); for (let e = 0; e < m; e++) { const c = linie(r, e); for (let i = 0; i < c.length; i++) { const [x, y] = c[i], [px, py] = c[Math.max(0, i - 1)], pasi = Math.max(1, Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py)) / (CEL / 2))); for (let k = 1; k <= pasi; k++) { const q = cel(px + (x - px) * k / pasi, py + (y - py) * k / pasi); if (q >= 0 && vazuta[q] !== e) { vazuta[q] = e; f(q, e); } } } } };
+  parcurge(q => { celCap[q + 1]++; }); for (let i = 0; i < 1000 * LAT; i++) celCap[i + 1] += celCap[i]; const pc = celCap.slice(); r.celule = new Uint32Array(celCap[1000 * LAT]); parcurge((q, e) => { r.celule[pc[q]++] = e; });
+  return retea = r;
+}
+type Prins = { e: number; t: number; x: number; y: number };
+/** Cel mai apropiat loc de pe un drum. */
+function prinde(r: Retea, p: { lat: number; lon: number }): Prins | null {
+  const X = p.lon * 1e5, Y = p.lat * 1e5, k = Math.cos(p.lat * Math.PI / 180); let bun: Prins | null = null, d = Infinity;
+  for (let raza = 1; raza <= 12 && (!bun || raza <= 2); raza++) for (let i = -raza; i <= raza; i++) for (let j = -raza; j <= raza; j++) {
+    if (raza > 1 && Math.max(Math.abs(i), Math.abs(j)) !== raza) continue;
+    const q0 = cel(X + i * CEL, Y + j * CEL); if (q0 < 0) continue; for (const e of r.celule.subarray(r.celCap[q0], r.celCap[q0 + 1])) { const c = linie(r, e); let s = 0, L = 0, la = 0, dl = Infinity, bx = 0, by = 0; for (let q = 1; q < c.length; q++) { const ax = c[q - 1][0], ay = c[q - 1][1], ux = c[q][0] - ax, uy = c[q][1] - ay, u2 = (ux * k) ** 2 + uy ** 2, t = u2 ? Math.max(0, Math.min(1, ((X - ax) * ux * k * k + (Y - ay) * uy) / u2)) : 0, x = ax + t * ux, y = ay + t * uy, dd = ((X - x) * k) ** 2 + (Y - y) ** 2, l = Math.sqrt(u2); if (dd < dl) { dl = dd; la = s + t * l; bx = x; by = y; } s += l; } L = s; if (dl < d) { d = dl; bun = { e, t: L ? la / L : 0, x: bx, y: by }; } }
+  }
+  return bun;
+}
+/** Bucata unei muchii între două fracțiuni din lungimea ei. */
+function bucata(c: [number, number][], t1: number, t2: number): [number, number][] {
+  if (t1 > t2) return bucata(c, t2, t1).reverse(); const s = [0]; for (let i = 1; i < c.length; i++) s.push(s[i - 1] + Math.hypot((c[i][0] - c[i - 1][0]) * .7, c[i][1] - c[i - 1][1])); const L = s[s.length - 1] || 1, la = (t: number): [number, number] => { const d = t * L; let i = 1; while (i < s.length - 1 && s[i] < d) i++; const f = (d - s[i - 1]) / (s[i] - s[i - 1] || 1); return [c[i - 1][0] + f * (c[i][0] - c[i - 1][0]), c[i - 1][1] + f * (c[i][1] - c[i - 1][1])]; };
+  return [la(t1), ...c.filter((_, i) => s[i] > t1 * L && s[i] < t2 * L), la(t2)];
+}
+function drum(r: Retea, A: Prins, B: Prins) {
+  const { n, a, b, dm, v, sens, cap, vec, lon, lat } = r, timp = (e: number) => dm[e] / 10 / (v[e] / 3.6), g = new Float64Array(n).fill(Infinity), prin = new Int32Array(n).fill(-1), gata = new Uint8Array(n), kx = Math.cos(B.y * 1e-5 * Math.PI / 180) * 1.1132, h = (i: number) => Math.hypot((lon[i] - B.x) * kx, (lat[i] - B.y) * 1.1132) / (120 / 3.6);
+  const hk: number[] = [], hv: number[] = [], pune = (k: number, x: number) => { let i = hk.length; hk.push(k); hv.push(x); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = x; }, scoate = () => { const x = hv[0], k = hk.pop()!, y = hv.pop()!; if (hk.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= hk.length) break; if (c + 1 < hk.length && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = y; } return x; };
+  let bun = Infinity, capat = -1; const start = (i: number, t: number) => { if (t < g[i]) { g[i] = t; prin[i] = -1; pune(t + h(i), i); } }, tA = timp(A.e), tB = timp(B.e);
+  const aceeasi = A.e === B.e && (B.t >= A.t ? sens[A.e] & 1 : sens[A.e] & 2) ? Math.abs(B.t - A.t) : null; if (aceeasi !== null) bun = aceeasi * tA;
+  if (sens[A.e] & 1) start(b[A.e], (1 - A.t) * tA); if (sens[A.e] & 2) start(a[A.e], A.t * tA);
+  while (hk.length) {
+    if (hk[0] >= bun) break; const i = scoate(); if (gata[i]) continue; gata[i] = 1;
+    if (i === a[B.e] && sens[B.e] & 1 && g[i] + B.t * tB < bun) { bun = g[i] + B.t * tB; capat = i; } if (i === b[B.e] && sens[B.e] & 2 && g[i] + (1 - B.t) * tB < bun) { bun = g[i] + (1 - B.t) * tB; capat = i; }
+    for (let q = cap[i]; q < cap[i + 1]; q++) { const e = vec[q], j = a[e] === i && sens[e] & 1 ? b[e] : b[e] === i && sens[e] & 2 ? a[e] : -1; if (j < 0 || gata[j]) continue; const t = g[i] + timp(e); if (t < g[j]) { g[j] = t; prin[j] = e; pune(t + h(j), j); } }
+  }
+  if (bun === Infinity) return null; if (capat < 0) return { s: bun, m: aceeasi! * dm[A.e] / 10, c: bucata(linie(r, A.e), A.t, B.t) };
+  const lant: [number, number][] = []; let i = capat; while (prin[i] >= 0) { const e = prin[i], j = a[e] === i ? b[e] : a[e]; lant.push([e, j]); i = j; } lant.reverse();
+  // Pornirea este din capătul `i`, sosirea prin capătul `capat`.
+  const spreB = b[A.e] === i && !!(sens[A.e] & 1) && (a[A.e] !== i || (1 - A.t) * tA <= A.t * tA), dinA = a[B.e] === capat && !!(sens[B.e] & 1); let m = ((spreB ? 1 - A.t : A.t) * dm[A.e] + (dinA ? B.t : 1 - B.t) * dm[B.e]) / 10; const c: [number, number][] = [...bucata(linie(r, A.e), A.t, spreB ? 1 : 0)];
+  for (const [e, j] of lant) { m += dm[e] / 10; const l = linie(r, e); if (a[e] !== j) l.reverse(); for (const q of l) c.push(q); } c.push(...bucata(linie(r, B.e), dinA ? 0 : 1, B.t)); return { s: bun, m, c };
+}
+export function traseu(puncte: { lat: number; lon: number }[]): Traseu | null {
+  const r = citesteRetea(), p = puncte.map(x => prinde(r, x)); if (p.some(x => !x)) return null; const etape: Traseu['etape'] = [], linii: [number, number][] = [];
+  for (let i = 1; i < p.length; i++) { const d = drum(r, p[i - 1]!, p[i]!); if (!d) return null; etape.push({ metri: Math.round(d.m), secunde: Math.round(d.s) }); for (const [x, y] of d.c) linii.push([+(x / 1e5).toFixed(5), +(y / 1e5).toFixed(5)]); }
+  return { etape, linie: linii };
+}

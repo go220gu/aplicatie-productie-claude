@@ -1,4 +1,5 @@
 // Supraveghează baza de date și aplicația, face copii automate, restaurează și actualizează.
+import { dosarHarta, preiaHartaNoua } from './harta.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import https from 'node:https';
@@ -141,14 +142,14 @@ export class Server {
       ...process.env, ...this.config.mediu, NODE_ENV: 'production', PORT: String(port), HOSTNAME: '127.0.0.1',
       POCKETBASE_URL: `http://127.0.0.1:${this.portBaza}`, NEXT_PUBLIC_POCKETBASE_URL: `http://127.0.0.1:${this.portBaza}`, ALLOW_AUTH_SETUP: 'true', ALLOW_MAIL_SETUP: 'true', POCKETBASE_ADMIN_EMAIL: email, POCKETBASE_ADMIN_PASSWORD: parola,
       CRON_SECRET: this.config.secretProgramator, WORKFLOW_ISSUES_ENABLED: 'true', NOTIFICATIONS_V2_ENABLED: 'true', NEXT_TELEMETRY_DISABLED: '1',
-      VERTEX_VERSIUNE: this.versiune, VERTEX_COD_INSTALARE: this.config.codInstalare, ...(this.config.fusOrar ? { TZ: this.config.fusOrar } : {}),
+      VERTEX_VERSIUNE: this.versiune, VERTEX_HARTA: dosarHarta(this.date), VERTEX_COD_INSTALARE: this.config.codInstalare, ...(this.config.fusOrar ? { TZ: this.config.fusOrar } : {}),
     };
     const dosar = path.join(this.dosar, 'aplicatie');
     this.lanseaza('aplicatie', process.execPath, ['server.js'], { cwd: dosar, env: mediu });
     await this.asteapta('aplicatie', `http://127.0.0.1:${port}/login`, 90);
     this.porturi.aplicatie = port;
   }
-  async pornesteServicii() { this.opresteResturi(); await this.pornesteBaza(); await this.pornesteAplicatia(); this.jurnal(`Aplicația este pornită: ${this.adrese()[0].adresa}`); }
+  async pornesteServicii() { this.opresteResturi(); await preiaHartaNoua(this.date, this.jurnal); await this.pornesteBaza(); await this.pornesteAplicatia(); this.jurnal(`Aplicația este pornită: ${this.adrese()[0].adresa}`); }
   async opresteServicii() { this.porturi.aplicatie = 0; this.porturi.baza = 0; await this.opresteCopil('aplicatie'); await this.opresteCopil('baza'); }
   async inchide() { this.oprire = true; clearInterval(this.ceas); clearInterval(this.ceasStocare); this.stocare.inchide(); this.acces.inchide(); await this.acces.opresteTunel(); await this.opresteServicii(); this.http?.close(); this.https?.close(); fs.rmSync(this.fisierProcese, { force: true }); }
 

@@ -1,4 +1,5 @@
 // /__kit/* : operațiile instalării, numai pentru administratori (sau pentru calculatorul-server, cu secretul local).
+import { instaleazaHarta, stergeHarta, stareHarta } from './harta.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -133,6 +134,11 @@ export function administrareInstalare(server) {
     if (cale === 'stocare' || cale.startsWith('stocare/')) return stocare(req, res, raspuns, cale, metoda, scrie);
     if (metoda === 'POST' && cale === 'dosare-server') return raspuns(res, 200, rasfoiesteServer((await corp(req)).cale));
     if (metoda === 'POST' && cale === 'muta-datele') { const x = await corp(req, 4096); await confirma(req, actor); return server.exclusiv('mutarea datelor', async () => raspuns(res, 200, await mutaDatele(server, x.dosar))); }
+    if (cale === 'harta') {
+      if (metoda === 'GET') return raspuns(res, 200, stareHarta(server.date));
+      if (metoda === 'POST') return server.exclusiv('instalarea hărții', async () => { const f = await primeste(req, '.harta'); try { let v; try { v = await instaleazaHarta(server.date, f); } catch (e) { throw eroare(e.message); } scrie(`Harta României ${v.versiune} a fost instalată`); return raspuns(res, 200, stareHarta(server.date)); } finally { fs.rmSync(f, { force: true }); } });
+      if (metoda === 'DELETE') { stergeHarta(server.date); scrie('Harta României a fost ștearsă'); return raspuns(res, 200, stareHarta(server.date)); }
+    }
     if (metoda === 'POST' && cale === 'actualizeaza') {
       await confirma(req, actor);
       return server.exclusiv('actualizarea', async () => {

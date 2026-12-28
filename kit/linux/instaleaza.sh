@@ -26,6 +26,9 @@ systemctl stop "$N" 2>/dev/null || true
 install -d -o root -g root -m 755 "$TINTA"; install -d -o "$N" -g "$N" -m 700 "$DATE"
 rm -rf "$TINTA/versiuni"; cp -r "$AICI/node" "$AICI/porneste.mjs" "$AICI/curatenie.mjs" "$AICI/instaleaza.sh" "$AICI/GHID-INSTALARE.md" "$AICI/LICENTA-NODE.txt" "$AICI/versiuni" "$TINTA/"
 echo "$DATE" > "$TINTA/dosar-date.txt"; chown -R root:root "$TINTA"; chown -R "$N:$N" "$TINTA/versiuni"
+# The map of Romania is a separate file, next to this archive or inside the unpacked folder.
+HARTA=$(ls -1 "$AICI"/*.harta "$AICI"/../*.harta 2>/dev/null | sort | tail -1 || true)
+if [ -n "$HARTA" ]; then install -o "$N" -g "$N" -m 600 "$HARTA" "$DATE/noua.harta"; fi
 if [ ! -f "$DATE/config.json" ]; then
   liber() { "$TINTA/node" -e 'const s=require("net").createServer();s.on("error",()=>process.exit(1));s.listen(+process.argv[1],()=>process.exit(0))' "$1"; }
   PORT=8080; until liber "$PORT" && liber "$((PORT + 363))"; do PORT=$((PORT + 1)); [ "$PORT" -lt 8180 ] || { echo "No free port between 8080 and 8180."; exit 1; }; done

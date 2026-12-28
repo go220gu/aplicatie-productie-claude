@@ -11,7 +11,8 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import QRCode from "qrcode";
 import jsPDF from "jspdf";
-import { MapAddress, MapRoute, type RouteResult } from "@/components/TransportMap";
+import { linkNavigare } from "@/lib/hartaText";
+import { MapAddress, MapRoute, type RouteResult } from "@/components/Harta";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 function loadDeliveryOrder(id: string) {
@@ -379,7 +380,7 @@ function TabProgramLivrari() {
               </div>
               <div className="mb-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
                 <div className="text-xs font-bold text-emerald-700 uppercase mb-1">Punct de plecare</div>
-                <AddressAutocomplete value={punctPlecare} onChange={setPunctPlecare} placeholder="Adresă plecare – librărie sau Google" className="w-full border border-emerald-200 rounded px-2 py-1.5 text-sm" />
+                <AddressAutocomplete value={punctPlecare} onChange={setPunctPlecare} placeholder="Adresa de plecare" className="w-full border border-emerald-200 rounded px-2 py-1.5 text-sm" />
               </div>
               <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                 <SortableContext items={sortedEntries.map((e) => e.id)} strategy={verticalListSortingStrategy}>
@@ -470,7 +471,7 @@ function SaveToLibraryModal({ entry, onClose }: { entry: DeliveryEntry; onClose:
         <label className="block text-sm font-medium text-slate-600 mb-1">Adresă</label>
         <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Adresă" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
         <label className="block text-sm font-medium text-slate-600 mb-1">Previzualizare</label>
-        <MapAddress address={adresa} className="w-full h-40 rounded-xl border border-slate-200 mb-3" />
+        <MapAddress address={adresa} onPunct={setAdresa} className="w-full h-40 rounded-xl border border-slate-200 mb-3" />
         <label className="block text-sm font-medium text-slate-600 mb-1">Alias</label>
         <input type="text" placeholder="ex: Sediu client X" value={alias} onChange={(e) => setAlias(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4" />
         <div className="flex gap-2">
@@ -610,9 +611,9 @@ function MiscTaskModal({ onClose, onSave }: { onClose: () => void; onSave: (titl
         <label className="block text-sm font-medium text-slate-600 mb-1">Titlu</label>
         <input type="text" placeholder="ex: Cumpărături" value={titlu} onChange={(e) => setTitlu(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
         <label className="block text-sm font-medium text-slate-600 mb-1">Adresă</label>
-        <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Caută în librărie sau tastează pentru Google..." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
+        <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Stradă, număr, localitate" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
         <label className="block text-sm font-medium text-slate-600 mb-1">Previzualizare hartă</label>
-        <MapAddress address={adresaForMap} className="w-full h-40 rounded-xl border border-slate-200 mb-4" />
+        <MapAddress address={adresaForMap} onPunct={setAdresa} className="w-full h-40 rounded-xl border border-slate-200 mb-4" />
         <div className="flex gap-2">
           <button type="button" onClick={() => onSave(titlu, adresa)} disabled={!titlu.trim() || !adresa.trim()} className="flex-1 py-2 bg-amber-600 text-white rounded-lg font-medium text-sm">Adaugă</button>
           <button type="button" onClick={onClose} className="flex-1 py-2 border rounded-lg">Anulare</button>
@@ -738,7 +739,7 @@ function ExportPdfButton({ vehicle, date, entries }: { vehicle: Vehicle | undefi
         const e = sorted[i];
         const label = e.titlu ? `Misc: ${e.titlu}` : e.expand?.comanda_id ? `#${e.expand.comanda_id.ibee_id || e.expand.comanda_id.numar || "?"} ${e.expand.comanda_id.client} – ${e.expand.comanda_id.titlu}` : `Comanda #${e.comanda_id}`;
         const addr = e.adresa || "";
-        const url = addr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}` : "";
+        const url = addr ? linkNavigare(addr) : "";
         if (y > 250) { doc.addPage(); y = 20; }
         const rowY0 = y;
         y += padTop;
@@ -818,7 +819,7 @@ function TabLibrarieAdrese() {
       <div className="flex gap-2 flex-wrap items-end">
         <input type="text" placeholder="Alias (ex: Sediu client X)" value={alias} onChange={(e) => setAlias(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-48" />
         <div className="flex-1 min-w-[200px]">
-          <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Adresă completă – librărie sau Google" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Stradă, număr, localitate" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         </div>
         <button type="button" onClick={handleSave} disabled={saving} className="px-4 py-2 bg-teal-600 text-white rounded-lg font-medium text-sm hover:bg-teal-700 disabled:opacity-50 flex items-center gap-1">
           <Plus size={16} /> {saving ? "..." : "Salvează"}
@@ -826,7 +827,7 @@ function TabLibrarieAdrese() {
       </div>
       <div>
         <label className="block text-sm font-medium text-slate-600 mb-1">Previzualizare hartă – verifică că adresa e corectă înainte de Salvează</label>
-        <MapAddress address={adresaForMap} className="w-full h-56 rounded-xl border border-slate-200" />
+        <MapAddress address={adresaForMap} onPunct={setAdresa} className="w-full h-56 rounded-xl border border-slate-200" />
       </div>
       <div className="border border-slate-200 rounded-xl overflow-hidden">
         <div className="bg-slate-50 px-4 py-2 text-xs font-bold text-slate-500 uppercase">Adrese salvate</div>

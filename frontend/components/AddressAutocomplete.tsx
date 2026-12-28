@@ -1,175 +1,25 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
-import pb from "@/lib/pocketbase";
-import { useGoogleMaps } from "@/components/TransportMap";
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Building2, Crosshair, MapPin, Route, Star } from 'lucide-react';
+import pb from '@/lib/pocketbase';
+import { apelHarta, normalizeaza, stareaHartii, type Rezultat } from '@/lib/harta';
+import type { LibraryAddress } from '@/lib/transportProgram';
 
-import type { LibraryAddress } from "@/lib/transportProgram";
-
-export function AddressAutocomplete({
-  value,
-  onChange,
-  placeholder = "Adresă (caută în librărie sau Google)",
-  className = "",
-  id,
-  onBlur,
-}: {
-  value: string;
-  onChange: (address: string) => void;
-  placeholder?: string;
-  className?: string;
-  id?: string;
-  onBlur?: () => void;
-}) {
-  const [query, setQuery] = useState(value);
-  const [open, setOpen] = useState(false);
-  const [library, setLibrary] = useState<LibraryAddress[]>([]);
-  const [googleSuggestions, setGoogleSuggestions] = useState<google.maps.places.PlacePrediction[]>([]);
-  const [loadingGoogle, setLoadingGoogle] = useState(false);
-  const [googleError, setGoogleError] = useState<string | null>(null);
-  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const { loaded: mapsLoaded, hasKey: hasMapsKey } = useGoogleMaps();
-
-  useEffect(() => { setQuery(value); }, [value]);
-
-  useEffect(() => {
-    if (!open) return;
-    pb.collection("transport_address_library").getFullList<(typeof library)[number]>({ sort: "alias" }).then((list) => setLibrary(list)).catch(() => setLibrary([]));
-  }, [open]);
-
-  const q = query.trim().toLowerCase();
-  const libraryFiltered = q.length >= 2 ? library.filter((a) => (a.alias || "").toLowerCase().includes(q) || (a.adresa || "").toLowerCase().includes(q)).slice(0, 6) : [];
-
-  useEffect(() => {
-    if (!mapsLoaded || !hasMapsKey || !query.trim() || query.trim().length < 3) {
-      setGoogleSuggestions([]);
-      setLoadingGoogle(false);
-      setGoogleError(null);
-      return;
-    }
-    const requestQuery = query.trim();
-    let active = true;
-    setLoadingGoogle(true);
-    setGoogleError(null);
-    (async () => {
-      try {
-        const placesLib = await window.google?.maps?.importLibrary("places");
-        if (!active) return;
-        if (!placesLib?.AutocompleteSuggestion) {
-          setGoogleError("Places API (New) nu e disponibil.");
-          setGoogleSuggestions([]);
-          setLoadingGoogle(false);
-          return;
-        }
-        if (!sessionTokenRef.current) sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
-        const request: google.maps.places.AutocompleteRequest = {
-          input: requestQuery,
-          sessionToken: sessionTokenRef.current,
-        };
-        const { suggestions } = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
-        if (!active) return;
-        setGoogleError(null);
-        setGoogleSuggestions((suggestions || []).map(s => s.placePrediction).filter(p => p != null));
-      } catch (err) {
-        if (!active) return;
-        const msg = err instanceof Error ? err.message : String(err);
-        const is403 = msg.includes("403") || (typeof err === "object" && err !== null && "status" in err && err.status === 403);
-        const hint = is403
-          ? "Acces interzis (403). În Google Cloud: Places API (New) activat, domeniul tău (*.vercel.app sau domeniul exact) la restricții referrer pentru cheie, facturare activată."
-          : msg.includes("not enabled") || msg.includes("Legacy")
-            ? "Folosește Places API (New) în Google Cloud."
-            : "Eroare la căutare.";
-        setGoogleError(hint);
-        setGoogleSuggestions([]);
-      } finally {
-        if (active) setLoadingGoogle(false);
-      }
-    })();
-    return () => { active = false; };
-  }, [query, mapsLoaded, hasMapsKey]);
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("click", onDocClick);
-    return () => document.removeEventListener("click", onDocClick);
-  }, []);
-
-  const selectLibrary = (item: { adresa: string }) => {
-    onChange(item.adresa);
-    setQuery(item.adresa);
-    setOpen(false);
-  };
-
-  const selectGoogle = async (placePrediction: google.maps.places.PlacePrediction) => {
-    try {
-      const place = placePrediction.toPlace();
-      await place.fetchFields({ fields: ["formattedAddress"] });
-      const addr = place.formattedAddress || placePrediction.text?.toString?.() || "";
-      if (addr) {
-        onChange(addr);
-        setQuery(addr);
-      }
-      sessionTokenRef.current = null;
-    } catch {}
-    setOpen(false);
-  };
-
-  const hasQuery = query.trim().length >= 2;
-  const showDropdown = open && (hasQuery || libraryFiltered.length > 0 || googleSuggestions.length > 0 || loadingGoogle);
-
-  const handleInputBlur = () => {
-    if (query.trim() !== value) onChange(query.trim());
-    onBlur?.();
-  };
-
-  return (
-    <div ref={wrapperRef} className="relative">
-      <input
-        id={id}
-        type="text"
-        value={query}
-        onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-        onFocus={() => setOpen(true)}
-        onBlur={handleInputBlur}
-        placeholder={placeholder}
-        className={className}
-        autoComplete="off"
-      />
-      {showDropdown && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-64 overflow-y-auto">
-          {libraryFiltered.length > 0 && (
-            <>
-              <div className="px-2 py-1.5 text-[10px] font-bold text-slate-400 uppercase border-b border-slate-100">Din librăria ta</div>
-              {libraryFiltered.map((item) => (
-                <button key={item.id} type="button" onClick={() => selectLibrary(item)} className="w-full text-left px-3 py-2 hover:bg-teal-50 border-b border-slate-50 text-sm">
-                  <span className="font-medium text-slate-800">{item.alias}</span>
-                  <span className="text-slate-500 block truncate text-xs">{item.adresa}</span>
-                </button>
-              ))}
-            </>
-          )}
-          {hasMapsKey && (hasQuery || libraryFiltered.length > 0 || googleSuggestions.length > 0 || loadingGoogle) && (
-            <>
-              <div className="px-2 py-1.5 text-[10px] font-bold text-slate-400 uppercase border-b border-slate-100 select-none pointer-events-none">Google Maps</div>
-              {loadingGoogle && googleSuggestions.length === 0 && !googleError && <div className="px-3 py-2 text-slate-500 text-sm">Se caută...</div>}
-              {googleError && <div className="px-3 py-2 text-amber-600 text-sm">{googleError}</div>}
-              {!loadingGoogle && googleSuggestions.length === 0 && hasQuery && !googleError && <div className="px-3 py-2 text-slate-500 text-sm">Nu s-au găsit rezultate.</div>}
-              {googleSuggestions.slice(0, 5).map((p, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => selectGoogle(p)}
-                  className="w-full text-left px-3 py-2 hover:bg-blue-50 border-b border-slate-50 text-sm text-slate-700"
-                >
-                  {typeof p.text?.toString === "function" ? p.text.toString() : String(p)}
-                </button>
-              ))}
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
+const ICON = { strada: Route, localitate: MapPin, firma: Building2, punct: Crosshair };
+type Optiune = { cheie: string; titlu: string; detaliu: string; adresa: string; tip: 'proprie' | Rezultat['tip'] };
+/** Adresă cu sugestii din librăria firmei și din harta instalată. Orice text scris de mână rămâne valabil. */
+export function AddressAutocomplete({ value, onChange, placeholder = 'Stradă, număr, localitate', className = '', id, onBlur }: { value: string; onChange: (address: string) => void; placeholder?: string; className?: string; id?: string; onBlur?: () => void }) {
+  const [query, setQuery] = useState(value), [ultima, setUltima] = useState(value), [open, setOpen] = useState(false), [library, setLibrary] = useState<LibraryAddress[]>([]), [gasite, setGasite] = useState<{ q: string; r: Rezultat[] }>({ q: '', r: [] }), [activ, setActiv] = useState(-1), wrapperRef = useRef<HTMLDivElement>(null), lista = useId();
+  if (value !== ultima) { setUltima(value); setQuery(value); }
+  const q = query.trim(), n = normalizeaza(q);
+  useEffect(() => { if (!open) return; pb.collection('transport_address_library').getFullList<LibraryAddress>({ sort: 'alias', requestKey: null }).then(setLibrary).catch(() => setLibrary([])); }, [open]);
+  useEffect(() => { if (!open || q.length < 3) return; const c = new AbortController(), t = setTimeout(() => { void stareaHartii().then(s => s.disponibila ? apelHarta<{ rezultate: Rezultat[] }>(`cauta?q=${encodeURIComponent(q)}`, undefined, c.signal).then(x => setGasite({ q, r: x.rezultate })) : undefined).catch(() => { /* sugestiile sunt opționale */ }); }, 180); return () => { clearTimeout(t); c.abort(); }; }, [q, open]);
+  useEffect(() => { const f = (e: MouseEvent) => { if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, []);
+  const proprii: Optiune[] = n.length >= 2 ? library.filter(a => normalizeaza(`${a.alias} ${a.adresa}`).includes(n)).slice(0, 5).map(a => ({ cheie: a.id, titlu: a.alias || a.adresa, detaliu: a.alias ? a.adresa : '', adresa: a.adresa, tip: 'proprie' })) : [], harta: Optiune[] = q.length >= 3 ? gasite.r.map((r, i) => ({ cheie: `h${i}`, titlu: r.titlu, detaliu: r.tip === 'firma' ? r.adresa.replace(`${r.titlu}, `, '') : '', adresa: r.adresa, tip: r.tip })) : [], optiuni = [...proprii, ...harta], arata = open && optiuni.length > 0;
+  const alege = (o: Optiune) => { onChange(o.adresa); setQuery(o.adresa); setOpen(false); setActiv(-1); };
+  const taste = (e: React.KeyboardEvent) => { if (!arata) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setActiv(a => (a + (e.key === 'ArrowDown' ? 1 : -1) + optiuni.length + (a < 0 && e.key === 'ArrowUp' ? 1 : 0)) % optiuni.length); } else if (e.key === 'Enter' && activ >= 0) { e.preventDefault(); alege(optiuni[activ]); } else if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+  return <div ref={wrapperRef} className="relative">
+    <input id={id} type="text" role="combobox" aria-expanded={arata} aria-controls={lista} aria-autocomplete="list" aria-activedescendant={activ >= 0 && arata ? `${lista}-${activ}` : undefined} value={query} onChange={e => { setQuery(e.target.value); setOpen(true); setActiv(-1); }} onFocus={() => setOpen(true)} onKeyDown={taste} onBlur={() => { if (q !== value) onChange(q); onBlur?.(); }} placeholder={placeholder} className={className} autoComplete="off"/>
+    {arata && <ul id={lista} role="listbox" className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">{optiuni.map((o, i) => { const Icon = o.tip === 'proprie' ? Star : ICON[o.tip]; return <li key={o.cheie} id={`${lista}-${i}`} role="option" aria-selected={i === activ} onMouseDown={e => e.preventDefault()} onClick={() => alege(o)} onMouseEnter={() => setActiv(i)} className={`flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm ${i === activ ? 'bg-indigo-50' : ''} ${i === proprii.length && i ? 'border-t border-slate-100' : ''}`}><Icon size={15} className={`mt-0.5 shrink-0 ${o.tip === 'proprie' ? 'text-amber-500' : 'text-slate-400'}`} aria-hidden/><span className="min-w-0"><span className="block text-slate-800">{o.titlu}</span>{o.detaliu && <span className="block truncate text-xs text-slate-500">{o.detaliu}</span>}</span></li>; })}</ul>}
+  </div>;
 }
