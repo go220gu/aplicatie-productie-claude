@@ -1,4 +1,4 @@
-# Craftelis 1.2 – ghid de instalare
+# Craftelis 1.4 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -11,10 +11,12 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 
 ## Instalare pe Windows
 
-1. Pornește `Craftelis-1.3.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
-2. La final se deschide pagina de configurare: unde rulează aplicația, datele firmei, modulele, departamentele și contul de administrator.
-3. Alege unde stau fișierele comenzilor și dacă lucrați și din afara firmei. Ambele se pot face și mai târziu.
-4. Ultima pagină arată adresa pentru colegi, de forma `http://192.168.1.20:8080`.
+1. Dezarhivează tot pachetul primit într-un dosar. Lângă instalator trebuie să rămână fișierul `Craftelis-harta-Romania-….harta`; instalatorul îl preia singur.
+2. Pornește `Craftelis-1.4.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
+4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
+5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
+6. Ultima pagină arată adresa pentru colegi, de forma `http://192.168.1.20:8080`.
 
 Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentifică nimeni în Windows.
 
@@ -23,14 +25,14 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.3.0-linux-x64.tar.gz
+tar xzf Craftelis-1.4.0-linux-x64.tar.gz
 ```
 
 ```bash
 sudo ./craftelis/instaleaza.sh
 ```
 
-Scriptul afișează adresa și **codul de instalare**, cerut când configurezi de pe alt calculator. Pentru o probă fără instalare, rulează `./craftelis/porneste.sh`.
+Pune fișierul `.harta` lângă arhivă ca să fie instalată și harta. Pentru o instalare de la zero, cu datele vechi puse deoparte, adaugă `--fresh`. Scriptul afișează adresa și **codul de instalare**, cerut când configurezi de pe alt calculator. Pentru o probă fără instalare, rulează `./craftelis/porneste.sh`.
 
 ## Unde stau fișierele
 
@@ -50,6 +52,19 @@ icacls "D:\Comenzi" /grant "*S-1-5-19:(OI)(CI)M" /T
 Pentru NAS creează acolo un utilizator separat, cu drept de scriere numai în dosarul folosit. „Numai birou” ascunde un dosar în Craftelis; în Explorer contează drepturile date pe NAS.
 
 Pentru Google Drive apeși **Conectează Google Drive** și accepți în fereastra Google. Craftelis vede numai dosarele create de el. După restaurarea unei copii pe alt server, locurile de stocare se conectează din nou: parolele lor nu intră în copie.
+
+## Harta României
+
+Hărțile, căutarea străzilor și traseele de transport folosesc date OpenStreetMap păstrate pe server și merg fără internet. Pachetul se instalează odată cu aplicația sau, mai târziu, din **Administrare, Instalare și copii, Harta României**. Ocupă aproximativ 240 MB.
+
+Căutarea găsește localități, străzi și multe firme, dar nu și numerele de casă. Pentru locul exact apasă **Fixează locul exact** și alege punctul pe hartă; el rămâne salvat în adresă. Distanțele și duratele sunt estimate, fără trafic.
+
+## E-mail și verificarea în doi pași
+
+Ambele sunt opționale și se află în **Administrare, Securitate și autentificare**.
+
+- **E-mail pentru conturi**: conectezi un cont de e-mail al firmei, urmând pașii afișați. Colegii își verifică apoi adresa cu un cod, din **Contul meu**, și își pot schimba singuri parola uitată.
+- **Verificarea în doi pași**: fiecare coleg o pornește din **Contul meu**, cu o aplicație gratuită de coduri de pe telefon. Merge și fără internet. Dacă telefonul s-a pierdut, folosește un cod de rezervă sau administratorul o oprește.
 
 ## Acces din afara firmei
 
@@ -118,7 +133,7 @@ node.exe porneste.mjs opreste
 node.exe porneste.mjs parola nume.utilizator ParolaNoua
 ```
 
-Pornește apoi din nou calculatorul sau activitatea „Craftelis”. Pe Linux:
+Comanda oprește și verificarea în doi pași a contului. Pornește apoi din nou calculatorul sau activitatea „Craftelis”. Pe Linux:
 
 ```bash
 sudo systemctl stop craftelis
