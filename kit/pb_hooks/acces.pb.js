@@ -89,9 +89,11 @@ onRecordAfterUpdateSuccess((e) => {
   e.next();
 }, 'comenzi');
 onRecordAfterUpdateSuccess((e) => {
-  if (e.record.getString('stare') === 'completat' && e.record.original().getString('stare') !== 'completat') try { require(`${__hooks}/ajutor.js`).cursIstoric(e.app, { eveniment: 'cerere_devizata', cerere: e.record.getString('cerere'), descriere: e.record.getString('departament'), autor: e.record.getString('preluat_de') }); } catch (x) { console.error('curs istoric', x); }
+  // Devizarea este gata când cererea trece la „așteaptă prețuri” sau direct la „completată”.
+  const acum = e.record.getString('stare'), inainte = e.record.original().getString('stare');
+  if (acum !== inainte && (acum === 'asteapta_preturi' || acum === 'completata' && inainte !== 'asteapta_preturi')) try { require(`${__hooks}/ajutor.js`).cursIstoric(e.app, { eveniment: 'cerere_devizata', cerere: e.record.id, descriere: '', autor: '' }); } catch (x) { console.error('curs istoric', x); }
   e.next();
-}, 'cereri_departamente');
+}, 'cereri');
 onRecordAfterUpdateSuccess((e) => {
   if (e.record.getString('stare') === 'trimisa' && e.record.original().getString('stare') !== 'trimisa') try { require(`${__hooks}/ajutor.js`).cursIstoric(e.app, { eveniment: 'oferta_trimisa', cerere: e.record.getString('cerere'), descriere: e.record.getString('numar'), autor: e.record.getString('autor') }); } catch (x) { console.error('curs istoric', x); }
   e.next();

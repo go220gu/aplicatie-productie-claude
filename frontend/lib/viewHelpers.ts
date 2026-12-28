@@ -1,5 +1,6 @@
 import type { OrderViewRules } from './orderArchive';
 import type { ListOrder } from './orderListModel';
+import { statusuriRand } from './comercial';
 
 export const normalizeRules = (rules?: OrderViewRules | null) => {
     return {
@@ -24,8 +25,9 @@ export const applyRules = (cmd: ListOrder, rules?: OrderViewRules | null, curren
     const r = normalizeRules(rules);
 
     // 1. Status Check
-    if (r.status_is.length > 0 && !r.status_is.includes(cmd.status)) return false;
-    if (r.status_not.length > 0 && r.status_not.includes(cmd.status)) return false;
+    const statusuri = statusuriRand(cmd);
+    if (r.status_is.length > 0 && !r.status_is.some(s => statusuri.includes(s))) return false;
+    if (r.status_not.length > 0 && r.status_not.some(s => statusuri.includes(s))) return false;
     
     // 2. Priority Check
     if (r.priority_is.length > 0 && !r.priority_is.includes(cmd.prioritate)) return false;

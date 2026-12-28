@@ -23,7 +23,7 @@ export type ListOrder = { numar?: string;
   status_flux: Record<string, string>;
   tags_utilaje: string[];
   tags_persoane: string[];
-  expand?: { agent_vanzari_ref?: SalesAgent; tags_utilaje?: OrderTag[]; tags_persoane?: OrderTag[]; cerere_ref?: { numar?: string; deadline?: string } };
+  expand?: { agent_vanzari_ref?: SalesAgent; tags_utilaje?: OrderTag[]; tags_persoane?: OrderTag[]; cerere_ref?: { numar?: string; deadline?: string; stare?: string } };
   cerere_ref?: string;
   data_start: string;
   termen_limita: string;

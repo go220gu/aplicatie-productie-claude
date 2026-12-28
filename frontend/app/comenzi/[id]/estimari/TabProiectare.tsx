@@ -1,5 +1,6 @@
 "use client";
 import PreviewImage from 'next/image';
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { Trash2, Image as ImageIcon, DollarSign, Box, FileSpreadsheet, Upload, Download, Plus, Link2 } from 'lucide-react';
 import SearchableSelect from '@/components/ui/SearchableSelect';
@@ -19,6 +20,7 @@ type Props = {
     numeArticol: string;
     comandaDetalii: { client: string, titlu: string, ibee_id: string };
     onMaterialAdded?: () => void | Promise<void>;
+    comandaId?: string;
 };
 
 // --- COMPONENTA TABEL ---
@@ -59,14 +61,14 @@ export const TableSection = ({
                 <span className="text-sm font-bold flex items-center gap-2"><Box size={14}/> {title}</span>
                 <button onClick={() => onAddRow(type)} className="text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition font-semibold">+ Rând (Enter)</button>
             </div>
-            <div className="relative"> 
-                <table className="w-full text-xs">
+            <div className="relative overflow-x-auto">
+                <table className="w-full min-w-[46rem] text-sm">
                     <thead className="bg-slate-50 text-slate-500 uppercase border-b">
                         <tr>
                             {showAddToMagazie && <th className="p-2 w-7 text-center" title="Adaugă în magazie dacă nu există"/>}
                             <th className="p-2 w-8 text-center">Nr</th>
                             <th className="p-2 text-left">{isProcess ? 'Proces' : 'Material'}</th>
-                            <th className="p-2 text-left w-32">{isProcess ? 'UM' : 'Format'}</th>
+                            <th className={`p-2 text-left ${isProcess ? 'w-28' : 'w-48'}`}>{isProcess ? 'UM' : 'Format'}</th>
                             <th className="p-2 w-20 text-center">Cant.</th>
                             <th className="p-2 w-32 text-right">Preț/{isProcess?'UM':'Form'}</th>
                             <th className="p-2 w-24 text-right">Total</th>
@@ -92,7 +94,7 @@ export const TableSection = ({
                                     </td>
                                 )}
                                 <td className="p-2 text-center text-slate-400">{i+1}</td>
-                                <td className="p-2">
+                                <td className="p-2" title={row.nume}>
                                     <SearchableSelect 
                                         id={`${type}-row-${i}-nume`}
                                         options={optionsMain} 
@@ -132,7 +134,7 @@ export const TableSection = ({
                                         onKeyDown={(e) => onNavigate(i, 'cantitate_necesara', 'key', type, rows.length, true, e)}
                                     />
                                 </td>
-                                <td className="p-2 flex items-center justify-end gap-1 relative group/price">
+                                <td className="p-2"><div className="group/price relative flex items-center justify-end gap-1">
                                     <input 
                                         id={`${type}-row-${i}-pret_unitar`}
                                         type="number" 
@@ -144,7 +146,7 @@ export const TableSection = ({
                                     <button onClick={() => onUpdateRow(i, type, 'moneda', row.moneda === 'RON' ? 'EUR' : 'RON')} className="text-[9px] text-slate-400 w-6 hover:text-blue-600 font-bold">{row.moneda}</button>
                                     {!isProcess && (
                                         <button onClick={() => onPretVerde(i, type)} className="absolute right-full mr-1 bg-green-500 text-white w-5 h-5 rounded flex items-center justify-center opacity-0 group-hover/price:opacity-100 transition hover:scale-110 shadow-sm z-10" title="Preț Magazie x Factor Format" tabIndex={-1}><DollarSign size={12}/></button>
-                                    )}
+                                    )}</div>
                                 </td>
                                 <td className="p-2 text-right font-bold text-slate-700">{row.total_cost == null ? '—' : row.total_cost.toFixed(2)}</td>
                                 {showLinkColumn && (
@@ -192,7 +194,7 @@ export const TableSection = ({
 };
 
 
-export default function TabProiectare({ data, updateData, stocMateriale, stocFormate, proceseDefinite, numeArticol, comandaDetalii, onMaterialAdded }: Props) {
+export default function TabProiectare({ data, updateData, stocMateriale, stocFormate, proceseDefinite, numeArticol, comandaDetalii, onMaterialAdded, comandaId }: Props) {
     const [dragActive, setDragActive] = useState(false);
     const [includeDataInTemplate, setIncludeDataInTemplate] = useState(false);
     
@@ -540,53 +542,27 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
     };
 
     return (
-        <div className="flex h-full gap-6 p-4" onPaste={handlePaste}>
-            <div className="w-1/3 flex flex-col gap-4 overflow-y-auto pb-10">
-                <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm">
-                    <h3 className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2"><FileSpreadsheet size={14}/> Excel Tools</h3>
-                    <div className="mb-2 text-xs flex items-center gap-2">
-                        <input type="checkbox" id="includeData" checked={includeDataInTemplate} onChange={e => setIncludeDataInTemplate(e.target.checked)} />
-                        <label htmlFor="includeData" className="cursor-pointer select-none">Include datele din tabel</label>
-                    </div>
-                    <div className="flex gap-2">
-                        <button onClick={downloadTemplate} className="flex-1 border border-slate-300 text-slate-700 py-1.5 rounded text-xs font-bold hover:bg-slate-50 flex items-center justify-center gap-1 transition"><Download size={14}/> Descarcă</button>
-                        <label className="flex-1 bg-slate-800 text-white py-1.5 rounded text-xs font-bold hover:bg-slate-900 flex items-center justify-center gap-1 cursor-pointer transition shadow"><Upload size={14}/> Încarcă<input type="file" onChange={uploadTemplate} accept=".xlsx" className="hidden" /></label>
-                    </div>
+        <div className="h-full overflow-y-auto p-3 md:px-6" onPaste={handlePaste}>
+            <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_13rem]">
+                <label className="flex flex-col rounded-xl border border-slate-200 bg-white p-3">
+                    <span className="mb-1.5 text-xs font-semibold text-slate-600">Descriere tehnică</span>
+                    <textarea rows={3} className="w-full flex-1 resize-y border bg-white p-2 text-sm outline-none focus:border-indigo-400" placeholder="Detalii tehnice, apar și în oferta PDF" value={data.descriere_tehnica || ''} onChange={(e) => updateData({...data, descriere_tehnica: e.target.value})}/>
+                </label>
+                <div aria-label="Referință vizuală" tabIndex={0} className={`group relative flex min-h-[7rem] items-center justify-center rounded-xl border border-dashed bg-white p-2 ${dragActive ? 'border-indigo-500 bg-indigo-50' : 'border-slate-300'}`} onDragOver={(e) => { e.preventDefault(); setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={(e) => { e.preventDefault(); setDragActive(false); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); }}>
+                    {data.imagine_referinta ? <>
+                        <a href={data.imagine_referinta} target="_blank" rel="noreferrer" title="Deschide imaginea"><PreviewImage unoptimized width={1024} height={768} alt={`Referință vizuală ${numeArticol}`} src={data.imagine_referinta} className="h-auto max-h-24 w-auto rounded object-contain"/></a>
+                        <button type="button" aria-label="Șterge imaginea" onClick={() => updateData({...data, imagine_referinta: null, fisier_nou: null})} className="absolute right-1.5 top-1.5 rounded bg-white p-1 text-red-600 opacity-0 shadow focus:opacity-100 group-hover:opacity-100"><Trash2 size={14}/></button>
+                    </> : <label className="cursor-pointer text-center text-xs text-slate-500"><ImageIcon size={22} className="mx-auto mb-1 opacity-60"/><span className="block font-semibold text-slate-600">Referință vizuală</span>Trage, lipește sau alege<input type="file" accept="image/*" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}/></label>}
                 </div>
-                
-                <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
-                    <h3 className="text-sm font-bold text-slate-700 mb-2 uppercase">Descriere Tehnică</h3>
-                    <textarea 
-                        className="shape-card w-full bg-slate-50 border p-2 text-sm min-h-[100px] outline-none focus:border-blue-400" 
-                        placeholder="Detalii tehnice specifice..." 
-                        value={data.descriere_tehnica || ''} 
-                        onChange={(e) => updateData({...data, descriere_tehnica: e.target.value})} 
-                    />
-                </div>
-
-                <div 
-                    className={`bg-white p-4 rounded-lg shadow-sm border-2 border-dashed transition-colors relative group flex flex-col items-center justify-center min-h-[200px] ${dragActive ? 'border-blue-500 bg-blue-50' : 'border-slate-300'}`} 
-                    onDragOver={(e) => { e.preventDefault(); setDragActive(true); }} 
-                    onDragLeave={() => setDragActive(false)} 
-                    onDrop={(e) => { e.preventDefault(); setDragActive(false); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); }}
-                >
-                    {data.imagine_referinta ? (
-                        <>
-                            <PreviewImage unoptimized width={1024} height={768} alt={numeArticol} src={data.imagine_referinta} className="w-auto h-auto max-h-60 object-contain rounded" />
-                            {/* FIX: Curățăm și fisierul brut la ștergere */}
-                            <button onClick={() => updateData({...data, imagine_referinta: null, fisier_nou: null})} className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded shadow opacity-0 group-hover:opacity-100 transition"><Trash2 size={14}/></button>
-                        </>
-                    ) : (
-                        <div className="text-center text-slate-400 pointer-events-none">
-                            <ImageIcon size={48} className="mx-auto mb-2 opacity-50"/>
-                            <p className="text-sm font-bold">Referință Vizuală</p>
-                            <p className="text-xs">Drag & Drop sau <b>Ctrl+V</b></p>
-                        </div>
-                    )}
+                <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                    <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-slate-600"><FileSpreadsheet size={14}/>Excel</p>
+                    <div className="flex gap-1.5"><button type="button" onClick={downloadTemplate} className="flex flex-1 items-center justify-center gap-1 border border-slate-300 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"><Download size={14}/>Descarcă</button><label className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-300 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"><Upload size={14}/>Încarcă<input type="file" onChange={uploadTemplate} accept=".xlsx" className="hidden"/></label></div>
+                    <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-slate-600"><input type="checkbox" checked={includeDataInTemplate} onChange={e => setIncludeDataInTemplate(e.target.checked)}/>Cu datele din tabel</label>
+                    {comandaId && <Link prefetch={false} href={`/comenzi/${comandaId}/necesar`} className="mt-1.5 inline-block text-slate-500 hover:text-indigo-700 hover:underline">Necesarul din formularul vechi</Link>}
                 </div>
             </div>
 
-            <div className="flex-1 flex flex-col overflow-y-auto pr-2 pb-10">
+            <div className="pb-10">
                 <div className="mb-6">
                     <TableSection title="Materiale (MP / ML / Buc)" type="materiale" rows={data.materiale} optionsMain={optiuniMateriale} optionsSecondary={getFormateDisponibile} color="blue" onAddRow={addRow} onRemoveRow={removeRow} onUpdateRow={updateRowState} onNavigate={handleGridNavigation} onPretVerde={aplicaPretVerde} stocMateriale={stocMateriale} onMaterialAdded={onMaterialAdded} />
                     <div className="flex justify-end px-2 -mt-4 mb-4 text-xs font-bold text-slate-500 bg-white border-b border-l border-r rounded-b p-2">Total: {calculateTotalUI(data.materiale, monedaTotalMat)} {monedaTotalMat}</div>

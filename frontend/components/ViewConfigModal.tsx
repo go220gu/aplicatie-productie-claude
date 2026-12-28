@@ -5,6 +5,7 @@ import React, {useState} from 'react';
 import { X, Filter, Save, CalendarRange } from 'lucide-react';
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { FILTRE_CERERE } from '@/lib/comercial';
 import { normalizeRules } from '@/lib/viewHelpers';
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -34,7 +35,7 @@ export default function ViewConfigModal({
     if (!editingView) return null;
 
     const rules = normalizeRules(editingView.rules);
-    const statusOptions=[{id:'survey-status',slug:'releveu',nume:'Relevee'},...statusesList.filter((s:{slug:string})=>s.slug!=='releveu')];
+    const statusOptions=[{id:'survey-status',slug:'releveu',nume:'Relevee'},{id:'cerere',slug:'cerere',nume:'Toate cererile deschise'},...FILTRE_CERERE,...statusesList.filter((s:{slug:string})=>s.slug!=='releveu')];
     const tags=globalTags.filter((tag:{nume:string})=>tag.nume.toLocaleLowerCase().includes(tagSearch.trim().toLocaleLowerCase()));
 
     const updateRules = <K extends keyof OrderViewRules,>(field: K, value: OrderViewRules[K]) => {

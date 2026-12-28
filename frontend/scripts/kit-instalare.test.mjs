@@ -27,7 +27,7 @@ test('„Ziua mea” arată fiecărui rol numai ce are de făcut', async () => {
   const [cereri, randuri, comenzi, articole, livrari, users, agenti] = await Promise.all(['cereri', 'cereri_departamente', 'comenzi', 'comenzi_articole', 'livrari', 'users', 'agenti_vanzari'].map(toate));
   const zi = (login, module = () => true) => { const u = users.find(x => x.login_name === login); return Object.fromEntries(sectiuniZi({ azi, eu: u.id, roluri: u.roluri, module, departamente: login === 'dan.matei' ? ['Print', 'CNC'] : [], agentiMei: agenti.filter(a => a.user_account === u.id).map(a => a.id), cereri, randuri, comenzi, articole, livrari, sarcini: [] }).map(s => [s.id, s.randuri])); };
   const ana = zi('ana.popa'), radu = zi('radu.stan'), dan = zi('dan.matei'), ioana = zi('ioana.dinu'), victor = zi('victor.lupu');
-  assert.equal(ana.raspunsuri.length, 1); assert.equal(ana.raspunsuri[0].nota, 'Întrebare'); assert.equal(ana.reamintiri.length, 1); assert.equal(ana.preluat, undefined);
+  assert.equal(ana.raspunsuri.length, 1); assert.equal(ana.raspunsuri[0].nota, 'Necesar feedback'); assert.equal(ana.reamintiri.length, 1); assert.equal(ana.preluat, undefined);
   assert.equal(radu.preluat.length, 1); assert.equal(radu.preturi.length, 1); assert.ok(ioana.bt.some(b => b.ton === 'red'));
   assert.deepEqual(Object.keys(dan).sort(), ['lucru', 'sarcini']); assert.ok(dan.lucru.length >= 1); assert.ok(dan.lucru.some(l => l.nota === 'Restantă'), JSON.stringify(dan.lucru));
   assert.equal(victor.termene.length, 1); assert.equal(victor.intarziate.length, 1);

@@ -8,7 +8,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
-import { Save, Plus, Layers, RefreshCw, Trash2, Link as LinkIcon, X, Calculator, LoaderCircle, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Save, Plus, RefreshCw, Trash2, Link as LinkIcon, X, LoaderCircle, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import TabProiectare from './TabProiectare';
 import { apel, mesajEroare } from '@/lib/apel';
 import { citesteSetariFirma } from '@/lib/setariFirma';
@@ -296,24 +296,20 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                     <div className="flex items-center justify-between gap-3">                    <EstimateWorkspaceTabs active={viewMode} onChange={changeWorkspaceView} busy={loadingZona} />
                     {comandaDetalii.cerere && <button type="button" aria-expanded={detalii} onClick={() => setDetalii(!detalii)} className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">{detalii ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}<span className="hidden sm:inline">Cererea clientului</span></button>}</div>
                 </header>
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-                    {viewMode === 'item' && <aside aria-label="Articolele estimării" className="max-h-48 w-full shrink-0 overflow-hidden border-b border-slate-200 bg-white md:max-h-none md:w-64 md:border-b-0 md:border-r flex flex-col">
-                        <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center"><h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Articole</h2><button onClick={adaugaArticolDirect} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition"><Plus size={20}/></button></div>
-                        <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                            {articole.map((art, idx) => (
-                                <div key={art.id} onClick={() => selecteazaArticol(art.id)} className={`p-3 rounded-lg border transition-all cursor-pointer relative group ${activeArticolId === art.id && viewMode === 'item' ? 'bg-indigo-50 border-indigo-300 shadow-md transform scale-[1.02]' : 'bg-white border-slate-200 hover:border-indigo-200'}`}>
-                                    <div className="flex justify-between items-start mb-2"><div className="flex items-center gap-2 w-full"><span className="text-xs font-bold text-slate-300">#{idx+1}</span><input className="font-bold text-sm bg-transparent outline-none w-full focus:text-indigo-700" value={art.nume} onChange={(e) => { const newArts = [...articole]; newArts[idx].nume = e.target.value; setArticole(newArts); }} onBlur={(e) => updateArticolDB(art.id, 'nume', e.target.value)} onClick={(e) => e.stopPropagation()} /></div><button onClick={(e) => stergeArticol(art.id, e)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 p-1"><Trash2 size={14}/></button></div>
-                                    <div className="flex items-center justify-between text-xs text-slate-500 mb-1"><span className="font-semibold flex items-center gap-1"><Layers size={12}/> Tiraj cerut (X):</span><div className="flex items-center"><input type="number" className="w-16 bg-slate-100 rounded px-1 text-right outline-none focus:bg-white focus:ring-1 ring-indigo-200 font-bold text-indigo-700" value={art.tiraj} onChange={(e) => { const newArts = [...articole]; newArts[idx].tiraj = Number(e.target.value); setArticole(newArts); }} onBlur={(e) => updateArticolDB(art.id, 'tiraj', Number(e.target.value))} onClick={(e) => e.stopPropagation()} /><span className="ml-1 text-[10px]">buc</span></div></div>
-                                    <div className="flex items-center justify-between text-xs text-slate-400 bg-slate-50 rounded px-1 py-0.5"><span className="font-semibold flex items-center gap-1"><Calculator size={12}/> Calcul pentru (Y):</span><div className="flex items-center"><input type="number" className="w-16 bg-transparent text-right outline-none font-bold text-slate-600 focus:text-blue-600" value={art.tiraj_calcul_activ} onChange={(e) => { const v=Number(e.target.value); const l=[...articole]; l[idx].tiraj_calcul_activ=v; setArticole(l); }} onBlur={(e) => updateTirajEstimareDB(art.id, Number(e.target.value))} onClick={(e)=>e.stopPropagation()} /><span className="ml-1 text-[10px]">buc</span></div></div>
+                {viewMode === 'item' && <section aria-label="Articolele estimării" className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 md:px-6">
+                    <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
+                        {articole.map((art, idx) => { const activ = activeArticolId === art.id; return (
+                            <div key={art.id} onClick={() => selecteazaArticol(art.id)} aria-current={activ || undefined} className={`group w-72 shrink-0 cursor-pointer rounded-lg border px-2.5 py-1.5 ${activ ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 bg-white hover:border-indigo-300'}`}>
+                                <div className="flex items-center gap-1.5"><span className="text-xs text-slate-400">{idx + 1}</span><input aria-label={`Denumirea articolului ${idx + 1}`} title={art.nume} className="w-full min-w-0 truncate bg-transparent text-sm font-semibold outline-none focus:text-indigo-700" value={art.nume} onChange={(e) => { const newArts = [...articole]; newArts[idx].nume = e.target.value; setArticole(newArts); }} onBlur={(e) => updateArticolDB(art.id, 'nume', e.target.value)} onClick={(e) => { if (activ) e.stopPropagation(); }} /><button type="button" aria-label={`Șterge ${art.nume}`} onClick={(e) => stergeArticol(art.id, e)} className="shrink-0 p-0.5 text-slate-300 opacity-0 hover:text-red-500 focus:opacity-100 group-hover:opacity-100"><Trash2 size={14}/></button></div>
+                                <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500">
+                                    <label className="flex items-center gap-1" title="Tirajul cerut de client (X)" onClick={(e) => e.stopPropagation()}>Cerut<input type="number" className="w-14 rounded bg-slate-100 px-1 text-right font-semibold text-indigo-700 outline-none focus:bg-white focus:ring-1" value={art.tiraj} onChange={(e) => { const newArts = [...articole]; newArts[idx].tiraj = Number(e.target.value); setArticole(newArts); }} onBlur={(e) => updateArticolDB(art.id, 'tiraj', Number(e.target.value))}/>buc</label>
+                                    <label className="flex items-center gap-1" title="Tirajul pentru care se face calculul (Y)" onClick={(e) => e.stopPropagation()}>Calcul<input type="number" className="w-14 rounded bg-slate-100 px-1 text-right font-semibold text-slate-700 outline-none focus:bg-white focus:ring-1" value={art.tiraj_calcul_activ} onChange={(e) => { const v = Number(e.target.value); const l = [...articole]; l[idx].tiraj_calcul_activ = v; setArticole(l); }} onBlur={(e) => updateTirajEstimareDB(art.id, Number(e.target.value))}/>buc</label>
                                 </div>
-                            ))}
-                        </div>
-                        <details className="shrink-0 border-t border-slate-200 p-3 text-xs text-slate-500">
-                            <summary className="cursor-pointer">Instrumente anterioare</summary>
-                            <p className="mt-2">Listele completate în vechiul formular rămân disponibile separat.</p>
-                            <Link href={`/comenzi/${comandaId}/necesar`} className="mt-2 inline-block font-semibold text-indigo-700 hover:underline">Deschide necesarul anterior</Link>
-                        </details>
-                    </aside>}
+                            </div>); })}
+                        <button type="button" onClick={adaugaArticolDirect} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-xs font-semibold text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50"><Plus size={16}/>Adaugă articol</button>
+                    </div>
+                </section>}
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
                     <div className="flex-1 flex flex-col min-h-0 min-w-0 bg-slate-50 relative">
                         <div className="bg-white border-b border-slate-200 px-3 md:px-5 py-2 flex flex-wrap justify-between items-center gap-2 shrink-0">
                             <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto">
@@ -326,16 +322,16 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                                 <div className="h-6 w-px bg-slate-200 mx-1"></div>
                                 {viewMode === 'oferta' && (<button onClick={handleSaveGlobalOffer} className="flex items-center gap-1 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-green-700 shadow-sm transition"><Save size={14}/> Salvează Ofertă</button>)}
 
+                                {viewMode === 'item' && activeArticolId && <SaveFeedback {...save} onDismiss={save.clearMessage} cleanLabel="Salvat"/>}
                                 {viewMode === 'item' && (<button disabled={save.saving} onClick={() => salveazaEstimareCurenta(false)} className="flex items-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 shadow-sm transition"><Save size={14}/> Salvează</button>)}
                             </div>
                         </div>
-                        {viewMode === 'item' && activeArticolId && <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-2"><SaveFeedback {...save} onDismiss={save.clearMessage} cleanLabel="Consumuri fără modificări nesalvate" /></div>}
                         <div className="flex-1 min-h-0 overflow-hidden relative">
                             {loadingZona && <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center"><div className="animate-spin text-indigo-600"><LoaderCircle size={16} aria-hidden="true"/></div></div>}
-                            {viewMode === 'item' && activeArticolId && (<TabProiectare data={estimareCurenta} updateData={setEstimareCurenta} stocMateriale={stocMateriale} stocFormate={stocFormate} proceseDefinite={proceseDefinite} clientInfo={clientInfo} numeArticol={currentArticolName} comandaDetalii={comandaDetalii} onMaterialAdded={refetchMateriale} />)}
+                            {viewMode === 'item' && activeArticolId && (<TabProiectare data={estimareCurenta} updateData={setEstimareCurenta} stocMateriale={stocMateriale} stocFormate={stocFormate} proceseDefinite={proceseDefinite} clientInfo={clientInfo} numeArticol={currentArticolName} comandaDetalii={comandaDetalii} onMaterialAdded={refetchMateriale} comandaId={comandaId} />)}
                             {viewMode === 'oferta' && (<TabOfertare onEditArticle={id => void selecteazaArticol(id)} ref={tabOfertareRef} comandaId={comandaId} clientInfo={clientInfo} cursGlobal={cursGlobal} />)}
                             {viewMode === 'aprovizionare' && <TabAprovizionare comandaId={comandaId} />}
-                            {viewMode === 'item' && !activeArticolId && <div className="h-full flex items-center justify-center text-slate-400 font-bold">Selectează un articol sau adaugă unul cu butonul +.</div>}
+                            {viewMode === 'item' && !activeArticolId && <div className="h-full flex items-center justify-center text-slate-400 font-bold">Alege un articol sau adaugă unul nou.</div>}
                         </div>
                     </div>
                     {comandaDetalii.cerere && detalii && <aside aria-label="Cererea clientului" className="max-h-56 w-full shrink-0 overflow-y-auto border-t border-slate-200 bg-white p-4 md:max-h-none md:w-72 md:border-l md:border-t-0"><DetaliiCerere id={comandaDetalii.cerere} legatura={!incorporat || !comandaDetalii.estimare}/></aside>}

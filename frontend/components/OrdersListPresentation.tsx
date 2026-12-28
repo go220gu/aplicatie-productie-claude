@@ -1,5 +1,6 @@
 "use client";
 
+import { FILTRE_CERERE } from '@/lib/comercial';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronDown, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
@@ -30,8 +31,8 @@ export function OrdersActiveFilters({ rules, viewName, search, deep, canReset, o
     const values = r[key];
     if (Array.isArray(values) && values.length) labels.push(`${label}: ${values.map(value => resolve(String(value))).join(', ')}`);
   };
-  group('status_is', en ? 'Status' : 'Status', value => value==='releveu'?(en?'Surveys':'Relevee'):named(value, statuses));
-  group('status_not', en ? 'Excluded status' : 'Status exclus', value => value==='releveu'?(en?'Surveys':'Relevee'):named(value, statuses));
+  group('status_is', en ? 'Status' : 'Status', value => value==='releveu'?(en?'Surveys':'Relevee'):value==='cerere'?(en?'Requests':'Cereri'):FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
+  group('status_not', en ? 'Excluded status' : 'Status exclus', value => value==='releveu'?(en?'Surveys':'Relevee'):value==='cerere'?(en?'Requests':'Cereri'):FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
   group('priority_is', en ? 'Priority' : 'Prioritate', value => named(value, priorities));
   group('agent_is', en ? 'Agent' : 'Agent', value => named(value, agents));
   group('tags_has', en ? 'Tags' : 'Etichete', value => named(value, tags));

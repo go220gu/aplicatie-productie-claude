@@ -1,5 +1,5 @@
 "use client";
-import { adresaComanda, CULOARE_CERERE, esteCerere } from '@/lib/comercial';
+import { adresaComanda, esteCerere, STARI_CERERE, stareCerere } from '@/lib/comercial';
 import type { AprovMaterial } from '@/lib/aprovizionareFormatPrice';
 import dynamic from 'next/dynamic';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
@@ -70,7 +70,7 @@ import {
 
 type ComandaAprov = {
   id: string;
-  ibee_id: string; numar?: string; status?: string; cerere_ref?: string; expand?: { cerere_ref?: { numar?: string } };
+  ibee_id: string; numar?: string; status?: string; cerere_ref?: string; expand?: { cerere_ref?: { numar?: string; stare?: string } };
   client: string;
   titlu: string;
   termen_limita: string;
@@ -671,7 +671,7 @@ export default function AprovizionareDashboardPage() {
       const list = await pb.collection('comenzi').getFullList<ComandaAprov>({
         sort: '-termen_limita',
         filter: 'status != "anulata" || numar != ""', expand: 'cerere_ref',
-        fields: 'id,ibee_id,numar,status,cerere_ref,expand.cerere_ref.numar,client,titlu,termen_limita,status_flux,necesar_aprovizionare,necesar_aprovizionare_meta,aprovizionare_extra',
+        fields: 'id,ibee_id,numar,status,cerere_ref,expand.cerere_ref.numar,expand.cerere_ref.stare,client,titlu,termen_limita,status_flux,necesar_aprovizionare,necesar_aprovizionare_meta,aprovizionare_extra',
       });
       if (request !== ordersRequest.current) return;
       const filtered = list.filter((c) => hasAprovizionareActive(c.status_flux));
@@ -976,7 +976,7 @@ export default function AprovizionareDashboardPage() {
                             }`}
                           />
                         </button>
-                        <span className="flex min-w-0 flex-col gap-0.5"><span data-ui-type="procurementNumber" className="font-mono font-bold text-slate-700">{cmd.ibee_id || (cmd.numar || cmd.expand?.cerere_ref?.numar)?.split('-').pop() || '-'}</span>{esteCerere(cmd) && <span className="w-fit rounded px-1 text-[9px] font-bold text-white" style={{ background: CULOARE_CERERE }}>CERERE</span>}{unseen && <span className="w-fit rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-700">Modificat</span>}</span>
+                        <span className="flex min-w-0 flex-col gap-0.5"><span data-ui-type="procurementNumber" className="font-mono font-bold text-slate-700">{cmd.ibee_id || (cmd.numar || cmd.expand?.cerere_ref?.numar)?.split('-').pop() || '-'}</span>{esteCerere(cmd) && <span className="w-fit rounded px-1 border text-[9px] font-semibold text-slate-700" style={{ borderColor: STARI_CERERE[stareCerere(cmd)].culoare, background: `${STARI_CERERE[stareCerere(cmd)].culoare}1f` }}>{STARI_CERERE[stareCerere(cmd)].nume}</span>}{unseen && <span className="w-fit rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-700">Modificat</span>}</span>
                         <span data-ui-type="procurementClient" className="text-slate-600 truncate min-w-0 flex-1">{cmd.client || '-'}</span>
                         <span data-ui-type="procurementTitle" className="hidden md:block text-slate-800 font-medium truncate min-w-0">{cmd.titlu || '-'}</span>
                         <span data-ui-type="procurementDeadline" className={`hidden md:flex text-xs min-w-0 items-center gap-1 ${deadlineClass}`}>

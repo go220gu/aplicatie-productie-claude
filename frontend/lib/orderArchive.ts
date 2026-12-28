@@ -4,6 +4,8 @@ export type OrderViewRules={status_is?:string[];status_not?:string[];priority_is
 export type OrderListView={id:string;name?:string;static?:boolean;rules?:OrderViewRules};
 const quote=(value:unknown)=>JSON.stringify(String(value??''));
 const any=(values:string[])=>values.length?'('+values.join(' || ')+')':'';
+/** Statusurile cererilor (`cerere:<stare>`) se citesc din cererea legată de rând. */
+const status=(value:string,not=false)=>value.startsWith('cerere:')?(not?`(status!="cerere" || cerere_ref.stare!=${quote(value.slice(7))})`:`(numar="" && cerere_ref.stare=${quote(value.slice(7))})`):`status${not?'!=':'='}${quote(value)}`;
 const choices=(field:string,values:string[]|undefined)=>values?.length?any(values.map(v=>`${field}=${quote(v)}`)):'';
 export function deliveredStatusSlugs(statuses:DeliveryStatus[]){return [...new Set(['livrat','livrata','livrate','delivered',...statuses.filter(s=>isOrderDelivered(s.slug,statuses)).map(s=>s.slug||'')])].filter(Boolean);}
 export function activeOrdersFilter(statuses:DeliveryStatus[]){return deliveredStatusSlugs(statuses).map(status=>`status!=${quote(status)}`).join(' && ');}
@@ -19,8 +21,7 @@ export function orderHistoryFilter(view:OrderListView,statuses:DeliveryStatus[],
   const r=view.rules||{},parts:string[]=[];const add=(value:string|undefined)=>{if(value)parts.push(value);};
   if(r.archive_only){add(choices('status',deliveredStatusSlugs(statuses)));add(options.archiveReady?'arhivata_la!=""':'id=""');}
   else if(options.archiveReady&&!options.includeArchive)add('arhivata_la=""');
-  const statusFilter=choices('status',r.status_is);
-  add(statusFilter);if(r.status_not?.length)add(r.status_not.map(status=>`status!=${quote(status)}`).join(' && '));
+  add(any((r.status_is||[]).map(value=>status(value))));if(r.status_not?.length)add(r.status_not.map(value=>status(value,true)).join(' && '));
   add(choices('prioritate',r.priority_is));add(choices('agent_vanzari_ref',r.agent_is));
   const logistics:Record<string,string>={montaj:'montaj=true',curier:'montaj!=true && livrare_curier=true',ridicare:'montaj!=true && livrare_curier!=true && info_livrare="RIDICARE"',livrare:'montaj!=true && livrare_curier!=true && info_livrare!="" && info_livrare!="RIDICARE"'};
   if(r.logistics_is?.length)add(any(r.logistics_is.map(value=>logistics[value]).filter(Boolean).map(value=>`(${value})`))||'id=""');

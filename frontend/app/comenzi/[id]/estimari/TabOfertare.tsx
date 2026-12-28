@@ -8,6 +8,7 @@ import { evaluate } from 'mathjs';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { OfferPDF } from '@/components/pdf/OfferPDF';
 import { Info, X, Plus, Save, Trash2, FileText, Image as ImageIcon, ArrowLeft, ArrowRight, Delete, Truck, Calculator, Settings, Coins, ListPlus, Check, Eye } from 'lucide-react';
+import { totalInEur } from '@/lib/comercial';
 import type {
     ArticolData, DeliveryData, EstimateClient, EstimateRecord,
     FormulaPart, FormulaPreset, FormulaToken, MaterialEstimare, OfferCard, OfferConfig,
@@ -143,7 +144,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                 
                 if (estimari.length > 0) {
                     for (const est of estimari) {
-                        const calcTotal = (list?: MaterialEstimare[]) => list ? list.reduce((acc, row) => acc + (row.total_cost || 0), 0) : 0;
+                        const calcTotal = (list?: MaterialEstimare[]) => totalInEur(list, est.setari_financiare?.curs || cursGlobal);
                         const imgUrl = est.imagine_referinta ? pb.files.getUrl(est, est.imagine_referinta) : null;
 
                         const safeGrid = normalizeGrid(est.price_grid);

@@ -32,16 +32,25 @@ test('S2 preluare simultană, clarificare la Proiectare fără oprirea DTP, noti
   assert.equal(r.filter(x => x.s === 200).length, 1); assert.ok(r.filter(x => x.s !== 200).every(x => x.s === 409));
   const rand = (await toate('cereri_departamente', `cerere="${id}" && departament="proiectare"`))[0], ales = rand.preluat_de === p.paul.id ? p.paul : p.petra, altul = ales === p.paul ? p.petra : p.paul;
   assert.equal((await una('cereri', id)).stare, 'preluata');
-  await refuz(409, altul, `cereri/${id}/departament/completeaza`, { departament: 'proiectare', cost: 10 });
+  await refuz(409, altul, `cereri/${id}/departament/elibereaza`, { departament: 'proiectare' }); await refuz(404, ales, `cereri/${id}/departament/completeaza`, { departament: 'proiectare', cost: 10 });
   await ok(ales, `cereri/${id}/departament/intreaba`, { departament: 'proiectare', text: 'Ce grosime?' });
   assert.equal((await una('cereri', id)).stare, 'feedback');
-  await ok(p.dora, `cereri/${id}/departament/preia`, { departament: 'dtp' }); await ok(p.dora, `cereri/${id}/departament/completeaza`, { departament: 'dtp', cost: 100, moneda: 'RON', ore: 2 });
+  await ok(p.dora, `cereri/${id}/departament/preia`, { departament: 'dtp' });
   assert.equal((await una('cereri', id)).stare, 'feedback');
   await refuz(403, p.dan, `cereri/${id}/departament/raspunde`, { departament: 'proiectare', text: '5 mm' });
   await ok(p.ana, `cereri/${id}/departament/raspunde`, { departament: 'proiectare', text: '5 mm' });
-  await ok(ales, `cereri/${id}/departament/completeaza`, { departament: 'proiectare', linii: [{ nume: 'Fata', cantitate: 2, um: 'buc', cost: 20.55 }, { nume: 'Cant', cantitate: 3, um: 'ml', cost: 10 }], moneda: 'EUR' });
-  assert.equal((await una('cereri', id)).stare, 'completata');
-  const o = await una('oferte', (await ok(p.ana, `cereri/${id}/oferta`)).id); assert.equal(o.linii[0].cost, 100 + 71.1 * 5);
+  assert.equal((await una('cereri', id)).stare, 'preluata', 'după răspuns revine la statusul dinainte');
+  // Statusul este unul singur și se schimbă manual: devizarea, apoi prețurile de la aprovizionare, apoi oferta agentului.
+  await refuz(403, p.opi, `cereri/${id}/stare`, { stare: 'completata' }); await refuz(403, p.dan, `cereri/${id}/stare`, { stare: 'completata' });
+  await ok(ales, `cereri/${id}/stare`, { stare: 'asteapta_preturi' }); assert.ok((await toate('notificari', `user_id="${p.maga.id}" && text~"Așteaptă prețuri"`)).length);
+  assert.equal((await toate('curs_istoric', `cerere="${id}" && eveniment="cerere_devizata"`)).length, 1);
+  await refuz(403, ales, `cereri/${id}/stare`, { stare: 'oferta_trimisa' }); await refuz(400, p.maga, `cereri/${id}/stare`, { stare: 'feedback' });
+  await ok(p.maga, `cereri/${id}/stare`, { stare: 'feedback', text: 'Ce culoare?' }); await ok(p.maga, `cereri/${id}/stare`, { stare: 'completata' }); assert.equal((await una('cereri', id)).stare, 'completata');
+  // Oferta pornește de la articolele calculate în Estimare și materiale (acolo costurile sunt în EUR).
+  const f = (await toate('comenzi', `cerere_ref="${id}"`))[0], a1 = (await toate('estimari_articole', `comanda_id="${f.id}"`))[0], e1 = (await toate('estimari', `articol_id="${a1.id}"`))[0];
+  await k.db.collection('estimari_articole').update(a1.id, { nume: 'Litere', tiraj: 4 }, { requestKey: null }); await k.db.collection('estimari').update(e1.id, { setari_financiare: { tiraj: 2 }, json_materiale: [{ nume: 'Plexi', cantitate_necesara: 2, pret_unitar: 10, total_cost: 20 }], json_procese: [{ nume: 'Tăiere', cantitate_necesara: 1, pret_unitar: 4, total_cost: 4 }], formula_config: { currency: 'EUR', vat: false }, price_grid: [{ id: 'target', qty: 4, finalPrice: 80 }] }, { requestKey: null });
+  const o = await una('oferte', (await ok(p.ana, `cereri/${id}/oferta`)).id); assert.deepEqual([o.linii.length, o.linii[0].nume, o.linii[0].cantitate, o.linii[0].cost, o.linii[0].pret], [1, 'Litere', 4, 60, 100]);
+  await ok(p.ana, `cereri/${id}/stare`, { stare: 'oferta_trimisa' }); await refuz(403, ales, `cereri/${id}/stare`, { stare: 'completata' });
 });
 
 test('S3 V1 cu 5 articole, acceptare parțială, V2 cu 3, comandă fără iBee și revenire', async () => {

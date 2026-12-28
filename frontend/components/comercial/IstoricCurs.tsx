@@ -3,7 +3,7 @@ import pb from '@/lib/pocketbase';
 import { useDate } from '@/hooks/useDate';
 import { Card, dataRo, oraRo } from '@/components/ui/Baza';
 
-const NUME = { cerere_devizata: 'Preț transmis', oferta_trimisa: 'Ofertă trimisă', necesar_trimis: 'Necesar trimis la aprovizionare' };
+const NUME = { cerere_devizata: 'Cerere devizată', oferta_trimisa: 'Ofertă trimisă', necesar_trimis: 'Necesar trimis la aprovizionare' };
 type Rand = { id: string; eveniment: keyof typeof NUME; curs: number; data_curs: string; sursa: string; created: string };
 /** Cursul euro valabil în ziua fiecărui preț; se scrie singur și nu se mai schimbă. */
 export default function IstoricCurs({ cerere = '', comanda = '' }: { cerere?: string; comanda?: string }) {

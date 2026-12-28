@@ -2,19 +2,27 @@
 export const DEPARTAMENTE = { proiectare: 'Proiectare', dtp: 'DTP', aprovizionare: 'Aprovizionare', productie: 'Producție' } as const;
 export type Departament = keyof typeof DEPARTAMENTE;
 export const STARI_CERERE = {
-  lansata: { nume: 'Lansată', ton: 'slate' }, preluata: { nume: 'Preluată', ton: 'blue' }, asteapta_preturi: { nume: 'Așteaptă prețuri', ton: 'amber' },
-  feedback: { nume: 'Necesită clarificări', ton: 'orange' }, completata: { nume: 'Prețuri complete', ton: 'violet' }, oferta_trimisa: { nume: 'Ofertă trimisă', ton: 'cyan' },
-  acceptata: { nume: 'Comandă fermă', ton: 'green' }, refuzata: { nume: 'Refuzată', ton: 'red' }, anulata: { nume: 'Anulată', ton: 'red' }, ciorna: { nume: 'Ciornă', ton: 'slate' },
+  lansata: { nume: 'Cerere lansată', ton: 'slate', culoare: '#94a3b8' }, preluata: { nume: 'Cerere preluată', ton: 'sky', culoare: '#38bdf8' }, asteapta_preturi: { nume: 'Așteaptă prețuri', ton: 'yellow', culoare: '#eab308' },
+  feedback: { nume: 'Necesar feedback', ton: 'orange', culoare: '#f97316' }, completata: { nume: 'Cerere completată', ton: 'green', culoare: '#16a34a' }, oferta_trimisa: { nume: 'Ofertă trimisă', ton: 'blue', culoare: '#2563eb' },
+  acceptata: { nume: 'Comandă fermă', ton: 'violet', culoare: '#7c3aed' }, refuzata: { nume: 'Refuzată', ton: 'red', culoare: '#dc2626' }, anulata: { nume: 'Anulată', ton: 'red', culoare: '#b91c1c' }, ciorna: { nume: 'Ciornă', ton: 'slate', culoare: '#94a3b8' },
 } as const;
 export type StareCerere = keyof typeof STARI_CERERE;
-export const STARI_DEPARTAMENT = { nou: 'Nepreluat', preluat: 'În lucru', intrebare: 'Așteaptă răspuns', completat: 'Completat' } as const;
+/** Statusurile pe care le aleg oamenii cât timp cererea este deschisă, în ordinea firească a lucrului. */
+export const STARI_CERERE_DESCHISA = ['lansata', 'preluata', 'asteapta_preturi', 'feedback', 'completata', 'oferta_trimisa'] as const satisfies readonly StareCerere[];
+export const STARI_DEPARTAMENT = { nou: 'Nepreluat', preluat: 'În lucru', intrebare: 'Așteaptă răspuns', completat: 'Preț transmis' } as const;
 export const DEADLINE = { fix: 'Fix', flexibil: 'Flexibil', asap: 'Cât mai repede', tbd: 'De stabilit' } as const;
 export const SURSE_PRET = { vanzari: 'Calculez eu', istoric: 'Din istoric', cotatie: 'Cer prețuri departamentelor' } as const;
 export const SURSE = { email: 'E-mail', telefon: 'Telefon', vizita: 'Întâlnire', recurent: 'Client recurent', altul: 'Altă sursă' } as const;
 /** O cerere stă în aceeași colecție cu comenzile până la acceptare, ca estimarea și materialele să treacă neschimbate în comandă. */
-export const CULOARE_CERERE = '#be185d';
 export const esteCerere = (c: { status?: string; numar?: string; cerere_ref?: unknown }) => c.status === 'cerere' || c.status === 'anulata' && !c.numar && !!c.cerere_ref;
 export const adresaComanda = (c: { id: string; status?: string; numar?: string; cerere_ref?: unknown }) => esteCerere(c) && typeof c.cerere_ref === 'string' && c.cerere_ref ? `/cereri/${c.cerere_ref}` : `/comenzi/${c.id}`;
+type RandLista = { status?: string; numar?: string; cerere_ref?: unknown; expand?: { cerere_ref?: { stare?: string } } };
+/** Starea cererii, așa cum apare în lista de comenzi; fără datele cererii se vede numai că este cerere. */
+export const numeScurtCerere = (s: StareCerere) => STARI_CERERE[s].nume.replace(/^Cerere (.)/, (_, l: string) => l.toUpperCase());
+export const stareCerere = (c: RandLista) => { const s = c.expand?.cerere_ref?.stare; return s && Object.hasOwn(STARI_CERERE, s) ? s as StareCerere : c.status === 'anulata' ? 'anulata' as const : 'lansata' as const; };
+/** În filtre, `cerere` înseamnă toate cererile deschise, iar `cerere:<stare>` numai cele cu statusul respectiv. */
+export const statusuriRand = (c: RandLista): string[] => esteCerere(c) ? [...(c.status ? [c.status] : []), `cerere:${stareCerere(c)}`] : c.status ? [c.status] : [];
+export const FILTRE_CERERE = ([...STARI_CERERE_DESCHISA, 'refuzata', 'anulata'] as const).map(s => ({ id: `cerere:${s}`, slug: `cerere:${s}`, nume: ['refuzata', 'anulata'].includes(s) ? `Cerere ${STARI_CERERE[s].nume.toLowerCase()}` : STARI_CERERE[s].nume, culoare: STARI_CERERE[s].culoare as string }));
 export const TIPOLOGII = ['Litere volumetrice', 'Casete luminoase', 'Print', 'Colantări', 'POSM', 'Mobilier comercial', 'Standuri', 'Confecții metalice', 'Gravură și frezare', 'Totem', 'Montaj', 'Altele'];
 export const STARI_BT = { nu_necesita: 'Fără BT', de_trimis: 'De trimis', trimis: 'La client', aprobat: 'Aprobat', respins: 'Respins' } as const;
 export const ETAPE = { de_facut: 'De făcut', in_lucru: 'În lucru', gata: 'Gata' } as const;
@@ -22,7 +30,6 @@ export const STARI_OFERTA = { ciorna: 'Ciornă', trimisa: 'Trimisă', acceptata:
 
 export type Moneda = 'RON' | 'EUR';
 export type LinieOferta = { id: string; nume: string; descriere?: string; cantitate: number; um: string; pret: number; cost?: number; acceptata?: boolean; bt?: boolean };
-export type RandDepartament = { departament: string; stare: string };
 
 export const bani = (n: number) => Math.round((n + Number.EPSILON * Math.sign(n)) * 100) / 100;
 export const numar = (v: unknown): number | null => {
@@ -46,15 +53,6 @@ export function totaluriOferta(linii: readonly Pick<LinieOferta, 'cantitate' | '
   const tva = bani(net * cotaTva / 100), cost = bani(linii.reduce((s, l) => s + bani(l.cantitate * (l.cost || 0)), 0));
   return { net, tva, brut: bani(net + tva), cost, marja: net > 0 && cost > 0 ? bani((net - cost) / net * 100) : null };
 }
-/** O întrebare la un departament nu oprește celelalte departamente, dar se vede în starea cererii. */
-export function stareDinDepartamente(randuri: readonly RandDepartament[], curenta: StareCerere): StareCerere {
-  if (!randuri.length || ['oferta_trimisa', 'acceptata', 'refuzata', 'anulata'].includes(curenta)) return curenta;
-  if (randuri.some(r => r.stare === 'intrebare')) return 'feedback';
-  if (randuri.every(r => r.stare === 'completat')) return 'completata';
-  if (randuri.every(r => r.stare === 'nou')) return 'lansata';
-  return randuri.some(r => r.stare === 'nou') ? 'preluata' : 'asteapta_preturi';
-}
-
 export type LinieLivrare = { articol: string; cantitate: number };
 export type Livrare = { stare: string; linii: LinieLivrare[] };
 export type Articol = { id: string; nume: string; cantitate: number; um?: string; exclus?: boolean; bt_necesar?: boolean; bt_stare?: string };
@@ -102,4 +100,25 @@ export const materialeNecesar = (necesar: unknown) => aduna((Array.isArray(neces
 export function comparaMateriale(estimate: readonly RandMaterial[], comandate: readonly RandMaterial[]) {
   const c = new Map(comandate.map(x => [x.cheie, x])), r = estimate.map(e => { const y = c.get(e.cheie); c.delete(e.cheie); return { cheie: e.cheie, nume: e.nume, format: e.format, estimat: e.cantitate, comandat: y?.cantitate ?? null, diferenta: y ? q(y.cantitate - e.cantitate) : null }; });
   return [...r, ...[...c.values()].map(y => ({ cheie: y.cheie, nume: y.nume, format: y.format, estimat: null, comandat: y.cantitate, diferenta: null }))];
+}
+
+type RandCalcul = { nume?: string; format?: string; um?: string; cantitate_necesara?: number | null; pret_unitar?: number | null; moneda?: string; total_cost?: number | null };
+export type EstimarePret = { articol_id: string; nume_varianta?: string; selectata?: boolean; created?: string; json_materiale?: RandCalcul[] | null; json_procese?: RandCalcul[] | null; json_ambalare?: RandCalcul[] | null; setari_financiare?: { tiraj?: number; curs?: number } | null; price_grid?: unknown; formula_config?: unknown };
+const dinJson = (v: unknown): unknown => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return null; } };
+const lei = (x: { moneda?: string }) => x.moneda === 'RON';
+/** Fiecare rând din estimare are moneda lui; totalul se face în EUR, la cursul estimării. */
+export const totalInEur = (randuri: readonly { total_cost?: number | null; moneda?: string }[] | null | undefined, curs: number) => (randuri || []).reduce((s, x) => s + (Number(x.total_cost) || 0) / (lei(x) ? curs > 0 ? curs : 1 : 1), 0);
+export type ArticolEstimat = ReturnType<typeof articoleEstimate>[number];
+/** Articolele din „Estimare și materiale”, cu costul pe bucată în moneda cerută. Rândurile pot fi și în lei, și în EUR. */
+export function articoleEstimate(articole: readonly { id: string; nume?: string; tiraj?: number }[], estimari: readonly EstimarePret[], moneda: Moneda, curs: number, tva: number) {
+  return articole.map(a => {
+    const ale = estimari.filter(e => e.articol_id === a.id), e = ale.find(x => x.selectata) || ale[0], cursul = curs > 0 ? curs : e?.setari_financiare?.curs || 0;
+    const fel = (din: 'EUR' | 'RON', n: number) => { try { return converteste(n, din, moneda, cursul); } catch { return 0; } }, tirajCalcul = e?.setari_financiare?.tiraj || 1;
+    const sectiune = (r?: RandCalcul[] | null) => (Array.isArray(r) ? r : []).filter(x => x?.nume?.trim()), cost = (x: RandCalcul) => fel(lei(x) ? 'RON' : 'EUR', Number(x.total_cost) || 0), pe = (r: RandCalcul[]) => r.reduce((s, x) => s + cost(x), 0) / tirajCalcul;
+    const materiale = sectiune(e?.json_materiale), procese = sectiune(e?.json_procese), ambalare = sectiune(e?.json_ambalare), toate = [...materiale, ...procese, ...ambalare];
+    // Prețul de vânzare, dacă a fost calculat în zona „prețuri și ofertă”: rândul cu tirajul clientului.
+    const g = dinJson(e?.price_grid), grila = (Array.isArray(g) ? g : (g as { rows?: unknown[] } | null)?.rows || []) as { id?: string; qty?: number; finalPrice?: number }[], f = (dinJson(e?.formula_config) || {}) as { currency?: string; vat?: boolean };
+    const tinta = grila.find(r => r.id === 'target'), pret = tinta?.finalPrice && tinta.qty ? fel(f.currency === 'RON' ? 'RON' : 'EUR', tinta.finalPrice / tinta.qty / (f.vat ? 1 + tva / 100 : 1)) : 0;
+    return { id: a.id, nume: a.nume?.trim() || 'Articol', tiraj: a.tiraj || 1, varianta: e?.nume_varianta || '', cost: bani(pe(toate)), pret: bani(pret), materiale: bani(pe(materiale)), procese: bani(pe(procese)), ambalare: bani(pe(ambalare)), incomplet: toate.some(x => x.pret_unitar == null || x.cantitate_necesara == null), faraCurs: !(cursul > 0) && toate.some(x => lei(x) !== (moneda === 'RON')), randuri: toate.map(x => ({ nume: x.nume!.trim(), format: x.format || x.um || '', cantitate: x.cantitate_necesara || 0, cost: bani(cost(x)) })) };
+  });
 }

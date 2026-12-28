@@ -6,7 +6,7 @@ import Sidebar from '@/components/Sidebar';
 
 const TON: Record<string, string> = {
   slate: 'bg-slate-100 text-slate-700', blue: 'bg-blue-50 text-blue-700', amber: 'bg-amber-50 text-amber-800', orange: 'bg-orange-50 text-orange-800', violet: 'bg-violet-50 text-violet-700',
-  cyan: 'bg-cyan-50 text-cyan-800', green: 'bg-emerald-50 text-emerald-700', red: 'bg-red-50 text-red-700',
+  sky: 'bg-sky-100 text-sky-800', yellow: 'bg-yellow-100 text-yellow-900', cyan: 'bg-cyan-50 text-cyan-800', green: 'bg-emerald-50 text-emerald-700', red: 'bg-red-50 text-red-700',
 };
 export type Ton = keyof typeof TON;
 export function Eticheta({ ton = 'slate', children, punct = false }: { ton?: string; children: ReactNode; punct?: boolean }) {
