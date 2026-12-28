@@ -41,7 +41,7 @@ export default function Acasa() {
       pb.collection('global_tags').getFullList<MachineTag>({ filter: 'tip="utilaj" && activ=true', expand: 'linked_operators.user_associated', ...o }),
       pb.collection('agenti_vanzari').getFullList<{ id: string }>({ filter: pb.filter('user_account={:u}', { u: user.id }), fields: 'id', ...o }),
       pb.collection('workflow_statuses').getFullList<{ slug: string; nume: string; culoare: string }>({ sort: 'ordine', fields: 'slug,nume,culoare', ...o }),
-      bani ? pb.collection('comenzi').getFullList<ComandaBani>({ filter: pb.filter('este_ferma=true && status!="anulata" && status!="cerere" && (created>={:a} || livrata_la>={:a})', { a: anul }), fields: 'id,client,client_ref,status,valoare_totala,moneda_valoare_totala,curs_la_data_comenzii,created,livrata_la,agent_vanzari_ref', ...o }) : gol<ComandaBani>(),
+      bani ? pb.collection('comenzi').getFullList<ComandaBani>({ filter: pb.filter('este_ferma=true && status!="anulata" && status!="cerere" && (created>={:a} || livrata_la>={:a})', { a: anul }), fields: 'id,client,client_ref,status,valoare_totala,moneda_valoare_totala,curs_la_data_comenzii,created,livrata_la,agent_vanzari_ref,cerere_ref,data_start', ...o }) : gol<ComandaBani>(),
       palnie ? pb.collection('cereri').getFullList<{ stare: StareCerere; agent: string }>({ filter: pb.filter('created>={:t}', { t: trecut }), fields: 'stare,agent', ...o }) : gol<{ stare: StareCerere; agent: string }>(),
       pb.collection('app_settings').getList(1, 1, { fields: 'curs_eur', ...o }),
     ]);

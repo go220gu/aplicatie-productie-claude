@@ -11,6 +11,10 @@ export const STARI_DEPARTAMENT = { nou: 'Nepreluat', preluat: 'În lucru', intre
 export const DEADLINE = { fix: 'Fix', flexibil: 'Flexibil', asap: 'Cât mai repede', tbd: 'De stabilit' } as const;
 export const SURSE_PRET = { vanzari: 'Calculez eu', istoric: 'Din istoric', cotatie: 'Cer prețuri departamentelor' } as const;
 export const SURSE = { email: 'E-mail', telefon: 'Telefon', vizita: 'Întâlnire', recurent: 'Client recurent', altul: 'Altă sursă' } as const;
+/** O cerere stă în aceeași colecție cu comenzile până la acceptare, ca estimarea și materialele să treacă neschimbate în comandă. */
+export const CULOARE_CERERE = '#be185d';
+export const esteCerere = (c: { status?: string; numar?: string; cerere_ref?: unknown }) => c.status === 'cerere' || c.status === 'anulata' && !c.numar && !!c.cerere_ref;
+export const adresaComanda = (c: { id: string; status?: string; numar?: string; cerere_ref?: unknown }) => esteCerere(c) && typeof c.cerere_ref === 'string' && c.cerere_ref ? `/cereri/${c.cerere_ref}` : `/comenzi/${c.id}`;
 export const TIPOLOGII = ['Litere volumetrice', 'Casete luminoase', 'Print', 'Colantări', 'POSM', 'Mobilier comercial', 'Standuri', 'Confecții metalice', 'Gravură și frezare', 'Totem', 'Montaj', 'Altele'];
 export const STARI_BT = { nu_necesita: 'Fără BT', de_trimis: 'De trimis', trimis: 'La client', aprobat: 'Aprobat', respins: 'Respins' } as const;
 export const ETAPE = { de_facut: 'De făcut', in_lucru: 'În lucru', gata: 'Gata' } as const;

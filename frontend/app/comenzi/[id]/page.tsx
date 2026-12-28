@@ -12,6 +12,7 @@ import { allowAppNavigation } from '@/lib/saveFeedback';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link'; 
+import { adresaComanda, esteCerere } from '@/lib/comercial';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
 import { usePermissions } from "@/hooks/usePermissions"; 
@@ -403,7 +404,7 @@ function DetaliiComandaForm() {
       async function fetchDeliveries() {
           try {
               const records = await pb.collection('comenzi').getFullList<Delivery>({
-                  filter: 'termen_limita != "" && status != "livrat" && status != "anulata"',
+                  filter: 'termen_limita != "" && status != "livrat" && status != "anulata" && status != "cerere"',
                   fields: 'termen_limita,client,titlu'
               });
               const map: Record<string, Delivery[]> = {};
@@ -483,7 +484,7 @@ function DetaliiComandaForm() {
                   setSaving(false); return;
               }
           } else if (!ibeeId.trim()) {
-              const duplicateFilter = `titlu="${titlu.trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" ${!esteComandaNoua ? `&& id!="${comandaId}"` : quoteTransfer ? `&& id!="${quoteTransfer.id}"` : ''}`;
+              const duplicateFilter = `status!="cerere" && titlu="${titlu.trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" ${!esteComandaNoua ? `&& id!="${comandaId}"` : quoteTransfer ? `&& id!="${quoteTransfer.id}"` : ''}`;
               const existing = await pb.collection('comenzi').getList(1, 1, { filter: duplicateFilter });
               if (existing.totalItems > 0) {
                   const conflict = existing.items[0];
@@ -1290,6 +1291,7 @@ function DetaliiComandaForm() {
      
       try {
         const record = await pb.collection('comenzi').getOne(comandaId);
+        if (esteCerere(record as { status?: string })) { router.replace(adresaComanda(record as { id: string })); return; }
         incarcatRef.current = record;
         setTitlu(record.titlu); setClient(record.client);
         if(record.client_ref) { setClientId(record.client_ref); try { const cData = await pb.collection('clienti').getOne(record.client_ref); if(cData.info_extra) setClientInfoExtra(cData.info_extra); } catch {} }

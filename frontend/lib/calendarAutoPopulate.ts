@@ -92,7 +92,7 @@ export async function autoPopulateCalendarWeek(opts: {
   const filterTo = `${toKey} 23:59:59`;
 
   const orders = (await pb.collection("comenzi").getFullList({
-    filter: `termen_limita >= "${filterFrom}" && termen_limita <= "${filterTo}"`,
+    filter: `status != "cerere" && termen_limita >= "${filterFrom}" && termen_limita <= "${filterTo}"`,
     fields: "id,ibee_id,numar,client,titlu,termen_limita,tip_deadline,status",
     sort: "termen_limita,ibee_id",
     requestKey: null,

@@ -1,30 +1,35 @@
 "use client";
 import { useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, CheckCircle2, FileText, Hand, HelpCircle, MessageSquare, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
+import { allowAppNavigation } from '@/lib/saveFeedback';
 import { useAuth } from '@/context/AuthProvider';
 import { useDate } from '@/hooks/useDate';
-import { comercial, mesajEroare } from '@/lib/apel';
+import { comercial, mesajEroare, trimiteFisiere } from '@/lib/apel';
 import { DEADLINE, DEPARTAMENTE, formatBani, formatCantitate, numar, STARI_CERERE, STARI_DEPARTAMENT, STARI_OFERTA, SURSE, SURSE_PRET, type Departament, type StareCerere } from '@/lib/comercial';
 import FormularCerere, { type DateCerere } from '@/components/comercial/FormularCerere';
+import ModulEstimare from '@/app/comenzi/[id]/estimari/ModulEstimare';
+import Imagini from '@/components/comercial/Imagini';
+import { imaginiCerere } from '@/components/comercial/DetaliiCerere';
 import Istoric from '@/components/comercial/Istoric';
+import IstoricCurs from '@/components/comercial/IstoricCurs';
 import { Alegere, Avertizare, Buton, ButonLink, Camp, Card, dataRo, Date2, Dialog, Eticheta, Intrare, oraRo, Pagina, SeIncarca, Text } from '@/components/ui/Baza';
 
-type Cerere = DateCerere & { id: string; numar: string; stare: StareCerere; agent: string; emisa_la: string; urmarire_la: string; motiv: string; comanda: string; revizie: number };
+type Cerere = DateCerere & { id: string; collectionId: string; collectionName: string; fisiere: string[]; numar: string; stare: StareCerere; agent: string; emisa_la: string; urmarire_la: string; motiv: string; comanda: string; revizie: number };
 type Linie = { nume: string; cantitate: number; um: string; cost: number };
 type Rand = { id: string; departament: Departament; stare: keyof typeof STARI_DEPARTAMENT; preluat_de: string; preluat_la: string; completat_la: string; cost: number; moneda: string; ore: number; raspuns: string; linii: Linie[] | null };
 type Mesaj = { id: string; departament: string; autor: string; tip: string; text: string; rezolvat: boolean; created: string };
 type Oferta = { id: string; numar: string; revizie: number; stare: keyof typeof STARI_OFERTA; total_net: number; moneda: string; trimisa_la: string; linii: unknown[] };
 const TON_DEP = { nou: 'slate', preluat: 'blue', intrebare: 'orange', completat: 'green' }, TON_OF = { ciorna: 'slate', trimisa: 'cyan', acceptata: 'green', acceptata_partial: 'violet', refuzata: 'red', inlocuita: 'slate' };
 export default function PaginaCerere() {
-  const { id } = useParams<{ id: string }>(), { user } = useAuth(), router = useRouter(), roluri = (user?.roluri || []) as string[];
+  const { id } = useParams<{ id: string }>(), { user } = useAuth(), router = useRouter(), parametri = useSearchParams(), zona = parametri.get('zona') === 'estimare' ? 'estimare' : 'cerere', roluri = (user?.roluri || []) as string[];
   const [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(''), [dialog, setDialog] = useState<{ tip: string; departament?: Departament } | null>(null), [text, setText] = useState(''), [mesaj, setMesaj] = useState(''), [editare, setEditare] = useState(false);
   const { date, eroare: citire, incarcat, reincarca } = useDate(user ? async () => {
     const f = pb.filter('cerere={:id}', { id }), o = { requestKey: null };
-    const [cerere, randuri, mesaje, oferte, oameni] = await Promise.all([pb.collection('cereri').getOne<Cerere>(id, o), pb.collection('cereri_departamente').getFullList<Rand>({ filter: f, ...o }), pb.collection('cereri_mesaje').getFullList<Mesaj>({ filter: f, sort: 'created', ...o }), pb.collection('oferte').getFullList<Oferta>({ filter: f, sort: '-revizie', ...o }).catch(() => [] as Oferta[]), pb.collection('users').getFullList<{ id: string; nume_complet?: string; name?: string }>({ fields: 'id,nume_complet,name', ...o })]);
-    return { cerere, randuri, mesaje, oferte, oameni: new Map(oameni.map(x => [x.id, x.nume_complet || x.name || ''])) };
+    const [cerere, randuri, mesaje, oferte, oameni, fise] = await Promise.all([pb.collection('cereri').getOne<Cerere>(id, o), pb.collection('cereri_departamente').getFullList<Rand>({ filter: f, ...o }), pb.collection('cereri_mesaje').getFullList<Mesaj>({ filter: f, sort: 'created', ...o }), pb.collection('oferte').getFullList<Oferta>({ filter: f, sort: '-revizie', ...o }).catch(() => [] as Oferta[]), pb.collection('users').getFullList<{ id: string; nume_complet?: string; name?: string }>({ fields: 'id,nume_complet,name', ...o }), pb.collection('comenzi').getList<{ id: string }>(1, 1, { filter: pb.filter('cerere_ref={:id}', { id }), fields: 'id', ...o })]);
+    return { cerere, randuri, mesaje, oferte, fisa: fise.items[0]?.id || '', oameni: new Map(oameni.map(x => [x.id, x.nume_complet || x.name || ''])) };
   } : null, ['cereri', 'cereri_departamente', 'cereri_mesaje', 'oferte'], id);
   const fa = async (cheie: string, cale: string, corp: unknown = {}, apoi?: (r: Record<string, unknown>) => void) => { setOcupat(cheie); setEroare(''); try { const r = await comercial(cale, corp); setDialog(null); setText(''); if (apoi) apoi(r); else await reincarca(); } catch (e) { setEroare(mesajEroare(e)); if ((e as { cod?: number }).cod === 409) void reincarca(); } finally { setOcupat(''); } };
   if (!incarcat || !date) return <Pagina titlu="Cerere" inapoi={{ href: '/cereri', nume: 'Cereri' }}>{citire ? <Avertizare ton="red">{citire}</Avertizare> : <SeIncarca/>}</Pagina>;
@@ -32,18 +37,21 @@ export default function PaginaCerere() {
   const ciorna = date.oferte.find(o => o.stare === 'ciorna'), acceptata = date.oferte.find(o => o.stare === 'acceptata'), trimisa = date.oferte.find(o => o.stare === 'trimisa'), toateGata = date.randuri.every(r => r.stare === 'completat');
   if (editare) return <Pagina titlu={`Modifică ${c.numar}`} inapoi={{ href: '/cereri', nume: 'Cereri' }}><FormularCerere eticheta="Salvează" initial={{ ...c, client_nou: false, tipologii: c.tipologii || [], colaboratori: c.colaboratori || [], deadline: c.deadline?.slice(0, 10) || '', departamente: date.randuri.map(r => r.departament) }} onRenunta={() => setEditare(false)} onTrimite={async d => { await comercial(`cereri/${id}/modifica`, { ...d, revizie: c.revizie }); setEditare(false); await reincarca(); }}/></Pagina>;
   const pas = !deschisa ? null : c.stare === 'feedback' ? 'Răspunde la întrebarea departamentului ca să poată termina prețul.' : acceptata ? 'Clientul a acceptat. Transformă cererea în comandă fermă.' : trimisa ? 'Oferta este la client. Notează răspunsul lui în ofertă.' : ciorna ? 'Ai o ofertă în pregătire.' : toateGata ? 'Prețurile sunt gata. Pregătește oferta.' : 'Departamentele lucrează la prețuri. Primești o notificare când termină.';
-  return <Pagina titlu={c.titlu} subtitlu={<span className="flex flex-wrap items-center gap-2"><span>{c.numar} · {c.client}</span><Eticheta ton={s.ton} punct>{s.nume}</Eticheta></span>} inapoi={{ href: '/cereri', nume: 'Cereri' }} actiuni={<>
+  return <Pagina lat titlu={c.titlu} subtitlu={<span className="flex flex-wrap items-center gap-2"><span>{c.numar} · {c.client}</span><Eticheta ton={s.ton} punct>{s.nume}</Eticheta></span>} inapoi={{ href: '/cereri', nume: 'Cereri' }} actiuni={<>
       {agent && deschisa && <Buton icon={Pencil} onClick={() => setEditare(true)}>Modifică</Buton>}
       {agent && deschisa && (acceptata ? <Buton fel="succes" icon={CheckCircle2} ocupat={ocupat === 'comanda'} onClick={() => void fa('comanda', `cereri/${id}/comanda`, {}, r => router.push(`/comenzi/${r.id}`))}>Transformă în comandă fermă</Buton> : trimisa || ciorna ? <ButonLink fel="principal" icon={FileText} href={`/oferte/${(ciorna || trimisa)!.id}`}>Deschide oferta</ButonLink> : <Buton fel={toateGata ? 'principal' : 'secundar'} icon={FileText} ocupat={ocupat === 'oferta'} onClick={() => void fa('oferta', `cereri/${id}/oferta`, {}, r => router.push(`/oferte/${r.id}`))}>Pregătește oferta</Buton>)}
       {c.comanda && <ButonLink fel="principal" icon={ArrowRight} href={`/comenzi/${c.comanda}`}>Deschide comanda</ButonLink>}
       {agent && (['refuzata', 'anulata'].includes(c.stare) || (c.stare === 'acceptata' && !c.comanda)) && <Buton icon={Undo2} ocupat={ocupat === 'redeschide'} onClick={() => void fa('redeschide', `cereri/${id}/redeschide`)}>Redeschide</Buton>}
     </>}>
     <Avertizare ton="red" onInchide={() => setEroare('')}>{eroare}</Avertizare>
-    {agent && pas && <Avertizare ton="blue"><strong className="font-semibold">Pasul următor:</strong> {pas}</Avertizare>}
+    {agent && pas && zona === 'cerere' && <Avertizare ton="blue"><strong className="font-semibold">Pasul următor:</strong> {pas}</Avertizare>}
     {c.motiv && !deschisa && <Avertizare ton="amber">{c.motiv}</Avertizare>}
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    {parametri.get('imagini') === 'netrimise' && <Avertizare ton="amber" onInchide={() => router.replace(`/cereri/${id}`)}>Cererea a fost salvată, dar imaginile nu au ajuns la server. Adaugă-le din nou mai jos.</Avertizare>}
+    {date.fisa && <nav aria-label="Zonele cererii" className="mb-5 flex gap-1 border-b border-slate-200">{([['cerere', 'Cererea'], ['estimare', 'Estimare și materiale']] as const).map(([z, n]) => <button key={z} type="button" aria-current={zona === z ? 'page' : undefined} onClick={() => { if (z !== zona && allowAppNavigation()) router.replace(z === 'estimare' ? `/cereri/${id}?zona=estimare` : `/cereri/${id}`, { scroll: false }); }} className={`-mb-px !rounded-none border-b-2 px-4 py-2.5 text-sm font-semibold ${zona === z ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{n}</button>)}</nav>}
+    {zona === 'estimare' && date.fisa ? <ModulEstimare key={date.fisa} comandaId={date.fisa} incorporat/> : <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-5">
-        <Card titlu="Ce cere clientul"><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{c.detalii}</p>{!!c.tipologii?.length && <div className="mt-4 flex flex-wrap gap-1.5">{c.tipologii.map(t => <Eticheta key={t}>{t}</Eticheta>)}</div>}</Card>
+        <Card titlu="Ce cere clientul"><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{c.detalii}</p>{!!c.tipologii?.length && <div className="mt-4 flex flex-wrap gap-1.5">{c.tipologii.map(t => <Eticheta key={t}>{t}</Eticheta>)}</div>}
+          {(deschisa || !!c.fisiere?.length) && <div className="mt-4"><p className="mb-1.5 text-xs font-semibold text-slate-700">Imagini și fișiere</p><Imagini lista={imaginiCerere(c)} ocupat={ocupat === 'fisiere'} onAdauga={deschisa ? async f => { setOcupat('fisiere'); setEroare(''); try { await trimiteFisiere(`cereri/${id}/fisiere`, f); await reincarca(); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(''); } } : undefined} onSterge={agent && deschisa ? k => { if (confirm('Ștergi fișierul din cerere?')) void fa('fisiere', `cereri/${id}/fisier-sterge`, { fisier: k }); } : undefined}/></div>}</Card>
         {date.randuri.map(r => { const alMeu = roluri.includes('admin') || roluri.includes(r.departament), responsabil = alMeu && (r.preluat_de === eu || roluri.some(x => ['admin', 'productie'].includes(x))), intrebari = date.mesaje.filter(m => m.departament === r.departament);
           return <Card key={r.id} titlu={DEPARTAMENTE[r.departament]} descriere={r.preluat_de ? `${om(r.preluat_de)} · preluată ${oraRo(r.preluat_la)}` : 'Așteaptă să fie preluată'} actiuni={<Eticheta ton={TON_DEP[r.stare]} punct>{STARI_DEPARTAMENT[r.stare]}</Eticheta>}>
             {intrebari.length > 0 && <ul className="mb-4 space-y-2">{intrebari.map(m => <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.tip === 'raspuns' ? 'ml-6 bg-indigo-50' : m.rezolvat ? 'bg-slate-50' : 'border border-orange-200 bg-orange-50'}`}><p className="whitespace-pre-wrap break-words">{m.text}</p><p className="mt-1 text-xs text-slate-500">{om(m.autor)} · {oraRo(m.created)}</p></li>)}</ul>}
@@ -63,10 +71,11 @@ export default function PaginaCerere() {
         <Card titlu="Date cerere"><dl className="space-y-3"><Date2 nume="Termen cerut">{c.deadline ? `${dataRo(c.deadline)} (${DEADLINE[c.deadline_tip].toLowerCase()})` : DEADLINE[c.deadline_tip]}</Date2><Date2 nume="Agent">{om(c.agent)}</Date2>{!!c.colaboratori?.length && <Date2 nume="Colegi">{c.colaboratori.map(om).join(', ')}</Date2>}<Date2 nume="Contact">{c.contact}</Date2><Date2 nume="Emisă">{oraRo(c.emisa_la)}</Date2><Date2 nume="Sursa">{SURSE[c.sursa]}{c.email_titluri && <span className="mt-0.5 block whitespace-pre-wrap font-normal text-slate-600">{c.email_titluri}</span>}</Date2><Date2 nume="Prețul">{SURSE_PRET[c.sursa_pret]}</Date2></dl></Card>
         {date.oferte.length > 0 && <Card titlu="Oferte" fara><ul className="divide-y divide-slate-100">{date.oferte.map(o => <li key={o.id}><Link prefetch={false} href={`/oferte/${o.id}`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-slate-50"><span className="min-w-0"><span className="block text-sm font-semibold">{o.numar}</span><span className="text-xs text-slate-500">{formatBani(o.total_net, o.moneda)} + TVA</span></span><Eticheta ton={TON_OF[o.stare]}>{STARI_OFERTA[o.stare]}</Eticheta></Link></li>)}</ul></Card>}
         {agent && c.stare === 'oferta_trimisa' && <Card titlu="Reamintire client"><Camp nume="Sună clientul în"><Intrare type="date" value={c.urmarire_la?.slice(0, 10) || ''} onChange={e => void fa('urmarire', `cereri/${id}/urmarire`, { data: e.target.value })}/></Camp></Card>}
+        <IstoricCurs cerere={id} comanda={date.fisa}/>
         <Istoric entitate="cerere" id={id}/>
         {agent && deschisa && <div className="flex flex-wrap gap-2">{!date.oferte.length && <Buton mic fel="discret" onClick={() => setDialog({ tip: 'direct' })}>Comandă fermă fără ofertă</Buton>}<Buton mic fel="discret" className="text-red-700" onClick={() => setDialog({ tip: 'inchide' })}>Închide cererea</Buton></div>}
       </div>
-    </div>
+    </div>}
     {dialog?.tip === 'pret' && <DialogPret departament={dialog.departament!} eroare={eroare} ocupat={!!ocupat} onInchide={() => setDialog(null)} onTrimite={corp => void fa('pret', `cereri/${id}/departament/completeaza`, { departament: dialog.departament, ...(corp as object) })}/>}
     {dialog && ['intreaba', 'raspunde', 'redeschide'].includes(dialog.tip) && <Dialog titlu={{ intreaba: 'Întreabă agentul', raspunde: 'Răspunde departamentului', redeschide: 'Cere recalcularea prețului' }[dialog.tip]!} descriere={dialog.tip === 'intreaba' ? 'Celelalte departamente își continuă lucrul.' : undefined} onInchide={() => setDialog(null)} actiuni={<><Buton onClick={() => setDialog(null)}>Renunță</Buton><Buton fel="principal" ocupat={!!ocupat} disabled={!text.trim()} onClick={() => void fa(dialog.tip, `cereri/${id}/departament/${dialog.tip}`, { departament: dialog.departament, text })}>Trimite</Buton></>}><Avertizare ton="red">{eroare}</Avertizare><Text autoFocus rows={5} aria-label="Mesaj" value={text} onChange={e => setText(e.target.value)}/></Dialog>}
     {dialog?.tip === 'inchide' && <Dialog titlu="Închide cererea" descriere="Cererea rămâne în istoric și poate fi redeschisă." onInchide={() => setDialog(null)} actiuni={<><Buton disabled={!text.trim()} ocupat={!!ocupat} onClick={() => void fa('inchide', `cereri/${id}/inchide`, { stare: 'anulata', motiv: text })}>Anulată de noi</Buton><Buton fel="pericol" disabled={!text.trim()} ocupat={!!ocupat} onClick={() => void fa('inchide', `cereri/${id}/inchide`, { stare: 'refuzata', motiv: text })}>Refuzată de client</Buton></>}><Avertizare ton="red">{eroare}</Avertizare><Camp nume="Motiv" obligatoriu><Text autoFocus value={text} onChange={e => setText(e.target.value)}/></Camp></Dialog>}

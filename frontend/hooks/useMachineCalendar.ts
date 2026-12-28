@@ -210,7 +210,7 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
   const searchOrders = useCallback(async (query: string): Promise<MachineOrder[]> => {
     if (query.trim().length < 2) return [];
     const result = await pb.collection("comenzi").getList(1, 30, {
-      filter: pb.filter('status != "anulata" && (titlu ?~ {:query} || client ?~ {:query} || ibee_id ?~ {:query})', { query: query.trim() }),
+      filter: pb.filter('status != "anulata" && status != "cerere" && (titlu ?~ {:query} || client ?~ {:query} || ibee_id ?~ {:query})', { query: query.trim() }),
       fields: "id,titlu,client,ibee_id,status", sort: "-updated", requestKey: null,
     });
     return result.items as unknown as MachineOrder[];

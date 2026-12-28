@@ -1,3 +1,4 @@
+import { adresaComanda } from './comercial';
 import type PocketBase from 'pocketbase';
 import { NAV_ITEMS, normalizeCustomization, type UiCustomization } from './uiCustomization';
 
@@ -31,10 +32,10 @@ export async function searchRecords(pb: PocketBase, query: string, access: Searc
   const jobs: { type: SearchKind; run: () => Promise<SearchResult[]> }[] = [];
   if (access.orders) jobs.push({ type: 'comanda', run: async () => {
     const response = await pb.collection('comenzi').getList(1, 15, {
-      ...options, filter: pb.filter('status != "anulata" && (client ?~ {:term} || titlu ?~ {:term} || ibee_id ?~ {:term} || numar ?~ {:term})', { term }),
-      sort: '-updated', fields: 'id,client,titlu,ibee_id,numar,status',
+      ...options, filter: pb.filter('status != "anulata" && (client ?~ {:term} || titlu ?~ {:term} || ibee_id ?~ {:term} || numar ?~ {:term} || cerere_ref.numar ?~ {:term})', { term }),
+      sort: '-updated', fields: 'id,client,titlu,ibee_id,numar,status,cerere_ref,expand.cerere_ref.numar', expand: 'cerere_ref',
     });
-    return response.items.map(row => ({ id: row.id, type: 'comanda', title: row.titlu || 'Fără titlu', subtitle: row.client || 'Fără client', number: String(row.ibee_id ?? '') || row.numar || '', status: row.status || '', url: `/comenzi/${encodeURIComponent(row.id)}` }));
+    return response.items.map(row => ({ id: row.id, type: 'comanda', title: row.titlu || 'Fără titlu', subtitle: row.client || 'Fără client', number: String(row.ibee_id ?? '') || row.numar || row.expand?.cerere_ref?.numar || '', status: row.status || '', url: adresaComanda(row as unknown as { id: string }) }));
   } });
   if (access.clients) jobs.push({ type: 'client', run: async () => {
     const response = await pb.collection('clienti').getList(1, 10, { ...options, filter: pb.filter('nume ?~ {:term}', { term }), sort: 'nume', fields: 'id,nume' });

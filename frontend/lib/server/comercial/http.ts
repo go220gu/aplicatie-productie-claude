@@ -18,14 +18,14 @@ export function creeazaRute(acces: Pick<typeof workflowServerAccess, 'authentica
       const actor: Actor = { id: u.id, nume: String(u.nume_complet || u.name || u.login_name || 'Coleg'), roluri: [...new Set([...lista(u.roluri).map(String), ...delegari.map(d => String(d.rol))])], pb: db };
       const cereri = new Cereri(db, actor), comenzi = new Comenzi(db, actor), [zona, id, actiune, id2] = cale;
       if (request.method === 'GET') { if (zona === 'comenzi' && actiune === 'postcalcul') return raspuns(await comenzi.postcalcul(id)); throw eroare('Adresă necunoscută.', 404); }
-      let i: Record<string, unknown>, fisier: File | null = null;
-      if ((request.headers.get('content-type') || '').startsWith('multipart/form-data')) { const f = await request.formData(); i = Object.fromEntries([...f].filter(([, v]) => typeof v === 'string')); const x = f.get('fisier'); if (x instanceof File && x.size) { if (x.size > 50 * 1048576) throw eroare('Fișierul depășește 50 MB. Salvează-l pe server și scrie calea lui.', 413); fisier = x; } }
+      let i: Record<string, unknown>, fisier: File | null = null, fisiere: File[] = [];
+      if ((request.headers.get('content-type') || '').startsWith('multipart/form-data')) { const f = await request.formData(); i = Object.fromEntries([...f].filter(([, v]) => typeof v === 'string')); const x = f.get('fisier'); if (x instanceof File && x.size) { if (x.size > 50 * 1048576) throw eroare('Fișierul depășește 50 MB. Salvează-l pe server și scrie calea lui.', 413); fisier = x; } fisiere = f.getAll('fisiere').filter((y): y is File => y instanceof File && y.size > 0); if (fisiere.some(y => y.size > 50 * 1048576)) throw eroare('Un fișier depășește 50 MB.', 413); }
       else { const t = await request.text(); if (t.length > 2e6) throw eroare('Cererea este prea mare.', 413); try { i = t ? JSON.parse(t) : {}; } catch { throw eroare('Cerere invalidă.'); } if (!i || typeof i !== 'object' || Array.isArray(i)) throw eroare('Cerere invalidă.'); }
       if (zona === 'cereri' || zona === 'oferte') { const s = (await db.collection('app_settings').getList(1, 1, { fields: 'module' })).items[0]; if (!moduleActive(s?.module).has('cereri')) throw eroare('Modulul Cereri și oferte este oprit.', 403); }
       if (zona === 'cereri') {
         if (!id) return raspuns(await cereri.creeaza(i));
         if (actiune === 'departament') return raspuns(await cereri.departament(id, id2, i));
-        const f: Record<string, () => Promise<unknown>> = { modifica: () => cereri.modifica(id, i), mesaj: () => cereri.mesaj(id, i), inchide: () => cereri.inchide(id, i), redeschide: () => cereri.redeschide(id), urmarire: () => cereri.urmarire(id, i), oferta: () => cereri.ofertaNoua(id), comanda: () => cereri.comanda(id, i) };
+        const f: Record<string, () => Promise<unknown>> = { modifica: () => cereri.modifica(id, i), mesaj: () => cereri.mesaj(id, i), inchide: () => cereri.inchide(id, i), redeschide: () => cereri.redeschide(id), urmarire: () => cereri.urmarire(id, i), fisiere: () => cereri.fisiere(id, fisiere), 'fisier-sterge': () => cereri.stergeFisier(id, i), oferta: () => cereri.ofertaNoua(id), comanda: () => cereri.comanda(id, i) };
         if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]());
       }
       if (zona === 'oferte') { const f: Record<string, () => Promise<unknown>> = { salveaza: () => cereri.salveazaOferta(id, i), trimite: () => cereri.trimiteOferta(id, i), raspuns: () => cereri.raspunsClient(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }

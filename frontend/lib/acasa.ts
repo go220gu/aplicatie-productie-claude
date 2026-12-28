@@ -30,9 +30,9 @@ export function preferinteAcasa(v: unknown): PreferinteAcasa {
 }
 export const inOrdine = <T extends string>(ids: readonly T[], ordine: readonly string[]): T[] => ids.map((id, i) => [id, ordine.indexOf(id), i] as const).sort((a, b) => (a[1] < 0 ? 99 : a[1]) - (b[1] < 0 ? 99 : b[1]) || a[2] - b[2]).map(x => x[0]);
 
-export type ComandaBani = { id: string; client: string; client_ref?: string; status: string; valoare_totala?: number; moneda_valoare_totala?: string; curs_la_data_comenzii?: number; created: string; livrata_la?: string; agent_vanzari_ref?: string };
+export type ComandaBani = { id: string; client: string; client_ref?: string; status: string; valoare_totala?: number; moneda_valoare_totala?: string; curs_la_data_comenzii?: number; created: string; livrata_la?: string; agent_vanzari_ref?: string; cerere_ref?: string; data_start?: string };
 /** Livrată = momentul în care se facturează; fermă = momentul în care clientul a comandat. */
-export const dataMasurata = (c: ComandaBani, masura: Target['masura']) => (masura === 'livrate' ? c.livrata_la || '' : c.created).replace(' ', 'T');
+export const dataMasurata = (c: ComandaBani, masura: Target['masura']) => (masura === 'livrate' ? c.livrata_la || '' : c.cerere_ref && c.data_start || c.created).replace(' ', 'T');
 export function sumaIn(c: ComandaBani, moneda: Moneda, curs: number): number | null {
   const v = Number(c.valoare_totala) || 0; if (!v) return 0;
   try { return converteste(v, c.moneda_valoare_totala || 'EUR', moneda, Number(c.curs_la_data_comenzii) || curs); } catch { return null; }

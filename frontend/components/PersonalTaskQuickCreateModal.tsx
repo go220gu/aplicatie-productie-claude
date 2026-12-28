@@ -143,7 +143,7 @@ export default function PersonalTaskQuickCreateModal() {
     try {
       const escaped = sanitizeFilterTerm(t);
       const res = await pb.collection("comenzi").getList<OrderPreview>(1, 10, {
-        filter: `status != "anulata" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
+        filter: `status != "anulata" && status != "cerere" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
         sort: "-updated",
         fields: "id,titlu,client,ibee_id,numar",
         requestKey: null,

@@ -35,14 +35,12 @@ export async function trimite(batch: Batch) {
     console.error('[comercial]', t.slice(0, 1500)); throw e;
   }
 }
-/** Creează un document cu număr consecutiv pe an; indexul unic elimină dublurile. */
-export async function cuNumar<T>(db: PocketBase, colectie: string, prefix: string, f: (numar: string) => Promise<T>): Promise<T> {
-  return peRand(`numar:${colectie}`, async () => {
-    const baza = `${prefix}-${new Date().getFullYear()}-`;
-    const { items } = await db.collection(colectie).getList(1, 1, { filter: db.filter('numar ~ {:p}', { p: `${baza}%` }), sort: '-numar', fields: 'numar', requestKey: null });
-    const n = Number(String(items[0]?.numar || '').slice(baza.length)) || 0;
-    return f(`${baza}${String(n + 1).padStart(4, '0')}`);
-  });
+/** Rezervă numărul din seria firmei înainte de salvare; formularul deschis își trimite cheia și primește exact numărul pe care l-a afișat. */
+export async function cuNumar<T>(db: PocketBase, tip: 'comenzi' | 'cereri', actor: Actor, cheieFormular: unknown, f: (numar: string) => Promise<T>): Promise<T> {
+  const dinFormular = typeof cheieFormular === 'string' && /^[\w-]{8,60}$/.test(cheieFormular), cheie = dinFormular ? cheieFormular as string : `server-${idNou()}`;
+  const serie = (actiune: string) => db.send<{ numar: string }>(`/api/craftelis/serii/${tip}/${actiune}`, { method: 'POST', body: { cheie, user: actor.id }, requestKey: null });
+  const { numar } = await serie('rezerva');
+  try { return await f(numar); } catch (e) { if (!dinFormular) await serie('renunta').catch(() => {}); throw e; }
 }
 export function jurnal(batch: Batch, actor: Actor, entitate: string, id: string, actiune: string, descriere: string, date: Record<string, unknown> = {}) {
   batch.collection('jurnal').create({ entitate, entitate_id: id, actiune, descriere: descriere.slice(0, 2000), actor: actor.id, actor_nume: actor.nume, date });

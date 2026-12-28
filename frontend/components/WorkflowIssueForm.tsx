@@ -38,7 +38,7 @@ export default function WorkflowIssueForm({ users, defaultOrder, onClose, onCrea
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setSearching(true); setSearchError('');
-      void pb.collection('comenzi').getList<Order>(1, 30, { filter: pb.filter('titlu ~ {:q} || client ~ {:q} || ibee_id ~ {:q}', { q: orderQuery.trim() }), fields: 'id,client,titlu,ibee_id,numar', sort: `${sort.desc ? '-' : ''}${sort.field},id`, signal: controller.signal, requestKey: null, skipTotal: true }).then(result => { if (!controller.signal.aborted) setOrders(result.items); }).catch(() => { if (!controller.signal.aborted) setSearchError('Căutarea comenzilor nu a reușit.'); }).finally(() => { if (!controller.signal.aborted) setSearching(false); });
+      void pb.collection('comenzi').getList<Order>(1, 30, { filter: pb.filter('status != "cerere" && (titlu ~ {:q} || client ~ {:q} || ibee_id ~ {:q} || numar ~ {:q})', { q: orderQuery.trim() }), fields: 'id,client,titlu,ibee_id,numar', sort: `${sort.desc ? '-' : ''}${sort.field},id`, signal: controller.signal, requestKey: null, skipTotal: true }).then(result => { if (!controller.signal.aborted) setOrders(result.items); }).catch(() => { if (!controller.signal.aborted) setSearchError('Căutarea comenzilor nu a reușit.'); }).finally(() => { if (!controller.signal.aborted) setSearching(false); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [orderQuery, sort]);

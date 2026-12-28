@@ -42,6 +42,8 @@ migrate((app) => {
   // Cererile deschise primesc fișa de estimare, din care va deveni comanda.
   for (const c of app.findRecordsByFilter('cereri', 'stare != "acceptata" && stare != "refuzata" && stare != "anulata"', '', 0, 0)) {
     if (app.countRecords('comenzi', $dbx.hashExp({ cerere_ref: c.id })) > 0) continue;
-    const r = new Record(comenzi); r.load({ titlu: c.getString('titlu'), client: c.getString('client'), client_ref: c.getString('client_ref'), descriere: c.getString('detalii'), status: 'cerere', prioritate: 'normala', este_ferma: false, cerere_ref: c.id, tip_deadline: 'tbd', tags_utilaje: [], tags_persoane: [], planificare_resurse: {}, elemente_oferta: [], status_flux: {} }); app.save(r);
+    const r = new Record(comenzi); r.load({ titlu: c.getString('titlu'), client: c.getString('client'), client_ref: c.getString('client_ref'), descriere: c.getString('detalii'), status: 'cerere', prioritate: 'normala', este_ferma: false, cerere_ref: c.id, tip_deadline: 'tbd', tags_utilaje: [], tags_persoane: [], planificare_resurse: {}, elemente_oferta: [], status_flux: {} });
+    try { r.set('agent_vanzari_ref', app.findFirstRecordByFilter('agenti_vanzari', 'user_account = {:u}', { u: c.getString('agent') }).id); } catch (_) { /* agentul nu are fișă încă */ }
+    app.save(r);
   }
 }, (app) => { throw new Error('Pentru revenire folosește copia de siguranță făcută înainte de actualizare.'); });

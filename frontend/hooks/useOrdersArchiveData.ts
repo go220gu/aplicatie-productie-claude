@@ -58,7 +58,7 @@ export function useOrdersArchiveData({ready,views,activeViewId,statuses,user,pag
       try{
         if(serverMode){
           const filter=orderHistoryFilter(view,statuses,{includeArchive,archiveReady:!!archiveReady,search:historySearch,deep,user:user||undefined});
-          const result=await pb.collection('comenzi').getList<ListOrder>(historyPage,50,{filter,sort:historySort,expand:'agent_vanzari_ref,tags_utilaje,tags_persoane',signal:abort.signal,requestKey:null});
+          const result=await pb.collection('comenzi').getList<ListOrder>(historyPage,50,{filter,sort:historySort,expand:'cerere_ref,agent_vanzari_ref,tags_utilaje,tags_persoane',signal:abort.signal,requestKey:null});
           if(abort.signal.aborted||pb.authStore.record?.id!==userId)return;
           setTotals({totalItems:result.totalItems,totalPages:result.totalPages});
           if(historyPage>Math.max(1,result.totalPages)){setPage(Math.max(1,result.totalPages));return;}

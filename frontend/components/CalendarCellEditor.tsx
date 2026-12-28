@@ -168,7 +168,7 @@ export default function CalendarCellEditor({
       try {
         const esc = escapePbFilter(term);
         const res = await pb.collection("comenzi").getList<OrderHit>(1, 12, {
-          filter: `status != "anulata" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}")`,
+          filter: `status != "anulata" && status != "cerere" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}")`,
           sort: "-updated",
           fields: "id,client,titlu,ibee_id,numar",
           requestKey: null,

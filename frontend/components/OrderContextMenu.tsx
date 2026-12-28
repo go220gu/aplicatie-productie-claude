@@ -238,7 +238,7 @@ export default function OrderContextMenu({ orderId, machineKey, x, y, onClose, o
     useEffect(() => {
         async function fetchDeliveries() {
             try {
-                const records = await pb.collection('comenzi').getFullList<Pick<ListOrder, 'client' | 'titlu' | 'termen_limita'>>({ filter: 'termen_limita != "" && status != "livrat" && status != "anulata"', fields: 'termen_limita,client,titlu' });
+                const records = await pb.collection('comenzi').getFullList<Pick<ListOrder, 'client' | 'titlu' | 'termen_limita'>>({ filter: 'termen_limita != "" && status != "livrat" && status != "anulata" && status != "cerere"', fields: 'termen_limita,client,titlu' });
                 const map: Record<string, DeliveryPreview[]> = {};
                 records.forEach(rec => { 
                     const dateKey = new Date(rec.termen_limita).toISOString().split('T')[0]; 

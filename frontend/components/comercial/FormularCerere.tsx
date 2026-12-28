@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Send } from 'lucide-react';
 import pb from '@/lib/pocketbase';
-import { DEADLINE, DEPARTAMENTE, SURSE, SURSE_PRET, TIPOLOGII, type Departament } from '@/lib/comercial';
+import { DEADLINE, DEPARTAMENTE, SURSE, SURSE_PRET, type Departament } from '@/lib/comercial';
+import Imagini, { useImaginiLocale } from './Imagini';
+import Tipologii from './Tipologii';
 import { mesajEroare } from '@/lib/apel';
 import { Alegere, Avertizare, Buton, Camp, Card, Intrare, Optiuni, Text } from '@/components/ui/Baza';
 
@@ -11,8 +13,8 @@ export const CERERE_GOALA: DateCerere = { titlu: '', client: '', client_ref: '',
 const EXPLICATII = { vanzari: 'Știi prețul și faci oferta fără alte departamente.', istoric: 'Pornești de la o lucrare asemănătoare.', cotatie: 'Fiecare departament ales preia separat și răspunde cu prețul lui.' };
 type Client = { id: string; nume: string; persoana_contact?: string; telefon?: string };
 type Om = { id: string; nume_complet?: string; name?: string; roluri?: string[]; dezactivat?: boolean };
-export default function FormularCerere({ initial = CERERE_GOALA, eticheta, onTrimite, onRenunta }: { initial?: DateCerere; eticheta: string; onTrimite: (d: DateCerere) => Promise<void>; onRenunta: () => void }) {
-  const [d, setD] = useState(initial), [clienti, setClienti] = useState<Client[]>([]), [colegi, setColegi] = useState<Om[]>([]), [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(false), [cauta, setCauta] = useState(false);
+export default function FormularCerere({ initial = CERERE_GOALA, eticheta, onTrimite, onRenunta, cuImagini = false }: { initial?: DateCerere; eticheta: string; cuImagini?: boolean; onTrimite: (d: DateCerere, fisiere: File[]) => Promise<void>; onRenunta: () => void }) {
+  const [d, setD] = useState(initial), [clienti, setClienti] = useState<Client[]>([]), [colegi, setColegi] = useState<Om[]>([]), [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(false), [cauta, setCauta] = useState(false), [fisiere, setFisiere] = useState<File[]>([]), imagini = useImaginiLocale(fisiere);
   const pune = (x: Partial<DateCerere>) => setD(v => ({ ...v, ...x }));
   useEffect(() => { void Promise.all([
     pb.collection('clienti').getFullList<Client>({ sort: 'nume', fields: 'id,nume,persoana_contact,telefon', requestKey: null }).then(setClienti).catch(() => {}),
@@ -21,7 +23,7 @@ export default function FormularCerere({ initial = CERERE_GOALA, eticheta, onTri
   const simplu = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const gasiti = useMemo(() => d.client.trim() ? clienti.filter(c => simplu(c.nume).includes(simplu(d.client.trim()))).slice(0, 6) : clienti.slice(0, 6), [clienti, d.client]);
   const lipsa = [!d.tipologii.length && 'tipologia', !d.client.trim() && 'clientul', !d.titlu.trim() && 'denumirea', d.sursa === 'email' && !d.email_titluri.trim() && 'titlul e-mailului', d.deadline_tip === 'fix' && !d.deadline && 'data termenului', !d.detalii.trim() && 'detaliile', d.sursa_pret === 'cotatie' && !d.departamente.length && 'departamentele'].filter(Boolean) as string[];
-  const trimite = async () => { if (lipsa.length) return setEroare(`Mai completează: ${lipsa.join(', ')}.`); setOcupat(true); setEroare(''); try { await onTrimite(d); } catch (e) { setEroare(mesajEroare(e)); setOcupat(false); } };
+  const trimite = async () => { if (lipsa.length) return setEroare(`Mai completează: ${lipsa.join(', ')}.`); setOcupat(true); setEroare(''); try { await onTrimite(d, fisiere); } catch (e) { setEroare(mesajEroare(e)); setOcupat(false); } };
   const comuta = (lista: string[], v: string) => lista.includes(v) ? lista.filter(x => x !== v) : [...lista, v];
   return <form className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]" onSubmit={e => { e.preventDefault(); void trimite(); }}>
     <div className="min-w-0 space-y-5">
@@ -30,10 +32,11 @@ export default function FormularCerere({ initial = CERERE_GOALA, eticheta, onTri
           {cauta && gasiti.length > 0 && !d.client_ref && <ul className="absolute left-0 right-0 top-[4.4rem] z-20 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">{gasiti.map(c => <li key={c.id}><button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { pune({ client: c.nume, client_ref: c.id, client_nou: false, contact: d.contact || [c.persoana_contact, c.telefon].filter(Boolean).join(' · ') }); setCauta(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-indigo-50">{c.nume}</button></li>)}</ul>}</div>
         <Camp nume="Persoană de contact"><Intrare value={d.contact} maxLength={200} onChange={e => pune({ contact: e.target.value })}/></Camp>
         <Camp nume="Denumirea lucrării" obligatoriu className="sm:col-span-2"><Intrare value={d.titlu} maxLength={200} placeholder="ex. Casetă luminoasă fațadă magazin" onChange={e => pune({ titlu: e.target.value })}/></Camp>
-        <fieldset className="sm:col-span-2"><legend className="mb-1.5 text-xs font-semibold text-slate-700">Tipologie<span className="text-red-600"> *</span> <span className="font-normal text-slate-500">· poți alege mai multe</span></legend><div className="flex flex-wrap gap-1.5">{[...TIPOLOGII, ...d.tipologii.filter(t => !TIPOLOGII.includes(t))].map(t => { const ales = d.tipologii.includes(t); return <button key={t} type="button" aria-pressed={ales} onClick={() => pune({ tipologii: comuta(d.tipologii, t) })} className={`inline-flex items-center gap-1 border px-2.5 py-1.5 text-xs ${ales ? 'border-indigo-600 bg-indigo-50 font-semibold text-indigo-700' : 'border-slate-300 text-slate-600 hover:border-slate-400'}`}>{ales && <Check size={12}/>}{t}</button>; })}</div></fieldset>
+        <div className="sm:col-span-2"><p className="mb-1.5 text-xs font-semibold text-slate-700">Tipologie<span className="text-red-600" aria-hidden="true"> *</span></p><Tipologii alese={d.tipologii} onSchimba={tipologii => pune({ tipologii })}/></div>
       </div></Card>
       <Card titlu="Ce cere clientul"><div className="space-y-4">
         <Camp nume="Detalii" obligatoriu ajutor="Dimensiuni, materiale, cantități, montaj, tot ce îi trebuie celui care calculează."><Text rows={7} value={d.detalii} maxLength={20000} onChange={e => pune({ detalii: e.target.value })}/></Camp>
+        {cuImagini && <div><p className="mb-1.5 text-xs font-semibold text-slate-700">Imagini și fișiere</p><Imagini lista={imagini} onAdauga={f => setFisiere(v => [...v, ...f])} onSterge={k => setFisiere(v => v.filter((_, i) => String(i) !== k))}/></div>}
         <div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]"><Camp nume="Cum a venit"><Alegere value={d.sursa} onChange={e => pune({ sursa: e.target.value as DateCerere['sursa'] })}>{Object.entries(SURSE).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Alegere></Camp>
           <Camp nume="Titlul e-mailului" obligatoriu={d.sursa === 'email'} ajutor="Copiază titlul exact, ca să găsiți conversația. Unul pe rând."><Text rows={2} value={d.email_titluri} onChange={e => pune({ email_titluri: e.target.value })}/></Camp></div>
       </div></Card>

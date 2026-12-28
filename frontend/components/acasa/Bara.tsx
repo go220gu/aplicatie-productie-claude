@@ -25,7 +25,7 @@ export default function Bara() {
     </div>
     {creeaza && <div className="flex flex-wrap items-center gap-2">
       {relevee ? <ButonLink icon={Ruler} href="/relevee?nou=1">Releveu nou</ButonLink> : isAdmin && <Buton icon={Ruler} onClick={() => setMod('relevee')}>Releveu nou</Buton>}
-      {can('fise_comanda') === 'edit' && <ButonLink icon={ClipboardPlus} href="/comenzi/nou">Comandă nouă</ButonLink>}
+      {can('fise_comanda') === 'edit' && <ButonLink icon={ClipboardPlus} href="/comenzi/noua">Comandă nouă</ButonLink>}
       {can('cereri') !== 'none' && <ButonLink fel="principal" icon={Plus} href="/cereri/nou">Cerere nouă</ButonLink>}</div>}
     {mod === 'pontaj' && (pontaj ? <Dialog titlu="Pontaj" onInchide={inchide}><Suspense fallback={<SeIncarca/>}><Ceas showTitle={false}/></Suspense></Dialog> : <Oprit nume="Pontaj" onInchide={inchide}/>)}
     {mod === 'relevee' && <Oprit nume="Relevee" onInchide={inchide}/>}

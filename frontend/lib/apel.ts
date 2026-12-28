@@ -10,4 +10,5 @@ export async function apel<T = Record<string, unknown>>(cale: string, corp?: unk
   return date as T;
 }
 export const comercial = <T = Record<string, unknown>>(cale: string, corp: unknown = {}) => apel<T>(`/api/comercial/${cale}`, corp);
+export const trimiteFisiere = (cale: string, fisiere: File[]) => { const f = new FormData(); for (const x of fisiere) f.append('fisiere', x, x.name); return comercial(cale, f); };
 export const mesajEroare = (e: unknown) => e instanceof Error && e.message ? e.message : 'Operația nu a reușit.';

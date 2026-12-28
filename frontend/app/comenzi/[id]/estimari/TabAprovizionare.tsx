@@ -499,10 +499,9 @@ const MultiSelectDropdown = ({ options, selectedIds, onChange, label }: { option
     );
 };
 
-export default function TabAprovizionare() {
+export default function TabAprovizionare({ comandaId }: { comandaId: string }) {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
-    const [comandaId, setComandaId] = useState<string>("");
     const [orderTitlu, setOrderTitlu] = useState<string>("");
     const [orderClient, setOrderClient] = useState<string>("");
 
@@ -528,12 +527,9 @@ export default function TabAprovizionare() {
     const lastPersistedFpRef = useRef<string>('');
 
     useEffect(() => {
-        const urlParts = window.location.pathname.split('/');
-        const cid = urlParts[2];
-        setComandaId(cid);
-        void loadOrderData(cid);
+        void loadOrderData(comandaId);
         loadFurnizoriOptions().then(setOptionsFurnizori);
-    }, []);
+    }, [comandaId]);
 
     const refetchMateriale = async () => {
         try {

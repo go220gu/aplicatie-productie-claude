@@ -4,6 +4,7 @@ import { anunta, are, cat, cere, COMERCIAL, cuNumar, data, eroare, idNou, idVali
 
 type Intrare = Record<string, unknown>;
 const INCHISE = ['acceptata', 'refuzata', 'anulata'];
+const numarOferta = (n: string) => /^C-/.test(n) ? n.replace(/^C/, 'O') : `O-${n}`;
 const link = (id: string) => `/cereri/${id}`;
 
 export class Cereri {
@@ -35,16 +36,32 @@ export class Cereri {
   async creeaza(i: Intrare) {
     if (!are(this.actor, ...COMERCIAL)) throw eroare('Cererile se deschid de vânzări sau de directorul de producție.', 403);
     const { campuri, departamente } = await this.validare(i), id = idNou();
-    await cuNumar(this.db, 'cereri', 'C', async numar => {
+    await cuNumar(this.db, 'cereri', this.actor, i.serie_cheie, async numar => {
       const b = this.db.createBatch();
       if (!campuri.client_ref && i.client_nou === true) { const c = idNou(); b.collection('clienti').create({ id: c, nume: campuri.client }); campuri.client_ref = c; }
       b.collection('cereri').create({ id, numar, ...campuri, stare: departamente.length ? 'lansata' : 'preluata', agent: this.actor.id, emisa_la: new Date().toISOString(), revizie: 1 });
       for (const departament of departamente) b.collection('cereri_departamente').create({ cerere: id, departament, stare: 'nou', revizie: 1 });
+      await this.fisa(b, { id, ...campuri, agent: this.actor.id } as unknown as Rand, true);
       jurnal(b, this.actor, 'cerere', id, 'creata', `Cerere ${numar} · ${campuri.client} · ${campuri.titlu}`);
       if (departamente.length) anunta(b, this.actor, await persoaneCuRol(this.db, ...departamente), `Cerere nouă ${numar}: ${campuri.titlu} (${campuri.client})`, link(id));
       await trimite(b);
     });
     return { id };
+  }
+  private async agentul(b: ReturnType<PocketBase['createBatch']>, user: unknown): Promise<string | null> {
+    if (!idValid(user)) return null; const a = (await this.db.collection('agenti_vanzari').getList(1, 1, { filter: this.db.filter('user_account={:u}', { u: user }), requestKey: null })).items[0]; if (a) return a.id;
+    const u = await this.db.collection('users').getOne(user, { requestKey: null }).catch(() => null); if (!u) return null;
+    const id = idNou(); b.collection('agenti_vanzari').create({ id, nume: u.nume_complet || u.name || u.login_name, activ: true, user_account: u.id }); return id;
+  }
+  /** Fișa de lucru a cererii: aici se fac estimarea și materialele. La acceptare, același rând devine comanda, cu tot ce s-a calculat pe el. */
+  private async fisaCererii(cerere: string) { return (await this.db.collection('comenzi').getList<Rand>(1, 1, { filter: this.db.filter('cerere_ref={:cerere}', { cerere }), requestKey: null })).items[0] || null; }
+  private async fisa(b: ReturnType<PocketBase['createBatch']>, c: Rand, noua = false) {
+    const comun = { titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, descriere: c.detalii }, f = noua ? null : await this.fisaCererii(c.id);
+    if (f) { if (['cerere', 'anulata'].includes(String(f.status)) && !c.comanda) b.collection('comenzi').update(f.id, { ...comun, status: INCHISE.includes(String(c.stare)) ? 'anulata' : 'cerere' }); return; }
+    const id = idNou(), articol = idNou(), agent = await this.agentul(b, c.agent), s = await setari(this.db);
+    b.collection('comenzi').create({ id, ...comun, status: 'cerere', prioritate: 'normala', este_ferma: false, cerere_ref: c.id, agent_vanzari_ref: agent, tip_deadline: 'tbd', curs_la_data_comenzii: s.curs || 0, tags_utilaje: [], tags_persoane: [], planificare_resurse: {}, elemente_oferta: [], status_flux: {} });
+    b.collection('estimari_articole').create({ id: articol, comanda_id: id, nume: c.titlu, tiraj: 1 });
+    b.collection('estimari').create({ comanda_id: id, articol_id: articol, nume_varianta: 'Standard', selectata: true, json_materiale: [], descriere_tehnica: '', setari_financiare: { curs: s.curs || 0, marja: 30, tiraj: 1 } });
   }
   async modifica(id: unknown, i: Intrare) {
     const c = await this.cerere(id); this.poateComercial(c); this.deschisa(c);
@@ -54,6 +71,7 @@ export class Cereri {
     const noi = departamente.filter(d => !existente.some(r => r.departament === d));
     for (const departament of noi) { b.collection('cereri_departamente').create({ cerere: c.id, departament, stare: 'nou', revizie: 1 }); randuri.push({ departament, stare: 'nou' }); }
     b.collection('cereri').update(c.id, { ...campuri, stare: stareDinDepartamente(randuri, String(c.stare) as StareCerere), revizie: cat(i.revizie, 'Revizia') + 1 });
+    await this.fisa(b, { ...c, ...campuri } as Rand);
     jurnal(b, this.actor, 'cerere', c.id, 'modificata', 'Datele cererii au fost actualizate');
     if (noi.length) anunta(b, this.actor, await persoaneCuRol(this.db, ...noi), `Cerere nouă ${c.numar}: ${campuri.titlu} (${campuri.client})`, link(c.id));
     const inLucru = existente.filter(r => r.stare !== 'nou').map(r => r.preluat_de as string);
@@ -109,15 +127,25 @@ export class Cereri {
     const b = this.db.createBatch(); b.collection('cereri_mesaje').create({ cerere: c.id, autor: this.actor.id, tip: 'comentariu', text: t, rezolvat: true });
     anunta(b, this.actor, [...this.echipa(c), ...(await this.departamente(c.id)).map(r => r.preluat_de as string)], `${c.numar} · ${this.actor.nume}: ${t}`, link(c.id)); await trimite(b); return { ok: true };
   }
+  /** Imaginile le poate adăuga oricine lucrează la cerere; de șters, numai agentul sau directorul de producție. */
+  async fisiere(id: unknown, fisiere: File[]) {
+    const c = await this.cerere(id); this.deschisa(c); if (!fisiere.length) throw eroare('Alege cel puțin un fișier.'); if (lista(c.fisiere).length + fisiere.length > 20) throw eroare('O cerere poate avea cel mult 20 de fișiere.', 409);
+    await this.db.collection('cereri').update(c.id, { 'fisiere+': fisiere, revizie: Number(c.revizie) + 1 }, { requestKey: null });
+    const b = this.db.createBatch(); jurnal(b, this.actor, 'cerere', c.id, 'fisiere', `Adăugat: ${fisiere.map(f => f.name).join(', ')}`); await trimite(b); return { ok: true };
+  }
+  async stergeFisier(id: unknown, i: Intrare) {
+    const c = await this.cerere(id); this.poateComercial(c); this.deschisa(c); const nume = String(i.fisier); if (!lista(c.fisiere).includes(nume)) throw eroare('Fișierul nu mai există.', 404);
+    const b = this.db.createBatch(); b.collection('cereri').update(c.id, { 'fisiere-': nume, revizie: Number(c.revizie) + 1 }); jurnal(b, this.actor, 'cerere', c.id, 'fisiere', `Șters: ${nume}`); await trimite(b); return { ok: true };
+  }
   async inchide(id: unknown, i: Intrare) {
     const c = await this.cerere(id); this.poateComercial(c); this.deschisa(c); const stare = i.stare === 'refuzata' ? 'refuzata' : 'anulata', motiv = text(i.motiv, 1000); if (!motiv) throw eroare('Scrie motivul.');
-    const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv, urmarire_la: null, revizie: Number(c.revizie) + 1 }); jurnal(b, this.actor, 'cerere', c.id, stare, `${STARI_CERERE[stare].nume}: ${motiv}`);
+    const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv, urmarire_la: null, revizie: Number(c.revizie) + 1 }); await this.fisa(b, { ...c, stare } as Rand); jurnal(b, this.actor, 'cerere', c.id, stare, `${STARI_CERERE[stare].nume}: ${motiv}`);
     anunta(b, this.actor, (await this.departamente(c.id)).map(r => r.preluat_de as string), `${c.numar} · ${STARI_CERERE[stare].nume.toLowerCase()}`, link(c.id)); await trimite(b); return { ok: true };
   }
   async redeschide(id: unknown) {
     const c = await this.cerere(id); this.poateComercial(c); if (!['refuzata', 'anulata'].includes(String(c.stare)) && !(c.stare === 'acceptata' && !c.comanda)) throw eroare('Cererea nu este închisă.', 409);
     const r = await this.departamente(c.id), stare = r.length ? stareDinDepartamente(r.map(x => ({ departament: String(x.departament), stare: String(x.stare) })), 'lansata') : 'preluata';
-    const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv: '', revizie: Number(c.revizie) + 1 }); jurnal(b, this.actor, 'cerere', c.id, 'redeschisa', 'Cererea a fost redeschisă'); await trimite(b); return { ok: true };
+    const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv: '', revizie: Number(c.revizie) + 1 }); await this.fisa(b, { ...c, stare } as Rand); jurnal(b, this.actor, 'cerere', c.id, 'redeschisa', 'Cererea a fost redeschisă'); await trimite(b); return { ok: true };
   }
   async urmarire(id: unknown, i: Intrare) {
     const c = await this.cerere(id); this.poateComercial(c); const b = this.db.createBatch(); b.collection('cereri').update(c.id, { urmarire_la: i.data ? data(i.data) : null, revizie: Number(c.revizie) + 1 }); await trimite(b); return { ok: true };
@@ -143,7 +171,7 @@ export class Cereri {
         linii = [{ id: idNou(), nume: String(c.titlu), descriere: '', cantitate: 1, um: 'buc', pret: 0, cost: Math.round(cost * 100) / 100, bt: true }];
       }
       const cota = ultima ? Number(ultima.cota_tva) : s.tva, t = totaluriOferta(linii, cota), b = this.db.createBatch(), revizie = Number(ultima?.revizie || 0) + 1;
-      b.collection('oferte').create({ id: nou, cerere: c.id, numar: `${String(c.numar).replace(/^C/, 'O')}/${revizie}`, revizie, stare: 'ciorna', moneda, curs, curs_sursa: 'setari', cota_tva: cota, linii, total_net: t.net, total_tva: t.tva, total_brut: t.brut, cost_total: t.cost, conditii: ultima?.conditii || String((s.firma as { conditii?: string }).conditii || ''), autor: this.actor.id, versiune: 1 });
+      b.collection('oferte').create({ id: nou, cerere: c.id, numar: `${numarOferta(String(c.numar))}/${revizie}`, revizie, stare: 'ciorna', moneda, curs, curs_sursa: 'setari', cota_tva: cota, linii, total_net: t.net, total_tva: t.tva, total_brut: t.brut, cost_total: t.cost, conditii: ultima?.conditii || String((s.firma as { conditii?: string }).conditii || ''), autor: this.actor.id, versiune: 1 });
       jurnal(b, this.actor, 'cerere', c.id, 'oferta_ciorna', `Ofertă în pregătire, revizia ${revizie}`); await trimite(b); return { id: nou };
     });
   }
@@ -170,13 +198,13 @@ export class Cereri {
   async raspunsClient(id: unknown, i: Intrare) {
     const { o, c } = await this.oferta(id); this.deschisa(c); if (o.stare !== 'trimisa') throw eroare('Numai oferta trimisă poate primi răspunsul clientului.', 409);
     const linii = lista(o.linii) as LinieOferta[], b = this.db.createBatch(), rezultat = String(i.rezultat), motiv = text(i.motiv, 1000);
-    if (rezultat === 'refuzata') { if (!motiv) throw eroare('Scrie motivul refuzului.'); b.collection('oferte').update(o.id, { stare: 'refuzata', motiv }); b.collection('cereri').update(c.id, { stare: 'refuzata', motiv, urmarire_la: null, revizie: Number(c.revizie) + 1 }); jurnal(b, this.actor, 'cerere', c.id, 'refuzata', `Oferta ${o.numar} refuzată: ${motiv}`); await trimite(b); return { stare: 'refuzata' }; }
+    if (rezultat === 'refuzata') { if (!motiv) throw eroare('Scrie motivul refuzului.'); b.collection('oferte').update(o.id, { stare: 'refuzata', motiv }); b.collection('cereri').update(c.id, { stare: 'refuzata', motiv, urmarire_la: null, revizie: Number(c.revizie) + 1 }); await this.fisa(b, { ...c, stare: 'refuzata' } as Rand); jurnal(b, this.actor, 'cerere', c.id, 'refuzata', `Oferta ${o.numar} refuzată: ${motiv}`); await trimite(b); return { stare: 'refuzata' }; }
     if (rezultat === 'acceptata') { b.collection('oferte').update(o.id, { stare: 'acceptata', motiv }); b.collection('cereri').update(c.id, { urmarire_la: null, revizie: Number(c.revizie) + 1 }); jurnal(b, this.actor, 'cerere', c.id, 'oferta_acceptata', `Oferta ${o.numar} acceptată`); await trimite(b); return { stare: 'acceptata' }; }
     if (rezultat !== 'partial') throw eroare('Alege răspunsul clientului.');
     const alese = new Set(lista(i.linii).map(String)), pastrate = linii.filter(l => alese.has(l.id)); if (!pastrate.length || pastrate.length === linii.length) throw eroare('Bifează articolele acceptate de client.');
     const nou = idNou(), t = totaluriOferta(pastrate, Number(o.cota_tva)), revizie = Number(o.revizie) + 1;
     b.collection('oferte').update(o.id, { stare: 'acceptata_partial', motiv, linii: linii.map(l => ({ ...l, acceptata: alese.has(l.id) })) });
-    b.collection('oferte').create({ id: nou, cerere: c.id, numar: `${String(c.numar).replace(/^C/, 'O')}/${revizie}`, revizie, stare: 'ciorna', moneda: o.moneda, curs: o.curs, curs_sursa: o.curs_sursa, cota_tva: o.cota_tva, linii: pastrate, total_net: t.net, total_tva: t.tva, total_brut: t.brut, cost_total: t.cost, conditii: o.conditii, autor: this.actor.id, versiune: 1 });
+    b.collection('oferte').create({ id: nou, cerere: c.id, numar: `${numarOferta(String(c.numar))}/${revizie}`, revizie, stare: 'ciorna', moneda: o.moneda, curs: o.curs, curs_sursa: o.curs_sursa, cota_tva: o.cota_tva, linii: pastrate, total_net: t.net, total_tva: t.tva, total_brut: t.brut, cost_total: t.cost, conditii: o.conditii, autor: this.actor.id, versiune: 1 });
     jurnal(b, this.actor, 'cerere', c.id, 'oferta_partial', `Clientul a acceptat ${pastrate.length} din ${linii.length} articole. Revizia ${revizie} este pregătită.`); await trimite(b); return { stare: 'acceptata_partial', oferta: nou };
   }
   /** Comanda fermă se creează în aplicație; codul iBee se asociază ulterior, manual, dacă firma îl folosește. */
@@ -184,17 +212,18 @@ export class Cereri {
     const c = await this.cerere(id); this.poateComercial(c); if (idValid(c.comanda)) return { id: c.comanda as string }; this.deschisa(c);
     const oferte = await this.oferte(c.id), acceptata = oferte.find(o => o.stare === 'acceptata'), curenta = acceptata || (i.fara_acceptare === true ? oferte.find(o => ['trimisa', 'ciorna'].includes(String(o.stare))) : undefined);
     if (!curenta && i.fara_oferta !== true) throw eroare('Marchează întâi oferta ca acceptată sau confirmă că lucrezi fără ofertă.', 422);
-    const s = await setari(this.db), linii = curenta ? lista(curenta.linii) as LinieOferta[] : [], nou = idNou(), agenti = await this.db.collection('agenti_vanzari').getFullList({ requestKey: null }), existent = agenti.find(a => a.user_account === c.agent), agentUser = existent || !idValid(c.agent) ? null : await this.db.collection('users').getOne(c.agent, { requestKey: null }).catch(() => null), agent = existent || (agentUser ? { id: idNou(), nou: true } : null);
-    const numarNou = await cuNumar(this.db, 'comenzi', 'CMD', async numar => {
-      const b = this.db.createBatch(); if (agentUser && agent) b.collection('agenti_vanzari').create({ id: agent.id, nume: agentUser.nume_complet || agentUser.name || agentUser.login_name, activ: true, user_account: agentUser.id });
+    const s = await setari(this.db), linii = curenta ? lista(curenta.linii) as LinieOferta[] : [], fisa = await this.fisaCererii(c.id), nou = fisa?.id || idNou();
+    const numarNou = await cuNumar(this.db, 'comenzi', this.actor, i.serie_cheie, async numar => {
+      const b = this.db.createBatch(), agent = await this.agentul(b, c.agent);
       const faraTermen = ['tbd', 'asap'].includes(String(c.deadline_tip));
-      b.collection('comenzi').create({
-        id: nou, numar, titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, agent_vanzari_ref: agent?.id || null, descriere: c.detalii,
+      const campuri = {
+        numar, titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, agent_vanzari_ref: agent, descriere: c.detalii,
         status: 'noua', prioritate: c.deadline_tip === 'asap' ? 'urgenta' : 'normala', este_ferma: true, data_start: new Date().toISOString(), termen_limita: null, tip_deadline: 'tbd', termen_solicitat: faraTermen ? null : c.deadline || null, termen_solicitat_motiv: c.deadline ? `Termen cerut de client (${DEADLINE[String(c.deadline_tip) as keyof typeof DEADLINE]?.toLowerCase()})` : '',
         valoare_totala: curenta ? curenta.total_net : 0, moneda_valoare_totala: curenta?.moneda || s.moneda, moneda: curenta?.moneda || s.moneda, curs_la_data_comenzii: Number(curenta?.curs) || s.curs || 0, cerere_ref: c.id, oferta_ref: curenta?.id || null, tags_utilaje: [], tags_persoane: [], planificare_resurse: {},
-        status_flux: { aprobare_grafica: 'nepornit', proiectare: 'nepornit', dtp: 'nepornit', aprovizionare: 'nepornit' },
+        status_flux: { aprobare_grafica: 'nepornit', proiectare: 'nepornit', dtp: 'nepornit', aprovizionare: (fisa?.status_flux as Record<string, string> | undefined)?.aprovizionare || 'nepornit' },
         elemente_oferta: linii.map((l, k) => ({ id: k + 1, denumire: l.nume, descriere: l.descriere || '', cantitate: l.cantitate, um: l.um })),
-      });
+      };
+      if (fisa) b.collection('comenzi').update(fisa.id, campuri); else b.collection('comenzi').create({ id: nou, ...campuri });
       linii.forEach((l, k) => b.collection('comenzi_articole').create({ comanda: nou, ordine: k + 1, nume: l.nume, descriere: l.descriere || '', cantitate: l.cantitate, um: l.um, pret_unitar: l.pret, moneda: curenta!.moneda, cost_estimat: Math.round((l.cost || 0) * l.cantitate * 100) / 100, etapa: 'de_facut', bt_necesar: l.bt !== false, bt_stare: l.bt === false ? 'nu_necesita' : 'de_trimis', bt_versiune: 0, revizie: 1 }));
       b.collection('cereri').update(c.id, { stare: 'acceptata', comanda: nou, urmarire_la: null, revizie: Number(c.revizie) + 1 });
       jurnal(b, this.actor, 'cerere', c.id, 'comanda', `Transformată în comanda fermă ${numar}`); jurnal(b, this.actor, 'comanda', nou, 'creata', `Comandă fermă din cererea ${c.numar}${curenta ? `, oferta ${curenta.numar}` : ', fără ofertă'}`);
