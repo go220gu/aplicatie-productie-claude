@@ -23,4 +23,6 @@ migrate((app) => {
     const vechi = m.getStringSlice('formate_suportate'); if (vechi.length === id.length && id.every(x => vechi.includes(x))) continue;
     m.set('formate_suportate', id); app.save(m);
   }
+  // Livrările și programul mașinilor sunt acum în Logistică.
+  for (const u of app.findRecordsByFilter('users', "home_page = '/livrari' || home_page = '/transport'", '', 0, 0)) { u.set('home_page', '/logistica'); app.saveNoValidate(u); }
 }, (app) => { throw new Error('Pentru revenire folosește copia de siguranță făcută înainte de actualizare.'); });

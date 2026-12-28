@@ -78,7 +78,7 @@ function LoginContent() {
       }
 
       // 5. Redirect: pagina de start a userului dacă e setată și validă, altfel returnUrl sau /
-      const ALLOWED_HOME_ROUTES = ['/', '/cereri', '/aprovizionare', '/livrari', '/comenzi', '/calendar', '/magazie', '/clienti', '/operator', '/hala', '/pontaj'];
+      const ALLOWED_HOME_ROUTES = ['/', '/cereri', '/aprovizionare', '/logistica', '/comenzi', '/calendar', '/magazie', '/clienti', '/operator', '/hala', '/pontaj'];
       const userHome = authData?.record?.home_page;
       // Scurtăturile de raportare și codurile QR continuă acolo unde au fost deschise.
       const reportReturn = searchParams.get('returnUrl') || '';

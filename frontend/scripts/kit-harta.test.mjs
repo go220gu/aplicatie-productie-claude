@@ -1,7 +1,7 @@
 // Harta offline: pachetul, căutarea și traseele, pe o hartă mică inventată.
-import assert from 'node:assert/strict'; import cp from 'node:child_process'; import fs from 'node:fs'; import module from 'node:module'; import os from 'node:os'; import path from 'node:path'; import { after, before, test } from 'node:test'; import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict'; import cp from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { after, before, test } from 'node:test';
 import { instaleazaHarta, preiaHartaNoua, stareHarta, stergeHarta } from '../../kit/lansator/harta.mjs';
-module.registerHooks({ resolve(s, c, n) { if (s.startsWith('.') && !/\.\w+$/.test(s)) { const u = new URL(`${s}.ts`, c.parentURL); if (fs.existsSync(fileURLToPath(u))) return { url: u.href, shortCircuit: true }; } return n(s, c); } });
+import './ts-hooks.mjs';
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'craftelis-harta-')), date = path.join(T, 'date'); let h, text;
 after(() => fs.rmSync(T, { recursive: true, force: true }));
 // Patru intersecții în pătrat: 0 (44,43; 26,10), 1 est, 2 nord-est, 3 nord. Strada 0→1 este cu sens unic.
@@ -21,7 +21,7 @@ test('pachetul se instalează, se înlocuiește și se șterge, iar unul greșit
   const gresit = path.join(T, 'gresit.harta'); fs.writeFileSync(gresit, 'nu este arhivă'); await assert.rejects(instaleazaHarta(date, gresit), /complet/); await assert.rejects(instaleazaHarta(date, pachet('incomplet', { 'drumuri.bin': null })), /nu este un pachet/); await assert.rejects(instaleazaHarta(date, pachet('viitor', { 'pachet.json': '{"tip":"harta","format":2,"versiune":"3"}' })), /mai nouă/); assert.equal(stareHarta(date).versiune, '2026.11');
   // Instalatorul lasă pachetul în dosarul de date; aplicația îl preia la pornire.
   const jurnal = []; fs.copyFileSync(pachet('2026.12'), path.join(date, 'noua.harta')); await preiaHartaNoua(date, x => jurnal.push(x)); assert.match(jurnal[0], /2026\.12/); assert(!fs.existsSync(path.join(date, 'noua.harta'))); assert.equal(fs.readdirSync(path.join(date, 'harta')).filter(x => x.startsWith('v-')).length, 1);
-  fs.writeFileSync(path.join(date, 'noua.harta'), 'stricat'); await preiaHartaNoua(date, x => jurnal.push(x)); assert.match(jurnal[1], /nu a putut/); assert.equal(stareHarta(date).versiune, '2026.12'); await new Promise(r => setTimeout(r, 5100)); assert.deepEqual(h.stareHarta(), { disponibila: true, versiune: '2026.12' });
+  fs.writeFileSync(path.join(date, 'noua.harta'), 'stricat'); await preiaHartaNoua(date, x => jurnal.push(x)); assert.match(jurnal[1], /nu a putut/); assert.equal(stareHarta(date).versiune, '2026.12'); await new Promise(r => setTimeout(r, 5100)); assert.deepEqual(h.stareHarta(), { disponibila: true, versiune: '2026.12', numere: false });
 });
 test('căutarea acceptă text fără diacritice, prescurtări și numere de casă', () => {
   assert.equal(h.cauta('lalel buc')[0].adresa, 'Strada Lalelelor, Sector 2, București'); assert.equal(h.cauta('strada lalelelor 12 bucuresti')[0].adresa, 'Strada Lalelelor nr. 12, Sector 2, București'); assert.equal(h.cauta('lalelelor cluj')[0].adresa, 'Strada Lalelelor, Turda, jud. Cluj'); assert.equal(h.cauta('atelierul test')[0].tip, 'firma'); assert.deepEqual(h.cauta('ab'), []); assert.equal(h.cauta('44.4321, 26.1025')[0].tip, 'punct');
@@ -37,3 +37,11 @@ test('traseul respectă sensul unic și măsoară și bucăți de stradă', () =
   const trei = h.traseu([{ lat: 44.44, lon: 26.12 }, { lat: 44.45, lon: 26.11 }, { lat: 44.44, lon: 26.10 }]); assert.equal(trei.etape.length, 2); assert(trei.etape.every(e => Math.abs(e.metri - 1908) < 10)); assert.equal(h.traseu([{ lat: 47, lon: 24 }, { lat: 44.43, lon: 26.1 }]), null); assert.equal(text.textDurata(5400), '1 h 30 min'); assert.equal(text.textDistanta(12345), '12,3 km');
 });
 test('ștergerea lasă aplicația fără hartă, nu cu erori', async () => { stergeHarta(date); assert.equal(stareHarta(date).instalata, false); await new Promise(r => setTimeout(r, 5100)); assert.equal(h.stareHarta().disponibila, false); });
+test('pachetul cu numere de casă duce la casa cerută; fără număr rămâne strada', async () => {
+  // Strada Lalelelor din Sector 2 este rândul 2 din cautare.tsv, cea din Turda rândul 3.
+  await instaleazaHarta(date, pachet('2027.01', { 'numere.pmtiles': 'x', 'numere.tsv': '2\t4,2611500,4443500;12A,2611600,4443600;20-24,2611700,4443700\n3\t4,2378000,4657500\n' })); await new Promise(r => setTimeout(r, 5100)); assert.equal(h.stareHarta().numere, true);
+  assert.deepEqual(h.gaseste('Str. Lalelelor nr. 4, bl. 2, București'), { lat: 44.435, lon: 26.115, precizie: 'punct' }); assert.deepEqual(h.gaseste('Strada Lalelelor 12 A, Bucuresti'), { lat: 44.436, lon: 26.116, precizie: 'punct' });
+  assert.equal(h.gaseste('Strada Lalelelor 22, București').precizie, 'strada'); assert.equal(h.gaseste('Strada Lalelelor 24, București').lon, 26.117); assert.deepEqual(h.gaseste('Strada Lalelelor nr 4, Turda'), { lat: 46.575, lon: 23.78, precizie: 'punct' });
+  assert.deepEqual(h.gaseste('Strada Lalelelor, București'), { lat: 44.43, lon: 26.11, precizie: 'strada' }); assert.equal(h.gaseste('Strada Lalelelor 900, București').precizie, 'strada');
+  const r = h.cauta('lalelelor 12a bucuresti')[0]; assert.deepEqual([r.adresa, r.lat], ['Strada Lalelelor nr. 12A, Sector 2, București', 44.436]);
+});

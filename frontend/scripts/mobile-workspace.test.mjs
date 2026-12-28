@@ -4,13 +4,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 const load = file => { const exports = {}; vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../lib/' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports }); return exports; };
-test('new sidebar entry is inserted under procurement without disturbing the saved order', () => {
-  const lib = load('uiCustomization.ts'), settings = lib.normalizeCustomization({ order: ['calendar','supplies','orders'], hidden: ['warehouse'] });
-  assert.deepEqual(Array.from(settings.order.slice(0, 4)), ['calendar','supplies','orderedMaterials','orders']);
-  assert(settings.hidden.includes('warehouse'));
-  const custom = lib.normalizeCustomization({ order: ['orderedMaterials','calendar','supplies'] });
-  assert.equal(custom.order[0], 'orderedMaterials');
-  assert.equal(lib.NAV_ITEMS.find(item => item.id === 'orderedMaterials').zone, 'aprovizionare');
+test('meniul salvat înainte de Logistică își păstrează ordinea și scurtătura mașinilor', () => {
+  const lib = load('uiCustomization.ts'), settings = lib.normalizeCustomization({ order: ['calendar','transport','supplies','orderedMaterials','orders'], hidden: ['warehouse','transport'], shortcuts: { 'nav:transport': 'Ctrl+8', 'nav:deliveries': '' } });
+  assert.deepEqual(Array.from(settings.order.slice(0, 3)), ['calendar','supplies','orders']); assert.deepEqual(Array.from(settings.hidden), ['warehouse']);
+  assert.equal(new Set(settings.order).size, lib.NAV_ITEMS.length); assert.equal(settings.shortcuts['nav:deliveries'], 'Ctrl+8');
 });
 test('desktop resolution is selectable and never enables a narrow mobile layout', () => {
   const lib = load('mobileDesktop.ts');

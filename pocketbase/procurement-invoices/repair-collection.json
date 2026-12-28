@@ -20,7 +20,7 @@
       {
         "name": "links",
         "type": "json",
-        "required": true,
+        "required": false,
         "maxSize": 65536,
         "id": "json1019040202"
       },
@@ -45,6 +45,34 @@
         "onCreate": true,
         "onUpdate": false,
         "id": "autodate2990389176"
+      },
+      {
+        "name": "furnizor",
+        "type": "text"
+      },
+      {
+        "name": "numar",
+        "type": "text"
+      },
+      {
+        "name": "data",
+        "type": "text"
+      },
+      {
+        "name": "valoare",
+        "type": "number"
+      },
+      {
+        "name": "moneda",
+        "type": "text"
+      },
+      {
+        "name": "nota",
+        "type": "text"
+      },
+      {
+        "name": "verificata",
+        "type": "bool"
       }
     ],
     "indexes": []

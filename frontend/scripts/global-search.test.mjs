@@ -37,16 +37,16 @@ test('search navigation follows personal sidebar order and visibility while reta
   assert.equal(pages[0].url, '/calendar');
   for (const path of ['/', '/probleme', '/magazie']) assert(!pages.some(page => page.url === path), path);
   assert.equal(new Set(pages.map(page => page.id)).size, pages.length);
-  const reordered = search.searchPages(() => 'view', { order: ['transport', 'personalTasks', 'calendar'], hidden: [] });
-  assert.deepEqual(plain(reordered.slice(0, 3).map(page => page.url)), ['/transport', '/personal-tasks', '/calendar']);
+  const reordered = search.searchPages(() => 'view', { order: ['deliveries', 'personalTasks', 'calendar'], hidden: [] });
+  assert.deepEqual(plain(reordered.slice(0, 3).map(page => page.url)), ['/logistica', '/personal-tasks', '/calendar']);
   assert.equal(search.matchingPages(search.searchPages(() => 'view', { hidden: ['orders'], order: [] }), 'comenzi').length, 0);
 });
 test('all groups remain visible at independent limits, with order metadata and record-specific links', async () => {
   const f = fixture(), value = await search.searchRecords(f.pb, ' PVC ', { orders: true, clients: true, materials: true });
   assert.equal(value.results.length, 35); assert.deepEqual(plain(value.errors), []);
   const groups = search.groupedResults([...value.results, ...search.searchPages(() => 'view')]);
-  assert.deepEqual(plain(groups.map(group => group.items.length)), [15, 10, 10, 17]);
-  assert(groups.flatMap(group => group.items).some(item => item.url === '/aprovizionare/materiale-comandate'));
+  assert.deepEqual(plain(groups.map(group => group.items.length)), [15, 10, 10, 15]);
+  assert(search.searchPages(zone => zone === 'transport' ? 'view' : 'none').some(item => item.url === '/logistica'), 'Dreptul pe mașini ajunge pentru Logistică');
   const order = value.results[0]; assert.equal(order.number, '100'); assert.equal(order.status, 'În lucru'); assert.equal(order.subtitle, 'Client');
   assert.equal(value.results[15].url, '/clienti?client=client0');
   assert.equal(value.results[25].url, '/magazie?material=material0&section=data');

@@ -50,7 +50,7 @@ export const HOME_PAGE_OPTIONS = [
   { value: '/cereri', labelKey: 'home_option_cereri' as const },
   { value: '/comenzi', labelKey: 'home_option_orders' as const },
   { value: '/aprovizionare', labelKey: 'home_option_aprovizionare' as const },
-  { value: '/livrari', labelKey: 'home_option_livrari' as const },
+  { value: '/logistica', labelKey: 'home_option_livrari' as const },
   { value: '/calendar', labelKey: 'home_option_calendar' as const },
   { value: '/magazie', labelKey: 'home_option_magazie' as const },
   { value: '/clienti', labelKey: 'home_option_clienti' as const },

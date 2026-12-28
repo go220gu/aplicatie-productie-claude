@@ -11,7 +11,7 @@ import pb from '@/lib/pocketbase';
 import { usePermissions } from "@/hooks/usePermissions";
 import { useLanguage } from "@/context/LanguageContext";
 import { useOperatorChatUnread } from "@/hooks/useOperatorChatUnread";
-import { NAV_ITEMS } from "@/lib/uiCustomization";
+import { accesNav, NAV_ITEMS } from "@/lib/uiCustomization";
 import { useUiCustomization } from "@/context/UiCustomizationProvider";
 import { machineAlertInfo } from "@/lib/machineAlerts";
 import { Settings, UserCheck, UserRound, Wrench, LogOut, X, ArrowDown, ArrowUp } from "lucide-react";
@@ -29,8 +29,6 @@ const getOrderIdFromLink = (link: string) => {
 export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => void }) {
   const notificationCenter = useNotificationCenter();
   const issuesEnabled = useAppFeature('workflowIssues');
-  const receiptsEnabled = useAppFeature('procurementReceipts');
-  const transfersEnabled = useAppFeature('receiptStockTransfers');
   const pathname = usePathname();
   const router = useRouter();
   const [userModel, setUserModel] = useState<typeof pb.authStore.record>(pb.authStore.model);
@@ -201,7 +199,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   const adminVisible = !!(isAdmin && can('zona_admin') !== 'none') || can('pontaj_admin') !== 'none';
   const visibleItems = preferences.order.flatMap(id => {
     const item = NAV_ITEMS.find(entry => entry.id === id);
-    if (!item || item.id === 'issues' && !issuesEnabled || item.id === 'orderedMaterials' && (!receiptsEnabled || !transfersEnabled) || preferences.hidden.includes(id) || item.zone && can(item.zone) === 'none') return [];
+    if (!item || item.id === 'issues' && !issuesEnabled || preferences.hidden.includes(id) || !accesNav(item, can)) return [];
     return [item];
   });
   const translation: Record<string,string> = { dashboard:'nav_dashboard',pontaj:'nav_pontaj',orders:'nav_orders',calendar:'nav_calendar',warehouse:'nav_magazie',clients:'nav_clients',operator:'nav_operator',hall:'home_option_hala' };

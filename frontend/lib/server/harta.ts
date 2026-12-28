@@ -4,11 +4,11 @@ import { dinCoordonate, normalizeaza, type Punct, type Rezultat, type Traseu } f
 
 // Fiecare pachet stă în dosarul lui, ca harta să se poată schimba cât timp aplicația merge.
 let activ = ''; const dosar = () => path.join(process.env.VERTEX_HARTA || '', activ);
-export type StareHarta = { disponibila: boolean; versiune: string };
+export type StareHarta = { disponibila: boolean; versiune: string; numere?: boolean };
 let stareCitita: { la: number; v: StareHarta } | null = null;
 export function stareHarta(): StareHarta {
   if (stareCitita && Date.now() - stareCitita.la < 5000) return stareCitita.v; let nou = '', v: StareHarta = { disponibila: false, versiune: '' };
-  try { const m = JSON.parse(fs.readFileSync(path.join(process.env.VERTEX_HARTA || '', 'harta.json'), 'utf8')); nou = String(m.dosar || ''); v = { disponibila: true, versiune: String(m.versiune) }; } catch { /* harta nu este instalată */ }
+  try { const m = JSON.parse(fs.readFileSync(path.join(process.env.VERTEX_HARTA || '', 'harta.json'), 'utf8')); nou = String(m.dosar || ''); v = { disponibila: true, versiune: String(m.versiune), numere: fs.existsSync(path.join(process.env.VERTEX_HARTA || '', nou, 'numere.pmtiles')) }; } catch { /* harta nu este instalată */ }
   if (activ !== nou) { elibereaza(); activ = nou; } stareCitita = { la: Date.now(), v }; return v;
 }
 
@@ -18,26 +18,43 @@ class Fisier implements Source {
   getBytes(o: number, l: number) { return new Promise<{ data: ArrayBuffer }>((ok, nu) => { const b = new Uint8Array(l); fs.read(this.d, b, 0, l, o, (e, n) => e ? nu(e) : ok({ data: b.buffer.slice(0, n) })); }); }
 }
 const arhive = new Map<string, { f: Fisier; p: PMTiles }>();
-export async function placa(set: 'fond' | 'drumuri', z: number, x: number, y: number) {
+export async function placa(set: 'fond' | 'drumuri' | 'numere', z: number, x: number, y: number) {
   let a = arhive.get(set); if (!a) { const f = new Fisier(path.join(dosar(), `${set}.pmtiles`)); a = { f, p: new PMTiles(f) }; arhive.set(set, a); }
   return (await a.p.getZxy(z, x, y))?.data ?? null;
 }
 export const fisierHarta = (nume: 'locuri.json' | 'limite.json') => fs.readFileSync(path.join(dosar(), nume));
 
 // ---- Căutare: datele stau în memorie numai cât sunt folosite ----
-type Intrare = { tip: string; nume: string; loc: string; com: string; jud: string; lat: number; lon: number; g: number; text: string; miez: string };
-let intrari: Intrare[] | null = null, retea: Retea | null = null, ceas: ReturnType<typeof setTimeout> | undefined; const memorie = new Map<string, Punct | null>();
-function elibereaza() { intrari = null; retea = null; memorie.clear(); for (const a of arhive.values()) a.f.inchide(); arhive.clear(); }
-const foloseste = () => { clearTimeout(ceas); ceas = setTimeout(() => { intrari = null; retea = null; }, 20 * 60e3); ceas.unref?.(); };
+type Intrare = { rand: number; tip: string; nume: string; loc: string; com: string; jud: string; lat: number; lon: number; g: number; text: string; miez: string };
+let intrari: Intrare[] | null = null, numere: { b: Buffer; loc: Map<number, number> } | null = null, retea: Retea | null = null, ceas: ReturnType<typeof setTimeout> | undefined; const memorie = new Map<string, Punct | null>();
+function elibereaza() { intrari = null; numere = null; retea = null; memorie.clear(); for (const a of arhive.values()) a.f.inchide(); arhive.clear(); }
+const foloseste = () => { clearTimeout(ceas); ceas = setTimeout(() => { intrari = null; numere = null; retea = null; }, 20 * 60e3); ceas.unref?.(); };
 // Cuvintele care nu deosebesc o adresă de alta.
 const COMUNE = new Set('strada str st bulevardul bulevard bd bdul blvd calea cal soseaua sos aleea al intrarea intr piata pta drumul dr splaiul spl prelungirea prel fundatura fdt nr numar numarul bloc bl scara sc etaj et apartament ap judet judetul jud municipiul mun orasul oras or comuna com sat satul romania ro cod postal cp de din la si'.split(' '));
 const STRAZI = new Set('strada str bulevardul bulevard bd bdul blvd calea soseaua sos aleea intrarea intr piata splaiul prelungirea fundatura'.split(' '));
 const are2 = (loc: string, m: string[]) => { const l = normalizeaza(loc).split(' '); return m.every(x => l.includes(x)); };
 const miez = (t: string) => { const c = normalizeaza(t).split(' ').filter(Boolean), m = c.filter(x => !COMUNE.has(x)); return m.length ? m : c; };
 function citesteIntrari() {
-  foloseste(); if (intrari) return intrari; const r: Intrare[] = [];
-  for (const l of fs.readFileSync(path.join(dosar(), 'cautare.tsv'), 'utf8').split('\n')) { const [tip, nume, loc, com, jud, lat, lon, g] = l.split('\t'); if (g) r.push({ tip, nume, loc, com, jud, lat: +lat, lon: +lon, g: +g, text: ` ${normalizeaza(`${nume} ${loc} ${com} ${jud}`)}`, miez: miez(nume).join(' ') }); }
+  foloseste(); if (intrari) return intrari; const r: Intrare[] = []; let rand = -1;
+  for (const l of fs.readFileSync(path.join(dosar(), 'cautare.tsv'), 'utf8').split('\n')) { rand++; const [tip, nume, loc, com, jud, lat, lon, g] = l.split('\t'); if (g) r.push({ rand, tip, nume, loc, com, jud, lat: +lat, lon: +lon, g: +g, text: ` ${normalizeaza(`${nume} ${loc} ${com} ${jud}`)}`, miez: miez(nume).join(' ') }); }
   return intrari = r;
+}
+// ---- Numere de casă: „rândul străzii din cautare.tsv, tab, 12A,lon,lat;…”. Pachetele vechi nu le au. ----
+function numereleStrazii(i: Intrare): [string, number, number][] {
+  if (!numere) { const loc = new Map<number, number>(); let b = Buffer.alloc(0); try { b = fs.readFileSync(path.join(dosar(), 'numere.tsv')); } catch { /* pachet fără numere */ } for (let p = 0; p < b.length;) { const t = b.indexOf(9, p); if (t < 0) break; loc.set(+b.toString('latin1', p, t), t + 1); const n = b.indexOf(10, t); p = n < 0 ? b.length : n + 1; } numere = { b, loc }; }
+  const o = numere.loc.get(i.rand); if (o === undefined) return []; const e = numere.b.indexOf(10, o); return numere.b.toString('utf8', o, e < 0 ? undefined : e).split(';').map(x => { const [n, lon, lat] = x.split(','); return [n, +lat / 1e5, +lon / 1e5]; });
+}
+/** Casa cu numărul cerut sau, dacă lipsește, vecina cea mai apropiată de pe aceeași parte a străzii. */
+function casa(i: Intrare, numar: string): { lat: number; lon: number; exact: boolean } | null {
+  if (!numar) return null; const n = parseInt(numar), aceeasi = citesteIntrari().filter(x => x.tip === i.tip && x.miez === i.miez && x.jud === i.jud && (x === i || (x.loc === i.loc && x.com === i.com && i.tip === 'S'))), toate = aceeasi.flatMap(numereleStrazii), cap = (x: string) => x.match(/\d+/g)?.map(Number) || [];
+  const e = toate.find(x => x[0] === numar) || toate.find(x => x[0].split(/[-\/ ]/).includes(numar)) || toate.find(x => parseInt(x[0]) === n); if (e) return { lat: e[1], lon: e[2], exact: true };
+  const v = toate.map(x => ({ x, d: Math.min(...cap(x[0]).map(c => Math.abs(c - n) + (c % 2 === n % 2 ? 0 : 4))) })).sort((a, b) => a.d - b.d)[0]; return v && v.d <= 12 ? { lat: v.x[1], lon: v.x[2], exact: false } : null;
+}
+/** Numărul casei dintr-o adresă scrisă liber: „nr. 12A” sau primul număr de după stradă, înainte de bloc, scară ori cod poștal. */
+function numarulDin(n: string, i: Intrare): string {
+  const m = /\b(?:nr|numar|numarul|no)\s+(\d{1,4})(?:\s?([a-z]))?(?=\s|$)/.exec(n); if (m) return (m[1] + (m[2] || '')).toUpperCase();
+  const c = n.split(' '), ale = i.miez.split(' '), start = Math.max(...ale.map(x => c.indexOf(x))) + 1; if (!start) return '';
+  for (const x of c.slice(start)) { if (/^(bl|bloc|sc|scara|et|etaj|ap|apartament|sector|cod|km|judet|jud)$/.test(x)) return ''; if (/^\d{1,4}[a-z]?$/.test(x)) return x.toUpperCase(); } return '';
 }
 const judet = (i: Intrare) => i.jud && i.jud !== i.loc && i.jud !== i.nume && i.loc !== 'București' ? `jud. ${i.jud}` : '';
 const eticheta = (i: Intrare, numar = '') => {
@@ -53,10 +70,10 @@ export function cauta(q: string, limita = 7): Rezultat[] {
     const util = cuv.filter(x => !COMUNE.has(x)), cer = (util.length ? util : cuv).map(x => ` ${x}`), fraza = ` ${(util.length ? util : cuv).join(' ')}`, r: [number, Intrare][] = [];
     for (const i of lista) { if (!cer.every(x => i.text.includes(x))) continue; const n = ` ${normalizeaza(i.nume)}`, m = ` ${i.miez}`; r.push([(RANG[i.tip] || 0) + i.g * 4 + (n.startsWith(` ${cuv.join(' ')}`) ? (cuv.some(x => STRAZI.has(x)) ? 30 : 6) : 0) - (i.tip === 'L' && cuv.some(x => STRAZI.has(x)) ? 30 : 0) + (m === fraza ? 45 : m.startsWith(fraza) ? 25 : cer.every(x => n.includes(x)) ? 8 : m.startsWith(cer[0]) ? 14 : 0) + orase(i.tip === 'L' ? i.nume : i.loc) - i.nume.length / 40, i]); }
     r.sort((a, b) => b[0] - a[0]); const vazut = new Set<string>(), iesire: Rezultat[] = [];
-    for (const [, i] of r) { const adresa = eticheta(i, i.tip === 'S' ? numar : ''); if (vazut.has(adresa + i.nume)) continue; vazut.add(adresa + i.nume); iesire.push({ tip: i.tip === 'S' ? 'strada' : i.tip === 'P' ? 'firma' : 'localitate', titlu: i.tip === 'P' ? i.nume : adresa, adresa: i.tip === 'P' ? `${i.nume}, ${adresa}` : adresa, lat: i.lat, lon: i.lon }); if (iesire.length === limita) break; }
+    for (const [, i] of r) { const adresa = eticheta(i, i.tip === 'S' ? numar : ''); if (vazut.has(adresa + i.nume)) continue; vazut.add(adresa + i.nume); const nr = i.tip === 'S' ? casa(i, numar) : null; iesire.push({ tip: i.tip === 'S' ? 'strada' : i.tip === 'P' ? 'firma' : 'localitate', titlu: i.tip === 'P' ? i.nume : adresa, adresa: i.tip === 'P' ? `${i.nume}, ${adresa}` : adresa, lat: nr?.lat ?? i.lat, lon: nr?.lon ?? i.lon }); if (iesire.length === limita) break; }
     return iesire;
   };
-  // Numerele de casă nu sunt în date: se caută strada, iar numărul rămâne scris în adresă.
+  // Strada se caută fără număr; numărul rămâne scris în adresă, iar punctul este casa, dacă harta o are.
   const direct = pentru(toate), numar = toate.findIndex((x, i) => i > 0 && /^\d{1,4}[a-z]?$/.test(x)); if (numar < 0 || direct.some(x => x.tip === 'strada')) return direct;
   return [...pentru(toate.filter((_, i) => i !== numar), toate[numar].toUpperCase()).filter(x => x.tip === 'strada'), ...direct].slice(0, limita);
 }
@@ -75,7 +92,9 @@ export function gaseste(adresa: string): Punct | null {
   }
   // Dacă adresa numește o localitate, o stradă cu același nume din alt oraș nu este răspunsul.
   if (oras && bun && bun.tip === 'S' && !are(bun.loc) && !(bun.com && are(bun.com))) bun = oras;
-  const r: Punct | null = bun && { lat: bun.lat, lon: bun.lon, precizie: bun.tip === 'S' ? 'strada' : bun.tip === 'P' ? 'punct' : 'localitate' }; if (memorie.size > 2000) memorie.clear(); memorie.set(n, r); return r;
+  const r: Punct | null = bun && { lat: bun.lat, lon: bun.lon, precizie: bun.tip === 'S' ? 'strada' : bun.tip === 'P' ? 'punct' : 'localitate' };
+  const nr = r && bun && (bun.tip === 'S' || (bun.tip === 'L' && !cuStrada)) ? casa(bun, numarulDin(n, bun)) : null; if (r && nr) { r.lat = nr.lat; r.lon = nr.lon; if (nr.exact) r.precizie = 'punct'; }
+  if (memorie.size > 2000) memorie.clear(); memorie.set(n, r); return r;
 }
 
 // ---- Trasee: A* pe rețeaua rutieră ----

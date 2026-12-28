@@ -1,6 +1,6 @@
 import { adresaComanda } from './comercial';
 import type PocketBase from 'pocketbase';
-import { NAV_ITEMS, normalizeCustomization, type UiCustomization } from './uiCustomization';
+import { accesNav, NAV_ITEMS, normalizeCustomization, type UiCustomization } from './uiCustomization';
 
 export type SearchKind = 'comanda' | 'client' | 'material' | 'page';
 export type SearchResult = { id: string; recordId?: string; type: SearchKind; title: string; subtitle?: string; url: string; number?: string; status?: string };
@@ -13,7 +13,7 @@ const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u
 export function searchPages(can: (zone: string) => string, preferences?: Pick<UiCustomization, 'order' | 'hidden'>): SearchResult[] {
   const navigation = normalizeCustomization(preferences);
   return navigation.order.map(id => NAV_ITEMS.find(item => item.id === id)).filter((item): item is (typeof NAV_ITEMS)[number] => !!item)
-    .filter(item => !navigation.hidden.includes(item.id) && (!item.zone || can(item.zone) !== 'none'))
+    .filter(item => !navigation.hidden.includes(item.id) && accesNav(item, can))
     .map(item => ({ id: `page-${item.id}`, type: 'page', title: item.label, url: item.path }));
 }
 export function matchingPages(pages: SearchResult[], query: string) {

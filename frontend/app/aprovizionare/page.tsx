@@ -46,6 +46,7 @@ import {
 import AprovizionareScreenshotPaste from '@/components/AprovizionareScreenshotPaste';
 import AprovMonedaToggle from '@/components/AprovMonedaToggle';
 import ProcurementOrderNotes from '@/components/ProcurementOrderNotes';
+import { Buton } from '@/components/ui/Baza';
 import ProcurementTutorial from '@/components/ProcurementTutorial';
 import {
   TableAprovizionare,
@@ -54,19 +55,7 @@ import {
 } from '@/app/comenzi/[id]/estimari/TabAprovizionare';
 import { exportAprovizionarePdf } from '@/lib/aprovizionarePdf';
 import FurnizoriManageModal, { loadFurnizoriOptions } from '@/components/FurnizoriManageModal';
-import {
-  Package,
-  Search,
-  ChevronDown,
-  Calendar,
-  Layers,
-  Save,
-  Download,
-  Bell,
-  Clock,
-  Banknote,
-  Truck,
-} from 'lucide-react';
+import { Search, ChevronDown, Calendar, Layers, Save, Download, Bell, Clock, Banknote, Truck, PackageCheck } from 'lucide-react';
 
 type ComandaAprov = {
   id: string;
@@ -81,7 +70,7 @@ type ComandaAprov = {
 };
 
 const APROV_LED_VALUES = ['oprit', 'in_curs', 'terminat'] as const;
-const APROV_LED_STORAGE_KEY = 'aprovizionare_led_filter';
+const APROV_LED_STORAGE_KEY = 'aprovizionare_led_filter_v2';
 const APROV_ONLY_UNSEEN_KEY = 'aprovizionare_only_unseen_v1';
 
 function loadOnlyUnseenFilter(): boolean {
@@ -109,7 +98,7 @@ function AprovModificatInfo({ meta, className = '' }: { meta: unknown; className
 }
 
 function loadLedFilter(): Record<string, boolean> {
-  if (typeof window === 'undefined') return { oprit: true, in_curs: true, terminat: true };
+  if (typeof window === 'undefined') return { oprit: true, in_curs: true, terminat: false };
   try {
     const raw = localStorage.getItem(APROV_LED_STORAGE_KEY);
     if (raw) {
@@ -119,7 +108,7 @@ function loadLedFilter(): Record<string, boolean> {
       }
     }
   } catch {}
-  return { oprit: true, in_curs: true, terminat: true };
+  return { oprit: true, in_curs: true, terminat: false };
 }
 function hasAprovizionareActive(flux?: Record<string, string>): boolean {
   const v = flux?.aprovizionare;
@@ -731,7 +720,7 @@ export default function AprovizionareDashboardPage() {
     if (searchLower) {
       list = list.filter(
         (c) =>
-          (c.ibee_id || '').toLowerCase().includes(searchLower) ||
+          `${c.ibee_id || ''} ${c.numar || ''}`.toLowerCase().includes(searchLower) ||
           (c.client || '').toLowerCase().includes(searchLower) ||
           (c.titlu || '').toLowerCase().includes(searchLower)
       );
@@ -782,106 +771,40 @@ export default function AprovizionareDashboardPage() {
   if (aprovPerm === 'none') return null;
 
   return (
-    <div className="flex min-h-screen bg-slate-100">
+    <div className="flex min-h-screen bg-slate-50">
       <Sidebar />
       {orderedOpen && <OrderedMaterialsDialog onClose={() => setOrderedOpen(false)} />}
       <main data-procurement-page data-sidebar-page-gutter className="flex-1 min-w-0 w-full md:ml-64 overflow-auto p-3 pt-20 pb-32 md:pt-4 md:pb-28 md:p-4 lg:p-6">
         <div className="w-full min-w-0">
-          <div className="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between md:mb-6">
-            <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2 md:text-2xl">
-              <Package className="text-amber-600 shrink-0" />
-              <span className="truncate">Dashboard Aprovizionare</span>
+          <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0"><h1 className="text-2xl font-bold text-slate-900">Aprovizionare</h1><p className="mt-1 text-sm text-slate-500">Materialele cerute de comenzi și stadiul lor.</p></div>
+            <div className="flex flex-wrap items-center gap-2">
               <ProcurementTutorial readOnly={aprovPerm !== 'edit'} expanded={!!openId} orderedEnabled={orderedEnabled} receiptsEnabled={receiptFeature} canOpenContext={can('meniu_contextual') !== 'none'} ready={!loading}/>
-            </h1>
-            <button data-tour="procurement-ordered" type="button" disabled={!orderedEnabled} onClick={() => setOrderedOpen(true)} title={orderedEnabled ? 'Recepții, facturi și retururi' : 'Activează Recepții și Transferul recepțiilor în magazie din funcțiile firmei'} className="min-h-10 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-40">Materiale comandate</button>
-            <button
-              type="button"
-              data-tour="procurement-suppliers" onClick={() => setFurnizoriModalOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-sm font-bold hover:bg-amber-100 shrink-0"
-            >
-              <Truck size={16} /> Furnizori
-            </button>
-          </div>
-
-          {unseenCount > 0 && (
-            <div data-tour="procurement-updates" className="mb-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-              <Bell className="w-5 h-5 shrink-0 text-sky-600 mt-0.5" />
-              <div>
-                <p className="font-semibold">
-                  {unseenCount === 1
-                    ? '1 comandă are materiale noi sau modificate'
-                    : `${unseenCount} comenzi au materiale noi sau modificate`}
-                </p>
-                <p className="text-xs text-sky-700 mt-0.5">
-                  Deschide comanda sau expandează rândul pentru a marca ca văzut.
-                </p>
-              </div>
+              <Buton data-tour="procurement-suppliers" icon={Truck} onClick={() => setFurnizoriModalOpen(true)}>Furnizori</Buton>
+              <Buton data-tour="procurement-ordered" fel="principal" icon={PackageCheck} disabled={!orderedEnabled} title={orderedEnabled ? 'Recepții, facturi și retururi' : 'Activează Recepții și Transferul recepțiilor în magazie din funcțiile firmei'} onClick={() => setOrderedOpen(true)}>Materiale comandate</Buton>
             </div>
-          )}
+          </header>
 
-          <div data-ui-type-group="procurementControls" className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-4 space-y-4">
-            <div data-tour="procurement-search" className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input data-ui-type="procurementControls"
-                type="text"
-                placeholder="Caută după IBEE, client sau denumire..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 md:py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 text-base md:text-sm"
-              />
+          <div data-ui-type-group="procurementControls" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+            <div data-tour="procurement-search" className="relative min-w-56 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"/>
+              <input data-ui-type="procurementControls" type="search" aria-label="Caută comanda" placeholder="Client, titlu sau număr de comandă" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-slate-300 py-2 pl-10 pr-3 text-base outline-none focus:border-indigo-500 md:text-sm"/>
             </div>
-            <div data-tour="procurement-filters" className="flex flex-col gap-2 pt-2 border-t border-slate-100 md:flex-row md:items-center md:gap-3">
-              <span className="text-xs font-bold text-slate-500 uppercase shrink-0">Afișează flux:</span>
-              <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => toggleLedFilter('oprit')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-full border text-xs font-semibold transition touch-manipulation ${ledFilter.oprit ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-200 bg-slate-50 text-slate-400'}`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 border border-red-600" />
-                Roșu
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleLedFilter('in_curs')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-full border text-xs font-semibold transition touch-manipulation ${ledFilter.in_curs ? 'border-yellow-300 bg-yellow-50 text-yellow-700' : 'border-slate-200 bg-slate-50 text-slate-400'}`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-500" />
-                Galben
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleLedFilter('terminat')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-full border text-xs font-semibold transition touch-manipulation ${ledFilter.terminat ? 'border-green-300 bg-green-50 text-green-700' : 'border-slate-200 bg-slate-50 text-slate-400'}`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-600" />
-                Verde
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyUnseen((v) => !v)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-full border text-xs font-semibold transition touch-manipulation ${onlyUnseen ? 'border-sky-300 bg-sky-50 text-sky-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}
-              >
-                <Bell className="w-3.5 h-3.5" />
-                Doar modificări noi
-                {unseenCount > 0 && (
-                  <span className="ml-0.5 min-w-[1.25rem] rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white text-center">
-                    {unseenCount}
-                  </span>
-                )}
-              </button>
-              </div>
+            <div data-tour="procurement-filters" role="group" aria-label="Afișează flux" className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-semibold text-slate-600">Afișează flux</span>
+              {([['oprit', 'Roșu', 'bg-red-500'], ['in_curs', 'Galben', 'bg-yellow-400'], ['terminat', 'Verde', 'bg-green-500']] as const).map(([cheie, nume, punct]) => <button key={cheie} type="button" role="checkbox" aria-checked={ledFilter[cheie]} onClick={() => toggleLedFilter(cheie)} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm ${ledFilter[cheie] ? 'border-slate-400 bg-white font-semibold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'}`}><span className={`h-2.5 w-2.5 rounded-full ${punct} ${ledFilter[cheie] ? '' : 'opacity-30'}`}/>{nume}<span className="text-xs font-normal tabular-nums text-slate-500">{orders.filter(o => o.status_flux?.aprovizionare === cheie).length}</span></button>)}
+              <button type="button" data-tour="procurement-updates" aria-pressed={onlyUnseen} title="Comenzile cu materiale noi sau modificate de la ultima deschidere" onClick={() => setOnlyUnseen((v) => !v)} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm ${onlyUnseen ? 'border-sky-400 bg-sky-50 font-semibold text-sky-800' : 'border-slate-200 bg-white text-slate-600'}`}><Bell className="h-3.5 w-3.5"/>Doar modificări noi{unseenCount > 0 && <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{unseenCount}</span>}</button>
             </div>
           </div>
 
           {protectedDrafts.size > 0 && <p role="status" className="mb-3 text-xs text-amber-800">Comanda cu modificări nesalvate sau salvare în curs rămâne vizibilă și dacă schimbi filtrele.</p>}
           {materialeComune.length > 0 && (
-            <div data-tour="procurement-common" className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 md:p-4 overflow-x-auto">
-              <h2 className="text-sm font-bold text-amber-800 flex items-center gap-2 mb-2">
+            <details data-tour="procurement-common" className="mb-4 overflow-x-auto rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-amber-900">
                 <Layers className="w-4 h-4 shrink-0" />
-                Același material în mai multe comenzi
-              </h2>
-              <p className="text-xs text-amber-700 mb-3">
+                {materialeComune.length === 1 ? 'Un material apare' : `${materialeComune.length} materiale apar`} în mai multe comenzi<span className="ml-auto text-xs font-medium text-amber-700">Arată</span>
+              </summary>
+              <p className="my-2 text-xs text-amber-800">
                 Poți comanda o singură dată la furnizor și distribui pe comenzi.
               </p>
               <ul className="space-y-1.5 text-xs md:text-sm">
@@ -895,7 +818,7 @@ export default function AprovizionareDashboardPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           )}
 
           {loading ? (
@@ -906,7 +829,7 @@ export default function AprovizionareDashboardPage() {
                 ? 'Nu există comenzi cu fluxul de aprovizionare activ (roșu, galben sau verde).'
                 : onlyUnseen
                   ? 'Nicio comandă cu modificări noi la materiale.'
-                  : 'Nicio comandă nu corespunde căutării.'}
+                  : 'Nicio comandă nu corespunde filtrelor alese.'}
             </div>
           ) : (
             <div className="space-y-2 w-full min-w-0 transition-[gap] duration-300">
@@ -964,8 +887,8 @@ export default function AprovizionareDashboardPage() {
                         isOpen
                           ? 'bg-amber-50/90 hover:bg-amber-50 border-b border-amber-100 rounded-b-none'
                           : highlightUpdate
-                            ? 'bg-sky-100 hover:bg-sky-200/80 shadow-[inset_3px_0_0_0_#0284c7]'
-                            : 'bg-slate-100 hover:bg-slate-200'
+                            ? 'bg-sky-50 hover:bg-sky-100/80 shadow-[inset_3px_0_0_0_#0284c7]'
+                            : 'bg-white hover:bg-slate-50'
                       }`}
                     >
                       <div data-procurement-header={cmd.id} className="flex items-center gap-2 w-full min-w-0 md:grid md:grid-cols-[1.25rem_4rem_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_1.75rem_2rem_1.75rem] xl:grid-cols-[1.25rem_4rem_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_9rem_auto_1.75rem_2rem_1.75rem]">

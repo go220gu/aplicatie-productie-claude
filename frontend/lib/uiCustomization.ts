@@ -7,16 +7,16 @@ export const NAV_ITEMS = [
   { id: 'operator', label: 'Mod Operator', path: '/operator', icon: '👷', zone: 'mod_operator', defaultKey: '8', group: 'Producție' },
   { id: 'hall', label: 'Mod Hală', path: '/hala', icon: '🏭', zone: 'mod_hala', defaultKey: '', group: 'Producție' },
   { id: 'issues', label: 'Probleme și blocaje', path: '/probleme', icon: '⚠️', zone: '', defaultKey: '', group: 'Producție' },
-  { id: 'deliveries', label: 'Livrări', path: '/livrari', icon: '🚚', zone: 'livrari', defaultKey: '', group: 'Producție' },
-  { id: 'transport', label: 'Programul mașinilor', path: '/transport', icon: '🚚', zone: 'transport', defaultKey: '9', group: 'Producție' },
+  { id: 'deliveries', label: 'Logistică', path: '/logistica', icon: '🚚', zone: 'livrari', defaultKey: '9', group: 'Producție' },
   { id: 'supplies', label: 'Aprovizionare', path: '/aprovizionare', icon: '📦', zone: 'aprovizionare', defaultKey: '6', group: 'Materiale' },
-  { id: 'orderedMaterials', label: 'Materiale comandate', path: '/aprovizionare/materiale-comandate', icon: '📥', zone: 'aprovizionare', defaultKey: '', group: 'Materiale' },
   { id: 'warehouse', label: 'Magazie', path: '/magazie', icon: '🔧', zone: 'magazie', defaultKey: '5', group: 'Materiale' },
   { id: 'standardProducts', label: 'Produse standardizate', path: '/produse-standard', icon: '🧩', zone: 'produse_standard', defaultKey: '', group: 'Instrumente' },
   { id: 'quickQuotes', label: 'Încadrări și cotații rapide', path: '/cotatii-rapide', icon: '✨', zone: 'cotatii_rapide', defaultKey: '', group: 'Instrumente' },
   { id: 'personalTasks', label: 'Sarcinile mele', path: '/personal-tasks', icon: '🗂️', zone: '', defaultKey: '2', group: 'Instrumente' },
   { id: 'pontaj', label: 'Pontaj', path: '/pontaj', icon: '⏱️', zone: 'pontaj', defaultKey: '', group: 'Instrumente' },
 ] as const;
+/** Logistica reunește livrările și mașinile: ajunge dreptul pe una dintre ele. */
+export const accesNav = (item: { id: string; zone: string }, can: (zona: string) => string) => !item.zone || can(item.zone) !== 'none' || item.id === 'deliveries' && can('transport') !== 'none';
 export const SHORTCUT_ACTIONS = [
   { id: 'back', label: 'Înapoi', defaultKey: 'Escape' },
   { id: 'home', label: 'Pagina de start a utilizatorului', defaultKey: 'Escape Escape' },
@@ -37,8 +37,7 @@ export function normalizeCustomization(value?: unknown): UiCustomization {
   const ids = NAV_ITEMS.map((item) => item.id as string);
   const strings = (v: unknown) => Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string' && ids.includes(id)) : [];
   const savedOrder = strings(raw.order), order = [...new Set([...savedOrder, ...ids])];
-  if (!savedOrder.includes('orderedMaterials')) { order.splice(order.indexOf('orderedMaterials'), 1); order.splice(order.indexOf('supplies') + 1, 0, 'orderedMaterials'); }
-  return { shortcuts: Object.fromEntries(SHORTCUT_ACTIONS.map((action) => { const value = keys[action.id]; return [action.id, typeof value === 'string' ? value : action.defaultKey]; })),
+  return { shortcuts: Object.fromEntries(SHORTCUT_ACTIONS.map((action) => { const value = action.id === 'nav:deliveries' ? keys[action.id] || keys['nav:transport'] : keys[action.id]; return [action.id, typeof value === 'string' ? value : action.defaultKey]; })),
     order, hidden: [...new Set(strings(raw.hidden))], sidebarScale: normalizeSidebarScale(raw.sidebarScale) };
 }
 export function userCustomization(defaults: unknown, userId: string) {

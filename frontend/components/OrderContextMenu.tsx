@@ -26,6 +26,7 @@ import { openWorkflowIssueForm } from '@/lib/workflowIssueLauncher';
 import DatePicker, { registerLocale } from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { ro } from 'date-fns/locale';
+import { toLocalDateStr } from '@/lib/calendarWeek';
 registerLocale('ro', ro);
 
 export type MenuSource = 'dashboard' | 'calendar' | 'calendar_machine' | 'orders';
@@ -597,13 +598,11 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
                                                 if (!orderId || !transportVehicleId || !transportDate) return;
                                                 setTransportSaving(true);
                                                 try {
-                                                    await pb.collection('transport_program_entries').create({ comanda_id: orderId, vehicle_id: transportVehicleId, data: transportDate.toISOString().split('T')[0] });
+                                                    await pb.collection('transport_program_entries').create({ comanda_id: orderId, vehicle_id: transportVehicleId, data: toLocalDateStr(transportDate) }, { requestKey: null });
                                                     onClose();
-                                                    router.push(`/transport?tab=program&comanda=${orderId}`);
+                                                    router.push(`/logistica?data=${toLocalDateStr(transportDate)}`);
                                                 } catch (e) {
-                                                    console.warn('Transport program (collection poate lipsi):', e);
-                                                    router.push(`/transport?tab=program&comanda=${orderId}&vehicle=${transportVehicleId}&data=${transportDate.toISOString().split('T')[0]}`);
-                                                    onClose();
+                                                    console.error(e); alert('Comanda nu a putut fi programată. Încearcă din Logistică.');
                                                 } finally { setTransportSaving(false); }
                                             }} className="w-full bg-teal-600 text-white py-1.5 rounded text-xs font-bold hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1">
                                                 <Truck size={12} /> {transportSaving ? '...' : 'Programează'}

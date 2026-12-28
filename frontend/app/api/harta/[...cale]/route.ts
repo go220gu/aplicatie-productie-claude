@@ -9,7 +9,7 @@ const autentificat = (r: Request) => workflowServerAccess.authenticate(r).catch(
 const fix = (corp: Uint8Array, tip: string) => new Response(gzipSync(corp, { level: 5 }), { headers: { 'Content-Type': tip, 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=604800' } });
 export async function GET(request: Request, { params }: Ctx) {
   const [fel, ...rest] = (await params).cale, s = stareHarta(); if (fel === 'stare') return reply(s); if (!s.disponibila) return reply({ error: 'Harta României nu este instalată.' }, 404);
-  if (fel === 'placa' && (rest[0] === 'fond' || rest[0] === 'drumuri') && rest.length === 4 && rest.slice(1).every(x => /^\d{1,6}$/.test(x))) { const d = await placa(rest[0], +rest[1], +rest[2], +rest[3]).catch(() => null); return d ? fix(new Uint8Array(d), 'application/x-protobuf') : new Response(null, { status: 204, headers: { 'Cache-Control': 'public, max-age=86400' } }); }
+  if (fel === 'placa' && (rest[0] === 'fond' || rest[0] === 'drumuri' || rest[0] === 'numere') && rest.length === 4 && rest.slice(1).every(x => /^\d{1,6}$/.test(x))) { const d = await placa(rest[0], +rest[1], +rest[2], +rest[3]).catch(() => null); return d ? fix(new Uint8Array(d), 'application/x-protobuf') : new Response(null, { status: 204, headers: { 'Cache-Control': 'public, max-age=86400' } }); }
   if (fel === 'locuri.json' || fel === 'limite.json') return fix(fisierHarta(fel), 'application/geo+json');
   if (fel === 'cauta') { if (!await autentificat(request)) return reply({ error: 'Autentificarea este necesară.' }, 401); return reply({ rezultate: cauta((new URL(request.url).searchParams.get('q') || '').slice(0, 200)) }); }
   return reply({ error: 'Necunoscut.' }, 404);

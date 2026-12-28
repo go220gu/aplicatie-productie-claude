@@ -51,11 +51,11 @@ function nodes(tree,predicate){
   return [...(predicate(tree)?[tree]:[]),...children.flatMap(child=>nodes(child,predicate))];
 }
 test('rail picks only the most specific active route, keeps input order and disables prefetch',()=>{
-  const items=['calendar','orderedMaterials','supplies'].map(id=>NAV_ITEMS.find(item=>item.id===id));
+  const items=['calendar','warehouse','supplies'].map(id=>NAV_ITEMS.find(item=>item.id===id));
   const tree=Rail({items,pathname:'/aprovizionare/materiale-comandate',label:item=>item.label,admin:true,unread:0,hidden:false,onNavigate:()=>{},scope:'test'});
   const links=nodes(tree,node=>node.type==='a');
   assert.deepEqual(links.slice(0,3).map(node=>node.props['data-sidebar-item']),items.map(item=>item.id));
-  assert.deepEqual(links.filter(node=>node.props['aria-current']==='page').map(node=>node.props.href),['/aprovizionare/materiale-comandate']);
+  assert.deepEqual(links.filter(node=>node.props['aria-current']==='page').map(node=>node.props.href),['/aprovizionare']);
   assert(links.every(node=>node.props.prefetch===false&&node.props['aria-label']));
   assert.equal(links.at(-1).props.href,'/admin');
   assert.equal(tree.props.inert,false);
@@ -65,7 +65,7 @@ test('rail picks only the most specific active route, keeps input order and disa
   assert.equal(personal.props.inert,true);
 });
 test('mobile navigation and rail share filtering without restoring the large sidebar',()=>{
-  const preferences=normalizeCustomization({order:['calendar','warehouse','orders','issues','orderedMaterials'],hidden:['calendar']});
+  const preferences=normalizeCustomization({order:['calendar','warehouse','orders','issues'],hidden:['calendar']});
   const effects=[];
   const {default:Sidebar}=load('../components/Sidebar.tsx',{
     react:{...react,useEffect:effect=>effects.push(effect)},'react/jsx-runtime':jsx,'next/link':'a',
@@ -77,7 +77,7 @@ test('mobile navigation and rail share filtering without restoring the large sid
     '@/hooks/useIdentitate':{useIdentitate:()=>null},
     '@/hooks/useNotificationPermission':{useNotificationPermission:()=> 'default'},
     '@/hooks/useOperatorChatUnread':{useOperatorChatUnread:()=>({unreadUtilaje:[]})},
-    '@/lib/uiCustomization':{NAV_ITEMS},
+    '@/lib/uiCustomization':{NAV_ITEMS,accesNav:customization.accesNav},
     '@/lib/machineAlerts':{},'@/lib/saveFeedback':{},
     '@/lib/sidebarLayout':{sidebarLayoutStyles:()=>''},
     '@/lib/accountMenu':load('../lib/accountMenu.ts'),
@@ -90,7 +90,7 @@ test('mobile navigation and rail share filtering without restoring the large sid
   const tree=Sidebar({onToggle:value=>reported.push(value)});
   assert.equal(nodes(tree,node=>node.props?.className?.includes('ui-sidebar-toggle')).length,0,'No top-left sidebar toggle remains');
   const rail=nodes(tree,node=>node.type===Rail)[0];
-  assert.equal(rail.props.items.some(item=>['calendar','warehouse','issues','orderedMaterials'].includes(item.id)),false);
+  assert.equal(rail.props.items.some(item=>['calendar','warehouse','issues'].includes(item.id)),false);
   assert.equal(rail.props.items[0].id,'orders');
   const menu=nodes(tree,node=>node.props?.id==='app-account-menu')[0];
   const mobile=nodes(menu,node=>node.props?.['aria-label']==='Navigație mobilă')[0];

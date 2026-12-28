@@ -145,17 +145,12 @@ test('ordered materials guide follows receipt/invoice rights and ignored mode',(
   assert.notEqual(model.tutorialStorageKey('alice','procurement'),model.tutorialStorageKey('alice','orderedMaterials'));
 });
 
-test('warehouse guide respects read-only rights and keeps material steps within the active editor',()=>{
-  const model=loader()('lib/guidedTours.ts');
-  const full=model.warehouseTour({readOnly:false,editing:false}),edit=model.warehouseTour({readOnly:false,editing:true}),read=model.warehouseTour({readOnly:true,editing:false});
-  assert.equal(model.tutorialId(full.id),'warehouse');
-  assert.equal(new Set(full.steps.map(step=>step.id)).size,full.steps.length);
-  for(const step of full.steps)for(const selector of step.selectors)assert(selector.startsWith('[data-warehouse-tour-root] '));
-  assert(!read.steps.some(step=>['create','batch','bulk','update','save-state'].includes(step.id)));
-  assert(read.steps.some(step=>step.id==='inventory'));
-  for(const id of ['card','stock','reservations','actions','sections','data','formats','history','update'])assert(edit.steps.find(step=>step.id===id).selectors.every(selector=>selector.includes('#warehouse-active-editor [data-material-id]')));
-  assert(full.steps.find(step=>step.id==='stock').description.includes('stocul final'));
-  assert(full.steps.find(step=>step.id==='batch').description.includes('stoc zero'));
+test('ghidul magaziei arată numai ce poate folosi contul și are ținte existente',()=>{
+  const model=loader()('lib/guidedTours.ts'),full=model.warehouseTour({readOnly:false,editing:false}),read=model.warehouseTour({readOnly:true,editing:false});
+  assert.equal(model.tutorialId(full.id),'warehouse');assert.equal(new Set(full.steps.map(step=>step.id)).size,full.steps.length);
+  assert(!read.steps.some(step=>['add','excel'].includes(step.id)));
+  const page=fs.readFileSync(new URL('../app/magazie/page.tsx',import.meta.url),'utf8');
+  for(const step of full.steps)for(const selector of step.selectors)assert(page.includes(selector.slice(1,-1)),selector);
   assert.notEqual(model.tutorialStorageKey('alice','warehouse'),model.tutorialStorageKey('alice','orderedMaterials'));
 });
 

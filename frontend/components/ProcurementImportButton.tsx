@@ -11,7 +11,7 @@ import type { AprovRow } from '@/app/comenzi/[id]/estimari/TabAprovizionare';
 type SourceOrder = { id: string; ibee_id?: string; numar?: string; client?: string; titlu?: string; created?: string; status?: string };
 type Source = { order: SourceOrder; rows: Record<string, unknown>[]; currency: ProcurementImportCurrency };
 type Props = { orderId?: string; rows: AprovRow[]; currency: ProcurementImportCurrency; disabled?: boolean; onImport: (rows: AprovRow[]) => void };
-const label = (order: SourceOrder) => `${order.ibee_id ? '#' + order.ibee_id + ' · ' : ''}${order.client || 'Fără client'} · ${order.titlu || 'Fără titlu'}`;
+const label = (order: SourceOrder) => `${order.ibee_id ? order.ibee_id + ' · ' : ''}${order.client || 'Fără client'} · ${order.titlu || 'Fără titlu'}`;
 
 function ImportDialog({ orderId, rows, currency, onImport, onClose }: Props & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), selection = useRef<AbortController | null>(null);

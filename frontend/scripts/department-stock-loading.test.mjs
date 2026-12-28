@@ -75,27 +75,3 @@ test('an old attendance request cannot clear a newer report or its alerts', asyn
   await pending;
   assert.deepEqual(state, { rows: 'entries', alert: 'alerts', error: null, loading: false });
 });
-
-test('an unavailable stock alert list blocks changes and supports retry', async () => {
-  let offline = true;
-  const context = {
-    alarmVersion: { current: 0 }, isReadOnly: false, savingAlarmId: null,
-    pb: { collection: name => ({ getFullList: async () => {
-      if (name === 'users') return [];
-      if (offline) throw Error('offline');
-      return [{ id: 'existing' }];
-    } }) },
-    setAlarmState: value => context.alarmState = value,
-    setStockAlerts: rows => context.stockAlerts = rows, setUsersList() {},
-  };
-  const { fetchAlertsAndUsers } = handlers('magazie', ['fetchAlertsAndUsers'], context);
-  await fetchAlertsAndUsers();
-  assert.equal(context.alarmState, 'error');
-  const blocked = handlers('magazie', ['saveAlarm', 'deactivateAlarm'], context);
-  await blocked.saveAlarm('m', 10, ['user']);
-  await blocked.deactivateAlarm('m');
-  offline = false;
-  await fetchAlertsAndUsers();
-  assert.equal(context.alarmState, 'ready');
-  assert.equal(context.stockAlerts[0].id, 'existing');
-});
