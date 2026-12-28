@@ -13,7 +13,9 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { CalendarCheck2, Check, Eye, Pin, SlidersHorizontal, Ruler } from "lucide-react";
 import { CALENDAR_WINDOW_MIME, calendarTransferId, readTrustedCalendarWindowDrag, registerCalendarWindowDrag, type CalendarWindowDrag } from '@/lib/calendarWindows';
-import { CALENDAR_COLOR_LEGEND, getCalendarColor, isShelfDay, normalizeColorId, type CalendarEntry } from "@/lib/calendarWeek";
+import { useLegenda } from '@/hooks/useLegendaCalendar';
+import { culoareIntrare } from '@/lib/calendarLegenda';
+import { isShelfDay, type CalendarEntry } from "@/lib/calendarWeek";
 import { MachineProgressBars, type OrderMachineProgress } from "@/components/CalendarMachineBar";
 import { useMachineAlerts } from '@/context/MachineAlertsProvider';
 import CalendarProductionIndicator from '@/components/CalendarProductionIndicator';
@@ -167,15 +169,14 @@ export default function CalendarSlotCell({
   const router=useRouter();
   const hasWorkflowProblem = !!entry?.comanda && problemOrderIds.includes(entry.comanda);
   const survey=isSurveyJob(entry?.comanda);
-  const cardColor = entry?.orderInProduction ? 'amber' : entry?.color;
-  const color = getCalendarColor(cardColor);
+  const color = culoareIntrare(useLegenda(), entry);
   const cmd = entry?.expand?.comanda;
   const isDone = !!entry?.done;
   const cellNotes = entry?.notes?.trim() || "";
-  const legendLabel = survey ? 'RELEVEU' : isDone
-    ? CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === "done")?.label
-    : CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === normalizeColorId(cardColor))?.label;
+  const legendLabel = survey ? 'RELEVEU' : color.nume;
+  const propriu = !(hasWorkflowProblem && !isDone && !entry?.orderInProduction) && !survey;
   const style: React.CSSProperties = {
+    ...(propriu ? { background: color.fundal, borderColor: isOver || windowOver ? undefined : color.margine, color: color.text, outlineColor: isDone ? color.margine : undefined } : {}),
     transform: CSS.Translate.toString(transform),
     opacity: isDragging ? 0.45 : 1,
     pointerEvents: isDragging ? "none" : undefined,
@@ -226,16 +227,14 @@ export default function CalendarSlotCell({
       className={`relative w-full text-left rounded-[3px] border transition select-none ${S.cell} ${
         "h-auto min-h-full"
       } ${
-        hasWorkflowProblem && !isDone && !entry?.orderInProduction ? 'bg-red-100 border-red-400 text-red-950' : survey ? 'bg-cyan-50 border-cyan-500 text-cyan-950' : isDone
-          ? "bg-emerald-50 border-emerald-500 text-emerald-950"
-          : `${color.bg} ${color.border} ${color.text}`
+        hasWorkflowProblem && !isDone && !entry?.orderInProduction ? 'bg-red-100 border-red-400 text-red-950' : survey ? 'bg-cyan-50 border-cyan-500 text-cyan-950' : ''
       } ${
         entry ? "opacity-100 cursor-grab active:cursor-grabbing" : "opacity-70 hover:opacity-100 border-dashed cursor-pointer"
       } ${isOver || windowOver ? "ring-2 ring-indigo-400 border-indigo-400" : ""} ${
         isDragging ? "shadow-lg" : "hover:shadow-sm"
       } ${groupHighlight && !isDone ? "ring-2 ring-violet-400/80" : ""} ${
         entry?.pinned && !isDone ? "outline outline-1 outline-offset-[-1px] outline-amber-500" : ""
-      } ${isDone ? "outline outline-2 outline-offset-[-2px] outline-emerald-600 shadow-[inset_0_0_0_1px_rgba(5,150,105,0.35)]" : ""}`}
+      } ${isDone ? "outline outline-2 outline-offset-[-2px]" : ""}`}
       data-workflow-problem={hasWorkflowProblem || undefined}
     >
       {hasWorkflowProblem && (isDone || entry?.orderInProduction) && (
@@ -340,12 +339,8 @@ export default function CalendarSlotCell({
             <div className="flex items-center gap-1 min-w-0">
               <div data-ui-type="calendarNumber" className={`shrink-0 font-mono font-bold opacity-80 ${S.id}`}>#{cmd.ibee_id || cmd.numar || "—"}</div>
               {!survey&&<CalendarProductionIndicator orderId={entry.comanda}/>}
-              {legendLabel ? (
-                <div data-ui-type="calendarStatus" title={legendLabel} className={`min-w-0 truncate font-black tracking-wide uppercase opacity-70 ${density === "compact" ? "text-[8px]" : "text-[9px]"}`}>
-                  {legendLabel}
-                </div>
-              ) : null}
             </div>
+            {legendLabel && <div data-ui-type="calendarStatus" title={legendLabel} className={`truncate font-semibold leading-tight opacity-75 ${density === "compact" ? "text-[9px]" : "text-[10px]"}`}>{legendLabel}</div>}
             <div data-ui-type="calendarClient" className={`font-bold leading-snug line-clamp-2 ${S.client}`}>{cmd.client || "—"}</div>
             {(S.showTitle || isShelfDay(dayKey)) && <div data-ui-type="calendarTitle" title={cmd.titlu || undefined} className={`opacity-90 ${S.title || "text-[10px] leading-snug line-clamp-2"}`}>{cmd.titlu || "—"}</div>}
             {cellNotes ? (
@@ -359,7 +354,7 @@ export default function CalendarSlotCell({
         ) : (
           <div className={`pointer-events-none ${isDone ? "line-through decoration-emerald-700/70" : ""}`}>
             {legendLabel ? (
-              <div data-ui-type="calendarStatus" className="font-black tracking-wide uppercase opacity-70 text-[9px] mb-0.5">{legendLabel}</div>
+              <div data-ui-type="calendarStatus" className="mb-0.5 text-[10px] font-semibold leading-tight opacity-75">{legendLabel}</div>
             ) : null}
             <div data-ui-type="calendarNotes" className={`font-semibold leading-snug whitespace-pre-wrap ${S.freeText}`}>
               {entry.text || "—"}

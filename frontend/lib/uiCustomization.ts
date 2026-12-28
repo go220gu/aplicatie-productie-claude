@@ -6,14 +6,12 @@ export const NAV_ITEMS = [
   { id: 'clients', label: 'Clienți', path: '/clienti', icon: '🏢', zone: 'clienti', defaultKey: '7', group: 'Comenzi' },
   { id: 'operator', label: 'Mod Operator', path: '/operator', icon: '👷', zone: 'mod_operator', defaultKey: '8', group: 'Producție' },
   { id: 'hall', label: 'Mod Hală', path: '/hala', icon: '🏭', zone: 'mod_hala', defaultKey: '', group: 'Producție' },
-  { id: 'issues', label: 'Probleme și blocaje', path: '/probleme', icon: '⚠️', zone: '', defaultKey: '', group: 'Producție' },
   { id: 'deliveries', label: 'Logistică', path: '/logistica', icon: '🚚', zone: 'livrari', defaultKey: '9', group: 'Producție' },
   { id: 'supplies', label: 'Aprovizionare', path: '/aprovizionare', icon: '📦', zone: 'aprovizionare', defaultKey: '6', group: 'Materiale' },
   { id: 'warehouse', label: 'Magazie', path: '/magazie', icon: '🔧', zone: 'magazie', defaultKey: '5', group: 'Materiale' },
   { id: 'standardProducts', label: 'Produse standardizate', path: '/produse-standard', icon: '🧩', zone: 'produse_standard', defaultKey: '', group: 'Instrumente' },
   { id: 'quickQuotes', label: 'Încadrări și cotații rapide', path: '/cotatii-rapide', icon: '✨', zone: 'cotatii_rapide', defaultKey: '', group: 'Instrumente' },
   { id: 'personalTasks', label: 'Sarcinile mele', path: '/personal-tasks', icon: '🗂️', zone: '', defaultKey: '2', group: 'Instrumente' },
-  { id: 'pontaj', label: 'Pontaj', path: '/pontaj', icon: '⏱️', zone: 'pontaj', defaultKey: '', group: 'Instrumente' },
 ] as const;
 /** Logistica reunește livrările și mașinile: ajunge dreptul pe una dintre ele. */
 export const accesNav = (item: { id: string; zone: string }, can: (zona: string) => string) => !item.zone || can(item.zone) !== 'none' || item.id === 'deliveries' && can('transport') !== 'none';

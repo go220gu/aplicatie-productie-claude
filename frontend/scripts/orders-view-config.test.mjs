@@ -2,28 +2,36 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
-const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
+const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'fragment'};
 function load(file,overrides={}){const testModule={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText)(testModule,testModule.exports,name=>{if(name in overrides)return overrides[name];throw Error('Unexpected dependency '+name);});return testModule.exports;}
 const comercial=load('../lib/comercial.ts'),helpers=load('../lib/viewHelpers.ts',{'./comercial':comercial});
-function nodes(tree,match){if(!tree||typeof tree!=='object')return [];return [...(match(tree)?[tree]:[]),...[tree.props?.children].flat(Infinity).flatMap(child=>nodes(child,match))];}
-function setup(){let search='',view={id:'custom-surveys',name:'Relevee',rules:helpers.normalizeRules({})};const react={useState:()=>[search,v=>search=v]};const {default:Modal}=load('../components/ViewConfigModal.tsx',{'react':{...react,default:react,__esModule:true},'react/jsx-runtime':jsx,'lucide-react':{},'react-datepicker':{},'react-datepicker/dist/react-datepicker.css':{},'@/lib/viewHelpers':helpers,'@/lib/comercial':comercial,'@/context/LanguageContext':{useLanguage:()=>({t:key=>key})}});
-  return {get view(){return view;},render:()=>Modal({editingView:view,setEditingView:next=>view=next,statusesList:[{id:'new',slug:'noua',nume:'Nouă'}],prioritiesList:[],agentiList:[],globalTags:[{id:'cnc',nume:'CNC'},{id:'person',nume:'Denis'}]})};}
-test('a saved custom tab can select only surveys without adding a database status',()=>{
-  const context=setup(),tree=context.render();const label=nodes(tree,n=>n.type==='label'&&[n.props.children].flat().includes('Relevee'))[0];assert(label);
-  nodes(label,n=>n.type==='input')[0].props.onChange({target:{checked:true}});
-  const restored=JSON.parse(JSON.stringify(context.view));assert.deepEqual(restored.rules.status_is,['releveu']);
-  assert(helpers.applyRules({id:'rv2abcdef123456',status:'releveu'},restored.rules));assert(!helpers.applyRules({id:'regular-order',status:'noua'},restored.rules));
-  assert(helpers.applyRules({status:'noua'},helpers.normalizeRules({status_is:['noua']})),'Existing status filters keep their behavior');
+/** Desface și componentele locale, ca să se vadă exact ce apare în fereastră. */
+function nodes(tree,match){if(!tree||typeof tree!=='object')return [];if(typeof tree.type==='function'&&!tree.type.ui)return nodes(tree.type(tree.props),match);return [...(match(tree)?[tree]:[]),...[tree.props?.children,tree.props?.actiuni].flat(Infinity).flatMap(child=>nodes(child,match))];}
+const ui=nume=>Object.assign(()=>null,{ui:nume});
+function setup(rules={}){let cauta='',view={id:'custom',name:'Relevee',rules};const react={useState:()=>[cauta,v=>cauta=v]};const Baza=Object.fromEntries(['Alegere','Buton','Camp','Dialog','Intrare'].map(n=>[n,ui(n)]));
+  const {default:Modal}=load('../components/ViewConfigModal.tsx',{'react':{...react,default:react,__esModule:true},'react/jsx-runtime':jsx,'@/components/ui/Baza':Baza,'@/lib/viewHelpers':helpers,'@/lib/comercial':comercial});
+  const render=()=>Modal({editingView:view,setEditingView:next=>view=next,statusesList:[{id:'new',slug:'noua',nume:'Nouă'},{id:'r',slug:'releveu',nume:'Releveu'}],prioritiesList:[],agentiList:[],globalTags:Array.from({length:12},(_,i)=>({id:`t${i}`,nume:i?`Etichetă ${i}`:'CNC'}))});
+  const grup=titlu=>nodes(render(),n=>n.props?.role==='group'&&n.props['aria-label']===titlu)[0];
+  return {get view(){return view;},grup,buton:(g,t)=>nodes(grup(g),n=>n.type==='button'&&n.props.children===t)[0],bifa:(g,t)=>nodes(grup(g),n=>n.type==='label').find(l=>nodes(l,n=>n.type==='span'&&n.props.children===t).length)};}
+const alege=(c,g,t)=>nodes(c.bifa(g,t),n=>n.type==='input')[0].props.onChange();
+test('tipologia are Comenzi, Cereri și Relevee, iar releveul nu mai este status',()=>{
+  const c=setup();c.buton('Tipologie','Relevee').props.onClick();assert.deepEqual(c.view.rules.tipologie_is,['releveu']);assert(c.buton('Tipologie','Comenzi')&&c.buton('Tipologie','Cereri'));
+  assert(helpers.applyRules({id:'rv2abcdef123456',status:'releveu'},c.view.rules));assert(!helpers.applyRules({id:'regular-order',status:'noua'},c.view.rules));
+  assert.equal(setup().bifa('Statusul comenzii','Releveu'),undefined);assert(setup().bifa('Statusul comenzii','Nouă'));
+  const s=setup();alege(s,'Statusul comenzii','Nouă');alege(s,'Statusul cererii','Cerere completată');assert.deepEqual(s.view.rules.status_is,['noua','cerere:completata']);
 });
-test('tag search preserves existing selections and logistics/tags share a full-width stack',()=>{
-  const context=setup();let tree=context.render();const tag=nodes(tree,n=>n.type==='button'&&n.props.children==='CNC')[0];tag.props.onClick();tree=context.render();
-  nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Caută etichete')[0].props.onChange({target:{value:'Den'}});tree=context.render();
-  assert(!nodes(tree,n=>n.type==='button'&&n.props.children==='CNC').length);assert(nodes(tree,n=>n.type==='button'&&n.props.children==='Denis').length);assert.deepEqual(context.view.rules.tags_has,['CNC']);
-  const stack=nodes(tree,n=>n.type==='div'&&n.props.className==='space-y-4')[0];assert(stack);assert(nodes(stack,n=>n.type==='input'&&n.props['aria-label']==='Caută etichete').length);assert(nodes(stack,n=>n.type==='button'&&n.props.children==='montaj').length);
+test('taburile salvate cu „Releveu” sau „Cerere” la statusuri arată la fel ca înainte',()=>{
+  const r=helpers.normalizeRules({status_is:['noua','releveu']});assert.deepEqual([r.tipologie_is,r.status_is],[['releveu','comanda'],['noua']]);
+  assert(helpers.applyRules({status:'noua'},r));assert(helpers.applyRules({status:'releveu'},r));assert(!helpers.applyRules({status:'livrat'},r));
+  assert(helpers.applyRules({status:'noua'},helpers.normalizeRules({status_is:['noua']})));
+});
+test('căutarea în etichete păstrează ce era ales',()=>{
+  const g='Departamente și oameni',c=setup();alege(c,g,'CNC');nodes(c.grup(g),n=>n.type==='input'&&n.props.type==='search')[0].props.onChange({target:{value:'etichetă 3'}});
+  assert.equal(c.bifa(g,'CNC'),undefined);assert(c.bifa(g,'Etichetă 3'));assert.deepEqual(c.view.rules.tags_has,['CNC']);
 });
 
 test('cererile se filtrează după statusul lor',async()=>{
-  const {applyRules}=helpers,{orderHistoryFilter}=load('../lib/orderArchive.ts',{'./orderDelivery':load('../lib/orderDelivery.ts')});
+  const {applyRules}=helpers,{orderHistoryFilter}=load('../lib/orderArchive.ts',{'./orderDelivery':load('../lib/orderDelivery.ts'),'./comercial':comercial});
   const c=stare=>({status:'cerere',cerere_ref:'x',expand:{cerere_ref:{stare}}});
   assert(applyRules(c('completata'),{status_is:['cerere']}));assert(applyRules(c('completata'),{status_is:['cerere:completata']}));
   assert(!applyRules(c('preluata'),{status_is:['cerere:completata','noua']}));assert(!applyRules(c('preluata'),{status_not:['cerere:preluata']}));

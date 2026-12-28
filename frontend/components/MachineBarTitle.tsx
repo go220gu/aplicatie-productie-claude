@@ -10,6 +10,9 @@ const subscribe = (callback: () => void) => {
   return () => { window.removeEventListener('storage', callback); window.removeEventListener(TITLE_EVENT, callback); };
 };
 
+/** Titlul unui rând, așa cum l-a scris utilizatorul. */
+export const titluBara = (storageKey: string) => { try { return localStorage.getItem(storageKey)?.trim().slice(0, 60) || 'Departamente'; } catch { return 'Departamente'; } };
+
 export default function MachineBarTitle({ storageKey, defaultTitle = 'Departamente' }: { storageKey: string; defaultTitle?: string }) {
   const title = useSyncExternalStore(subscribe, () => {
     try { return localStorage.getItem(storageKey)?.trim().slice(0, 60) || defaultTitle; } catch { return defaultTitle; }

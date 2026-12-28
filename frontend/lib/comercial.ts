@@ -22,6 +22,22 @@ export const numeScurtCerere = (s: StareCerere) => STARI_CERERE[s].nume.replace(
 export const stareCerere = (c: RandLista) => { const s = c.expand?.cerere_ref?.stare; return s && Object.hasOwn(STARI_CERERE, s) ? s as StareCerere : c.status === 'anulata' ? 'anulata' as const : 'lansata' as const; };
 /** În filtre, `cerere` înseamnă toate cererile deschise, iar `cerere:<stare>` numai cele cu statusul respectiv. */
 export const statusuriRand = (c: RandLista): string[] => esteCerere(c) ? [...(c.status ? [c.status] : []), `cerere:${stareCerere(c)}`] : c.status ? [c.status] : [];
+/** Tipologia unui rând din lista de comenzi: comandă, cerere sau releveu. */
+export const TIPURI_RAND = { comanda: 'Comenzi', cerere: 'Cereri', releveu: 'Relevee' } as const;
+export type TipRand = keyof typeof TIPURI_RAND;
+export const tipRand = (c: { id?: string; status?: string; numar?: string; cerere_ref?: unknown }): TipRand => c.status === 'releveu' || /^rv2[a-f0-9]{12}$/.test(c.id || '') ? 'releveu' : esteCerere(c) ? 'cerere' : 'comanda';
+export const tipStatus = (slug: string): TipRand => slug === 'releveu' ? 'releveu' : slug === 'cerere' || slug.startsWith('cerere:') ? 'cerere' : 'comanda';
+/** Taburile vechi țineau „Cereri” și „Relevee” printre statusuri; acum sunt tipologii. Ce afișa tabul rămâne neschimbat. */
+export function tipologiiFiltru(tip?: readonly string[] | null, statusuri?: readonly string[] | null): { tip: TipRand[]; status: string[] } {
+  const vechi = (statusuri || []).filter(s => s === 'cerere' || s === 'releveu'), alese = (tip || []).filter((t): t is TipRand => Object.hasOwn(TIPURI_RAND, t)); if (!vechi.length) return { tip: [...alese], status: [...(statusuri || [])] };
+  const ramase = statusuri!.filter(s => !(vechi as string[]).includes(s)), stari = ramase.some(s => s.startsWith('cerere:')) && (vechi as string[]).includes('cerere') ? STARI_CERERE_DESCHISA.map(s => `cerere:${s}`) : [];
+  return { tip: [...new Set<TipRand>([...alese, ...vechi.map(tipStatus), ...ramase.map(tipStatus)])], status: [...new Set([...ramase, ...stari])] };
+}
+/** Statusurile alese restrâng numai tipologia lor: „Relevee” + „Nouă” înseamnă toate releveele și comenzile noi. Fără statusuri alese, cererile încheiate fără comandă rămân ascunse. */
+export function potrivesteTip(c: RandLista & { id?: string }, tip: readonly string[], statusuri: readonly string[]) {
+  const t = tipRand(c), ale = statusuriRand(c); if (!tip.length) return !statusuri.length || statusuri.some(s => ale.includes(s));
+  if (!tip.includes(t)) return false; const s = statusuri.filter(x => tipStatus(x) === t); return s.length ? s.some(x => ale.includes(x)) : t !== 'cerere' || c.status === 'cerere';
+}
 export const FILTRE_CERERE = ([...STARI_CERERE_DESCHISA, 'refuzata', 'anulata'] as const).map(s => ({ id: `cerere:${s}`, slug: `cerere:${s}`, nume: ['refuzata', 'anulata'].includes(s) ? `Cerere ${STARI_CERERE[s].nume.toLowerCase()}` : STARI_CERERE[s].nume, culoare: STARI_CERERE[s].culoare as string }));
 export const TIPOLOGII = ['Litere volumetrice', 'Casete luminoase', 'Print', 'Colantări', 'POSM', 'Mobilier comercial', 'Standuri', 'Confecții metalice', 'Gravură și frezare', 'Totem', 'Montaj', 'Altele'];
 export const STARI_BT = { nu_necesita: 'Fără BT', de_trimis: 'De trimis', trimis: 'La client', aprobat: 'Aprobat', respins: 'Respins' } as const;

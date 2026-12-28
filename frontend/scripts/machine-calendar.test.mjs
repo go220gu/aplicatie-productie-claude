@@ -470,13 +470,15 @@ test("main-card background preserves the manually selected color for every opera
   common['@/components/CalendarProgressButton'] = { default: ({target}) => target ? 'quick-editor' : null };
   common['./SurveyJobDeleteButton'] = { default: () => null };
   common['@/lib/surveyJobs'] = load('lib/surveyJobs.ts');
+  common['@/components/calendar/stil'] = load('components/calendar/stil.ts'); common['@/lib/calendarLegenda'] = load('lib/calendarLegenda.ts');
+  let legenda = common['@/lib/calendarLegenda'].LEGENDA_IMPLICITA; common['@/hooks/useLegendaCalendar'] = { useLegenda: () => legenda };
   common['next/link'] = {default:({children,...props})=>React.createElement('a',props,children)};
   common['next/navigation'] = {useRouter:()=>({push:()=>{}})};
   common['@/components/MachineProgressDial'] = load('components/MachineProgressDial.tsx', common);
   const bar = load("components/CalendarMachineBar.tsx", common);
   const { default: Slot } = load("components/CalendarSlotCell.tsx", { ...common, "@/context/MachineAlertsProvider": { useMachineAlerts: () => ({ problemOrderIds: [] }) }, "@/lib/calendarWindows": calendarWindows, "@/components/CalendarMachineBar": bar, "@dnd-kit/utilities": { CSS: { Translate: { toString: () => undefined } } } });
   common['lucide-react'].Check = function Check() { return null; };
-  for (const [done, background] of [[true,'bg-emerald-50'],[false,'bg-amber-100']]) {
+  for (const [done, background] of [[true,common['@/lib/calendarLegenda'].nuante('#10b981').fundal],[false,common['@/lib/calendarLegenda'].nuante('#f59e0b').fundal]]) {
     const card = renderToStaticMarkup(React.createElement(Slot, {
       dayKey: freeInput.start, dayLabel:'Luni', slot:0, onToggleDone:()=>{},
       entry:{id:'card',comanda:'order',slot:0,day:freeInput.start,done,orderInProduction:!done,color:'blue'},
@@ -498,10 +500,13 @@ test("main-card background preserves the manually selected color for every opera
       entry: { id: "calendar", day: freeInput.start, slot: 0, color: "amber", text: "Comanda" }, isReadOnly: true,
       production: [{ machine: "CNC", key: "CNC", plan: { status, progress: 40 } }], onOpen: () => {}, onMouseMove: () => {}, onMouseLeave: () => {},
     }));
-    const rootClass = html.match(/class="([^"]+)"/)[1];
-    assert(rootClass.includes("bg-amber-100"), status); assert(!rootClass.includes("bg-slate-50"), status);
+    const root = html.split(">")[0], { nuante } = common["@/lib/calendarLegenda"];
+    assert(root.includes(nuante("#f59e0b").fundal), status);
     assert(html.includes('role="progressbar"'), status);
   }
+  legenda = [{ id: 'c1', nume: 'Montaj la client', culoare: '#0d9488' }];
+  const propriu = renderToStaticMarkup(React.createElement(Slot, { dayKey: freeInput.start, dayLabel: "Luni", slot: 0, isReadOnly: true, entry: { id: "x", day: freeInput.start, slot: 0, color: "c1", text: "Comanda" }, onOpen: () => {}, onMouseMove: () => {}, onMouseLeave: () => {} }));
+  assert(propriu.includes(common["@/lib/calendarLegenda"].nuante("#0d9488").fundal)); assert(propriu.includes('Montaj la client'));
 });
 
 test("free-task operator buttons persist status and progress in the task record only", async () => {

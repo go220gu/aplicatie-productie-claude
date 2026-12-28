@@ -9,7 +9,7 @@ const calendarDelivery = load('lib/calendarDelivery.ts', {
   './orderDelivery': delivery, './surveyJobs': load('lib/surveyJobs.ts'),
 });
 const {calendarDeliveryRows} = calendarDelivery;
-const archive = load('lib/orderArchive.ts', {'./orderDelivery':delivery});
+const archive = load('lib/orderArchive.ts', {'./orderDelivery':delivery,'./comercial':load('lib/comercial.ts')});
 const definitions = [
   {slug:'partial',nume:'Livrată parțial'}, {slug:'sent',nume:'Livrată'}, {slug:'work',nume:'În producție'},
 ];

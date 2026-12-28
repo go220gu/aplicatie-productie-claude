@@ -24,7 +24,8 @@ import { useMachineDrawerLayout } from "@/hooks/useMachineDrawerLayout";
 import { useCalendarToday } from "@/hooks/useCalendarToday";
 import MachineHoverDrawer from "@/components/MachineHoverDrawer";
 import MachineBarChip from "@/components/MachineBarChip";
-import MachineBarTitle from "@/components/MachineBarTitle";
+import { MIC, MIC_ICON } from '@/components/calendar/stil';
+import MachineBarTitle, { titluBara } from "@/components/MachineBarTitle";
 import { MachineBarSettings, useMachineBarRows, useMachineBarCompact } from "@/components/MachineBarLayout";
 import MachineProgressDial from '@/components/MachineProgressDial';
 import { useQuickProgress } from '@/context/QuickProgressProvider';
@@ -172,7 +173,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
   const drawerPinned = useRef(false);
   const barDragging = useRef(false);
   const workDragging = useRef(false), hoverWithin = useRef(false), touchOpened = useRef(false);
-  const { rowFor, setRow } = useMachineBarRows(`calendar-machine-bar-rows:${folderStorageKey}`, selectedIds, onSelect);
+  const { rowFor, setRow, cate, setCate } = useMachineBarRows(`calendar-machine-bar-rows:${folderStorageKey}`, selectedIds, onSelect);
   useDndMonitor({
     onDragStart: (event) => { if (event.active.data.current?.machineBarId) { barDragging.current = true; setExpanded(null); } else { workDragging.current = true; keepDrawerOpen(); } },
     onDragOver: event => {
@@ -187,6 +188,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
       if (source && target && !busy && rowFor(source) !== rowFor(target)) { try { setRow(source, rowFor(target)); } catch { setActionError('Rândul departamentului nu a putut fi memorat în browser.'); } }
     }, onDragCancel: () => { barDragging.current = false; workDragging.current = false; },
   });
+  const cheieTitlu = (row: number) => `calendar-machine-bar-title:${folderStorageKey}${row > 1 ? `:row${row}` : ''}`;
   const [drawerPosition, setDrawerPosition] = useState({ top: 0, left: 12 });
   const { dates, setDates, ranges: drawerRanges, setRanges: setDrawerRanges } = useMachineDrawerLayout(`calendar-drawer-layout:${folderStorageKey}`);
   const keepDrawerOpen = () => { if (hoverClose.current) clearTimeout(hoverClose.current); };
@@ -201,7 +203,7 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
     setExpanded(id);
   };
   useEffect(() => () => { if (hoverClose.current) clearTimeout(hoverClose.current); }, []);
-  const [adding, setAdding] = useState<1 | 2 | null>(null);
+  const [adding, setAdding] = useState(false);
   const [calendarId, setCalendarId] = useState<string | null>(null);
   const [weekStart, setWeekStart] = useState(() => startOfWeekMonday(new Date()));
   const [weekCount, setWeekCount] = useState(2);
@@ -295,9 +297,9 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
     }
   } : undefined;
   return <section aria-label="Planificare departamente" className="min-w-0 w-full shrink-0">
-    <div className="space-y-1 rounded border border-indigo-100 bg-indigo-50/60 px-1.5 py-1" data-machine-bar-density={compact ? 'compact' : 'standard'}>
-      {([1, 2] as const).map(row => <div key={row} data-machine-bar-row={row} className="flex min-w-0 items-start gap-1.5">
-      <div className={`${compact ? 'w-20' : 'w-28'} shrink-0 pt-1`}><MachineBarTitle key={`${folderStorageKey}:${row}`} storageKey={`calendar-machine-bar-title:${folderStorageKey}${row === 2 ? ':row2' : ''}`} defaultTitle={row === 1 ? 'Departamente' : 'Procese / Hală'}/></div>
+    <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5" data-machine-bar-density={compact ? 'compact' : 'standard'}>
+      <div className="min-w-0 flex-1 space-y-1">{Array.from({ length: cate }, (_, i) => i + 1).map(row => <div key={row} data-machine-bar-row={row} className="flex min-w-0 items-center gap-1.5">
+      <div className={`${compact ? 'w-20' : 'w-28'} shrink-0`}><MachineBarTitle key={`${folderStorageKey}:${row}`} storageKey={cheieTitlu(row)}/></div>
       <div data-machine-bar-items className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1">
       {selected.filter(machine => rowFor(machine.id) === row).map((machine) => <MachineBarChip compact={compact} key={machine.id} id={machine.id} name={machine.nume} disabled={busy} dropDay={readOnly ? undefined : dayFor(machine.id)} storageKey={`calendar-machine-chip-width:${folderStorageKey}:${machine.id}`} onResizeStart={() => { keepDrawerOpen(); setExpanded(null); }} onResizeError={() => setActionError('Lățimea departamentului nu a putut fi memorată în browser.')} onEnter={(anchor) => showDrawer(machine.id, anchor)} onLeave={closeDrawerLater}>
         <button type="button" title={readOnly ? machine.nume : `${machine.nume} · Lasă lucrarea aici pentru ${dayFor(machine.id)}`} onFocus={(event) => showDrawer(machine.id, event.currentTarget)} onClick={(event) => { if (matchMedia('(hover: none)').matches) { touchOpened.current = true; drawerPinned.current = true; } showDrawer(machine.id, event.currentTarget); }} onKeyDown={(event) => { if (event.key === "Escape") setExpanded(null); }} aria-expanded={expanded === machine.id} className={`inline-flex min-w-0 flex-1 items-center gap-1 rounded border bg-white ${compact ? 'px-1.5 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'} font-bold text-slate-800`}>
@@ -324,13 +326,15 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
           renderDay={(day) => <MachineDay machine={machine} orders={orders} names={names} day={day} today={today} surface="drawer" readOnly={readOnly} busy={busy} onEdit={editTask} onRemove={removeMachineTask} onReorder={reorder} onTaskContextMenu={openTaskContextMenu} onDetails={openDetails} onEditOperation={onEditOperation ? (task, anchor) => { keepDrawerOpen(); drawerPinned.current = true; onEditOperation(task, anchor); } : undefined} />} />}
       </MachineBarChip>)}
       </div>
-      <button type="button" disabled={busy} aria-label={`Adaugă sau organizează departamente pe rândul ${row}`} title={`Alege departamentele de pe rândul ${row}`} onClick={() => { setExpanded(null); setAdding(row); }} className="shrink-0 rounded border border-indigo-200 bg-white p-1.5 text-indigo-700"><Plus size={16} /></button>
-      {row === 1 && <button type="button" aria-label="Mod compact pentru bara departamentelor" aria-pressed={compact} title="Etichete mai mici, cu numele complet la hover; lățimile standard sunt păstrate separat" onClick={() => { try { toggleCompact(); setExpanded(null); } catch { setActionError('Preferinta nu a putut fi memorata.'); } }} className="shrink-0 rounded border border-indigo-100 px-1.5 py-0.5 text-[10px] text-slate-500">Compact {compact ? 'ON' : 'OFF'}</button>}
-      <div className="w-6 shrink-0">{row === 1 ? <button type="button" disabled={busy} onClick={onReload} title="Reîncarcă departamentele" aria-label="Reîncarcă departamentele" className="p-1 text-slate-500"><RefreshCw size={14} /></button> : <button type="button" disabled={busy} onClick={() => { setExpanded(null); setAdding(2); }} title="Configurează rândurile" aria-label="Configurează rândurile de departamente" className="p-1 text-slate-500"><SlidersHorizontal size={14}/></button>}</div>
-      </div>)}
+      </div>)}</div>
+      <div className="flex shrink-0 items-center gap-1">
+        <button type="button" aria-pressed={compact} title="Etichete mai mici, cu numele complet la trecerea cu mouse-ul" onClick={() => { try { toggleCompact(); setExpanded(null); } catch { setActionError('Preferința nu a putut fi memorată.'); } }} className={`${MIC} hidden sm:inline-flex ${compact ? '!border-indigo-200 !bg-indigo-50 !text-indigo-700' : ''}`}>Compact</button>
+        <button type="button" disabled={busy} onClick={() => { setExpanded(null); setAdding(true); }} title="Configurează rândurile" aria-label="Configurează rândurile de departamente" className={MIC_ICON}><SlidersHorizontal size={14}/></button>
+        <button type="button" disabled={busy} onClick={onReload} title="Reîncarcă departamentele" aria-label="Reîncarcă departamentele" className={MIC_ICON}><RefreshCw size={14}/></button>
+      </div>
     </div>
 
-    {adding && <MachineBarSettings machines={machines} selectedIds={selectedIds} rowFor={rowFor} onChange={setRow} busy={busy} initialRow={adding} onClose={() => setAdding(null)}/>}
+    {adding && <MachineBarSettings machines={machines} selectedIds={selectedIds} rowFor={rowFor} onChange={setRow} cate={cate} onCate={setCate} titlu={row => titluBara(cheieTitlu(row))} busy={busy} onClose={() => setAdding(false)}/>}
     {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     {actionError && !calendarId && <p role="alert" className="mt-1 text-xs text-red-700">{actionError}</p>}
 

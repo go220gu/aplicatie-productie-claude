@@ -32,6 +32,6 @@ test('„Ziua mea” arată fiecărui rol numai ce are de făcut', async () => {
   assert.deepEqual(Object.keys(dan).sort(), ['lucru', 'sarcini']); assert.ok(dan.lucru.length >= 1); assert.ok(dan.lucru.some(l => l.nota === 'Restantă'), JSON.stringify(dan.lucru));
   assert.equal(victor.termene.length, 1); assert.equal(victor.intarziate.length, 1);
   const fara = zi('ana.popa', z => !['cereri', 'livrari'].includes(z)); for (const s of ['raspunsuri', 'reamintiri', 'livrari']) assert.equal(fara[s], undefined);
-  assert.deepEqual(preferinteAcasa({ zi: { ordine: ['sarcini', 'x', 'sarcini'], ascunse: 'z' }, target: { suma: -5 } }), { ordine: ['sarcini'], ascunse: [], adaugate: [], target: { suma: 0, moneda: 'RON', masura: 'livrate' } });
+  assert.deepEqual(preferinteAcasa({ zi: { ordine: ['sarcini', 'x', 'sarcini'], ascunse: 'z' }, target: { suma: -5 } }), { ordine: ['sarcini'], ascunse: [], adaugate: [], target: { suma: 0, moneda: 'RON', masura: 'livrate' }, widgeturi: {} });
   assert.deepEqual(inOrdine(['bt', 'sarcini'], ['sarcini']), ['sarcini', 'bt']);
 });

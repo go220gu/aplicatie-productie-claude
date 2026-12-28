@@ -30,6 +30,11 @@ export async function loadWorkflowIssues(resolved: boolean) {
   const options = { filter: resolved ? 'state="resolved"' : 'state!="resolved"', sort: resolved ? '-resolved_at' : '-created', expand: 'owner,reporter,escalate_to,order_ref', requestKey: null };
   return resolved ? (await pb.collection('workflow_issues').getList<WorkflowIssue>(1, 100, options)).items : pb.collection('workflow_issues').getFullList<WorkflowIssue>(options);
 }
+/** Problemele deschise în care altcineva a făcut ceva după `vazute` (ISO). Fără istoric contează cine și când a semnalat. */
+export function problemeNoi(lista: readonly Pick<WorkflowIssue, 'history' | 'reporter' | 'state' | 'created'>[], eu: string, vazute: string): number {
+  const dela = Date.parse(vazute) || 0;
+  return lista.filter(x => { const u = x.history?.at(-1) || { actor: x.reporter, at: x.created || '' }; return x.state !== 'resolved' && u.actor !== eu && Date.parse(u.at.replace(' ', 'T')) > dela; }).length;
+}
 export function workflowIssueAction(issue: WorkflowIssue, action: string, body: Record<string, unknown> = {}) {
   return workflowIssueRequest<WorkflowIssue>(`/${encodeURIComponent(issue.id)}/action`, { method: 'POST', body: { action, revision: issue.revision, ...body } });
 }

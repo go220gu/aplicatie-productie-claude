@@ -1,197 +1,59 @@
 "use client";
+import React, { useState } from 'react';
 import type { OrderListView, OrderViewRules } from '@/lib/orderArchive';
 import type { OrderOption, OrderTag, SalesAgent } from '@/lib/orderListModel';
-import React, {useState} from 'react';
-import { X, Filter, Save, CalendarRange } from 'lucide-react';
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
-import { FILTRE_CERERE } from '@/lib/comercial';
+import { FILTRE_CERERE, TIPURI_RAND } from '@/lib/comercial';
 import { normalizeRules } from '@/lib/viewHelpers';
-import { useLanguage } from "@/context/LanguageContext";
+import { Alegere, Buton, Camp, Dialog, Intrare } from '@/components/ui/Baza';
 
-export default function ViewConfigModal({ 
-    editingView, 
-    setEditingView, 
-    onClose, 
-    onSave, 
-    onDelete, 
-    statusesList, 
-    prioritiesList, 
-    agentiList, 
-    globalTags 
-}: {
-    editingView: OrderListView | null;
-    setEditingView: (view: OrderListView) => void;
-    onClose: () => void;
-    onSave: () => void;
-    onDelete?: () => void;
-    statusesList: OrderOption[];
-    prioritiesList: OrderOption[];
-    agentiList: SalesAgent[];
-    globalTags: OrderTag[];
-}) {
-    const { t } = useLanguage();
-    const [tagSearch,setTagSearch]=useState('');
-    if (!editingView) return null;
+type Varianta = readonly [string, string];
+type Props = { titlu: string; variante: readonly Varianta[]; alese: string[]; onSchimba: (alese: string[]) => void };
+const comuta = (alese: string[], v: string) => alese.includes(v) ? alese.filter(x => x !== v) : [...alese, v];
+const Antet = ({ titlu, n, onGoleste }: { titlu: string; n: number; onGoleste: () => void }) => <div className="flex min-h-6 items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-700">{titlu}</span>{n > 0 && <button type="button" onClick={onGoleste} className="text-xs font-medium text-indigo-700 hover:underline">Golește ({n})</button>}</div>;
 
-    const rules = normalizeRules(editingView.rules);
-    const statusOptions=[{id:'survey-status',slug:'releveu',nume:'Relevee'},{id:'cerere',slug:'cerere',nume:'Toate cererile deschise'},...FILTRE_CERERE,...statusesList.filter((s:{slug:string})=>s.slug!=='releveu')];
-    const tags=globalTags.filter((tag:{nume:string})=>tag.nume.toLocaleLowerCase().includes(tagSearch.trim().toLocaleLowerCase()));
-
-    const updateRules = <K extends keyof OrderViewRules,>(field: K, value: OrderViewRules[K]) => {
-        setEditingView({ ...editingView, rules: { ...rules, [field]: value } });
-    };
-
-    return (
-        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
-                <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                    <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2">
-                        <Filter size={20} /> {t('config_view_tab')} {editingView.static ? t('config_view_view') : t('config_tab')}
-                    </h3>
-                    <button onClick={onClose} className="text-slate-400 hover:text-red-500">
-                        <X size={20} />
-                    </button>
-                </div>
-
-                <div className="p-6 overflow-y-auto space-y-6">
-                    <div>
-                        <label className="block text-xs font-bold text-slate-400 uppercase mb-1">{t('name')}</label>
-                        <input 
-                            type="text" 
-                            className="w-full border p-2 rounded focus:border-blue-500 outline-none font-bold" 
-                            value={editingView.name} 
-                            onChange={e => setEditingView({...editingView, name: e.target.value})} 
-                            placeholder={t('placeholder_view_name')} 
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-slate-50 p-3 rounded border border-slate-100">
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('statusuri_label')}</label>
-                            <p className="mb-2 text-[11px] text-slate-500">Fără bife: toate statusurile. Cu bife: doar cele selectate.</p>
-                            <div className="max-h-48 overflow-y-auto space-y-1">
-                                {statusOptions.map((s) => (
-                                    <label key={s.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">
-                                        <input 
-                                            type="checkbox" 
-                                            checked={rules.status_is.includes(s.slug)} 
-                                            onChange={e => {
-                                                const list = rules.status_is;
-                                                const newList = e.target.checked ? [...list, s.slug] : list.filter((x:string) => x !== s.slug);
-                                                updateRules('status_is', newList);
-                                            }} 
-                                            className="accent-blue-600" 
-                                        />
-                                        {s.nume}
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="bg-slate-50 p-3 rounded border border-slate-100">
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('prioritati_label')}</label>
-                            <div className="space-y-1">
-                                {prioritiesList.map((p) => (
-                                    <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">
-                                        <input 
-                                            type="checkbox" 
-                                            checked={rules.priority_is.includes(p.slug)} 
-                                            onChange={e => {
-                                                const list = rules.priority_is;
-                                                const newList = e.target.checked ? [...list, p.slug] : list.filter((x:string) => x !== p.slug);
-                                                updateRules('priority_is', newList);
-                                            }} 
-                                            className="accent-blue-600" 
-                                        />
-                                        {p.nume}
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="bg-slate-50 p-3 rounded border border-slate-100">
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{t('agenti_label')}</label>
-                            <div className="max-h-48 overflow-y-auto space-y-1">
-                                {agentiList.map((a) => (
-                                    <label key={a.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white p-1 rounded">
-                                        <input 
-                                            type="checkbox" 
-                                            checked={rules.agent_is.includes(a.id)} 
-                                            onChange={e => {
-                                                const list = rules.agent_is;
-                                                const newList = e.target.checked ? [...list, a.id] : list.filter((x:string) => x !== a.id);
-                                                updateRules('agent_is', newList);
-                                            }} 
-                                            className="accent-blue-600" 
-                                        />
-                                        {a.nume}
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* ALTE FILTRE */}
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">{t('logistics')}</label>
-                            <div className="flex flex-wrap gap-2 border p-2 rounded min-h-[40px] bg-white">
-                                {['montaj', 'curier', 'livrare', 'ridicare'].map(l => (
-                                    <button key={l} onClick={() => { 
-                                        const list = rules.logistics_is || []; 
-                                        const newList = list.includes(l) ? list.filter((x:string) => x !== l) : [...list, l]; 
-                                        updateRules('logistics_is', newList);
-                                    }} className={`text-xs px-2 py-1 rounded border transition uppercase font-bold ${rules.logistics_is?.includes(l) ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{l}</button>
-                                ))}
-                            </div>
-                        </div>
-                        <div>
-                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><label className="block text-xs font-bold text-slate-400 uppercase">{t('etichete_label')} · {rules.tags_has.length} selectate</label><input type="search" aria-label="Caută etichete" placeholder="Caută etichete…" value={tagSearch} onChange={event=>setTagSearch(event.target.value)} className="w-full rounded border px-2 py-1.5 text-xs sm:w-56"/></div>
-                            <div className="flex max-h-52 flex-wrap content-start gap-1.5 overflow-y-auto rounded border bg-white p-2">
-                                {tags.map((t) => (
-                                    <button key={t.id} onClick={() => { 
-                                        const list = rules.tags_has || []; 
-                                        const newList = list.includes(t.nume) ? list.filter((x:string) => x !== t.nume) : [...list, t.nume]; 
-                                        updateRules('tags_has', newList);
-                                    }} type="button" aria-pressed={rules.tags_has?.includes(t.nume)} className={`text-xs px-2 py-1 rounded border transition ${rules.tags_has?.includes(t.nume) ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{t.nume}</button>
-                                ))}
-                                {!tags.length&&<p className="p-2 text-xs text-slate-400">Nu există etichete potrivite.</p>}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">{t('deadline_type_label')}</label>
-                            <div className="flex gap-2">{['fix', 'tbd', 'estimat'].map(dt => (<label key={dt} className="flex items-center gap-1 text-xs cursor-pointer bg-slate-50 px-2 py-1 rounded border hover:bg-white"><input type="checkbox" checked={rules.deadline_type_is?.includes(dt)} onChange={e => { const list = rules.deadline_type_is || []; const newList = e.target.checked ? [...list, dt] : list.filter((x:string) => x !== dt); updateRules('deadline_type_is', newList); }} className="accent-blue-600"/><span className="uppercase">{dt}</span></label>))}</div>
-                        </div>
-                        <div><label className="block text-xs font-bold text-slate-400 uppercase mb-1">{t('is_scheduled')}</label><select className="border p-1 rounded text-sm w-full bg-white" value={rules.scheduled_is || ''} onChange={e => updateRules('scheduled_is', e.target.value)}><option value="">{t('does_not_matter')}</option><option value="yes">{t('yes_in_production')}</option><option value="no">{t('no_list_only')}</option></select></div>
-                    </div>
-
-                    <div className="flex gap-4 flex-wrap pt-4 border-t border-slate-100">
-                        <label className="flex items-center gap-2 cursor-pointer bg-slate-100 px-3 py-2 rounded text-sm font-bold text-slate-700 hover:bg-slate-200"><input type="checkbox" checked={rules.only_mine} onChange={e => updateRules('only_mine', e.target.checked)} className="w-4 h-4 accent-blue-600"/>{t('only_mine')}</label>
-                        <select className="border p-2 rounded text-sm bg-white" value={rules.type_is} onChange={e => updateRules('type_is', e.target.value)}><option value="">{t('any_type')}</option><option value="ferma">{t('only_farms')}</option><option value="cotatie">{t('only_quotes')}</option></select>
-                        <div className="flex flex-col gap-1 border-l pl-4 border-slate-200">
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-1 flex items-center gap-1"><CalendarRange size={12}/> {t('filter_by_date')}</label>
-                            <select className="border p-2 rounded text-sm bg-white min-w-[150px]" value={rules.date_mode} onChange={e => updateRules('date_mode', e.target.value)}><option value="">{t('anytime')}</option><option value="today">{t('deadline_today')}</option><option value="week">{t('week_in_progress')}</option><option value="month">{t('month_in_progress')}</option><option value="interval">{t('interval_custom')}</option><option value="late">{t('late')}</option></select>
-                            {rules.date_mode === 'interval' && (<div className="flex gap-2 items-center bg-slate-50 p-1 rounded border mt-1"><DatePicker selected={rules.custom_interval?.start ? new Date(rules.custom_interval.start) : null} onChange={(d: Date | null) => updateRules('custom_interval', { ...rules.custom_interval, start: d })} className="w-20 text-xs border p-1 rounded text-center outline-none" placeholderText={t('start_label')} dateFormat="dd/MM/yyyy" /><span className="text-slate-400">-</span><DatePicker selected={rules.custom_interval?.end ? new Date(rules.custom_interval.end) : null} onChange={(d: Date | null) => updateRules('custom_interval', { ...rules.custom_interval, end: d })} className="w-20 text-xs border p-1 rounded text-center outline-none" placeholderText={t('end_label')} dateFormat="dd/MM/yyyy" /></div>)}
-                        </div>
-                    </div>
-                </div>
-
-                <div className="p-4 border-t border-slate-100 flex justify-between bg-slate-50">
-                    {!editingView.static && onDelete && (
-                        <button onClick={onDelete} className="text-red-500 hover:bg-red-50 px-4 py-2 rounded text-sm font-bold">{t('delete')}</button>
-                    )}
-                    <div className="flex gap-2 ml-auto">
-                        <button onClick={onClose} className="px-4 py-2 text-slate-500 hover:bg-slate-200 rounded text-sm font-bold">{t('cancel')}</button>
-                        <button onClick={onSave} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded shadow text-sm font-bold flex items-center gap-2">
-                            <Save size={16} /> {t('save')}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+/** Puține variante: butoane pe un rând. */
+function Butoane({ titlu, variante, alese, onSchimba }: Props) {
+  return <div role="group" aria-label={titlu}><Antet titlu={titlu} n={alese.length} onGoleste={() => onSchimba([])}/><div className="mt-1.5 flex flex-wrap gap-2">{variante.map(([v, n]) => <button key={v} type="button" aria-pressed={alese.includes(v)} onClick={() => onSchimba(comuta(alese, v))} className={`min-h-9 rounded-lg border px-3 text-sm font-medium ${alese.includes(v) ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{n}</button>)}</div></div>;
 }
+/** Multe variante: listă cu bife, căutare când e lungă. */
+function Lista({ titlu, variante, alese, onSchimba, inactiv }: Props & { inactiv?: string }) {
+  const [cauta, setCauta] = useState(''), vizibile = variante.filter(([, n]) => n.toLocaleLowerCase('ro').includes(cauta.trim().toLocaleLowerCase('ro')));
+  return <div role="group" aria-label={titlu} className="flex min-w-0 flex-col"><Antet titlu={titlu} n={alese.length} onGoleste={() => onSchimba([])}/>
+    <div className="mt-1.5 flex h-52 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">{inactiv ? <p className="m-auto px-4 text-center text-xs text-slate-500">{inactiv}</p> : <>
+      {variante.length > 9 && <input type="search" aria-label={`Caută în ${titlu.toLocaleLowerCase('ro')}`} placeholder="Caută" value={cauta} onChange={e => setCauta(e.target.value)} className="shrink-0 border-0 border-b border-slate-200 px-3 py-2 text-sm outline-none focus:bg-slate-50"/>}
+      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">{vizibile.map(([v, n]) => <label key={v} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-50"><input type="checkbox" checked={alese.includes(v)} onChange={() => onSchimba(comuta(alese, v))} className="h-4 w-4 shrink-0"/><span className="min-w-0 break-words">{n}</span></label>)}{!vizibile.length && <p className="px-2 py-3 text-xs text-slate-500">Nimic găsit.</p>}</div></>}</div></div>;
+}
+const ziua = (v?: string | Date | null) => { if (!v) return ''; const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('sv-SE') : ''; };
+
+/** Opțiunile unui tab din lista de comenzi: ce rânduri arată. */
+export default function ViewConfigModal({ editingView, setEditingView, onClose, onSave, onDelete, statusesList, prioritiesList, agentiList, globalTags }: {
+  editingView: OrderListView | null; setEditingView: (view: OrderListView) => void; onClose: () => void; onSave: () => void; onDelete?: () => void;
+  statusesList: OrderOption[]; prioritiesList: OrderOption[]; agentiList: SalesAgent[]; globalTags: OrderTag[];
+}) {
+  if (!editingView) return null;
+  const r = normalizeRules(editingView.rules), pune = <K extends keyof OrderViewRules>(k: K, v: OrderViewRules[K]) => setEditingView({ ...editingView, rules: { ...r, [k]: v } });
+  const tip = r.tipologie_is, are = (t: string) => !tip.length || tip.includes(t), cereri = r.status_is.filter(s => s.startsWith('cerere:')), comenzi = r.status_is.filter(s => !s.startsWith('cerere:'));
+  return <Dialog lat="mare" titlu={editingView.static ? 'Opțiunile vederii' : 'Opțiunile tabului'} descriere="Fără nicio alegere într-o categorie, se arată tot." onInchide={onClose}
+    actiuni={<>{!editingView.static && onDelete && <Buton fel="pericol" onClick={onDelete}>Șterge tabul</Buton>}<span className="flex-1"/><Buton onClick={onClose}>Renunță</Buton><Buton fel="principal" disabled={!editingView.name?.trim()} onClick={onSave}>Salvează</Buton></>}>
+    <div className="space-y-6">
+      <div className="grid gap-x-6 gap-y-4 md:grid-cols-2"><Camp nume="Numele tabului"><Intrare value={editingView.name || ''} maxLength={60} placeholder="De exemplu: Montaje săptămâna asta" onChange={e => setEditingView({ ...editingView, name: e.target.value })}/></Camp>
+        <Butoane titlu="Tipologie" variante={Object.entries(TIPURI_RAND)} alese={tip} onSchimba={v => pune('tipologie_is', v)}/></div>
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Lista titlu="Statusul comenzii" variante={statusesList.filter(s => tipulEsteComanda(s.slug)).map(s => [s.slug, s.nume])} alese={comenzi} onSchimba={v => pune('status_is', [...v, ...cereri])} inactiv={are('comanda') ? undefined : 'Tabul nu arată comenzi.'}/>
+        <Lista titlu="Statusul cererii" variante={FILTRE_CERERE.map(s => [s.slug, s.nume])} alese={cereri} onSchimba={v => pune('status_is', [...comenzi, ...v])} inactiv={are('cerere') ? undefined : 'Tabul nu arată cereri.'}/>
+        <Lista titlu="Agent" variante={agentiList.map(a => [a.id, a.nume])} alese={r.agent_is} onSchimba={v => pune('agent_is', v)}/>
+        <Lista titlu="Prioritate" variante={prioritiesList.map(p => [p.slug, p.nume])} alese={r.priority_is} onSchimba={v => pune('priority_is', v)}/>
+        <Lista titlu="Departamente și oameni" variante={globalTags.map(t => [t.nume, t.nume])} alese={r.tags_has} onSchimba={v => pune('tags_has', v)}/>
+        <div className="space-y-4"><Butoane titlu="Livrare" variante={[['livrare', 'Livrare'], ['montaj', 'Montaj'], ['curier', 'Curier'], ['ridicare', 'Ridicare']]} alese={r.logistics_is} onSchimba={v => pune('logistics_is', v)}/>
+          <Butoane titlu="Felul termenului" variante={[['fix', 'Fix'], ['estimat', 'Estimat'], ['tbd', 'De stabilit']]} alese={r.deadline_type_is} onSchimba={v => pune('deadline_type_is', v)}/></div>
+      </div>
+      <div className="grid items-start gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Camp nume="Fermă sau cotație"><Alegere value={r.type_is} onChange={e => pune('type_is', e.target.value)}><option value="">Oricare</option><option value="ferma">Numai ferme</option><option value="cotatie">Numai cotații</option></Alegere></Camp>
+        <Camp nume="În calendar"><Alegere value={r.scheduled_is} onChange={e => pune('scheduled_is', e.target.value)}><option value="">Nu contează</option><option value="yes">Planificate</option><option value="no">Neplanificate</option></Alegere></Camp>
+        <div className="space-y-2"><Camp nume="Termen"><Alegere value={r.date_mode} onChange={e => pune('date_mode', e.target.value)}><option value="">Oricând</option><option value="today">Azi</option><option value="week">Săptămâna aceasta</option><option value="month">Luna aceasta</option><option value="late">Depășit</option><option value="interval">Între două date</option></Alegere></Camp>
+          {r.date_mode === 'interval' && <div className="grid grid-cols-2 gap-2"><Intrare type="date" aria-label="De la" value={ziua(r.custom_interval.start)} onChange={e => pune('custom_interval', { ...r.custom_interval, start: e.target.value ? `${e.target.value}T00:00:00` : null })}/><Intrare type="date" aria-label="Până la" value={ziua(r.custom_interval.end)} onChange={e => pune('custom_interval', { ...r.custom_interval, end: e.target.value ? `${e.target.value}T23:59:59` : null })}/></div>}</div>
+      </div>
+      <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-slate-800"><input type="checkbox" checked={r.only_mine} onChange={e => pune('only_mine', e.target.checked)} className="h-4 w-4"/>Numai comenzile la care sunt agent</label>
+    </div></Dialog>;
+}
+const tipulEsteComanda = (slug: string) => slug !== 'releveu' && slug !== 'cerere';

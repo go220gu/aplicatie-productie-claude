@@ -152,7 +152,7 @@ const fundalCerere=(c:ListOrder)=>{const s=stareCerere(c);return s==='lansata'?'
 function getDefaultViews(): OrderListView[] {
   return [
     { id: 'toate', name: 'Toate', static: true, rules: { status_not: ['anulata'] } },
-    { id: 'cereri', name: 'Cereri', static: true, rules: { status_is: ['cerere'] } },
+    { id: 'cereri', name: 'Cereri', static: true, rules: { tipologie_is: ['cerere'] } },
     { id: 'cotatii', name: 'Cotații', static: true, rules: { status_is: ['cotatie'] } },
     { id: 'anulate', name: 'Anulate', static: true, rules: { status_is: ['anulata'] } }
   ];

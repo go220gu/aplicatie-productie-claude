@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { X } from 'lucide-react';
+import { useState, useSyncExternalStore } from 'react';
+import { Minus, Plus } from 'lucide-react';
+import { Alegere, Avertizare, Buton, Dialog, Intrare } from '@/components/ui/Baza';
 import type { MachineTag } from '@/lib/machineCalendar';
 
 const EVENT = 'calendar-machine-bar-rows';
@@ -10,7 +11,8 @@ const subscribe = (callback: () => void) => {
   return () => { window.removeEventListener('storage', callback); window.removeEventListener(EVENT, callback); };
 };
 const empty = () => '';
-type Rows = Record<string, 1 | 2>;
+type Rows = Record<string, number>;
+export const MAX_RANDURI = 6;
 
 export function useMachineBarCompact(storageKey: string) {
   const raw = useSyncExternalStore(subscribe, () => { try { return localStorage.getItem(storageKey) || ''; } catch { return ''; } }, empty);
@@ -19,44 +21,41 @@ export function useMachineBarCompact(storageKey: string) {
 
 export function useMachineBarRows(storageKey: string, selectedIds: string[], onSelect: (ids: string[]) => void) {
   const raw = useSyncExternalStore(subscribe, () => { try { return localStorage.getItem(storageKey) || ''; } catch { return ''; } }, empty);
-  let saved: Rows | null = null;
-  try { const value = JSON.parse(raw); if (value?.version === 1 && value.rows && typeof value.rows === 'object') saved = value.rows; } catch { /* Preserve the previous automatic layout until first customization. */ }
-  const rowFor = (id: string): 1 | 2 => saved ? saved[id] === 2 ? 2 : 1 : selectedIds.length > 6 && selectedIds.indexOf(id) >= Math.ceil(selectedIds.length / 2) ? 2 : 1;
-  const setRow = (id: string, row: 0 | 1 | 2) => {
-    const rows: Rows = { ...saved, ...Object.fromEntries(selectedIds.map(key => [key, rowFor(key)])) };
+  let saved: Rows | null = null, cate = 2;
+  try { const value = JSON.parse(raw); if (value?.version === 1 && value.rows && typeof value.rows === 'object') saved = value.rows; if (Number.isInteger(value?.cate)) cate = Math.min(MAX_RANDURI, Math.max(1, value.cate)); } catch { /* Preserve the previous automatic layout until first customization. */ }
+  // Un departament rămas pe un rând scos trece pe ultimul rând care există.
+  const rowFor = (id: string): number => Math.min(cate, saved ? Number.isInteger(saved[id]) && saved[id] > 0 ? saved[id] : 1 : selectedIds.length > 6 && selectedIds.indexOf(id) >= Math.ceil(selectedIds.length / 2) ? 2 : 1);
+  const salveaza = (rows: Rows, numar: number) => { localStorage.setItem(storageKey, JSON.stringify({ version: 1, rows, cate: numar })); window.dispatchEvent(new Event(EVENT)); };
+  const acum = (): Rows => ({ ...saved, ...Object.fromEntries(selectedIds.map(key => [key, rowFor(key)])) });
+  const setRow = (id: string, row: number) => {
+    const rows = acum();
     if (row) rows[id] = row; else delete rows[id];
     // Persist before changing selection, so an added machine never flashes on the wrong row.
-    localStorage.setItem(storageKey, JSON.stringify({ version: 1, rows }));
-    window.dispatchEvent(new Event(EVENT));
+    salveaza(rows, cate);
     if (!row) onSelect(selectedIds.filter(key => key !== id));
     else if (!selectedIds.includes(id)) onSelect([...selectedIds, id]);
   };
-  return { rowFor, setRow };
+  const setCate = (numar: number) => { const n = Math.min(MAX_RANDURI, Math.max(1, numar)); salveaza(Object.fromEntries(Object.entries(acum()).map(([id, r]) => [id, Math.min(n, r)])), n); };
+  return { rowFor, setRow, cate, setCate };
 }
 
-export function MachineBarSettings({ machines, selectedIds, rowFor, onChange, onClose, busy, initialRow }: {
-  machines: MachineTag[]; selectedIds: string[]; rowFor: (id: string) => 1 | 2;
-  onChange: (id: string, row: 0 | 1 | 2) => void; onClose: () => void; busy: boolean; initialRow: 1 | 2;
+export function MachineBarSettings({ machines, selectedIds, rowFor, onChange, cate, onCate, titlu, onClose, busy }: {
+  machines: MachineTag[]; selectedIds: string[]; rowFor: (id: string) => number; cate: number; onCate: (cate: number) => void; titlu: (row: number) => string;
+  onChange: (id: string, row: number) => void; onClose: () => void; busy: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState(''), [error, setError] = useState('');
-  useEffect(() => { const current = dialog.current; current?.showModal(); return () => current?.close(); }, []);
-  const change = (id: string, row: 0 | 1 | 2) => { try { onChange(id, row); setError(''); } catch { setError('Configurația nu a putut fi memorată în browser.'); } };
-  const visible = machines.filter(machine => machine.nume.toLocaleLowerCase('ro').includes(query.trim().toLocaleLowerCase('ro')));
-  return <dialog ref={dialog} aria-label="Departamente și rânduri" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }} onKeyDown={event => event.stopPropagation()} className="m-auto w-[min(95vw,520px)] max-h-[85dvh] overflow-y-auto rounded-xl border bg-white p-0 shadow-2xl backdrop:bg-slate-950/40">
-    <div className="sticky top-0 z-10 space-y-2 border-b bg-white p-3">
-      <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">Departamente și rânduri</h2><button type="button" aria-label="Închide configurarea rândurilor" onClick={onClose} className="rounded border p-1"><X size={16}/></button></div>
-      <p className="text-xs text-slate-500">Alege ce apare pe fiecare rând. Modificările se memorează imediat.</p>
-      <input autoFocus aria-label="Caută departament în configurarea barei" placeholder="Caută un departament sau proces…" value={query} onChange={event => setQuery(event.target.value)} className="w-full rounded border px-2 py-1.5 text-sm"/>
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
-    </div>
-    <div className="space-y-1 p-3">{visible.map(machine => {
-      const selected = selectedIds.includes(machine.id);
-      return <div key={machine.id} className="flex items-center gap-2 rounded border border-slate-100 px-2 py-1.5">
-        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: machine.culoare || '#6366f1' }}/><span className="min-w-0 flex-1 break-words text-xs font-semibold">{machine.nume}</span>
-        <select aria-label={`Rând pentru ${machine.nume}`} disabled={busy} value={selected ? rowFor(machine.id) : 0} onChange={event => change(machine.id, Number(event.target.value) as 0 | 1 | 2)} className="shrink-0 rounded border bg-white px-1.5 py-1 text-xs"><option value={0}>Ascuns</option><option value={1}>Rândul 1</option><option value={2}>Rândul 2</option></select>
-        {!selected && <button type="button" disabled={busy} aria-label={`Adaugă ${machine.nume} pe rândul ${initialRow}`} onClick={() => change(machine.id, initialRow)} className="rounded border border-indigo-200 px-2 py-1 text-xs text-indigo-700">+</button>}
-      </div>;
-    })}{!visible.length && <p className="py-4 text-center text-xs text-slate-500">Niciun departament găsit.</p>}</div>
-  </dialog>;
+  const incearca = (f: () => void) => { try { f(); setError(''); } catch { setError('Configurația nu a putut fi memorată în browser.'); } };
+  const visible = machines.filter(machine => machine.nume.toLocaleLowerCase('ro').includes(query.trim().toLocaleLowerCase('ro'))), randuri = Array.from({ length: cate }, (_, i) => i + 1);
+  return <Dialog titlu="Rândurile de departamente" descriere="Alege câte rânduri are bara și ce apare pe fiecare. Se salvează imediat, pe acest calculator." onInchide={onClose} actiuni={<Buton fel="principal" onClick={onClose}>Gata</Buton>}>
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2"><span className="text-sm font-medium text-slate-800">Rânduri în bară</span><span className="flex items-center gap-1">
+      <button type="button" aria-label="Scoate un rând" title="Scoate ultimul rând" disabled={busy || cate <= 1} onClick={() => incearca(() => onCate(cate - 1))} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Minus size={16}/></button>
+      <strong aria-live="polite" className="w-8 text-center text-sm tabular-nums">{cate}</strong>
+      <button type="button" aria-label="Adaugă un rând" title="Adaugă un rând" disabled={busy || cate >= MAX_RANDURI} onClick={() => incearca(() => onCate(cate + 1))} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Plus size={16}/></button></span></div>
+    <Intrare type="search" aria-label="Caută departament în configurarea barei" placeholder="Caută un departament" value={query} onChange={event => setQuery(event.target.value)}/>
+    {error && <Avertizare ton="red">{error}</Avertizare>}
+    <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">{visible.map(machine => <li key={machine.id} className="flex items-center gap-3 px-3 py-2">
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: machine.culoare || '#6366f1' }}/><span className="min-w-0 flex-1 break-words text-sm text-slate-800">{machine.nume}</span>
+      <Alegere aria-label={`Rând pentru ${machine.nume}`} disabled={busy} value={selectedIds.includes(machine.id) ? rowFor(machine.id) : 0} onChange={event => incearca(() => onChange(machine.id, Number(event.target.value)))} className="!w-52 shrink-0"><option value={0}>Ascuns</option>{randuri.map(r => <option key={r} value={r}>{`Rândul ${r}${titlu(r) === 'Departamente' ? '' : ` · ${titlu(r)}`}`}</option>)}</Alegere>
+    </li>)}{!visible.length && <li className="px-3 py-4 text-center text-sm text-slate-500">Niciun departament găsit.</li>}</ul>
+  </Dialog>;
 }

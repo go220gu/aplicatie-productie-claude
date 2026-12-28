@@ -177,6 +177,10 @@ test('comanda este în producție cât timp are operații în calendar și nu es
   assert.equal(await stare({ in_productie: true }), false); assert.equal(await stare({ planificare_resurse: { Print: { start: '2026-12-01', end: '2026-12-01', status: 'idle' } } }), true);
   assert.equal(await stare({ status: 'livrat' }), false); assert.equal(await stare({ status: 'in_productie' }), true); assert.equal(await stare({ planificare_resurse: {} }), false);
 });
+test('data livrării apare la „Livrat” și dispare când comanda iese din livrate, oricine ar schimba statusul', async () => {
+  const c = await comanda(1), pb = p.sef.pb.collection('comenzi'), pune = async status => { await pb.update(c.id, { status }); return (await una('comenzi', c.id)).livrata_la; };
+  const data = await pune('livrat'); assert.ok(data); assert.equal(await pune('livrat'), data, 'o salvare nouă nu mută data'); assert.equal(await pune('in_productie'), ''); assert.ok(await pune('livrat')); assert.equal(await pune('anulata'), '');
+});
 test('avizele au serie proprie, fără goluri și fără numere repetate', async () => {
   const c = await comanda(10), l = n => ({ linii: [{ articol: c.articol.id, cantitate: n }] }), unu = await ok(p.sef, `comenzi/${c.id}/livrare`, { ...l(4), livrata: true, aviz: true, delegat: 'Ion', masina: 'B 1 X' }); assert.match(unu.aviz.numar, /^AV-\d{5}$/); const n = Number(unu.aviz.numar.slice(3));
   const a = await una('avize', unu.aviz.id); assert.equal(a.linii[0].cantitate, 4); assert.equal(a.firma.nume, 'Firma Test'); assert.equal(a.client.nume, 'Client Fictiv'); assert.equal((await una('livrari', unu.id)).document, a.numar); await refuz(409, p.sef, `livrari/${unu.id}/aviz`);

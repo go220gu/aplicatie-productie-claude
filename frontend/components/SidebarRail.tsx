@@ -1,12 +1,12 @@
 "use client";
 import { Fragment, useLayoutEffect, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { LayoutDashboard, ClipboardList, Clock, Package, CalendarDays, TriangleAlert, Boxes, Sparkles, Warehouse, ShoppingCart, Users, Factory, Truck, Settings, UserRound, Inbox, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, Package, CalendarDays, Boxes, Sparkles, Warehouse, ShoppingCart, Users, Factory, Hammer, Truck, Settings, UserRound, Inbox, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { NAV_ITEMS } from '@/lib/uiCustomization';
 import { useSidebarScroll } from '@/hooks/useSidebarScroll';
 
 type Item = (typeof NAV_ITEMS)[number];
-const icons = { dashboard: LayoutDashboard, requests: Inbox, deliveries: Truck, personalTasks: ClipboardList, pontaj: Clock, orders: Package, calendar: CalendarDays, issues: TriangleAlert, standardProducts: Boxes, quickQuotes: Sparkles, warehouse: Warehouse, supplies: ShoppingCart, clients: Users, operator: Factory, hall: Factory };
+const icons = { dashboard: LayoutDashboard, requests: Inbox, deliveries: Truck, personalTasks: ClipboardList, orders: Package, calendar: CalendarDays, standardProducts: Boxes, quickQuotes: Sparkles, warehouse: Warehouse, supplies: ShoppingCart, clients: Users, operator: Factory, hall: Hammer };
 
 // Meniul pornește restrâns; alegerea se ține minte pe calculator și este aceeași pe toate paginile.
 const CHEIE = 'vertex-meniu-extins', EVENIMENT = 'vertex-meniu';

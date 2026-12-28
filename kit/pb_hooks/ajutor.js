@@ -32,6 +32,14 @@ module.exports = {
     let plan = {}; try { plan = JSON.parse(toString(record.get('planificare_resurse'))) || {}; } catch (_) { /* fără plan */ }
     return !Array.isArray(plan) && Object.keys(plan).length > 0 && !/^(cerere|livrat|livrata|livrate|anulata)$/.test(record.getString('status'));
   },
+  /** Data livrării urmează statusul: se pune când comanda devine livrată și se șterge când iese din livrate. Un status al firmei aflat după „Livrată” (de exemplu „Facturată”) păstrează data. */
+  dataLivrarii: (app, record, inainte) => {
+    const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_'), acum = record.getString('status'); if (acum === inainte) return;
+    const stare = (slug) => { let r = null; try { r = app.findFirstRecordByFilter('workflow_statuses', 'slug = {:s}', { s: slug }); } catch (_) { /* status necunoscut */ } return { livrata: [slug, r && r.getString('nume')].some(x => /^(livrat|livrata|livrate|delivered)$/.test(norm(x))), ordine: r ? r.getInt('ordine') : 0 }; };
+    const nou = stare(acum), vechi = stare(inainte); if (nou.livrata) { if (!vechi.livrata && !record.getString('livrata_la')) record.set('livrata_la', new DateTime()); return; }
+    if (!record.getString('livrata_la')) return; if (acum !== 'anulata' && nou.ordine > app.findRecordsByFilter('workflow_statuses', 'slug = "livrat" || slug = "livrata"', '', 1, 0).reduce((m, r) => r ? r.getInt('ordine') : m, 1e9)) return;
+    record.set('livrata_la', '');
+  },
   json: (record, camp) => {
     try { return JSON.parse(toString(record.get(camp))) || {}; } catch (_) { return {}; }
   },

@@ -6,10 +6,10 @@ import { valoareCurs, ziBucuresti, type RaspunsCurs } from '@/lib/cursZi';
 import { Buton, dataRo, Intrare } from '@/components/ui/Baza';
 import Cadru from './Cadru';
 
-export default function Curs({ indice, onCurs }: { indice: number; onCurs?: (n: number) => void }) {
+export default function Curs({ indice, onCurs, salvat = 0 }: { indice: number; salvat?: number; onCurs?: (n: number) => void }) {
   const [r, setR] = useState<RaspunsCurs | null>(null), [ocupat, setOcupat] = useState(false), [scris, setScris] = useState(''), [eroare, setEroare] = useState('');
   const ia = useCallback(async (reia = false) => { setOcupat(true); setEroare(''); try { const x = await apel<RaspunsCurs>(`/api/curs${reia ? '?reia=1' : ''}`); setR(x); if (x.rate) onCurs?.(x.rate); } catch (e) { setR({ azi: false, offline: true, ultim: null }); if (reia) setEroare(mesajEroare(e)); } finally { setOcupat(false); } }, [onCurs]);
-  useEffect(() => { void Promise.resolve().then(() => ia()); }, [ia]);
+  useEffect(() => { void Promise.resolve().then(() => ia()); }, [ia, salvat]);
   const salveaza = async () => { if (!valoareCurs(scris)) { setEroare('Scrie un curs de forma 5,0912.'); return; } setOcupat(true); try { const x = await apel<RaspunsCurs>('/api/curs', { curs: scris }); setR(x); setScris(''); setEroare(''); if (x.rate) onCurs?.(x.rate); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); } };
   const ro = (n: number) => n.toLocaleString('ro-RO', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
   return <Cadru nume="Curs euro" icon={Euro} culoare="amber" indice={indice} actiuni={<button type="button" onClick={() => void ia(true)} disabled={ocupat} aria-label="Actualizează cursul de la BNR" title="Actualizează cursul de la BNR" className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"><RefreshCw size={16} className={ocupat ? 'animate-spin' : ''}/></button>}>

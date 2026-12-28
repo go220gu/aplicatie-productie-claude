@@ -114,55 +114,6 @@ export const CALENDAR_DAY_NAMES_RO = [
   "Duminică",
 ] as const;
 
-export const CALENDAR_COLORS: {
-  id: string;
-  label: string;
-  bg: string;
-  border: string;
-  text: string;
-  pdf: string;
-}[] = [
-  { id: "", label: "Fără culoare", bg: "bg-white", border: "border-slate-200", text: "text-slate-800", pdf: "#ffffff" },
-  { id: "blue", label: "Albastru", bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-900", pdf: "#dbeafe" },
-  { id: "green", label: "Verde", bg: "bg-emerald-100", border: "border-emerald-300", text: "text-emerald-900", pdf: "#d1fae5" },
-  { id: "amber", label: "Galben", bg: "bg-amber-100", border: "border-amber-300", text: "text-amber-900", pdf: "#fef3c7" },
-  { id: "red", label: "Roșu", bg: "bg-red-100", border: "border-red-300", text: "text-red-900", pdf: "#fee2e2" },
-  { id: "purple", label: "Mov", bg: "bg-purple-100", border: "border-purple-300", text: "text-purple-900", pdf: "#f3e8ff" },
-  { id: "pink", label: "Roz", bg: "bg-pink-100", border: "border-pink-300", text: "text-pink-900", pdf: "#fce7f3" },
-  { id: "externalizat", label: "Externalizat", bg: "bg-fuchsia-100", border: "border-fuchsia-300", text: "text-fuchsia-900", pdf: "#f5d0fe" },
-  { id: "lipsa_comanda", label: "Lipsa comandă", bg: "bg-orange-100", border: "border-orange-400", text: "text-orange-950", pdf: "#ffedd5" },
-  { id: "slate", label: "Gri", bg: "bg-slate-200", border: "border-slate-400", text: "text-slate-900", pdf: "#e2e8f0" },
-];
-
-export function getCalendarColor(id?: string | null) {
-  const nid = normalizeColorId(id);
-  return (
-    CALENDAR_COLORS.find((c) => normalizeColorId(c.id) === nid) || CALENDAR_COLORS[0]
-  );
-}
-
-/** Legendă culori sloturi (UI + PDF). */
-export const CALENDAR_COLOR_LEGEND: {
-  id: string;
-  label: string;
-  swatch: string;
-  border: string;
-  /** hex pentru PDF */
-  pdf: string;
-  /** culoare bordură PDF (hex) */
-  pdfBorder: string;
-}[] = [
-  { id: "done", label: "Livrat", swatch: "bg-emerald-50", border: "border-emerald-500", pdf: "#ecfdf5", pdfBorder: "#10b981" },
-  { id: "blue", label: "Montaj", swatch: "bg-blue-100", border: "border-blue-300", pdf: "#dbeafe", pdfBorder: "#93c5fd" },
-  { id: "amber", label: "În lucru", swatch: "bg-amber-100", border: "border-amber-300", pdf: "#fef3c7", pdfBorder: "#fcd34d" },
-  { id: "purple", label: "Gata de livrare", swatch: "bg-purple-100", border: "border-purple-300", pdf: "#f3e8ff", pdfBorder: "#d8b4fe" },
-  { id: "red", label: "Neintrată în producție", swatch: "bg-red-100", border: "border-red-300", pdf: "#fee2e2", pdfBorder: "#fca5a5" },
-  { id: "pink", label: "Termen flexibil", swatch: "bg-pink-100", border: "border-pink-300", pdf: "#fce7f3", pdfBorder: "#f9a8d4" },
-  { id: "externalizat", label: "Externalizat", swatch: "bg-fuchsia-100", border: "border-fuchsia-300", pdf: "#f5d0fe", pdfBorder: "#c084fc" },
-  { id: "lipsa_comanda", label: "Lipsa comandă", swatch: "bg-orange-100", border: "border-orange-400", pdf: "#ffedd5", pdfBorder: "#fb923c" },
-  { id: "slate", label: "Comandă sistată", swatch: "bg-slate-200", border: "border-slate-400", pdf: "#e2e8f0", pdfBorder: "#94a3b8" },
-];
-
 export function toLocalDateStr(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");

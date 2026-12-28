@@ -1,10 +1,12 @@
 import type { OrderViewRules } from './orderArchive';
 import type { ListOrder } from './orderListModel';
-import { statusuriRand } from './comercial';
+import { potrivesteTip, statusuriRand, tipologiiFiltru } from './comercial';
 
 export const normalizeRules = (rules?: OrderViewRules | null) => {
+    const { tip, status } = tipologiiFiltru(rules?.tipologie_is, rules?.status_is);
     return {
-        status_is: rules?.status_is || [],
+        tipologie_is: tip as string[],
+        status_is: status,
         status_not: rules?.status_not || [],
         priority_is: rules?.priority_is || [],
         agent_is: rules?.agent_is || [],
@@ -24,9 +26,9 @@ export const applyRules = (cmd: ListOrder, rules?: OrderViewRules | null, curren
     if (!rules) return true;
     const r = normalizeRules(rules);
 
-    // 1. Status Check
+    // 1. Tipologie și status
     const statusuri = statusuriRand(cmd);
-    if (r.status_is.length > 0 && !r.status_is.some(s => statusuri.includes(s))) return false;
+    if (!potrivesteTip(cmd, r.tipologie_is, r.status_is)) return false;
     if (r.status_not.length > 0 && r.status_not.some(s => statusuri.includes(s))) return false;
     
     // 2. Priority Check

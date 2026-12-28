@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Download, LoaderCircle } from 'lucide-react';
+import { GRUP, IN_GRUP } from '@/components/calendar/stil';
 import type { CalendarPdfWeekendMode } from '@/lib/calendarPdf';
 
 export type CalendarPdfChoice = { kind: 'week' | 'range'; format: 'a4' | 'a3'; weekendMode?: CalendarPdfWeekendMode; includeShelf?: boolean };
@@ -44,17 +45,17 @@ export default function CalendarPdfExportButton({ choice, busy, disabled, onWeek
     { label: 'PDF A3', help: 'Săptămâna de referință · include În așteptare', selected: choice.kind === 'week' && choice.format === 'a3', run: () => onWeek('a3') },
     { label: 'PDF pe interval…', help: 'Alege perioada, formatul și zilele de weekend', selected: choice.kind === 'range', run: onRange },
   ];
-  return <div ref={group} data-tour="calendar-pdf" className="inline-flex shrink-0 rounded-[3px] bg-slate-800 text-white">
+  return <div ref={group} data-tour="calendar-pdf" className={GRUP}>
     <button type="button" disabled={unavailable} onClick={() => choice.kind === 'range' ? onRange() : onWeek(choice.format)}
-      className="inline-flex items-center gap-1.5 rounded-l-[3px] px-2 py-1.5 text-xs font-bold hover:bg-slate-900 disabled:opacity-50"
+      className={IN_GRUP}
       title={choice.kind === 'range' ? 'Deschide configurarea exportului pe interval' : `Exportă săptămâna de referință în PDF ${choice.format.toUpperCase()}, cu sertarul În așteptare`}
       aria-label={choice.kind === 'range' ? 'Configurează exportul PDF pe interval' : `Exportă PDF ${choice.format.toUpperCase()}`}>
       {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Download size={16} />}<span>{busy ? 'Se exportă…' : 'Exportă PDF'}</span>
-      {!busy && <span className="rounded bg-white/15 px-1 text-[10px] font-semibold">{choice.kind === 'range' ? 'interval' : choice.format.toUpperCase()}</span>}
+      {!busy && <span className="rounded bg-slate-100 text-slate-600 px-1 text-[10px] font-semibold">{choice.kind === 'range' ? 'interval' : choice.format.toUpperCase()}</span>}
     </button>
     <button ref={trigger} type="button" disabled={unavailable} aria-label="Opțiuni export PDF" aria-haspopup="menu" aria-expanded={open && !unavailable} aria-controls={open ? menuId : undefined}
       title="Alege A4, A3 sau un interval" onClick={() => setOpen(current => !current)} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}
-      className="inline-flex min-w-8 items-center justify-center rounded-r-[3px] border-l border-white/20 px-1.5 py-1.5 hover:bg-slate-900 disabled:opacity-50"><ChevronDown size={15} /></button>
+      className={IN_GRUP}><ChevronDown size={15} /></button>
     {open && !unavailable && createPortal(<div ref={menu} id={menuId} role="menu" aria-label="Formate export PDF" data-shortcut-capture="true"
       className="fixed z-[80] max-h-[calc(100dvh-16px)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 text-slate-800 shadow-xl"
       style={{ top: position.top, left: position.left, width: 'min(260px, calc(100vw - 16px))' }}

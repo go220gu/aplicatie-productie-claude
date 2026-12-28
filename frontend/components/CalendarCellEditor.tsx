@@ -6,7 +6,9 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, X, Trash2, ExternalLink } from "lucide-react";
 import pb from "@/lib/pocketbase";
-import { CALENDAR_COLORS, CALENDAR_COLOR_LEGEND, escapePbFilter, type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
+import { useLegenda } from '@/hooks/useLegendaCalendar';
+import { FARA_CULOARE, nuante } from '@/lib/calendarLegenda';
+import { escapePbFilter, type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
 
 type OrderHit = Pick<OrderPreview, "id" | "ibee_id" | "numar" | "client" | "titlu">;
 
@@ -77,6 +79,7 @@ export default function CalendarCellEditor({
   /** Dacă utilizatorul face click/mousedown în popup și apoi își mișcă cursorul afară (selectare text),
    *  fără acest flag, click-ul de tip "backdrop" de după mouseup poate închide modalul. */
   const ignoreNextBackdropClickRef = useRef(false);
+  const legenda = useLegenda();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<OrderHit[]>([]);
   const [loading, setLoading] = useState(false);
@@ -113,6 +116,7 @@ export default function CalendarCellEditor({
         ? {
             id: entry.expand.comanda.id,
             ibee_id: entry.expand.comanda.ibee_id,
+            numar: entry.expand.comanda.numar,
             client: entry.expand.comanda.client,
             titlu: entry.expand.comanda.titlu,
           }
@@ -168,7 +172,7 @@ export default function CalendarCellEditor({
       try {
         const esc = escapePbFilter(term);
         const res = await pb.collection("comenzi").getList<OrderHit>(1, 12, {
-          filter: `status != "anulata" && status != "cerere" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}")`,
+          filter: `status != "anulata" && status != "cerere" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}" || numar ?~ "${esc}")`,
           sort: "-updated",
           fields: "id,client,titlu,ibee_id,numar",
           requestKey: null,
@@ -220,7 +224,7 @@ export default function CalendarCellEditor({
         data = {
           articole,
           observatii: String(cmd.descriere || "").trim(),
-          ibee: cmd.ibee_id,
+          ibee: cmd.ibee_id || cmd.numar,
           client: cmd.client,
           titlu: cmd.titlu,
         };
@@ -354,25 +358,9 @@ export default function CalendarCellEditor({
 
           <div>
             <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Culoare</label>
-            <div className="flex flex-wrap gap-2">
-              {CALENDAR_COLORS.map((c) => {
-                const legendItem = CALENDAR_COLOR_LEGEND.find((l) => l.id === c.id);
-                const tooltip = legendItem
-                  ? `${legendItem.label} (${c.label})`
-                  : c.label;
-                return (
-                  <button
-                    key={c.id || "none"}
-                    type="button"
-                    disabled={isReadOnly || saving}
-                    onClick={() => setColor(c.id)}
-                    title={tooltip}
-                    className={`w-8 h-8 rounded-full border-2 ${c.bg} ${
-                      color === c.id ? "border-slate-900 ring-2 ring-blue-400" : "border-slate-300"
-                    }`}
-                  />
-                );
-              })}
+            <div role="radiogroup" aria-label="Culoare" className="flex flex-wrap gap-1.5">
+              {[{ id: '', nume: 'Fără culoare', culoare: '' }, ...legenda.filter(c => c.id !== 'done')].map(c => { const n = c.culoare ? nuante(c.culoare) : FARA_CULOARE, ales = (color || '') === c.id;
+                return <button key={c.id || 'none'} type="button" role="radio" aria-checked={ales} disabled={isReadOnly || saving} onClick={() => setColor(c.id)} style={{ background: n.fundal, borderColor: ales ? '#4f46e5' : n.margine, color: n.text }} className={`inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium disabled:opacity-60 ${ales ? 'ring-2 ring-indigo-200' : ''}`}>{c.nume}</button>; })}
             </div>
           </div>
 

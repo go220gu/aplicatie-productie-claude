@@ -50,6 +50,11 @@ import CalendarSlotCell, { parseCellDropId } from "@/components/CalendarSlotCell
 import CalendarDayHeader from '@/components/CalendarDayHeader';
 import CalendarMachineBar, { MachineTaskContent, type MachineCalendarDrop, type OrderMachineProgress } from "@/components/CalendarMachineBar";
 import CalendarToolbar from "@/components/CalendarToolbar";
+import LegendaDialog from "@/components/calendar/LegendaDialog";
+import { BUTON, BUTON_ICON, GRUP, IN_GRUP, IN_GRUP_ALES } from "@/components/calendar/stil";
+import { LegendaCalendar, useLegendaFirmei } from "@/hooks/useLegendaCalendar";
+import { culoareIntrare } from "@/lib/calendarLegenda";
+import { tintaSubSertar } from "@/lib/calendarDrag";
 import CalendarTutorial, {CalendarTutorialAnchor} from "@/components/CalendarTutorial";
 import OperatorReportsButton from '@/components/OperatorReportsButton';
 import CalendarZoomControl from "@/components/CalendarZoomControl";
@@ -75,7 +80,6 @@ import {
   CALENDAR_MIN_SLOTS_MULTI,
   dayKeyDiff,
   formatWeekRange,
-  getCalendarColor,
   getWeekDays,
   getWeekdaysOnly,
   getWeekendDays,
@@ -85,8 +89,6 @@ import {
   slotRowHasNotes,
   startOfWeekMonday,
   toLocalDateStr,
-  CALENDAR_COLOR_LEGEND,
-  normalizeColorId,
   CALENDAR_SHELF_DAY,
   CALENDAR_SHELF_LABEL,
   calendarEntriesLoadFilter,
@@ -148,6 +150,7 @@ export default function CalendarPage() {
   const { can, loading: permLoading, homePage } = usePermissions();
   const calendarPerm = can("calendar");
   const isReadOnly = calendarPerm === "view";
+  const { legenda, salveaza: salveazaLegenda } = useLegendaFirmei(user?.id), [culoriDeschise, setCuloriDeschise] = useState(false);
   const ordersSplitEnabled = useAppFeature("calendarOrdersSplit");
   const zoomEnabled = useAppFeature("calendarZoom");
   const [calendarZoom, setCalendarZoom] = useCalendarZoom(user?.id);
@@ -599,6 +602,7 @@ export default function CalendarPage() {
         format,
         includeWeekend: currentPdfWeekend(),
         includeShelf: true,
+        legenda,
         shelfEntries: entriesByDay[CALENDAR_SHELF_DAY] || [],
       });
       rememberPdfChoice({ ...pdfChoice, kind: 'week', format });
@@ -663,6 +667,7 @@ export default function CalendarPage() {
         format: pdfFormat,
         weekendMode: pdfWeekendMode,
         includeShelf: pdfShelf,
+        legenda,
         shelfEntries: shelf,
       });
       rememberPdfChoice({ kind: 'range', format: pdfFormat, weekendMode: pdfWeekendMode, includeShelf: pdfShelf });
@@ -1148,11 +1153,7 @@ export default function CalendarPage() {
       }
     }
 
-    const colorLabel = entry.done
-      ? CALENDAR_COLOR_LEGEND.find((i) => normalizeColorId(i.id) === "done")?.label
-      : CALENDAR_COLOR_LEGEND.find(
-          (i) => normalizeColorId(i.id) === normalizeColorId(entry.orderInProduction ? "amber" : entry.color)
-        )?.label;
+    const colorLabel = culoareIntrare(legenda, entry).nume;
 
     setTip({
       visible: true,
@@ -1178,11 +1179,11 @@ export default function CalendarPage() {
   }
   if (calendarPerm === "none") return null;
 
-  const overlayColor = getCalendarColor(draggingEntry?.color);
+  const overlayColor = culoareIntrare(legenda, draggingEntry);
   const overlayCmd = draggingEntry?.expand?.comanda;
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-slate-100">
+    <LegendaCalendar value={legenda}><div className="flex h-dvh overflow-hidden bg-slate-100">
       {!detached && <Sidebar onToggle={setSidebarOpen} />}
       <main
         className={`flex-1 transition-all duration-300 ${
@@ -1191,9 +1192,9 @@ export default function CalendarPage() {
       >
         <CalendarTutorial readOnly={isReadOnly}/>
         <CalendarDesktopHeader help={<CalendarTutorialAnchor/>} range={rangeLabel} onPrevious={() => setWeekStart(w => addDays(w, -7))} onCurrent={() => setWeekStart(startOfWeekMonday(new Date()))} onNext={() => setWeekStart(w => addDays(w, 7))}>
-        {help=><header data-calendar-main-header className="ui-page-header relative z-30 shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-2 py-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-between">
+        {help=><header data-calendar-main-header className="ui-page-header relative z-30 shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-2 py-2 sm:pr-11 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-between">
           <div className={`flex shrink-0 items-center gap-2 min-w-0 ${detached ? '' : 'pl-10 sm:pl-0'}`}>
-            <div className="w-8 h-8 rounded-[3px] bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
               <CalendarIcon size={18} />
             </div>
             <div className="min-w-0">
@@ -1203,42 +1204,40 @@ export default function CalendarPage() {
           </div>
 
           <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap">
-{detachEnabled && (<button type="button" aria-label="Deschide săptămâna în fereastră separată" title="Deschide săptămâna de referință într-o fereastră independentă" onClick={() => openDetachedWeek(weekStart)} className="inline-flex shrink-0 items-center gap-1 border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-xs font-semibold text-indigo-800"><ExternalLink size={16}/></button>)}
+{detachEnabled && (<button type="button" aria-label="Deschide săptămâna în fereastră separată" title="Deschide săptămâna de referință într-o fereastră independentă" onClick={() => openDetachedWeek(weekStart)} className={BUTON_ICON}><ExternalLink size={16}/></button>)}
             <div data-tour="calendar-navigation" className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               aria-label="Săptămâna anterioară" title="Săptămâna anterioară"
               onClick={() => setWeekStart((w) => addDays(w, -7))}
-              className="inline-flex shrink-0 items-center gap-1 px-2 py-1.5 rounded-[3px] border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold"
+              className={BUTON_ICON}
             >
               <ChevronLeft size={18} />
             </button>
             <button
               type="button"
               onClick={() => setWeekStart(startOfWeekMonday(new Date()))}
-              className="px-2 py-1.5 rounded-[3px] border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold hover:bg-indigo-100"
+              className={BUTON}
             >
-              Săpt. curentă
+              Săptămâna curentă
             </button>
             <button
               type="button"
               aria-label="Săptămâna următoare" title="Săptămâna următoare"
               onClick={() => setWeekStart((w) => addDays(w, 7))}
-              className="inline-flex shrink-0 items-center gap-1 px-2 py-1.5 rounded-[3px] border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold"
+              className={BUTON_ICON}
             >
               <ChevronRight size={18} />
             </button>
 
             </div>
-            <div className="shrink-0 w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
+            <div className="mx-0.5 hidden h-6 w-px shrink-0 bg-slate-200 sm:block" />
 
-            <div className="inline-flex shrink-0 rounded-[3px] border border-slate-200 bg-white overflow-hidden">
+            <div className={GRUP}>
               <button
                 type="button"
                 onClick={() => setMultiMode("off")}
-                className={`px-2 py-1.5 text-xs font-bold ${
-                  multiMode === "off" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
-                }`}
+                aria-pressed={multiMode === "off"} className={multiMode === "off" ? IN_GRUP_ALES : IN_GRUP}
                 title="O săptămână"
               >
                 1 săpt.
@@ -1246,9 +1245,7 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setMultiMode((m) => (m === "past" ? "off" : "past"))}
-                className={`px-2 py-1.5 text-xs font-bold border-l border-slate-200 inline-flex items-center gap-1 ${
-                  multiMode === "past" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
-                }`}
+                aria-pressed={multiMode === "past"} className={multiMode === "past" ? IN_GRUP_ALES : IN_GRUP}
                 title="Săptămâna anterioară + curentă"
               >
                 <Columns2 size={14} /> −1 / 0
@@ -1256,27 +1253,25 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setMultiMode((m) => (m === "future" ? "off" : "future"))}
-                className={`px-2 py-1.5 text-xs font-bold border-l border-slate-200 inline-flex items-center gap-1 ${
-                  multiMode === "future" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
-                }`}
+                aria-pressed={multiMode === "future"} className={multiMode === "future" ? IN_GRUP_ALES : IN_GRUP}
                 title="Săptămâna curentă + următoare"
               >
                 <Columns2 size={14} /> 0 / +1
               </button>
             </div>
 
-            <div className="shrink-0 w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
+            <div className="mx-0.5 hidden h-6 w-px shrink-0 bg-slate-200 sm:block" />
 
             {!isReadOnly && (
               <button
                 type="button"
                 onClick={handleAutoPopulate}
                 disabled={autoBusy || loading}
-                className="inline-flex shrink-0 items-center gap-1.5 px-2 py-1.5 rounded-[3px] border border-violet-300 bg-violet-50 text-violet-900 text-xs font-bold hover:bg-violet-100 disabled:opacity-50"
+                className={BUTON}
                 title="Adaugă în calendar comenzile cu deadline FIX din săptămâna de referință (cea navigată cu săpt. ant./urm.)"
               >
                 <Wand2 size={16} />
-                {autoBusy ? "Se populează..." : "Auto populează"}
+                {autoBusy ? "Se populează…" : "Auto populează"}
               </button>
             )}
 
@@ -1309,11 +1304,11 @@ export default function CalendarPage() {
           )}
 
           {autoMsg && (
-            <div className="mb-3 rounded-[3px] border border-violet-200 bg-violet-50 text-violet-900 px-4 py-3 text-sm flex items-start justify-between gap-3">
+            <div className="mb-3 rounded-[3px] border border-indigo-200 bg-indigo-50 text-indigo-900 px-4 py-3 text-sm flex items-start justify-between gap-3">
               <span>{autoMsg}</span>
               <button
                 type="button"
-                className="text-violet-700 font-bold hover:underline shrink-0"
+                className="text-indigo-700 font-semibold hover:underline shrink-0"
                 onClick={() => setAutoMsg("")}
               >
                 OK
@@ -1334,6 +1329,9 @@ export default function CalendarPage() {
                   // the list. Only accept the surface actually under the cursor.
                   if (target?.closest('#calendar-orders-panel, [aria-controls="calendar-orders-panel"]')) return [];
                 }
+                // Sertarul deschis acoperă rândurile de dedesubt: cât timp mouse-ul este în el, numai zilele lui primesc lucrarea.
+                const sertar = args.pointerCoordinates && document.elementFromPoint(args.pointerCoordinates.x, args.pointerCoordinates.y)?.closest<HTMLElement>('[data-machine-hover-drawer]');
+                if (sertar && !draggingBar) return tintaSubSertar(sertar, args.pointerCoordinates!, filteredArgs.droppableContainers);
                 if (draggingBar) return closestCenter(filteredArgs);
                 const hits = pointerWithin(filteredArgs);
                 const chipHits = hits.filter(hit => args.droppableContainers.find(container => container.id === hit.id)?.data.current?.machineBarId);
@@ -1371,7 +1369,7 @@ export default function CalendarPage() {
                 setHoverGroupId(null);
               }}
             >
-              <CalendarToolbar controls={zoomEnabled ? <CalendarZoomControl value={calendarZoom} onChange={setCalendarZoom}/> : undefined} shiftDown={shiftDown} readOnly={isReadOnly} busy={dndBusy || machineCalendar.busy} onWheel={scrollCalendarFromToolbar}>
+              <CalendarToolbar onCulori={isReadOnly ? undefined : () => setCuloriDeschise(true)} controls={zoomEnabled ? <CalendarZoomControl value={calendarZoom} onChange={setCalendarZoom}/> : undefined} shiftDown={shiftDown} readOnly={isReadOnly} busy={dndBusy || machineCalendar.busy} onWheel={scrollCalendarFromToolbar}>
               <CalendarMachineBar machines={machineCalendar.machines} orders={machineCalendar.orders}
                 onEditOperation={(task, anchor) => openOperationEditor([task], anchor)} operationEditorOpen={operationEditingEnabled&&!!operationEditing}
                 selectedIds={machineCalendar.selectedIds} onSelect={machineCalendar.selectMachines}
@@ -1833,9 +1831,9 @@ export default function CalendarPage() {
               <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
                 {draggingEntry ? (
                   <div
-                    className={`w-44 rounded-[3px] border px-2 py-2 min-h-[4.5rem] shadow-xl ${overlayColor.bg} ${overlayColor.border} ${overlayColor.text} ${
+                    className={`w-44 rounded-[3px] border px-2 py-2 min-h-[4.5rem] shadow-xl ${
                       shiftDown ? "ring-2 ring-amber-400" : ""
-                    }`}
+                    }`} style={{ background: overlayColor.fundal, borderColor: overlayColor.margine, color: overlayColor.text }}
                   >
                     {shiftDown && (
                       <div className="text-[10px] font-black text-amber-700 mb-1">CLONĂ</div>
@@ -2043,6 +2041,7 @@ export default function CalendarPage() {
           </p>
         </div>
       )}
-    </div>
+      {culoriDeschise && <LegendaDialog legenda={legenda} onSalveaza={salveazaLegenda} onInchide={() => setCuloriDeschise(false)}/>}
+    </div></LegendaCalendar>
   );
 }

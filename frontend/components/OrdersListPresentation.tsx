@@ -1,6 +1,6 @@
 "use client";
 
-import { FILTRE_CERERE } from '@/lib/comercial';
+import { FILTRE_CERERE, TIPURI_RAND } from '@/lib/comercial';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronDown, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
@@ -31,7 +31,8 @@ export function OrdersActiveFilters({ rules, viewName, search, deep, canReset, o
     const values = r[key];
     if (Array.isArray(values) && values.length) labels.push(`${label}: ${values.map(value => resolve(String(value))).join(', ')}`);
   };
-  group('status_is', en ? 'Status' : 'Status', value => value==='releveu'?(en?'Surveys':'Relevee'):value==='cerere'?(en?'Requests':'Cereri'):FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
+  group('tipologie_is', en ? 'Type' : 'Tipologie', value => (en ? { comanda: 'Orders', cerere: 'Requests', releveu: 'Surveys' } : TIPURI_RAND as Record<string, string>)[value as 'comanda'] || value);
+  group('status_is', en ? 'Status' : 'Status', value => FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
   group('status_not', en ? 'Excluded status' : 'Status exclus', value => value==='releveu'?(en?'Surveys':'Relevee'):value==='cerere'?(en?'Requests':'Cereri'):FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
   group('priority_is', en ? 'Priority' : 'Prioritate', value => named(value, priorities));
   group('agent_is', en ? 'Agent' : 'Agent', value => named(value, agents));
@@ -42,7 +43,7 @@ export function OrdersActiveFilters({ rules, viewName, search, deep, canReset, o
   group('deadline_type_is', 'Deadline', value => deadline[value] || value);
   if (r.only_mine) labels.push(en ? 'Only my orders' : 'Doar comenzile mele');
   if (r.scheduled_is) labels.push(`${en ? 'Production' : 'Producție'}: ${r.scheduled_is === 'yes' ? en ? 'Scheduled' : 'Planificate' : en ? 'Not scheduled' : 'Neplanificate'}`);
-  if (r.type_is) labels.push(`${en ? 'Type' : 'Tip'}: ${r.type_is === 'ferma' ? en ? 'Confirmed' : 'Fermă' : r.type_is === 'cotatie' ? en ? 'Quote' : 'Cotație' : String(r.type_is)}`);
+  if (r.type_is) labels.push(`${en ? 'Order' : 'Comenzi'}: ${r.type_is === 'ferma' ? en ? 'Confirmed' : 'Fermă' : r.type_is === 'cotatie' ? en ? 'Quote' : 'Cotație' : String(r.type_is)}`);
   if (r.date_mode && r.date_mode !== 'all') {
     const modes: Record<string, string> = en ? { today: 'Today', late: 'Overdue', week: 'This week', month: 'This month', interval: 'Date range' } : { today: 'Azi', late: 'Întârziate', week: 'Săptămâna curentă', month: 'Luna curentă', interval: 'Interval' };
     const interval = record(r.custom_interval);

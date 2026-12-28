@@ -82,7 +82,7 @@ export default function OperatorChatWidget({ utilaj }: { utilaj: string }) {
   const recent = [...messages].reverse().slice(-LIMIT);
 
   return (
-    <div className="min-w-0 flex flex-col rounded-lg border border-slate-200 bg-slate-50 overflow-hidden h-[5rem]">
+    <div className="min-w-0 flex flex-col rounded-lg border border-slate-200 bg-white overflow-hidden h-[5rem]">
       <div
         ref={listRef}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-1 space-y-0.5 text-[11px] leading-tight"
@@ -111,13 +111,13 @@ export default function OperatorChatWidget({ utilaj }: { utilaj: string }) {
           }}
           placeholder="Mesaj pentru operator... (Enter = trimite, Shift+Enter = rând nou)"
           rows={1}
-          className="flex-1 min-w-0 border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none min-h-[1.75rem] max-h-[3rem]"
+          className="flex-1 min-w-0 border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none min-h-[1.75rem] max-h-[3rem]"
         />
         <button
           type="button"
           onClick={send}
           disabled={sending || !input.trim()}
-          className="p-1 bg-teal-600 text-white rounded hover:bg-teal-700 disabled:opacity-50 shrink-0 self-center"
+          className="p-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 shrink-0 self-center"
           title="Trimite"
         >
           <Send size={14} />

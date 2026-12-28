@@ -1,16 +1,15 @@
 import jsPDF from "jspdf";
 import {
-  CALENDAR_COLOR_LEGEND,
   CALENDAR_MIN_SLOTS,
   CALENDAR_SHELF_DAY,
   CALENDAR_SHELF_LABEL,
   formatWeekRange,
-  getCalendarColor,
   getWeekDays,
   getWeekendDays,
   getWeekdaysOnly,
   type CalendarEntry,
 } from "@/lib/calendarWeek";
+import { culoareIntrare, LEGENDA_IMPLICITA, nuante, type CuloareLegenda } from "@/lib/calendarLegenda";
 
 function stripDiacritics(s: string) {
   const map: Record<string, string> = {
@@ -46,14 +45,11 @@ function entryAtSlot(entries: CalendarEntry[], slot: number) {
   return entries.find((e) => e.slot === slot) || null;
 }
 
-function buildCellLines(entry: CalendarEntry): string[] {
+function buildCellLines(entry: CalendarEntry, legenda: readonly CuloareLegenda[]): string[] {
   const cmd = entry.expand?.comanda;
   const lines: string[] = [];
-  if (entry.done) lines.push("[LIVRAT]");
-  const legend = entry.done
-    ? "Livrat"
-    : CALENDAR_COLOR_LEGEND.find((i) => i.id === (entry.orderInProduction ? 'amber' : entry.color))?.label;
-  if (legend && !entry.done) lines.push(legend.toUpperCase());
+  const nume = culoareIntrare(legenda, entry).nume?.toUpperCase();
+  if (nume) lines.push(entry.done ? `[${nume}]` : nume);
   if (cmd) {
     if (cmd.ibee_id || cmd.numar) lines.push(`#${cmd.ibee_id || cmd.numar}`);
     if (cmd.client) lines.push(String(cmd.client));
@@ -75,7 +71,7 @@ type PdfDayCol = {
 
 export type CalendarPdfWeekendMode = "always" | "never" | "with-entries";
 
-function drawLegend(doc: jsPDF, margin: number, titleH: number, legendH: number, format: "a4" | "a3") {
+function drawLegend(doc: jsPDF, margin: number, titleH: number, legendH: number, format: "a4" | "a3", legenda: readonly CuloareLegenda[]) {
   const legendFont = format === "a3" ? 6.5 : 5.8;
   const sw = format === "a3" ? 2.8 : 2.4;
   const gapItem = format === "a3" ? 3.2 : 2.6;
@@ -83,15 +79,15 @@ function drawLegend(doc: jsPDF, margin: number, titleH: number, legendH: number,
   doc.setFont("helvetica", "normal");
   let lx = margin;
   const ly = margin + titleH + legendH / 2 + 0.3;
-  for (const item of CALENDAR_COLOR_LEGEND) {
-    const [fr, fg, fb] = hexToRgb(item.pdf);
-    const [br, bg, bb] = hexToRgb(item.pdfBorder);
+  for (const item of legenda) {
+    const [fr, fg, fb] = hexToRgb(nuante(item.culoare).fundal);
+    const [br, bg, bb] = hexToRgb(item.culoare);
     doc.setFillColor(fr, fg, fb);
     doc.setDrawColor(br, bg, bb);
     doc.setLineWidth(0.25);
     doc.rect(lx, ly - sw / 2, sw, sw, "FD");
     lx += sw + 1;
-    const label = stripDiacritics(item.label);
+    const label = stripDiacritics(item.nume);
     doc.setTextColor(226, 232, 240);
     doc.text(label, lx, ly + 0.7);
     const tw = doc.getTextWidth(label);
@@ -106,9 +102,10 @@ function drawWeekGrid(
     columns: PdfDayCol[];
     format: "a4" | "a3";
     minSlots?: number;
+    legenda?: readonly CuloareLegenda[];
   }
 ) {
-  const { title, columns, format, minSlots = CALENDAR_MIN_SLOTS } = opts;
+  const { title, columns, format, minSlots = CALENDAR_MIN_SLOTS, legenda = LEGENDA_IMPLICITA } = opts;
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = format === "a3" ? 10 : 8;
@@ -143,7 +140,7 @@ function drawWeekGrid(
   doc.setFontSize(format === "a3" ? 13 : 11);
   doc.setFont("helvetica", "bold");
   doc.text(stripDiacritics(title), margin, margin + titleH - 1.5);
-  drawLegend(doc, margin, titleH, legendH, format);
+  drawLegend(doc, margin, titleH, legendH, format, legenda);
 
   columns.forEach((day, di) => {
     const x = margin + di * (colW + colGap);
@@ -173,17 +170,17 @@ function drawWeekGrid(
       const x = margin + di * (colW + colGap);
       const entry = entryAtSlot(day.entries, r);
       const isDone = !!entry?.done;
-      const color = isDone ? "#d1fae5" : getCalendarColor(entry?.orderInProduction ? 'amber' : entry?.color).pdf;
-      const [rr, gg, bb] = hexToRgb(color);
+      const nuanta = culoareIntrare(legenda, entry);
+      const [rr, gg, bb] = hexToRgb(nuanta.fundal);
 
       doc.setFillColor(rr, gg, bb);
-      doc.setDrawColor(isDone ? 5 : 180, isDone ? 150 : 190, isDone ? 105 : 200);
+      doc.setDrawColor(...(isDone ? hexToRgb(nuanta.margine) : [180, 190, 200] as [number, number, number]));
       doc.setLineWidth(isDone ? 0.45 : 0.2);
       doc.rect(x, y, colW, rowH, "FD");
 
       if (!entry) return;
 
-      const logical = buildCellLines(entry);
+      const logical = buildCellLines(entry, legenda);
       const drawn: string[] = [];
       doc.setFontSize(fontSize);
       doc.setFont("helvetica", "normal");
@@ -199,10 +196,10 @@ function drawWeekGrid(
         visible[visible.length - 1] = (last.length > 3 ? last.slice(0, -3) : last) + "...";
       }
 
-      doc.setTextColor(isDone ? 6 : 15, isDone ? 95 : 23, isDone ? 70 : 42);
+      doc.setTextColor(...(isDone ? hexToRgb(nuanta.text) : [15, 23, 42] as [number, number, number]));
       let ty = y + padY + lineH * 0.85;
       for (let i = 0; i < visible.length; i++) {
-        if (i === 0 && (visible[i].startsWith("#") || visible[i].startsWith("[LIVRAT]"))) {
+        if (i === 0 && (visible[i].startsWith("#") || visible[i].startsWith("["))) {
           doc.setFont("helvetica", "bold");
         } else {
           doc.setFont("helvetica", "normal");
@@ -268,6 +265,7 @@ export function exportCalendarWeekPdf(opts: {
   includeWeekend?: boolean;
   includeShelf?: boolean;
   shelfEntries?: CalendarEntry[];
+  legenda?: readonly CuloareLegenda[];
 }) {
   const {
     weekStart,
@@ -276,6 +274,7 @@ export function exportCalendarWeekPdf(opts: {
     includeWeekend = true,
     includeShelf = true,
     shelfEntries,
+    legenda,
   } = opts;
   const shelf = includeShelf ? shelfEntries || entriesByDay[CALENDAR_SHELF_DAY] || [] : undefined;
   const columns = weekColumns(weekStart, entriesByDay, includeWeekend, shelf && shelf.length ? shelf : undefined);
@@ -285,6 +284,7 @@ export function exportCalendarWeekPdf(opts: {
     title: weekTitle(weekStart, includeWeekend),
     columns,
     format,
+    legenda,
   });
 
   const daysMeta = includeWeekend ? getWeekDays(weekStart) : getWeekdaysOnly(getWeekDays(weekStart));
@@ -299,6 +299,7 @@ export function exportCalendarRangePdf(opts: {
   weekendMode?: CalendarPdfWeekendMode;
   includeShelf?: boolean;
   shelfEntries?: CalendarEntry[];
+  legenda?: readonly CuloareLegenda[];
 }) {
   const {
     weekStarts,
@@ -307,6 +308,7 @@ export function exportCalendarRangePdf(opts: {
     weekendMode = "always",
     includeShelf = true,
     shelfEntries,
+    legenda,
   } = opts;
   if (!weekStarts.length) return;
 
@@ -324,6 +326,7 @@ export function exportCalendarRangePdf(opts: {
       title: weekTitle(ws, includeWeekend) + (weekStarts.length > 1 ? `  (${i + 1}/${weekStarts.length})` : ""),
       columns,
       format,
+      legenda,
     });
   });
 
@@ -345,6 +348,7 @@ export function exportCalendarRangePdf(opts: {
       title: `Calendar — ${CALENDAR_SHELF_LABEL} (${sorted.length})`,
       columns: shelfCols,
       format,
+      legenda,
       minSlots: Math.max(CALENDAR_MIN_SLOTS, perCol),
     });
   }

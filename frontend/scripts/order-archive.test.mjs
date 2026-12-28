@@ -37,6 +37,8 @@ test('archive/search/pagination, native access rules and atomic reopen are verif
       {name:'agent_vanzari_ref',type:'relation',collectionId:agentSchema.id,maxSelect:1},
       {name:'created',type:'autodate',onCreate:true},{name:'updated',type:'autodate',onCreate:true,onUpdate:true},
     ]});
+    const cereriSchema=await admin.collections.create({name:'cereri',type:'base',listRule:'@request.auth.id!=""',viewRule:'@request.auth.id!=""',fields:[{name:'stare',type:'text'}]});
+    const cuCerere=await admin.collections.getOne('comenzi');await admin.collections.update('comenzi',{fields:[...cuCerere.fields,{name:'cerere_ref',type:'relation',collectionId:cereriSchema.id,maxSelect:1}]});
     const batch=admin.createBatch();for(let i=0;i<75;i++)batch.collection('comenzi').create({status:'livrat',titlu:`Old work ${i}`,client:'Client A',ibee_id:`${1000+i}`,livrata_la:'2026-01-02T10:00:00Z'});await batch.send();
     const target=await admin.collection('comenzi').create({status:'livrat',titlu:'Unique history',client:'Hidden client',ibee_id:'2200',livrata_la:'2026-01-01T10:00:00Z',tags_utilaje:['tag-cnc'],tags_persoane:['person-one'],elemente_oferta:[{denumire:'Memorie articol'}],descriere:'Foarte detaliat',manual_path:'\\server\\keep',agent_vanzari_ref:agent.id,termen_limita:'2026-12-16T10:00:00Z'});
     const active=await admin.collection('comenzi').create({status:'noua',titlu:'Active work'});
@@ -63,6 +65,15 @@ test('archive/search/pagination, native access rules and atomic reopen are verif
       const count=await member.collection('comenzi').getList(1,1,{filter:archive.orderHistoryFilter(view,[],{archiveReady:true}),fields:'id',requestKey:null});
       assert.equal(count.totalItems,rows.totalItems,'Tab counts use the same filter as their rows');
     }
+    // Tipologia: serverul și navigatorul trebuie să aleagă aceleași rânduri, inclusiv pentru taburile salvate înainte de 1.7.
+    const temporare=[];for(const [stare,rand] of [['preluata',{status:'cerere'}],['completata',{status:'cerere'}],['refuzata',{status:'anulata'}],['acceptata',{status:'noua',numar:'CMD-9'}]]){const q=await admin.collection('cereri').create({stare});temporare.push(await admin.collection('comenzi').create({titlu:'Cerere '+stare,...rand,cerere_ref:q.id}));}
+    temporare.push(await admin.collection('comenzi').create({titlu:'Anulată',status:'anulata',numar:'CMD-10'}));
+    const toate=await member.collection('comenzi').getFullList({expand:'cerere_ref'});
+    for(const rules of [{tipologie_is:['cerere']},{tipologie_is:['comanda']},{tipologie_is:['releveu']},{tipologie_is:['comanda','cerere']},{tipologie_is:['cerere'],status_is:['cerere:completata']},{tipologie_is:['cerere','comanda'],status_is:['noua']},{tipologie_is:['releveu','comanda'],status_is:['noua']},{status_is:['cerere']},{status_is:['cerere','noua']},{status_is:['releveu','cerere:preluata']},{status_is:['cerere','cerere:refuzata']},{tipologie_is:['cerere'],status_is:['cerere:refuzata']},{tipologie_is:['comanda'],status_not:['noua']}]){
+      const server=(await member.collection('comenzi').getFullList({filter:archive.orderHistoryFilter({id:'x',rules},[],{archiveReady:true})})).map(c=>c.id).sort(),aici=toate.filter(c=>applyRules(c,rules)).map(c=>c.id).sort();
+      assert.deepEqual(server,aici,JSON.stringify(rules));assert(server.length,JSON.stringify(rules));
+    }
+    for(const c of temporare)await admin.collection('comenzi').delete(c.id);
     assert.equal(await archive.archiveOrders(member,[target.id],false,[]),1);
     const archived=await member.collection('comenzi').getOne(target.id);assert(archived.arhivata_la);assert.equal(archived.status,'livrat');assert.equal(archived.manual_path,target.manual_path);assert.equal(archived.livrata_la,target.livrata_la);
     assert.equal((await query()).totalItems,75);assert.equal((await query(history,{includeArchive:true,search:'Unique'})).totalItems,1);

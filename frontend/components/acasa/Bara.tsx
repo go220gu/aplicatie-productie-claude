@@ -6,13 +6,14 @@ import { ChevronDown, ClipboardPlus, Clock, Package, Plus, Ruler, Tags, Users, W
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useAuth } from '@/context/AuthProvider';
+import Probleme from '@/components/acasa/Probleme';
 import { Buton, ButonLink, Dialog, SeIncarca } from '@/components/ui/Baza';
 
 const Cutii = lazy(() => import('@/components/BoxGeneratorModal')), Etichete = lazy(() => import('@/components/LabelGeneratorModal')), Echipa = lazy(() => import('@/components/TeamActivityPanel')), Ceas = lazy(() => import('@/components/PontajClockCard'));
 type Mod = 'pontaj' | 'echipa' | 'cutii' | 'etichete' | 'relevee' | null;
 /** Bara de sus de pe Acasă: în stânga ce folosește toată lumea, în dreapta ce pornește o lucrare nouă. */
-export default function Bara() {
-  const { user } = useAuth(), { can, isAdmin } = usePermissions(), activitate = useAppFeature('teamActivity'), instrumente = useAppFeature('workspaceTools'), [mod, setMod] = useState<Mod>(null), [meniu, setMeniu] = useState(false), ref = useRef<HTMLDivElement>(null);
+export default function Bara({ onVazut }: { onVazut: (cand: string) => Promise<unknown> }) {
+  const { user } = useAuth(), { can, isAdmin } = usePermissions(), activitate = useAppFeature('teamActivity'), probleme = useAppFeature('workflowIssues'), instrumente = useAppFeature('workspaceTools'), [mod, setMod] = useState<Mod>(null), [meniu, setMeniu] = useState(false), ref = useRef<HTMLDivElement>(null);
   const roluri = (user?.roluri || []) as string[], creeaza = roluri.some(r => ['admin', 'vanzari'].includes(r)), pontaj = can('pontaj') !== 'none', relevee = can('relevee') !== 'none', inchide = () => setMod(null);
   useEffect(() => { if (!meniu) return; const f = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setMeniu(false); }; document.addEventListener('pointerdown', f); document.addEventListener('keydown', f); return () => { document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', f); }; }, [meniu]);
   useEffect(() => { if (!mod || mod === 'pontaj' || mod === 'relevee') return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) setMod(null); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [mod]);
@@ -22,6 +23,7 @@ export default function Bara() {
       {activitate && <Buton icon={Users} onClick={() => setMod('echipa')}>Activitate colegi</Buton>}
       {instrumente && <div ref={ref} className="relative"><Buton icon={Wrench} aria-haspopup="menu" aria-expanded={meniu} onClick={() => setMeniu(!meniu)}>Instrumente<ChevronDown size={15} className={`transition-transform ${meniu ? 'rotate-180' : ''}`}/></Buton>
         {meniu && <div role="menu" className="absolute left-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">{([['cutii', Package, 'Generator de cutii'], ['etichete', Tags, 'Generator de etichete']] as const).map(([m, Icon, n]) => <button key={m} role="menuitem" type="button" onClick={() => { setMeniu(false); setMod(m); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-indigo-50"><Icon size={17} className="text-indigo-600"/>{n}</button>)}</div>}</div>}
+      {probleme && <Probleme onVazut={onVazut}/>}
     </div>
     {creeaza && <div className="flex flex-wrap items-center gap-2">
       {relevee ? <ButonLink icon={Ruler} href="/relevee?nou=1">Releveu nou</ButonLink> : isAdmin && <Buton icon={Ruler} onClick={() => setMod('relevee')}>Releveu nou</Buton>}

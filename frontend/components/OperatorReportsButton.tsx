@@ -46,11 +46,11 @@ export default function OperatorReportsButton({orderId}:{orderId?:string}={}){
       if(!orderId){setItems(old=>old.filter(item=>item.id!==selected.id));setTotal(old=>Math.max(0,old-1));}setSelected(null);setPage(1);window.dispatchEvent(new Event(REPORT_EVENT));setReload(n=>n+1);
     }catch(e){if(identity.current===actor)setError((e as Error).message);}finally{if(identity.current===actor)setBusy(false);}
   };
-  const control='inline-flex min-h-9 items-center justify-center gap-1 rounded border bg-white px-3 py-1 text-xs font-semibold disabled:opacity-50';
+  const control='inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold disabled:opacity-50';
   if(!actorId)return null;
   if(!access?.allowed)return error?<button type="button" title={error} className={control+' text-amber-800'} onClick={()=>setAccessReload(n=>n+1)}>Semnalări · Reîncearcă</button>:null;
   return <>
-    <button type="button" onClick={()=>{setOpen(true);setHistory(false);setPage(1);setSelected(null);}} className={control+` shrink-0 ${total&&!orderId?'border-red-300 bg-red-50 text-red-700':'text-slate-600'}`} title={error || 'Semnalări și mențiuni de la colegi'}><MessageSquareWarning size={14}/> {orderId?'Istoric semnalări':'Semnalări'} <b>{total}</b>{error?' !':''}</button>
+    <button type="button" onClick={()=>{setOpen(true);setHistory(false);setPage(1);setSelected(null);}} className={control+` shrink-0 ${total&&!orderId?'border-red-300 bg-red-50 text-red-700':'text-slate-700 hover:bg-slate-50'}`} title={error || 'Semnalări și mențiuni de la colegi'}><MessageSquareWarning size={14}/> {orderId?'Istoric semnalări':'Semnalări'} <b>{total}</b>{error?' !':''}</button>
     <dialog ref={dialog} onCancel={e=>{if(busy)e.preventDefault();else setOpen(false);}} onClose={()=>setOpen(false)} onKeyDown={e=>e.stopPropagation()} className="m-auto max-h-[92dvh] w-[min(56rem,96vw)] rounded-xl border p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/50">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-white px-4 py-3"><h2 className="font-bold">{orderId?'Istoricul semnalărilor comenzii':'Semnalări și mențiuni'}</h2><button disabled={busy} className={control} aria-label="Închide semnalările" onClick={()=>setOpen(false)}><X size={16}/></button></header>
       <div className="space-y-3 p-4">
