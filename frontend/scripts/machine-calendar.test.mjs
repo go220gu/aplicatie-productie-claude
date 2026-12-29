@@ -38,6 +38,7 @@ function load(file, imports = {}, globals = {}) {
     '@/context/CalendarProductionProvider':{useCalendarProductionContext:()=>null},
     '@/components/OperationDependencies':{DependencyBadge:()=>null,DependencySettingsButton:()=>null},
     '@/components/CalendarProductionIndicator':{default:()=>null},
+    '@/components/AdreseFisiere':{default:()=>null,ButonExplorer:()=>null,AdreseFisiere:()=>null},
     ...imports};
   const compiledModule = { exports: {} };
   const result = compile(read(file));
