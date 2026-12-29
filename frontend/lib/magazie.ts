@@ -1,6 +1,6 @@
 import { categoryBranch, categoryPath, type WarehouseCategory } from './warehouseOrganization';
 import { computeMaterialStock, isAreaUnit, normalizeFormatName } from './magazieFormate';
-import { parseSheetSize } from './quickQuotes';
+import { parseSheetSize } from './catalogMateriale';
 
 export type FormatMagazie = { id: string; nume: string; material_id?: string; factor_conversie: number; stoc: number; pret_unitar?: number; moneda?: string };
 export type MaterialMagazie = {

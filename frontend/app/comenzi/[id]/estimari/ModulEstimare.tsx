@@ -7,11 +7,13 @@ import { loadProcessCurrency } from '@/lib/processPricing';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePermissions } from '@/hooks/usePermissions';
+import AsistentAI from '@/components/asistent/AsistentAI';
+import type { Aplicat } from '@/components/asistent/PropunereAI';
 import ProduseReferinta from '@/components/estimare/ProduseReferinta';
 import AlegeProduse, { type ProdusPus } from '@/components/estimare/AlegeProduse';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
-import { Save, Plus, RefreshCw, Trash2, Link as LinkIcon, X, LoaderCircle, Package, PackagePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Save, Plus, RefreshCw, Trash2, Link as LinkIcon, X, LoaderCircle, Package, PackagePlus, PanelRightClose, PanelRightOpen, Sparkles } from 'lucide-react';
 import TabProiectare from './TabProiectare';
 import { apel, comercial, mesajEroare } from '@/lib/apel';
 import { citesteSetariFirma } from '@/lib/setariFirma';
@@ -29,7 +31,7 @@ import type { MaterialEstimare, EstimareData, ArticolData, EstimateRecord, Estim
 
 /** Estimarea și materialele unei comenzi sau ale unei cereri. Încorporat în altă pagină, își lasă în afară meniul și titlul. */
 export default function ModulEstimare({ comandaId, incorporat = false }: { comandaId: string; incorporat?: boolean }) {
-    const searchParams = useSearchParams(), router = useRouter(), { can } = usePermissions(), [catalog, setCatalog] = useState(false);
+    const searchParams = useSearchParams(), router = useRouter(), { can } = usePermissions(), [catalog, setCatalog] = useState(false), [asistent, setAsistent] = useState(() => searchParams.get('asistent') === '1');
     const searchParamsTab = searchParams.get('tab');
     const [viewMode, setViewMode] = useState<EstimateWorkspaceView>(searchParamsTab === 'aprovizionare' ? 'aprovizionare' : searchParamsTab === 'oferta' ? 'oferta' : 'item');
     const [loading, setLoading] = useState(true);
@@ -219,13 +221,13 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
         return !save.hasChanges();
     };
 
-    const selecteazaArticol = async (articolId: string, shouldSave = true) => {
+    const selecteazaArticol = async (articolId: string, shouldSave = true, varianta = '') => {
         if (viewMode === 'aprovizionare' && !allowAppNavigation()) return;
         if(isSelectingRef.current) return; isSelectingRef.current = true;
         if (shouldSave && viewMode === 'item' && activeArticolId && estimareCurenta.id && !await salveazaEstimareCurenta(true)) { isSelectingRef.current = false; return; }
         lastArticolRef.current = articolId;
         setViewMode('item'); setActiveArticolId(articolId); setLoadingZona(true);
-        try { const versions = await pb.collection('estimari').getFullList<EstimateRecord>({ filter: `articol_id="${articolId}"`, sort: 'created' }); setVariante(versions); if (versions.length > 0) { const selected = versions.find(v => v.selectata) || versions[0]; incarcaVariantaInEditor(selected); } else { await creeazaVariantaDefault(articolId); } } catch(e) { console.error(e); } finally { setLoadingZona(false); isSelectingRef.current = false; }
+        try { const versions = await pb.collection('estimari').getFullList<EstimateRecord>({ filter: `articol_id="${articolId}"`, sort: 'created' }); setVariante(versions); if (versions.length > 0) { const selected = versions.find(v => v.id === varianta) || versions.find(v => v.selectata) || versions[0]; incarcaVariantaInEditor(selected); } else { await creeazaVariantaDefault(articolId); } } catch(e) { console.error(e); } finally { setLoadingZona(false); isSelectingRef.current = false; }
     };
 
     const creeazaVariantaDefault = async (artId: string) => {
@@ -263,6 +265,9 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
         const { articole: noi } = await comercial<{ articole: string[] }>(`produse/${comandaId}/adauga`, { produse: alese.map(p => ({ id: p.id, cantitate: p.cantitate })) });
         setCatalog(false); await refreshArticole(); await selecteazaArticol(noi[0], false);
     };
+    // Asistentul citește estimarea din baza de date, deci ce e deschis se salvează întâi.
+    const deschideAsistent = async () => { if (viewMode === 'item' && estimareCurenta.id && !await salveazaEstimareCurenta(true)) return; setAsistent(true); };
+    const dupaAsistent = async (a: Aplicat) => { setAsistent(false); await refreshArticole(); if (a[0]) await selecteazaArticol(a[0].articol, false, a[0].varianta); };
     const caProdusStandard = async () => { if (!estimareCurenta.id || !await salveazaEstimareCurenta(true)) return; router.push(`/produse-standard/nou?estimare=${estimareCurenta.id}`); };
     const creeazaVariantaNoua = async () => { if (!activeArticolId) return alert("Selectează un articol mai întâi!"); if (!await salveazaEstimareCurenta(true)) return; const nume = prompt("Nume variantă nouă:", `V${variante.length + 1}`); if(!nume) return; const payload = { comanda_id: comandaId, articol_id: activeArticolId, nume_varianta: nume, selectata: false, json_materiale: [], descriere_tehnica: "", setari_financiare: { curs: estimareCurenta.curs_folosit, marja: 30, tiraj: estimareCurenta.tiraj_calcul } }; try { const rec = await pb.collection('estimari').create<EstimateRecord>(payload); setVariante([...variante, rec]); incarcaVariantaInEditor(rec); } catch (e) { alert("Eroare: " + (e instanceof Error ? e.message : String(e))); } };
     const redenumesteVarianta = async (id: string, oldName: string) => { const newName = prompt("Redenumire:", oldName); if (!newName) return; try { await pb.collection('estimari').update<EstimateRecord>(id, { nume_varianta: newName }); setVariante(prev => prev.map(v => v.id === id ? { ...v, nume_varianta: newName } : v)); if (id === currentVariantaId) setEstimareCurenta(prev => ({ ...prev, nume_varianta: newName })); } catch {alert("Eroare."); } };
@@ -319,6 +324,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                             </div>); })}
                         <button type="button" onClick={adaugaArticolDirect} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-xs font-semibold text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50"><Plus size={16}/>Adaugă articol</button>
                         {can('produse_standard') !== 'none' && <button type="button" onClick={() => setCatalog(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-xs font-semibold text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50"><Package size={16}/>Din catalog</button>}
+                        {can('cotatii_rapide') !== 'none' && <button type="button" disabled={save.saving} onClick={() => void deschideAsistent()} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-xs font-semibold text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50"><Sparkles size={16}/>Asistent AI</button>}
                     </div>
                 </section>}
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
@@ -351,6 +357,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                 </div>
             </div>
             {catalog && <AlegeProduse onInchide={() => setCatalog(false)} onAdauga={adaugaDinCatalog}/>}
+            {asistent && !loading && can('cotatii_rapide') !== 'none' && <AsistentAI comandaId={comandaId} titlu={comandaDetalii.titlu} client={comandaDetalii.client} onInchide={() => setAsistent(false)} onAplicat={a => void dupaAsistent(a)}/>}
         </div>
     );
 }

@@ -4,7 +4,7 @@ import { createWarehouseRecord, type WarehouseCreationProgress } from './warehou
 import { inferMaterialFormatFactor, MATERIAL_UNITS, validateMaterialCreation } from './materialCreation';
 import { formatNamesMatch, isAreaUnit } from './magazieFormate';
 import { felFormat, type MaterialMagazie } from './magazie';
-import { parseSheetSize } from './quickQuotes';
+import { parseSheetSize } from './catalogMateriale';
 
 export const BATCH_COLUMNS = ['Categorie', 'Subcategorie', 'Nume', 'Cod produs', 'Unitate de bază', 'Preț unitate de bază', 'Monedă', 'Format', 'Multiplicator format'];
 export type BatchMaterial = { key: string; rows: number[]; path: string[]; name: string; code: string; unit: string; price: number | null; currency: 'EUR' | 'RON'; formats: { name: string; factor: number }[]; existing?: string };

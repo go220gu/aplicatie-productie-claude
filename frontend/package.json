@@ -17,7 +17,7 @@
     "test:calendar-windows": "node --test scripts/calendar-windows.test.mjs",
     "test:standard-products": "node --test scripts/standard-products.test.mjs",
     "test:calendar-operations": "node --test scripts/calendar-operations.test.mjs",
-    "test:quick-quotes": "node --test scripts/quick-quotes.test.mjs scripts/quick-quote-exports.test.mjs scripts/quick-quote-rules.test.mjs scripts/quick-quote-pricing.test.mjs scripts/quick-quote-order.test.mjs scripts/production-estimation.test.mjs"
+    "test:asistent": "node --test scripts/asistent.test.mjs scripts/formula-pret-bnr.test.mjs scripts/production-estimation.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

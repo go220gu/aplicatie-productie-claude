@@ -11,7 +11,7 @@ export const MODULE = [
   { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu soluții gata calculate, de pus direct în cereri și estimări, și biblioteca produselor primite de la clienți, cu cote și poze.', zone: ['produse_standard'], implicit: true },
   { id: 'relevee', nume: 'Relevee', descriere: 'Fotografii și cote luate la fața locului.', zone: ['relevee'], implicit: false },
   { id: 'pontaj', nume: 'Pontaj', descriere: 'Sosiri și plecări, cu rapoarte.', zone: ['pontaj', 'pontaj_admin'], implicit: false },
-  { id: 'asistent', nume: 'Asistent AI pentru cotații', descriere: 'Încadrări și estimări rapide. Are nevoie de internet și de un cont OpenAI.', zone: ['cotatii_rapide'], implicit: false, internet: true },
+  { id: 'asistent', nume: 'Asistent AI pentru cotații', descriere: 'Propune materiale, procese și încadrări direct în estimare și face desene cotate. Are nevoie de internet și de un cont Claude sau ChatGPT, plătit după consum.', zone: ['cotatii_rapide'], implicit: false, internet: true },
 ] as const;
 export type ModulId = typeof MODULE[number]['id'];
 export const MODULE_IMPLICITE = MODULE.filter(m => m.implicit).map(m => m.id as string);

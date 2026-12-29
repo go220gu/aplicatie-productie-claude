@@ -1,5 +1,5 @@
 import type { EstimateSection, MaterialEstimare } from '../estimateTypes';
-import { catalogName, formatsFor, parseSheetSize, type CatalogFormat, type CatalogMaterial, type QuoteCatalog } from '../quickQuotes';
+import { catalogName, formatsFor, parseSheetSize, type CatalogFormat, type CatalogMaterial, type QuoteCatalog } from '../catalogMateriale';
 import { incadreaza, type Incadrare } from './incadrare';
 import { reguliActive, type QuickQuoteRules } from './reguli';
 
@@ -98,8 +98,8 @@ export function randuriEstimare(r: RandPropus[], idNou: () => string): Record<Es
   for (const y of r) x[y.sectiune].push({ id: idNou(), tip: TIP[y.sectiune], nume: y.nume, format: y.format, cantitate_necesara: y.cantitate, um: y.um, pret_unitar: y.pret, moneda: y.moneda, total_cost: y.pret === null || y.cantitate === null ? null : y.pret * y.cantitate, ...(y.odata ? { fixed: true } : {}), ...(y.adresa ? { link_achizitie: [y.adresa] } : {}) });
   return x;
 }
-/** Totalul rândurilor care au și cantitate, și preț; `lipsa` spune câte nu au. */
-export function totalPropus(r: Pick<RandPropus, 'cantitate' | 'pret' | 'moneda'>[], curs: number) {
-  let eur = 0, lipsa = 0; for (const x of r) if (x.cantitate === null || x.pret === null || x.moneda === 'RON' && !(curs > 0)) lipsa++; else eur += x.cantitate * x.pret / (x.moneda === 'RON' ? curs : 1);
-  return { eur, lipsa };
+/** Totalul pe fiecare monedă al rândurilor care au și cantitate, și preț; `lipsa` spune câte nu au. */
+export function totalPropus(r: Pick<RandPropus, 'cantitate' | 'pret' | 'moneda'>[]) {
+  const t = { EUR: 0, RON: 0, lipsa: 0 }; for (const x of r) if (x.cantitate === null || x.pret === null) t.lipsa++; else t[x.moneda] += x.cantitate * x.pret;
+  return t;
 }

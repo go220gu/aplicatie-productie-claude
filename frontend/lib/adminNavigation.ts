@@ -25,7 +25,7 @@ export const ADMIN_PAGES = [
   { path: '/admin/departments', label: 'Echipe și program', tab: 'Echipe și program', description: 'Membrii echipelor, programul de lucru și orele suplimentare.', group: 'pontaj', access: 'reports', icon: 'users' },
   { path: '/admin/notificari', label: 'Reguli de notificare', tab: 'Reguli', description: 'Ce anunță aplicația, în ce ore, pe ce dispozitive.', group: 'notificari', access: 'admin', icon: 'bell' },
   { path: '/admin/alerte', label: 'Alerte de la operatori', tab: 'Alerte de la operatori', description: 'Cine confirmă problemele raportate de operatori.', group: 'notificari', access: 'admin', icon: 'bell' },
-  { path: '/admin/cotatii-rapide', label: 'Cotații AI', tab: 'Configurare', description: 'Starea și activarea asistentului pentru cotații.', group: 'ai', access: 'admin', icon: 'sparkles' },
+  { path: '/admin/cotatii-rapide', label: 'Cotații AI', tab: 'Configurare', description: 'Cheile Claude și ChatGPT, modelul, limita lunară și consumul.', group: 'ai', access: 'admin', icon: 'sparkles' },
   { path: '/admin/module', label: 'Firma și modulele', tab: 'Firma și modulele', description: 'Sigla, datele de pe oferte, TVA, curs și ce apare în meniu.', group: 'firma', access: 'admin', icon: 'settings' },
   { path: '/admin/features', label: 'Funcții și automatizări', tab: 'Funcții', description: 'Pornește sau oprește funcțiile pentru toată firma.', group: 'firma', access: 'admin', icon: 'sliders' },
   { path: '/admin/customization', label: 'Aspect și meniu', tab: 'Aspect și meniu', description: 'Fonturi, culori, meniu și scurtături de tastatură.', group: 'firma', access: 'personal', icon: 'palette' },

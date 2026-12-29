@@ -6,7 +6,7 @@ import pb from '@/lib/pocketbase';
 import { categoryTree, type WarehouseCategory } from '@/lib/warehouseOrganization';
 import { Plus, Trash2, Save, X } from 'lucide-react';
 import { createWarehouseMaterial, inferMaterialFormatFactor, MATERIAL_UNITS, MaterialDuplicateError, type MaterialCreationProgress, type MaterialCreationResult } from '@/lib/materialCreation';
-import type { CatalogMaterial } from '@/lib/quickQuotes';
+import type { CatalogMaterial } from '@/lib/catalogMateriale';
 
 type FormatRow = { id: string; nume: string; factor: string; manual: boolean };
 type Props = {

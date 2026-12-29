@@ -1,5 +1,5 @@
 import type PocketBase from 'pocketbase';
-import { catalogName, materialCandidates, parseSheetSize, type CatalogMaterial, type CatalogFormat } from './quickQuotes';
+import { catalogName, materialCandidates, parseSheetSize, type CatalogMaterial, type CatalogFormat } from './catalogMateriale';
 
 export type MaterialCreationValues = {
   name: string; categoryId: string; unit: string; price: number | null; currency: 'EUR' | 'RON'; productCode?: string;

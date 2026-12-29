@@ -1,4 +1,4 @@
-# Craftelis 1.12 – ghid de instalare
+# Craftelis 1.13 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.12.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.13.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -25,7 +25,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.12.0-linux-x64.tar.gz
+tar xzf Craftelis-1.13.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -92,6 +92,21 @@ Catalogul ține soluțiile pe care le vinzi des, gata calculate: descriere, poze
 - **Spațiu pe poliță** calculează locul liber dintre polițe, lățimea, adâncimea și greutatea pentru câte bucăți vrei. Jocul de 20 mm sus și de 5 mm între produse este doar un punct de pornire; schimbă-l după produs.
 - La o cerere, din **Produse de referință**, alegi produsele pentru care construiești. Cotele lor apar lângă calcule în Estimare și materiale și rămân la comandă. Nu intră în preț.
 - Drepturile sunt cele de la Produse standardizate.
+
+## Cotații AI
+
+Asistentul citește cererea, pozele, schițele și PDF-urile, apoi propune materiale, procese, ambalare și încadrări direct în **Estimare și materiale**. Tu alegi ce rânduri intră. Are nevoie de internet și de un cont Claude sau ChatGPT, plătit de firmă după consum.
+
+1. Pornește modulul **Asistent AI pentru cotații** din **Administrare → Module**. Cine îl folosește se alege din **Administrare → Drepturi**.
+2. Creează o cheie pe platform.claude.com sau pe platform.openai.com. Abonamentele obișnuite Claude și ChatGPT nu includ acest acces; contul de platformă se încarcă separat cu credit.
+3. Pune cheia în **Administrare → Cotații AI**, alege modelul și limita lunară. Poți conecta ambele servicii și alegi la fiecare cerere.
+
+- Costul estimat apare înainte să trimiți, iar cel real lângă răspuns. O analiză care ar depăși limita lunară nu pleacă.
+- **Reguli**: scrie cum lucrați, de exemplu „La casete folosim LED 6500K”. La fiecare răspuns vezi ce reguli au fost aplicate.
+- **Documentație** face un model 3D simplu, vederi cotate, lista de piese, PDF, STL și DXF. Verifică întotdeauna cotele înainte de tăiere.
+- **Imagini** face simulări de prezentare și are nevoie de cheia ChatGPT.
+- Fișierele STEP, STL, 3MF sau DXF făcute în Claude 3D Builds se atașează la cerere ca orice fișier. Serviciul nu poate fi legat direct de aplicație.
+- În afara firmei pleacă numai ce scrie sub butonul **Trimite**. Numele clientului nu se trimite, decât dacă apare în text sau în fișiere.
 
 ## Notificări
 

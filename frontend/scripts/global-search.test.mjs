@@ -28,7 +28,7 @@ function fixture(fail = '') {
 test('pages use navigation catalog, permissions; matching accepts Romanian without accents', () => {
   const pages = search.searchPages(zone => zone === 'magazie' ? 'none' : 'view');
   assert(!pages.some(page => page.url === '/magazie'));
-  assert(search.matchingPages(pages, 'incadrari').some(page => page.url === '/cotatii-rapide'));
+  assert(search.matchingPages(pages, 'cotatii').some(page => page.url === '/cotatii-rapide'));
 });
 
 test('search navigation follows personal sidebar order and visibility while retaining permissions', () => {

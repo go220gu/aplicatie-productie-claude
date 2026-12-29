@@ -37,22 +37,22 @@ export function triunghiuri(c: Punct[]): [number, number, number][] {
 }
 export type V3 = [number, number, number];
 export type Fata = { v: [V3, V3, V3]; n: V3; culoare: string };
-export type Corp = { fete: Fata[]; muchii: [V3, V3][]; min: V3; max: V3 };
+export type Corp = { fete: Fata[]; muchii: [V3, V3][]; min: V3; max: V3; cutii: { min: V3; max: V3 }[] };
 const scade = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const normala = (a: V3, b: V3, c: V3): V3 => { const u = scade(b, a), v = scade(c, a), x: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = Math.hypot(...x) || 1; return [x[0] / m, x[1] / m, x[2] / m]; };
 /** Găurile apar pe desenele de tăiere; în model piesele se văd pline. */
 export function corp(piese: PiesaObiect[]): Corp {
-  const fete: Fata[] = [], muchii: [V3, V3][] = [], min: V3 = [Infinity, Infinity, Infinity], max: V3 = [-Infinity, -Infinity, -Infinity];
+  const fete: Fata[] = [], muchii: [V3, V3][] = [], min: V3 = [Infinity, Infinity, Infinity], max: V3 = [-Infinity, -Infinity, -Infinity], cutii: Corp['cutii'] = [];
   for (const p of piese) for (let k = 0; k < p.bucati; k++) {
-    const rotund = p.forma === 'cilindru', c = rotund ? Array.from({ length: 28 }, (_, i) => ({ x: p.latime / 2 * (1 + Math.cos(i * Math.PI / 14)), y: p.latime / 2 * (1 + Math.sin(i * Math.PI / 14)) })) : conturul(p), g = rotund ? p.inaltime : p.grosime;
+    const cutie = { min: [Infinity, Infinity, Infinity] as V3, max: [-Infinity, -Infinity, -Infinity] as V3 }; cutii.push(cutie); const rotund = p.forma === 'cilindru', c = rotund ? Array.from({ length: 28 }, (_, i) => ({ x: p.latime / 2 * (1 + Math.cos(i * Math.PI / 14)), y: p.latime / 2 * (1 + Math.sin(i * Math.PI / 14)) })) : conturul(p), g = rotund ? p.inaltime : p.grosime;
     // Conturul se așază în planul piesei; grosimea urmează a treia axă. Cilindrul are axa perpendiculară pe plan.
     const pune = (u: number, v: number, w: number): V3 => p.plan === 'frontal' ? [u, v, w] : p.plan === 'orizontal' ? [u, w, v] : [w, v, u], mijloc = pune(p.latime / 2, (rotund ? p.latime : p.inaltime) / 2, g / 2), a = p.inclinare * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
-    const loc = (u: number, v: number, w: number): V3 => { let [x, y, z] = pune(u, v, w); if (a) { const dy = y - mijloc[1], dz = z - mijloc[2], dx = x - mijloc[0]; if (p.plan === 'lateral') { x = mijloc[0] + dx * cs - dy * sn; y = mijloc[1] + dx * sn + dy * cs; } else { y = mijloc[1] + dy * cs - dz * sn; z = mijloc[2] + dy * sn + dz * cs; } } const r: V3 = [x + p.x + k * p.pas.x, y + p.y + k * p.pas.y, z + p.z + k * p.pas.z]; for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], r[i]); max[i] = Math.max(max[i], r[i]); } return r; };
+    const loc = (u: number, v: number, w: number): V3 => { let [x, y, z] = pune(u, v, w); if (a) { const dy = y - mijloc[1], dz = z - mijloc[2], dx = x - mijloc[0]; if (p.plan === 'lateral') { x = mijloc[0] + dx * cs - dy * sn; y = mijloc[1] + dx * sn + dy * cs; } else { y = mijloc[1] + dy * cs - dz * sn; z = mijloc[2] + dy * sn + dz * cs; } } const r: V3 = [x + p.x + k * p.pas.x, y + p.y + k * p.pas.y, z + p.z + k * p.pas.z]; for (let i = 0; i < 3; i++) { cutie.min[i] = Math.min(cutie.min[i], r[i]); cutie.max[i] = Math.max(cutie.max[i], r[i]); min[i] = Math.min(min[i], r[i]); max[i] = Math.max(max[i], r[i]); } return r; };
     const jos = c.map(q => loc(q.x, q.y, 0)), sus = c.map(q => loc(q.x, q.y, g)), invers = p.plan !== 'frontal', f = (x: V3, y: V3, z: V3) => { const v: [V3, V3, V3] = invers ? [x, z, y] : [x, y, z]; fete.push({ v, n: normala(...v), culoare: p.culoare }); };
     for (const [x, y, z] of triunghiuri(c)) { f(sus[x], sus[y], sus[z]); f(jos[x], jos[z], jos[y]); }
     c.forEach((_, i) => { const j = (i + 1) % c.length; f(jos[i], jos[j], sus[j]); f(jos[i], sus[j], sus[i]); muchii.push([jos[i], jos[j]], [sus[i], sus[j]]); if (!rotund) muchii.push([jos[i], sus[i]]); });
   }
-  return { fete, muchii, min, max };
+  return { fete, muchii, min, max, cutii };
 }
 export const gabarit = (c: Corp) => ({ latime: Math.round((c.max[0] - c.min[0]) * 10) / 10, inaltime: Math.round((c.max[1] - c.min[1]) * 10) / 10, adancime: Math.round((c.max[2] - c.min[2]) * 10) / 10 });
 /** STL binar, în milimetri, cu Z în sus, cum îl așteaptă programele de printare și CAD. */

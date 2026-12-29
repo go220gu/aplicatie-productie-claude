@@ -7,7 +7,7 @@ import useUnsavedChanges from '@/hooks/useUnsavedChanges';
 import { mesajEroare } from '@/lib/apel';
 import { compressImageFile } from '@/lib/aprovizionareExtras';
 import { MATERIAL_UNITS } from '@/lib/materialCreation';
-import { parseSheetSize } from '@/lib/quickQuotes';
+import { parseSheetSize } from '@/lib/catalogMateriale';
 import { formatNamesMatch, isAreaUnit } from '@/lib/magazieFormate';
 import { bani, calculeazaFormat, cantitateAutomata, cifra, felFormat, formateProprii, numar, pretFormat, type FelFormat, type MaterialMagazie, type SchitaFormat } from '@/lib/magazie';
 import { alertMaterialId, type StockAlert, type StockUser } from '@/lib/warehouseRecords';

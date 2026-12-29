@@ -3,70 +3,27 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as icons from 'lucide-react';
 function load(file, imports = {}) {
   const compiledModule = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, { module: compiledModule, exports: compiledModule.exports, require: name => { assert(name in imports, name); return imports[name]; }, crypto: globalThis.crypto, Date, Intl, URL, Set, Error });
   return compiledModule.exports;
 }
-const source = load('lib/quickQuoteSources.ts'), model = load('lib/standardProducts.ts');
-const quick = load('lib/quickQuotes.ts', { './standardProducts': model, './quickQuoteSources': source });
-const construction = load('lib/quickQuoteConstruction.ts', { './quickQuotes': quick }), rules = load('lib/quickQuoteRules.ts', { './quickQuotes': quick }), pricing = load('lib/processPricing.ts');
-const materials = load('lib/materialCreation.ts', { './quickQuotes': quick });
+const { incadreaza } = await import('../lib/asistent/incadrare.ts');
+const quick = load('lib/catalogMateriale.ts'), pricing = load('lib/processPricing.ts');
+const materials = load('lib/materialCreation.ts', { './catalogMateriale': quick });
 const catalog = { materials: [{ id: 'pvc', nume: 'PVC expandat 5 mm', unitate_masura: 'mp', pret_unitar: 10, moneda: 'EUR' }], formats: [{ id: 'sheet', material_id: 'pvc', nume: '2050 x 3050 mm', factor_conversie: 6.2525 }], processes: [{ id: 'uv', nume: 'Print UV', um: 'mp', pret_implicit: 8, moneda: 'EUR' }], processCurrency: 'EUR' };
-const proposal = () => ({ reply: 'Estimare.', assumptions: [], client: '', description: 'Două cuburi', items: [{ id: 'cube', name: 'Cuburi Forex 5 mm', description: '2 cuburi 500 x 500 x 500 mm', quantity: 2, unit: 'buc', rows: [{ id: 'faces', kind: 'materiale', catalogId: 'pvc', name: 'PVC expandat 5 mm', formatId: 'sheet', quantity: 2, unit: 'buc', layout: null }] }] });
-const options = { ignoreWarehouse: false, reselectFormats: false, marginPercent: 15 };
 test('two 500 mm closed cubes use twelve faces and one 2050 x 3050 sheet, including a 15% reserve', () => {
-  const corrected = construction.correctCubeProposal(proposal(), '2 cuburi din Forex 5mm de 500 x 500 x 500 h', quick.EMPTY_QUICK_DRAFT, catalog, options);
-  const hydrated = quick.hydrateProposal(corrected, catalog).draft, row = hydrated.items[0].rows[0];
-  assert.equal(row.layout.piecesPerProduct, 6); assert.equal(row.quantity, 1);
-  const fit = quick.rectangleLayout(row.layout, 2); assert.equal(fit.totalPieces, 12); assert.equal(fit.perSheet, 24);
-  const withReserve = rules.applyQuoteMargins(hydrated, { ...rules.DEFAULT_QUOTE_RULES, marginEnabled: true, marginPercent: 15 });
-  assert.equal(withReserve.items[0].rows[0].quantity, 1); assert.equal(withReserve.items[0].rows[0].estimateMargin.basis, 'pieces');
-  assert.equal(quick.quickItemErrors(withReserve.items[0]).length, 0); assert(corrected.assumptions[0].includes('3 mp net'));
-  assert.equal(rules.applyQuoteMargins(quick.restoreQuickDraft(JSON.parse(JSON.stringify(withReserve))), { ...rules.DEFAULT_QUOTE_RULES, marginEnabled: true, marginPercent: 15 }).items[0].rows[0].quantity, 1);
+  const coala = { latime: 2050, inaltime: 3050, margine: 0, distanta: 0 };
+  assert.equal(incadreaza([{ latime: 500, inaltime: 500, bucati: 12, rotire: false }], coala).coli, 1);
+  assert.equal(incadreaza([{ latime: 500, inaltime: 500, bucati: Math.ceil(12 * 1.15), rotire: false }], coala).coli, 1);
+  assert.equal(quick.formatsFor(catalog.materials[0], catalog.formats).length, 1); assert.deepEqual({ ...quick.parseSheetSize('2050 x 3050 mm') }, { sheetWidth: 2050, sheetHeight: 3050 }); assert.equal(quick.parseSheetSize('5 x 7'), null);
 });
-test('open cubes, units and ambiguous different products are handled without double multiplication', () => {
-  assert.equal(construction.cubeTakeoff('2 cuburi fără capac 50 x 50 x 50 cm').faces, 5);
-  assert.equal(construction.cubeTakeoff('2 cuburi 0.5 x 0.5 x 0.5 m').side, 500);
-  assert.equal(construction.cubeTakeoff('2 cuburi 500 x 600 x 500 mm'), null);
-  assert.equal(construction.cubeTakeoff('2 cuburi 500 x 500 x 500 mm și 3 cuburi 700 x 700 x 700 mm'), null);
-  const corrected = construction.correctCubeProposal(proposal(), '2 cuburi fără capac 500 x 500 x 500 mm', quick.EMPTY_QUICK_DRAFT, catalog, { ...options, ignoreWarehouse: true });
-  assert.equal(corrected.items[0].rows[0].unit, 'mp'); assert.equal(corrected.items[0].rows[0].quantity, 2.5); assert.equal(corrected.items[0].rows[0].formatId, null);
-});
-test('format selection compares whole-lot costs and respects a manually locked format', () => {
-  const extra = { ...catalog, formats: [...catalog.formats, { id: 'half', material_id: 'pvc', nume: '1500 x 2000 mm', factor_conversie: 3 }] };
-  const noReserve = { ...options, marginPercent: 0 };
-  const corrected = construction.correctCubeProposal(proposal(), '2 cuburi 500 x 500 x 500 mm', quick.EMPTY_QUICK_DRAFT, extra, noReserve);
-  assert.equal(corrected.items[0].rows[0].formatId, 'half');
-  const previous = quick.hydrateProposal(proposal(), extra).draft; previous.items[0].rows[0].manualFields = ['source'];
-  assert.equal(construction.correctCubeProposal(proposal(), '2 cuburi 500 x 500 x 500 mm', previous, extra, noReserve).items[0].rows[0].formatId, 'sheet');
-  assert.equal(construction.correctCubeProposal(proposal(), '2 cuburi 500 x 500 x 500 mm', previous, extra, { ...noReserve, reselectFormats: true }).items[0].rows[0].formatId, 'half');
-});
-test('legacy reserves rounded at sheet level are migrated to reserve on components during review', () => {
-  const corrected = construction.correctCubeProposal(proposal(), '2 cuburi 500 x 500 x 500 mm', quick.EMPTY_QUICK_DRAFT, catalog, options), draft = quick.hydrateProposal(corrected, catalog).draft;
-  draft.items[0].rows[0].quantity = 2; draft.items[0].rows[0].estimateMargin = { base: 1, percent: 15 };
-  const result = rules.applyQuoteMargins(quick.restoreQuickDraft(JSON.parse(JSON.stringify(draft))), { ...rules.DEFAULT_QUOTE_RULES, marginEnabled: true, marginPercent: 15 });
-  assert.equal(result.items[0].rows[0].quantity, 1);
-});
-
-test('quantity completion retains the net geometry before applying reserve to a newly linked material', () => {
-  const previous = quick.hydrateProposal(proposal(), catalog).draft;
-  previous.items[0].rows[0].quantity = null;
-  previous.items[0].rows[0].manualFields = ['source'];
-  const corrected = construction.correctCubeProposal(proposal(), '2 cuburi 500 x 500 x 500 mm', previous, catalog, options);
-  const completed = quick.applyQuickQuantity(previous, quick.hydrateProposal(corrected, catalog).draft, { itemId: 'cube', rowId: 'faces' });
-  const result = rules.applyQuoteMargins(completed, { ...rules.DEFAULT_QUOTE_RULES, marginEnabled: true, marginPercent: 15 });
-  assert.equal(result.items[0].rows[0].quantity, 1);
-  assert.equal(result.items[0].rows[0].layout.piecesPerProduct, 6);
-});
-
-test('review recovers cube geometry from the saved description when the prompt only requests recalculation', () => {
-  const previous = quick.hydrateProposal(proposal(), catalog).draft;
-  previous.items[0].name = 'Display Forex';
-  const raw = proposal(); raw.items[0].name = 'Display Forex';
-  const corrected = construction.correctCubeProposal(raw, 'Reanalizeaza lista', previous, catalog, options);
-  const result = rules.applyQuoteMargins(quick.hydrateProposal(corrected, catalog).draft, { ...rules.DEFAULT_QUOTE_RULES, marginEnabled: true, marginPercent: 15 });
-  assert.equal(result.items[0].rows[0].quantity, 1);
+test('duplicate candidates handle aliases, diacritics, spacing and punctuation without equating thicknesses', () => {
+  assert.equal(quick.catalogName('Forex 5mm'), quick.catalogName('PVC expandat 5 mm')); assert.equal(quick.materialCandidates('FOREX 5mm', catalog.materials)[0].id, 'pvc'); assert.notEqual(quick.catalogName('Forex 3mm'), quick.catalogName('Forex 5mm'));
 });
 test('process defaults preserve other application settings and detect ignored currency saves', async () => {
   let record = { id: 'settings', comenzi_defaults: { nas: 'keep', shortcuts: { back: 'Escape' }, processPricing: { currency: 'RON', other: true } } };
@@ -81,8 +38,6 @@ test('process updates whitelist fields and EUR tariffs are not interpreted as RO
   assert.equal(payload.nume, 'Print UV'); assert(!('id' in payload)); assert(!('created' in payload)); assert(!('expand' in payload));
   assert.throws(() => pricing.processSavePayload({ nume: '', um: 'mp', pret_implicit: 8, utilaj_asociat: '' }));
   assert.throws(() => pricing.processSavePayload({ nume: 'UV', um: 'mp', pret_implicit: NaN, utilaj_asociat: '' }));
-  const row = quick.rowFromCatalog({ ...quick.newQuickRow('procese'), catalogId: 'uv', quantity: 2 }, catalog);
-  assert.equal(row.currency, 'EUR'); assert.equal(row.price, 8); assert.equal(row.price * row.quantity, 16);
 });
 
 const materialInput = () => ({ name: 'Polistiren rigid 8 mm', categoryId: 'rigide', unit: 'mp', price: 12.5, currency: 'EUR', formats: [{ key: 'sheet', name: '2050 x 3050 mm', factor: null }] });
@@ -121,8 +76,13 @@ test('fresh duplicate verification blocks exact aliases and requires confirmatio
   assert.equal(writes, 1);
 });
 
-test('custom construction rules are retained by the deterministic take-off instead of forcing closed cubes', () => {
-  const corrected = construction.correctCubeProposal(proposal(), '2 cuburi 500 x 500 x 500 mm', quick.EMPTY_QUICK_DRAFT, catalog, { ...options, customRules: ['Cuburile se execută fără capac.'] });
-  assert.equal(corrected.items[0].rows[0].layout.piecesPerProduct, 5);
-  assert(corrected.assumptions.at(-1).includes('2.5 mp net'));
+function loadTsx(file, imports = {}) { const mod = { exports: {} }; vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText, { module: mod, exports: mod.exports, require: name => { assert(name in imports, name); return imports[name]; }, crypto: globalThis.crypto, Date, Intl, URL, Set, Error }); return mod.exports; }
+test('classic order estimation table renders missing prices blank and distinguishes an explicit zero without crashing', () => {
+  const tableModule = loadTsx('components/estimare/TabeleConsum.tsx', { 'next/image': {__esModule:true,default:'img'}, 'next/link': {__esModule:true,default:'a'}, react: React, 'react/jsx-runtime': jsxRuntime, 'lucide-react': icons, xlsx: {}, exceljs: {}, '@/components/ui/SearchableSelect': { __esModule: true, default: () => null }, '@/components/AddMaterialToMagazieModal': { __esModule: true, default: () => null }, '@/lib/magazieFormate': { formatNamesMatch: () => false }, '@/components/LinkAchizitieModal': { __esModule: true, default: () => null } });
+  const row = { id: 'r', tip: 'material', nume: 'Forex 5 mm', format: '2050 x 3050 mm', cantitate_necesara: 1, um: 'buc', pret_unitar: null, moneda: 'EUR', total_cost: null };
+  const props = { title: 'Materiale', type: 'materiale', rows: [row], optionsMain: [], optionsSecondary: () => [], color: 'blue', currencyState: 'EUR', stocMateriale: [], onUpdateRow: () => {}, onAddRow: () => {}, onRemoveRow: () => {}, setCurrencyState: () => {} };
+  let html = renderToStaticMarkup(React.createElement(tableModule.TableSection, props));
+  assert(/id="materiale-row-0-pret_unitar"[^>]*value=""/.test(html));assert(html.includes('—'));assert(!html.includes('NaN'));
+  html = renderToStaticMarkup(React.createElement(tableModule.TableSection, { ...props, rows: [{ ...row, pret_unitar: 0, total_cost: 0 }] }));
+  assert(/id="materiale-row-0-pret_unitar"[^>]*value="0"/.test(html));
 });

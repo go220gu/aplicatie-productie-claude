@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bazaKit } from './fixtures/kit.mjs';
@@ -120,4 +121,17 @@ test('serverul: chei, drepturi, limită, analiză și trecerea în estimare', { 
     await cere(admin, 'administrare', { setari: { limita: .01 } }); const inainte = f.cereri.length, lim = await cere(ana, `lucrare/${com.id}`, { text: 'x' }); assert.equal(lim.status, 409); assert.match(lim.d.error, /limita lunară/); assert.equal(f.cereri.length, inainte);
     assert.equal((await cere(ana, `lucrare/${com.id}`, { text: 'x' }, [new File(['nu e pdf'], 'a.pdf')])).status, 400); const l = (await cere(ana, 'lista')).d; assert.equal(l.lucrari.length, 1); assert(l.lucrari[0].cost > 0); const ad = (await cere(admin, 'administrare')).d; aproape(ad.luna, ad.oameni.reduce((s, x) => s + x.cost, 0)); assert.equal((await cere(admin, 'administrare/cheie', { furnizor: 'claude', sterge: true })).d.chei.claude, '');
   } finally { await k.inchide(); }
+});
+test('drafturile vechi din browser se pot citi, oricât de stricate ar fi', async () => {
+  const { drafturiVechi, textDrafturi } = await import('../lib/asistent/drafturiVechi.ts'); for (const x of ['', '{', '{}', '[null,1]']) assert.deepEqual(drafturiVechi(x), []);
+  const t = textDrafturi(drafturiVechi(JSON.stringify([{ id: '1', name: 'Totem', updatedAt: '2026-11-03T10:00:00Z', snapshot: { history: [{ role: 'user', text: 'fă un totem' }], draft: { items: [{ name: 'Totem', quantity: 2, unit: 'buc', rows: [{ name: 'Forex', quantity: 3, unit: 'mp', price: 10, currency: 'EUR' }, { name: 'LED' }] }] } } }]))); for (const x of ['Totem (2026-11-03)', 'Totem, 2 buc', 'Forex: 3 mp, 10 EUR', 'LED: ? , fără preț', 'Tu: fă un totem']) assert(t.includes(x), x);
+});
+test('desenele: vederile, piesele și PDF-ul ies din același model', async () => {
+  const { citesteConstructie, corp } = await import('../lib/asistent/constructie.ts'), { randeaza, vedereCotata, desenPiesa, VEDERI } = await import('../lib/asistent/randare.ts'), { documentatiePdf } = await import('../lib/asistent/documentatiePdf.ts');
+  const p = x => ({ cod: 'P1', nume: 'Spate', material: 'PAL', forma: 'placa', plan: 'frontal', latime: 600, inaltime: 1800, grosime: 18, x: 0, y: 0, z: 0, inclinare: 0, bucati: 1, pas: { x: 0, y: 0, z: 0 }, contur: [], gauri: [{ x: 50, y: 50, d: 8 }], culoare: '#ff0000', nota: '', ...x });
+  const k = citesteConstructie({ raspuns: 'x', titlu: 'Raft', montaj: ['a'], verificari: ['b'], piese: [p({}), p({ cod: 'P2', nume: 'Laterală', plan: 'lateral', latime: 382, z: 18, bucati: 2, pas: { x: 582, y: 0, z: 0 } })] }), c = corp(k.piese);
+  const r = randeaza(c, 120, 160, { yaw: .6, pitch: .3 }); assert.equal(r.data.length, 120 * 160 * 4); let rosu = 0; for (let i = 0; i < r.data.length; i += 4) if (r.data[i] > r.data[i + 1] + 40) rosu++; assert(rosu > 500, String(rosu));
+  const texte = VEDERI.map(v => vedereCotata(c, v.id, 200, 200, 1, 200).texte.map(t => t.t)); assert(texte[0].includes('600') && texte[0].includes('1.800')); assert(texte[1].includes('400')); assert(texte[2].includes('600'));
+  assert(desenPiesa(k.piese[1], 200, 200, 1).texte.some(t => t.t === '382'));
+  const f = n => fs.readFileSync(new URL(`../public/fonts/open-sans/OpenSans-${n}.ttf`, import.meta.url)).toString('base64'), d = documentatiePdf(k, { firma: 'Probă', lucrare: 'Raft', client: 'Șțîăâ', data: '1 ian.' }, { regular: f('Regular'), bold: f('Bold') }); assert(d.internal.pages.length - 1 >= 3); assert.equal(Buffer.from(d.output('arraybuffer')).subarray(0, 5).toString(), '%PDF-');
 });

@@ -44,7 +44,6 @@ import { legaturaIbee, liniiDinImport, valoareDinImport, type ValoareIbee } from
 import { findIbeeDuplicate, isIbeeDuplicateCheckSkipped } from '@/lib/ibeeIdRules';
 import { isProductionStatus } from '@/lib/orderDelivery';
 import { collectDefaultPersoaneTags, parseComenziDefaults } from '@/lib/comenziDefaults';
-import { readQuoteOrder, quoteOrderKey, quoteOrderDefaults, saveQuoteOrder, type QuoteOrderTransfer } from '@/lib/quickQuoteOrder';
 import {surveysRequest} from '@/lib/surveysClient';
 import {isSurveyOrderTitle,surveyOrderHiddenSections,surveyOrderRequirements} from '@/lib/surveyOrderMode';
 import {isSurveyJob} from '@/lib/surveyJobs';
@@ -220,10 +219,8 @@ function DetaliiComandaForm() {
   const accessLevel = can('fise_comanda'); 
 
   const [loading, setLoading] = useState(!esteComandaNoua);
-  const [quoteTransfer, setQuoteTransfer] = useState<QuoteOrderTransfer | null>(null);
-  const [quoteTransferNotice, setQuoteTransferNotice] = useState('');
   const [definitionsLoaded, setDefinitionsLoaded] = useState(false);
-  const quoteTransferHandled = useRef('');
+  const [avizPreluare, setAvizPreluare] = useState('');
   const surveyTransferHandled=useRef('');
   const [saving, setSaving] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
@@ -275,7 +272,7 @@ function DetaliiComandaForm() {
   const schimbaMoneda = (m: Moneda) => { if (dinIbee) return; if (arePreturi) { if (!firma?.curs) { alert('Completează cursul euro în Acasă sau în Administrare, Firma și modulele, apoi schimbă moneda.'); return; } setPreturi(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, converteste(v, moneda, m, firma.curs)]))); } setMonedaPret(m); };
   const [cerPostcalcul, setCerPostcalcul] = useState(false), [arataPregatire, setArataPregatire] = useState(false), [estimareDeschisa, setEstimareDeschisa] = useState(false);
   const [numarComanda, setNumarComanda] = useState(""), [cerereRef, setCerereRef] = useState("");
-  const serie = useSerie('comenzi', esteComandaNoua && !dinIbee && !searchParams.get('quoteTransfer') && !searchParams.get('importIBee') && !!contul);
+  const serie = useSerie('comenzi', esteComandaNoua && !dinIbee && !searchParams.get('importIBee') && !!contul);
   const [storedSurveyMode,setStoredSurveyMode]=useState({id:'',survey:false});
   const isSurveyOrder=(storedSurveyMode.id===comandaId&&storedSurveyMode.survey)||isSurveyOrderTitle(titlu)||(esteComandaNoua&&!!searchParams.get('survey'));
   const surveyRequirements=surveyOrderRequirements(isSurveyOrder);
@@ -428,7 +425,6 @@ function DetaliiComandaForm() {
 
   const handleSave = async () => {
       if (saving || save.isSaving()) return;
-      if (esteComandaNoua && searchParams.get('quoteTransfer') && !quoteTransfer) { save.failed(null, 'Transferul AI nu a fost încărcat. Revino la cotație și încearcă din nou.'); return; }
       // 1. VALIDARE CAMPURI OBLIGATORII
       const errors = [];
       if (!client.trim()) errors.push("Client"); 
@@ -454,7 +450,7 @@ function DetaliiComandaForm() {
                   setSaving(false); return;
               }
           } else if (!ibeeId.trim() && titlu !== incarcatRef.current?.titlu) {
-              const duplicateFilter = `status!="cerere" && titlu="${titlu.trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" ${!esteComandaNoua ? `&& id!="${comandaId}"` : quoteTransfer ? `&& id!="${quoteTransfer.id}"` : ''}`;
+              const duplicateFilter = `status!="cerere" && titlu="${titlu.trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" ${!esteComandaNoua ? `&& id!="${comandaId}"` : ''}`;
               const existing = await pb.collection('comenzi').getList(1, 1, { filter: duplicateFilter });
               if (existing.totalItems > 0) {
                   const conflict = existing.items[0];
@@ -529,14 +525,13 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
           }
 
           if (esteComandaNoua) { 
-              const record = quoteTransfer ? await saveQuoteOrder(pb, quoteTransfer, dataPayload) : await pb.collection('comenzi').create(dataPayload);
+              const record = await pb.collection('comenzi').create(dataPayload);
               persistedId = record.id;
               await comercial(`comenzi/${record.id}/articole-din-fisa`, arePreturi ? { moneda, preturi: liniiOferta.map(l => preturi[l.id] || 0) } : {}).catch(() => { if (arePreturi) alert('Comanda a fost creată, dar prețurile pe articol nu s-au salvat. Completează-le din nou în fișă.'); });
               if (cerPostcalcul) await comercial(`comenzi/${record.id}/postcalcul-cere`, { cere: true }).catch(() => alert('Comanda a fost creată, dar cererea de postcalcul nu a fost trimisă. Bifeaz-o din nou în fișă.'));
               const surveyId=searchParams.get('survey');
               if(surveyId){try{await surveysRequest('/link',{project:surveyId,order:record.id,surveyOrder:true});}catch{alert('Comanda a fost creată, dar asocierea releveului nu a reușit. O poți face din pagina Relevee, fără a recrea comanda.');}}
               await sendFromRule('comanda_noua', { titlu, client }, { comandaId: record.id, link: `/comenzi/${record.id}` }); 
-              if (quoteTransfer) sessionStorage.removeItem(quoteOrderKey(quoteTransfer.userId, quoteTransfer.id));
 
           } 
           else { 
@@ -596,8 +591,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
           if (persistedId) {
               save.saved(ticket, 'Comanda a fost salvată, dar notificările nu au putut fi trimise complet.');
               if (esteComandaNoua) {
-                  if (quoteTransfer) sessionStorage.removeItem(quoteOrderKey(quoteTransfer.userId, quoteTransfer.id));
-                  router.push(`/comenzi/${persistedId}`);
+                      router.push(`/comenzi/${persistedId}`);
               }
           } else save.failed(ticket, 'Comanda nu a fost salvată. Datele au rămas în formular.\n' + errorMsg); 
       } finally { 
@@ -1157,27 +1151,9 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
     loadDefs();
   }, [esteComandaNoua]);
 
-  useEffect(() => {
-    const transferId = searchParams.get('quoteTransfer');
-    if (!esteComandaNoua || !definitionsLoaded || !transferId || quoteTransferHandled.current === transferId) return;
-    quoteTransferHandled.current = transferId;
-    try {
-      const currentUser = pb.authStore.record;
-      if (!currentUser?.id) throw new Error('Autentifică-te din nou înainte de transfer.');
-      const transfer = readQuoteOrder(sessionStorage, currentUser.id, transferId);
-      const selectedClient = clientiList.find(c => c.id === transfer.draft.clientRef);
-      if (!selectedClient) throw new Error('Clientul selectat nu mai este accesibil. Revino în cotație și selectează din nou clientul.');
-      const values = quoteOrderDefaults(transfer, statusesList, prioritiesList, agentiList);
-      setQuoteTransfer(transfer); setClient(selectedClient.nume); setClientId(selectedClient.id); setTitlu(values.title);
-      setAgentId(values.agentId); setStatus(values.status); setPrioritate(values.priority); setDescriere(values.details);
-      setLiniiOferta(values.lines); setTermenLimitaDate(values.deadline); setTipDeadline('fix'); setTipLivrare('livrare'); setInProductie(false); setEsteFerma(false);
-      setQuoteTransferNotice(['Estimarea AI a fost preluată. La salvare se transferă și consumurile, inclusiv cele fără prețuri.', !values.agentId ? 'Nu există un agent activ asociat în mod unic contului tău. Alege manual agentul.' : '', !values.status ? 'Statusul „Necesar prețuri” nu a fost găsit în configurare. Verifică statusurile din Administrare.' : '', !values.priority ? 'Prioritatea standard nu a fost identificată. Alege prioritatea.' : ''].filter(Boolean).join(' '));
-    } catch (error) { setQuoteTransferNotice(error instanceof Error ? error.message : 'Transferul AI nu a putut fi încărcat.'); }
-  }, [esteComandaNoua, definitionsLoaded, searchParams, clientiList, statusesList, prioritiesList, agentiList]);
-
   useEffect(()=>{
     const id=searchParams.get('survey');if(!esteComandaNoua||!definitionsLoaded||!id||surveyTransferHandled.current===id)return;surveyTransferHandled.current=id;
-    surveysRequest<{survey:{title:string;client:string}}>(`/items?project=${id}&page=1`).then(({survey})=>{setTitlu(`[Releveu] ${survey.title}`.slice(0,250));setClient(survey.client);setClientId('');setDescriere(`Releveu la locație: ${survey.title}. Schițele, fotografiile și cotele sunt disponibile în modulul Relevee.`);}).catch(()=>setQuoteTransferNotice('Releveul nu a putut fi preluat. Verifică accesul și asociază-l ulterior din modulul Relevee.'));
+    surveysRequest<{survey:{title:string;client:string}}>(`/items?project=${id}&page=1`).then(({survey})=>{setTitlu(`[Releveu] ${survey.title}`.slice(0,250));setClient(survey.client);setClientId('');setDescriere(`Releveu la locație: ${survey.title}. Schițele, fotografiile și cotele sunt disponibile în modulul Relevee.`);}).catch(()=>setAvizPreluare('Releveul nu a putut fi preluat. Verifică accesul și asociază-l ulterior din modulul Relevee.'));
   },[esteComandaNoua,definitionsLoaded,searchParams]);
 
   // Încarcă referințe vizuale + ordinea (inclusiv separatoare)
@@ -1329,7 +1305,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
 
       <Sidebar />
       <main data-order-sheet className="flex-1 min-w-0 w-full md:ml-64 px-4 md:px-8 transition-all duration-300 pt-16 md:pt-8 pb-32">
-        {quoteTransferNotice && <p role="status" className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">{quoteTransferNotice}</p>}
+        {avizPreluare && <p role="status" className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">{avizPreluare}</p>}
         <Breadcrumbs items={[{ label: t('orders_breadcrumb'), href: '/comenzi' }, { label: esteComandaNoua ? t('order_new') : (titlu || t('breadcrumb_sheet')), href: esteComandaNoua ? undefined : `/comenzi/${comandaId}` }]} />
         <div className="mb-4 space-y-2 border-b border-slate-200 bg-slate-50 py-2 md:sticky md:top-0 md:z-20 md:py-3">
 {!isReadOnly && <SaveFeedback {...save} message={save.message === 'Comanda a fost salvată.' && !save.dirty ? '' : save.message} onDismiss={save.clearMessage} cleanLabel={esteComandaNoua ? 'Comandă nouă' : undefined} />}

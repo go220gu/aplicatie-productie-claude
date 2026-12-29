@@ -10,7 +10,7 @@ export const NAV_ITEMS = [
   { id: 'supplies', label: 'Aprovizionare', path: '/aprovizionare', icon: '📦', zone: 'aprovizionare', defaultKey: '6', group: 'Materiale' },
   { id: 'warehouse', label: 'Magazie', path: '/magazie', icon: '🔧', zone: 'magazie', defaultKey: '5', group: 'Materiale' },
   { id: 'standardProducts', label: 'Produse standardizate', path: '/produse-standard', icon: '🧩', zone: 'produse_standard', defaultKey: '', group: 'Instrumente' },
-  { id: 'quickQuotes', label: 'Încadrări și cotații rapide', path: '/cotatii-rapide', icon: '✨', zone: 'cotatii_rapide', defaultKey: '', group: 'Instrumente' },
+  { id: 'quickQuotes', label: 'Cotații AI', path: '/cotatii-rapide', icon: '✨', zone: 'cotatii_rapide', defaultKey: '', group: 'Instrumente' },
   { id: 'personalTasks', label: 'Sarcinile mele', path: '/personal-tasks', icon: '🗂️', zone: '', defaultKey: '2', group: 'Instrumente' },
 ] as const;
 /** Logistica reunește livrările și mașinile: ajunge dreptul pe una dintre ele. */
