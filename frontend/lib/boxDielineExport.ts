@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import { jsPDF } from './limba/jspdf';
 import { BOX_MODELS, boxLayout, contourPath, transformBoxPoint, type BoxDieline, type Point, type SheetSettings } from './boxDieline';
 
 export function boxExportScene(box: BoxDieline, sheet?: SheetSettings) {

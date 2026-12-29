@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as HartaGL, Marker, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { tr } from '@/lib/limba/motor';
 import { LocateFixed, MapPin } from 'lucide-react';
 import { apelHarta, cuCoordonate, stareaHartii, textDistanta, textDurata, type Punct, type Traseu } from '@/lib/harta';
 
@@ -39,7 +40,7 @@ function useHartaGL(ref: React.RefObject<HTMLDivElement | null>) {
     void (async () => {
       try {
         const s = await stareaHartii(); if (!activ) return; if (!s.disponibila) { setMesaj('lipsa'); return; } const m = await import('maplibre-gl'); if (!activ || !ref.current) return; m.setWorkerUrl(`/harta-worker.mjs?v=${m.getVersion()}`); gl.current = m;
-        h = new m.Map({ container: ref.current, style: stil(s.versiune, s.numere), bounds: ROMANIA, minZoom: 5, maxZoom: 19, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true }, locale: { 'NavigationControl.ZoomIn': 'Mărește', 'NavigationControl.ZoomOut': 'Micșorează', 'FullscreenControl.Enter': 'Ecran complet', 'FullscreenControl.Exit': 'Ieși din ecranul complet', 'AttributionControl.ToggleAttribution': 'Sursa datelor' } });
+        h = new m.Map({ container: ref.current, style: stil(s.versiune, s.numere), bounds: ROMANIA, minZoom: 5, maxZoom: 19, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true }, locale: { 'NavigationControl.ZoomIn': tr('Mărește'), 'NavigationControl.ZoomOut': tr('Micșorează'), 'FullscreenControl.Enter': tr('Ecran complet'), 'FullscreenControl.Exit': tr('Ieși din ecranul complet'), 'AttributionControl.ToggleAttribution': tr('Sursa datelor') } });
         h.touchZoomRotate.disableRotation(); h.addControl(new m.NavigationControl({ showCompass: false }), 'top-right'); h.addControl(new m.FullscreenControl(), 'top-right'); privire = new ResizeObserver(() => h?.resize()); privire.observe(ref.current);
         h.once('load', () => { if (activ) { setHarta(h); setMesaj(''); } });
       } catch (e) { if (activ) setMesaj(/webgl/i.test(String(e)) ? 'Browserul nu poate desena harta. Pornește accelerarea grafică din setările lui.' : e instanceof Error ? e.message : 'Harta nu a pornit.'); }

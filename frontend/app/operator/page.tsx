@@ -52,7 +52,7 @@ async function exportOperatorPdfMulti(
   date: Date,
   getDisplayPath: (t: OperatorTask) => string
 ) {
-  const { default: jsPDF } = await import('jspdf');
+  const { default: jsPDF } = await import('@/lib/limba/jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const margin = 14;
   const pageW = doc.internal.pageSize.getWidth();
@@ -146,7 +146,7 @@ async function exportOperatorPdfMulti(
   sections.forEach(({ utilaj, tasks }) => {
     if (!firstSection) doc.addPage();
     firstSection = false;
-    const startPage = doc.internal.getNumberOfPages();
+    const startPage = doc.getNumberOfPages();
     let y = PDF_CONTENT_START;
 
     doc.setFontSize(14);
@@ -160,7 +160,7 @@ async function exportOperatorPdfMulti(
       doc.setFontSize(9);
       doc.setTextColor(148, 163, 184);
       doc.text('Nicio comanda pentru aceasta zi.', margin, y + 4);
-      addPageNumbersForSection(startPage, doc.internal.getNumberOfPages());
+      addPageNumbersForSection(startPage, doc.getNumberOfPages());
       return;
     }
 
@@ -180,7 +180,7 @@ async function exportOperatorPdfMulti(
       y = drawTaskBlock(task, idx, y);
     });
 
-    const endPage = doc.internal.getNumberOfPages();
+    const endPage = doc.getNumberOfPages();
     addPageNumbersForSection(startPage, endPage);
   });
 

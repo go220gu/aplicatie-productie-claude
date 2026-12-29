@@ -1,4 +1,4 @@
-import jsPDF from "jspdf";
+import jsPDF from "./limba/jspdf";
 import {
   CALENDAR_MIN_SLOTS,
   CALENDAR_SHELF_DAY,

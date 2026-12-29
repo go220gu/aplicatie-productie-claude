@@ -5,7 +5,8 @@ import {ArrowLeft,Mail,Send,RotateCcw} from 'lucide-react';
 import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import {useAuth} from '@/context/AuthProvider';
 import pb from '@/lib/pocketbase';
-import {defaults,kinds,titles,parseDesign,renderMail,type Kind,type Design} from '@/lib/mailDesign';
+import {tr} from '@/lib/limba/motor';
+import {defaults as implicit,kinds,NOTA,titles,parseDesign,renderMail,type Kind,type Design} from '@/lib/mailDesign';
 import type {designInfo} from '@/lib/server/accountMail';
 
 type Config=Awaited<ReturnType<typeof designInfo>>;
@@ -44,7 +45,7 @@ function Editor({verified}:{verified:boolean}){
   },[dirty]);
   if(!config)return <p role="status">{error||'Citesc șabloanele…'}</p>;
   let preview,invalid='';
-  try{preview=renderMail(parseDesign(draft),kind,config.brand,true);}
+  try{preview=renderMail(parseDesign(draft),kind,config.brand,true,tr(NOTA));}
   catch(e){invalid=e instanceof Error?e.message:'Verifică formularul.';}
   const row=draft[kind];
   const change=(patch:Partial<Design>)=>{setDraft({...draft,...patch});setNotice('');setError('');};
@@ -101,6 +102,7 @@ function Editor({verified}:{verified:boolean}){
     </div>
   </>;
 }
+const defaults=()=>{const d=implicit(),t=(m:Design[Kind])=>({subject:tr(m.subject),title:tr(m.title),body:tr(m.body)});return{...d,signature:tr(d.signature),verificationTemplate:t(d.verificationTemplate),resetPasswordTemplate:t(d.resetPasswordTemplate)};};
 export default function EmailPage(){
   const {user}=useAuth();
   return <PaginaAdmin numaiAdmin titlu="Personalizare e-mailuri" subtitlu={<>Confirmarea adresei și resetarea parolei. <Link href="/admin/securitate" className="font-medium text-indigo-700 underline">Contul din care se trimite</Link></>}><div className="space-y-5">{user?.id&&<Editor key={user.id} verified={!!user.verified}/>}</div></PaginaAdmin>;

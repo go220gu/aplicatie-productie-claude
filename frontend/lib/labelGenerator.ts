@@ -1,4 +1,4 @@
-import jsPDF from "jspdf";
+import jsPDF from "./limba/jspdf";
 import QRCode from "qrcode";
 import { drawFragileSymbol, drawThisSideUpSymbol } from "@/lib/labelSymbols";
 

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from '@/lib/limba/motor';
 import { visibleRefresh } from '@/lib/visibleRefresh';
 import type { DragEndEvent } from '@dnd-kit/core';
 import type { RowInput } from 'jspdf-autotable';
@@ -501,7 +502,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
   const touchMenuRoot = useOrderTouchMenu((id, x, y) => { const rand = comenzi.find(c => c.id === id); if (rand && esteCerere(rand)) router.push(adresaComanda(rand)); else if (can('meniu_contextual') !== 'none') setContextMenu({ id, x, y }); });
 
   const handleExportPDF = async () => {
-    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('@/lib/limba/jspdf'), import('@/lib/limba/autotable')]);
     const doc = new jsPDF('l', 'mm', 'a4');
     const limit = Math.max(1,Math.min(500,Number(exportLimit)||50));
     let dataToExport = filteredAndSortedOrders.slice(0, limit);
@@ -745,7 +746,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                         <SortableContext items={views.map(v => v.id)} strategy={horizontalListSortingStrategy}>
                             {views.map(view => (<SortableTab key={view.id} view={{ ...view, name: viewDisplayName(view) }} activeViewId={activeViewId} setActiveViewId={changeView} viewCount={viewCounts[view.id]} />))}
                         </SortableContext>
-                        <div className="flex gap-0.5 ml-1 border-l pl-1 border-slate-300">{currentViewObj && (<button onClick={() => openEditViewModal(currentViewObj)} className="px-2 py-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition" title={`${t('tab_settings_title')}: ${currentViewObj.name}`}><Settings size={15} /></button>)}<button onClick={openNewViewModal} className="px-2 py-1 text-slate-500 hover:text-green-600 hover:bg-green-50 rounded transition" title={t('tab_new')}><Plus size={15} /></button></div>
+                        <div className="flex gap-0.5 ml-1 border-l pl-1 border-slate-300">{currentViewObj && (<button onClick={() => openEditViewModal(currentViewObj)} className="px-2 py-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition" title={`${t('tab_settings_title')}: ${tr(currentViewObj.name || "")}`}><Settings size={15} /></button>)}<button onClick={openNewViewModal} className="px-2 py-1 text-slate-500 hover:text-green-600 hover:bg-green-50 rounded transition" title={t('tab_new')}><Plus size={15} /></button></div>
                     </div>
                   </DndContext>
               </div>

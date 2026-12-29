@@ -49,8 +49,8 @@ import {isSurveyOrderTitle,surveyOrderHiddenSections,surveyOrderRequirements} fr
 import {isSurveyJob} from '@/lib/surveyJobs';
 import {OrderSurveyLink} from '@/components/SurveyOrderLink';
 
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import jsPDF from '@/lib/limba/jspdf';
+import autoTable from '@/lib/limba/autotable';
 import QRCode from 'qrcode';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'; 
 import { ExternalLink, UploadCloud, MapPin } from 'lucide-react';

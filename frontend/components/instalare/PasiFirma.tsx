@@ -18,7 +18,7 @@ const Titlu = ({ titlu, text }: { titlu: string; text: React.ReactNode }) => <><
 
 export function PasLimba({ valoare, onSchimba }: { valoare: Limba; onSchimba: (l: Limba) => void }) {
   return <><Titlu titlu="Limba aplicației / App language" text="Fiecare coleg o poate schimba și numai pentru el. / Each user can change it later for themselves."/>
-    <div role="radiogroup" aria-label="Limba" className="grid gap-2.5 sm:grid-cols-2"><CardAlegere ales={valoare === 'ro'} onAlege={() => onSchimba('ro')} icon={<Languages size={18}/>} titlu="Română" text="Toată aplicația este în română."/><CardAlegere ales={valoare === 'en'} onAlege={() => onSchimba('en')} icon={<Languages size={18}/>} titlu="English" text="Menus are translated. The remaining pages are still in Romanian and will follow in an update."/></div></>;
+    <div role="radiogroup" aria-label="Limba" className="grid gap-2.5 sm:grid-cols-2"><CardAlegere ales={valoare === 'ro'} onAlege={() => onSchimba('ro')} icon={<Languages size={18}/>} titlu="Română" text="Toată aplicația este în română."/><CardAlegere ales={valoare === 'en'} onAlege={() => onSchimba('en')} icon={<Languages size={18}/>} titlu="English" text="The whole app is in English."/></div></>;
 }
 
 export function PasDateFirma({ firma, onSchimba, sigla, onSigla }: { firma: DateFirma; onSchimba: (f: DateFirma) => void; sigla?: string; onSigla: (f: File | null) => void }) {

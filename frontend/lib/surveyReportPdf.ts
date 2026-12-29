@@ -1,4 +1,4 @@
-import {jsPDF} from 'jspdf';
+import {jsPDF} from './limba/jspdf';
 import {reconcileSurveyDimensions} from './surveyDimensions';
 import {surveyLayout,type SurveyDrawing,type SurveyItem,type SurveyProject} from './surveys';
 import {surveyViews,SURVEY_VIEW_KINDS,type SurveyView} from './surveyViews';

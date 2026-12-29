@@ -14,7 +14,7 @@ function load(file, imports = {}) {
 }
 const model = load('lib/workflowCanvas.ts');
 const workflows = load('lib/workflows.ts', { './operationDependencies': load('lib/operationDependencies.ts') });
-const { buildWorkflowPdf } = load('lib/workflowPdf.ts', { './workflows': workflows, jspdf: { __esModule: true, default: jsPDF }, 'jspdf-autotable': { __esModule: true, default: autoTable } });
+const { buildWorkflowPdf } = load('lib/workflowPdf.ts', { './workflows': workflows, './limba/jspdf': { __esModule: true, default: jsPDF }, './limba/autotable': { __esModule: true, default: autoTable } });
 
 test('workflow zoom preserves the world point under the cursor, including round trips and limits', () => {
   const next = model.workflowZoomScroll(250, 170, 1, 1.5);

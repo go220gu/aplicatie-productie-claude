@@ -1,6 +1,7 @@
 import type {TourRect} from './guidedTours';
+import {trSelector} from './limba/motor';
 export function findTourElement(selectors:string[]):HTMLElement|null{
-  for(const selector of selectors)for(const element of document.querySelectorAll<HTMLElement>(selector)){
+  for(const selector of selectors)for(const element of document.querySelectorAll<HTMLElement>(trSelector(selector))){
     const rect=element.getBoundingClientRect(),style=getComputedStyle(element);
     if(rect.width>1&&rect.height>1&&style.visibility!=='hidden'&&style.display!=='none'&&!element.closest('[hidden],[inert]'))return element;
   }

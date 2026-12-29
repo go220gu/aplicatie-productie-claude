@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import { jsPDF } from '../limba/jspdf';
 import type { Fonts } from '../warehouseInventoryPdf';
 import { corp, gabarit, type Constructie } from './constructie';
 import { cota, desenPiesa, randeaza, VEDERI, vedereCotata, type Desen, type Raster } from './randare';

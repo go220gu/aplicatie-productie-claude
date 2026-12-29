@@ -1,14 +1,15 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { useHydrated } from "@/hooks/useHydrated";
+import { activeaza } from "@/lib/limba/motor";
+import { potrivesteDate } from "@/lib/limba/date";
 import { Locale, getTranslation } from "@/lib/translations";
 
 const STORAGE_KEY = "app_locale";
 
 type LanguageContextType = {
   locale: Locale;
-  setLocale: (locale: Locale) => void;
+  setLocale: (locale: Locale, peLoc?: boolean) => void;
   t: (key: string) => string;
 };
 
@@ -18,42 +19,30 @@ const LanguageContext = createContext<LanguageContextType>({
   t: (k) => k,
 });
 
+const citeste = (): Locale | null => { try { const v = localStorage.getItem(STORAGE_KEY); return v === "en" || v === "ro" ? v : null; } catch { return null; } };
+const tineMinte = (l: Locale) => { try { localStorage.setItem(STORAGE_KEY, l); } catch { /* Numai pentru pagina deschisă. */ } };
+/** Pornește sau oprește dicționarul englezesc. Fișierul se descarcă numai când este nevoie de el. */
+async function aplica(l: Locale) { activeaza(l === "en" ? (await import("@/lib/limba/en.json")).default as Record<string, string> : null); potrivesteDate(l); document.documentElement.lang = l; }
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const mounted = useHydrated();
-  const [preference, setLocaleState] = useState<Locale>(() => {
-    try {
-      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "ro";
-    } catch { return "ro"; }
-  });
-  const locale = mounted ? preference : "ro";
-
-  const setLocale = (next: Locale) => {
-    setLocaleState(next);
-    try { localStorage.setItem(STORAGE_KEY, next); } catch { /* Session only. */ }
-    document.documentElement.lang = next === "ro" ? "ro" : "en";
-  };
-
-  // Cine nu a ales o limbă o primește pe cea a firmei.
+  // Până se știe limba nu se desenează nimic: pagina nu apare întâi în română și apoi în engleză.
+  const [locale, setLocaleState] = useState<Locale | null>(null);
   useEffect(() => {
-    try { if (localStorage.getItem(STORAGE_KEY)) return; } catch { return; }
-    let viu = true;
-    void fetch("/api/identitate").then(r => r.ok ? r.json() : null).then(d => {
-      if (viu && d?.configurat && d.limba === "en" && !localStorage.getItem(STORAGE_KEY)) setLocaleState("en");
-    }).catch(() => {});
+    let viu = true; const pune = (l: Locale) => aplica(l).catch(() => { l = "ro"; }).then(() => { if (viu) setLocaleState(l); });
+    const ales = citeste(); if (ales) { void pune(ales); return () => { viu = false; }; }
+    // Cine nu a ales o limbă o primește pe cea a firmei.
+    void fetch("/api/identitate", { signal: AbortSignal.timeout?.(4000) }).then(r => r.ok ? r.json() : null).then(d => pune(d?.configurat && d.limba === "en" ? "en" : "ro")).catch(() => pune("ro"));
     return () => { viu = false; };
   }, []);
 
-  useEffect(() => {
-    if (mounted) document.documentElement.lang = locale === "ro" ? "ro" : "en";
-  }, [mounted, locale]);
-
+  /** Schimbarea limbii reia pagina, ca toate textele să fie refăcute; „peLoc” păstrează ce este completat (inițializarea). */
+  const setLocale = (next: Locale, peLoc = false) => {
+    if (next === locale) return; tineMinte(next);
+    if (peLoc) void aplica(next).then(() => setLocaleState(next)); else location.reload();
+  };
+  if (!locale) return null;
   const t = (key: string) => getTranslation(locale, key);
-
-  return (
-    <LanguageContext.Provider value={{ locale, setLocale, t }}>
-      {children}
-    </LanguageContext.Provider>
-  );
+  return <LanguageContext.Provider value={{ locale, setLocale, t }}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {

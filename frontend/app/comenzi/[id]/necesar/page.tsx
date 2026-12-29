@@ -5,8 +5,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import pb from '@/lib/pocketbase';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import jsPDF from '@/lib/limba/jspdf';
+import autoTable from '@/lib/limba/autotable';
 import { appendReferintaUploadFields } from '@/lib/referinteVizualeFiles';
 
 // --- TIPURI DE DATE ---

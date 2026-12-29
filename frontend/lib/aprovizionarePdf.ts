@@ -1,4 +1,4 @@
-import jsPDF from "jspdf";
+import jsPDF from "./limba/jspdf";
 import type { AprovRow } from "@/app/comenzi/[id]/estimari/TabAprovizionare";
 import { aprovGrandTotal, aprovRowPretTotal, formatAprovPret, formatPretLei, type AprovMoneda } from "@/lib/aprovizionareExtras";
 

@@ -50,7 +50,7 @@ function loader(overrides={},globals={}){
     const file=path.join(root,'frontend',relative);if(cache.has(file))return cache.get(file).exports;
     const compiled={exports:{}};cache.set(file,compiled);
     vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{module:compiled,exports:compiled.exports,require:name=>{
-      if(name in overrides)return overrides[name];if(name==='node:crypto')return crypto;if(name==='pocketbase')return PocketBase;
+      if(name in overrides)return overrides[name];if(name==='node:crypto')return crypto;if(name==='pocketbase')return PocketBase;if(name.startsWith('react'))return {Fragment:'fragment'};
       return load((name.startsWith('@/')?name.slice(2):path.relative(path.join(root,'frontend'),path.resolve(path.dirname(file),name)))+'.ts');
     },console,Buffer,Request,Response,URL,AbortController,AbortSignal,setTimeout,clearTimeout,...globals});
     return compiled.exports;

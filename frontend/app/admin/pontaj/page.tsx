@@ -16,8 +16,8 @@ import {
   COL_PONTAJ_ENTRIES,
   COL_PONTAJ_OVERTIME_RULES,
 } from "@/lib/pontaj";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import jsPDF from "@/lib/limba/jspdf";
+import autoTable from "@/lib/limba/autotable";
 import { FileDown, RefreshCw, Bell } from "lucide-react";
 
 function toLocalDateStr(d: Date) {

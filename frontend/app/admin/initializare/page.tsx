@@ -42,7 +42,7 @@ export default function Initializare() {
   const i = PASI.findIndex(x => x[0] === pas), pune = (x: Partial<Date_>) => setD({ ...d, ...x }), ramase = lista(s.ramase), cuKit = !['gazduire', 'stocare', 'acces'].includes(pas) || gazduire !== null, mergi = (n: number) => { setPas(PASI[n][0]); setEroare(''); setInfo(''); window.scrollTo({ top: 0 }); };
   const salveaza = async () => {
     setEroare(''); setInfo(''); const x: Record<string, unknown> = {};
-    if (pas === 'limba') { x.limba = d.limba; setLocale(d.limba); }
+    if (pas === 'limba') { x.limba = d.limba; setLocale(d.limba, true); }
     if (pas === 'firma') { const { nume, ...rest } = d.firma; if (!nume?.trim()) return setEroare('Scrie numele firmei.'); x.nume_firma = nume.trim(); x.firma = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).filter(([, v]) => v)); if (sigla) { if (sigla.size > 2 * 1048576) return setEroare('Sigla trebuie să aibă cel mult 2 MB.'); x.logo = sigla; } }
     if (pas === 'module') x.module = d.module;
     if (pas === 'departamente') { const tva = numar(d.valori.tva), curs = d.valori.curs.trim() ? numar(d.valori.curs) : 0; if (tva === null || tva < 0 || tva > 100) return setEroare('Verifică TVA.'); if (curs === null || curs < 0) return setEroare('Verifică cursul.'); Object.assign(x, { cota_tva: tva, curs_eur: curs, moneda_implicita: d.valori.moneda, firma: { ...s.firma, conditii: d.firma.conditii?.trim() || '' } }); }

@@ -55,6 +55,7 @@ export default function RootLayout({
       {/* Am pastrat suppressHydrationWarning */}
       <body suppressHydrationWarning={true}>
         <script dangerouslySetInnerHTML={{ __html: PORNIRE }}/>
+        <LanguageProvider>
         <AppRecovery />
         <GardaFerestre />
         <Suspense fallback={null}><MobileDesktopControls /></Suspense>
@@ -65,7 +66,6 @@ export default function RootLayout({
         <AuthProvider>
           <HealthMonitor />
           <NotificationCenterProvider serverEnabled={process.env.NOTIFICATIONS_V2_ENABLED === 'true'}>
-          <LanguageProvider>
           <ActivityProvider>
           <AppFeaturesProvider>
           <UiTypographyProvider>
@@ -95,9 +95,9 @@ export default function RootLayout({
           </UiTypographyProvider>
           </AppFeaturesProvider>
           </ActivityProvider>
-          </LanguageProvider>
           </NotificationCenterProvider>
         </AuthProvider>
+        </LanguageProvider>
         {/* AICI SE TERMINA WRAPPER-UL */}
 
       </body>

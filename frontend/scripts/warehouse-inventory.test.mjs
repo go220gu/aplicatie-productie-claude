@@ -19,7 +19,7 @@ function load(record = {}) {
     }
     return doc;
   }
-  const imports = { jspdf: { default: Document }, qrcode: { default: QRCode } };
+  const imports = { './limba/jspdf': { default: Document }, qrcode: { default: QRCode } };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('lib/warehouseInventoryPdf.ts', root), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, require: name => { assert(name in imports); return imports[name]; }, URL, Date, Uint8Array });
   return exports;
 }

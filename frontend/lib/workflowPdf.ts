@@ -1,5 +1,5 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import jsPDF from './limba/jspdf';
+import autoTable from './limba/autotable';
 import type { WorkflowMachine, WorkflowNode, WorkflowNodeView, WorkflowRegion } from './workflows';
 import { workflowDummyColor, workflowDummyLabel, workflowRequiresScheduling, workflowNodeOptions } from './workflows';
 
@@ -108,7 +108,7 @@ export function buildWorkflowPdf({ title, orderNumber, client, nodes, regions = 
     }),
     styles: { fontSize: 10, cellPadding: 3, overflow: 'linebreak', valign: 'top' }, headStyles: { fillColor: [67, 56, 202] }, columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 40 }, 2: { cellWidth: 94 }, 3: { cellWidth: 38 } },
   });
-  const pages = doc.internal.getNumberOfPages();
+  const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page++) { doc.setPage(page); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(100); doc.text(`${draft ? 'DRAFT | ' : ''}${page} / ${pages}`, doc.internal.pageSize.getWidth() - 14, doc.internal.pageSize.getHeight() - 8, { align: 'right' }); }
   return doc;
 }

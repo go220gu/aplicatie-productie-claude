@@ -1,4 +1,5 @@
 "use client";
+import { tr } from '@/lib/limba/motor';
 
 import { FILTRE_CERERE, TIPURI_RAND } from '@/lib/comercial';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -65,7 +66,7 @@ export function OrderStatusBadge({ label, color }: { label: string; color: strin
   const match = /^#([\da-f]{6}|[\da-f]{3})$/i.exec(color || '');
   const hex = match ? match[1].length === 3 ? match[1].split('').map(char => char + char).join('') : match[1] : '';
   const light = hex && (parseInt(hex.slice(0, 2), 16) * .299 + parseInt(hex.slice(2, 4), 16) * .587 + parseInt(hex.slice(4, 6), 16) * .114) > 155;
-  return <span data-ui-type="ordersStatus" aria-label={`${locale === 'en' ? 'Order status' : 'Status comandă'}: ${label}`} title={label} className="block w-fit max-w-full truncate rounded-full border px-2 py-0.5 text-center text-[10px] font-bold" style={{ backgroundColor: color, borderColor: color, color: light ? '#1e293b' : '#ffffff' }}>{label}</span>;
+  return <span data-ui-type="ordersStatus" aria-label={`${locale === 'en' ? 'Order status' : 'Status comandă'}: ${tr(label)}`} title={label} className="block w-fit max-w-full truncate rounded-full border px-2 py-0.5 text-center text-[10px] font-bold" style={{ backgroundColor: color, borderColor: color, color: light ? '#1e293b' : '#ffffff' }}>{label}</span>;
 }
 
 export function OrderFluxIndicators({ flux }: { flux?: unknown }) {

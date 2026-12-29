@@ -1,4 +1,5 @@
 "use client";
+import { trSelector } from '@/lib/limba/motor';
 import { useNotificationPermission, refreshNotificationPermission } from "@/hooks/useNotificationPermission";
 import { useNotificationCenter } from './NotificationCenterProvider';
 import NotificationCenterBell from './NotificationCenterBell';
@@ -50,7 +51,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
       const position = accountMenuPosition(anchor, bounds, panel.scrollHeight);
       Object.assign(panel.style, { left: `${position.left}px`, top: `${position.top}px`, width: `${position.width}px`, maxHeight: `${position.maxHeight}px`, bottom: 'auto' });
     };
-    const inMenu = (target: EventTarget | null) => target instanceof Node && (panel.contains(target) || menuButton.current?.contains(target) || document.querySelector('[aria-label="Centrul de notificări"]')?.contains(target));
+    const inMenu = (target: EventTarget | null) => target instanceof Node && (panel.contains(target) || menuButton.current?.contains(target) || document.querySelector(trSelector('[aria-label="Centrul de notificări"]'))?.contains(target));
     const outside = (event: Event) => { if (!inMenu(event.target)) setIsOpen(false); };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;

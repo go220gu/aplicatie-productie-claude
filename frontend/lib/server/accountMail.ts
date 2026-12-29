@@ -1,4 +1,5 @@
-import {templates,parseDesign,savedDesign,kinds,type Kind} from '../mailDesign';
+import {traducereFirma,peste} from './traducere';
+import {templates,parseDesign,savedDesign,kinds,NOTA,type Kind} from '../mailDesign';
 import type {AuthCollectionModel,default as PocketBase} from 'pocketbase';
 
 export class MailConfigError extends Error {}
@@ -24,7 +25,7 @@ export async function mailInfo(db:PocketBase) {
 
 export async function designInfo(db:PocketBase){
   const c=await db.collections.getOne<AuthCollectionModel>('users');
-  return {design:savedDesign(c as Record<Kind,{body:string}>),revision:c.updated,brand:(await db.settings.getAll()).meta.senderName,ready:await active(db)};
+  return {design:peste(savedDesign(c as Record<Kind,{body:string}>),await traducereFirma(db)),revision:c.updated,brand:(await db.settings.getAll()).meta.senderName,ready:await active(db)};
 }
 
 export async function customize(db:PocketBase,input:Record<string,unknown>,actor:{email?:string;verified?:boolean}){
@@ -38,7 +39,7 @@ export async function customize(db:PocketBase,input:Record<string,unknown>,actor
   if(input.action!=='save')throw new MailConfigError('Acțiune necunoscută.');
   let design;
   try {design=parseDesign(input.design);} catch {throw new MailConfigError('Verifică textele, variabilele și adresa logo-ului.');}
-  await db.collections.update('users',templates(current.brand,design));
+  await db.collections.update('users',templates(current.brand,design,(await traducereFirma(db))(NOTA)));
 }
 
 export async function configureMail(db:PocketBase,input:Record<string,unknown>) {
@@ -59,7 +60,7 @@ export async function configureMail(db:PocketBase,input:Record<string,unknown>) 
   if(password)smtp.password=/gmail\.com$/.test(host)?password.replace(/\s/g,''):password;
   const c=await db.collections.getOne<AuthCollectionModel>('users');
   await db.settings.update({meta:{...current.meta,senderName:brand,senderAddress:sender},smtp});
-  await db.collections.update('users',templates(brand,savedDesign(c as Record<Kind,{body:string}>)));
+  const t=await traducereFirma(db);await db.collections.update('users',templates(brand,peste(savedDesign(c as Record<Kind,{body:string}>),t),t(NOTA)));
   const test=await db.send<{ok:boolean;eroare?:string}>('/api/craftelis/cont/proba',{method:'POST',body:{catre:to},requestKey:null}).catch(()=>({ok:false,eroare:''}));
   if(!test.ok){
     // Rămâne pornit numai ce funcționa înainte.

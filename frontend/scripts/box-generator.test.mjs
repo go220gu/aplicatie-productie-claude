@@ -10,7 +10,7 @@ function load(relative) {
   if (cache.has(key)) return cache.get(key);
   const mod = { exports: {} }; cache.set(key, mod.exports);
   const source = ts.transpileModule(fs.readFileSync(url, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
-  new Function('exports', 'module', 'require', source)(mod.exports, mod, name => name.startsWith('.') ? load('../lib/' + name.replace('./','') + '.ts') : require(name));
+  new Function('exports', 'module', 'require', source)(mod.exports, mod, name => name === './limba/jspdf' ? require('jspdf') : name.startsWith('.') ? load('../lib/' + name.replace('./','') + '.ts') : require(name));
   return mod.exports;
 }
 const { BOX_MODELS, DEFAULT_BOX_DIMENSIONS: defaults, generateBox, boxLayout } = load('../lib/boxDieline.ts');

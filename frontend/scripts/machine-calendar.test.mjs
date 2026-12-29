@@ -1022,7 +1022,7 @@ test('machine bar reordering is isolated from production scheduling', async () =
 function schedulePdfModule() {
   const files=[];
   function Pdf(options){const doc=new jsPDF(options);doc.save=name=>{files.push(name);return doc;};return doc;}
-  const pdf=load('lib/machineSchedulePdf.ts',{'jspdf':{default:Pdf},'jspdf-autotable':{default:autoTable},'@/lib/calendarWeek':week,'@/lib/machineCalendar':helpers});
+  const pdf=load('lib/machineSchedulePdf.ts',{'./limba/jspdf':{default:Pdf},'./limba/autotable':{default:autoTable},'@/lib/calendarWeek':week,'@/lib/machineCalendar':helpers});
   return {...pdf,files};
 }
 

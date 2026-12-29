@@ -7,7 +7,7 @@ const require=createRequire(import.meta.url);
 function load(file, dependencies={}) {
   const mod={exports:{}};
   const source=ts.transpileModule(fs.readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-  new Function('exports','module','require',source)(mod.exports,mod,name=>name in dependencies?dependencies[name]:require(name));
+  new Function('exports','module','require',source)(mod.exports,mod,name=>name in dependencies?dependencies[name]:name==='@/lib/limba/motor'?{tr:x=>x,trSelector:x=>x}:require(name));
   return mod.exports;
 }
 const {ADMIN_PAGES,accessibleAdminPages}=load('../lib/adminNavigation.ts');

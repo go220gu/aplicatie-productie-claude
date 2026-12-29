@@ -39,8 +39,8 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
 } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import jsPDF from "@/lib/limba/jspdf";
+import autoTable from "@/lib/limba/autotable";
 import { appendReferintaUploadFields, getReferintaDisplayName } from "@/lib/referinteVizualeFiles";
 
 import type { OrderPreview } from "@/lib/calendarWeek";

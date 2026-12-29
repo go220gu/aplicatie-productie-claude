@@ -50,7 +50,8 @@ export function savedDesign(collection:Record<Kind,{body:string}>,logo=''){
   }
   return parseDesign(design);
 }
-export function renderMail(d:Design,key:Kind,brand:string,preview=false){
+export const NOTA='Codul este valabil 15 minute. Dacă nu ai cerut tu această operațiune, ignoră mesajul și nu spune nimănui codul.';
+export function renderMail(d:Design,key:Kind,brand:string,preview=false,nota=NOTA){
   brand=d.company||brand;
   const row=d[key];
   const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -65,8 +66,8 @@ export function renderMail(d:Design,key:Kind,brand:string,preview=false){
       '<p><b>'+escape(brand)+'</b></p><h2 style="line-height:1.25">'+html(row.title)+'</h2><p>'+html(row.body)+'</p>'+
       '<p style="margin:26px 0;text-align:center"><span style="display:inline-block;font:bold 32px/1 Consolas,monospace;letter-spacing:8px;color:'+ink+';background:#f1f5f9;padding:16px 12px 16px 20px;border-radius:8px">'+(preview?'123456':'{COD}')+'</span></p>'+
       '<p>'+html(d.signature)+'</p><p style="font-size:14px">'+html(d.contact)+'</p>'+
-      '<p style="border-top:1px solid #e2e8f0;padding-top:14px;color:#475569;font-size:13px">Codul este valabil 15 minute. Dacă nu ai cerut tu această operațiune, ignoră mesajul și nu spune nimănui codul.</p></div></div>'};
+      '<p style="border-top:1px solid #e2e8f0;padding-top:14px;color:#475569;font-size:13px">'+nota+'</p></div></div>'};
 }
-export function templates(brand:string,d:Design){
-  return Object.fromEntries(kinds.map(key=>[key,renderMail(d,key,brand)]));
+export function templates(brand:string,d:Design,nota=NOTA){
+  return Object.fromEntries(kinds.map(key=>[key,renderMail(d,key,brand,false,nota)]));
 }

@@ -1,5 +1,6 @@
 import {notificationOrderId,notificationRequestId} from '../notificationInbox';
 import { NOTICE_SLUGS } from '../notificationEvents';
+import { traducereFirma } from './traducere';
 import type PocketBase from 'pocketbase';
 import type {RecordModel} from 'pocketbase';
 export type PushSubscriptionData = {endpoint:string;keys:{p256dh:string;auth:string}};
@@ -319,8 +320,9 @@ export class NotificationCenterService {
           // Store inbox first, even if the push job happened to sort before its
           // inbox sibling. A fast click can then mark the existing message read.
           const note=await this.createOnce('notificari',{id:data.messageId,user_id:job.user_id,text:`${data.title}\n${data.text}`,link:data.link,citit:false,tip:'info'});
+          const t=data.channel==='inapp'?(x:string)=>x:await traducereFirma(this.admin);
           if(data.channel==='email'){
-            const mail=await this.admin.send<{motiv?:string}>('/api/craftelis/notificari/email',{method:'POST',body:{user:job.user_id,titlu:data.title,text:data.text},requestKey:null});if(mail.motiv){state='skipped';error=mail.motiv;}
+            const mail=await this.admin.send<{motiv?:string}>('/api/craftelis/notificari/email',{method:'POST',body:{user:job.user_id,titlu:t(data.title),text:t(data.text)},requestKey:null});if(mail.motiv){state='skipped';error=mail.motiv;}
           }
           if(data.channel==='push'){
             const reviewed=note.link?.includes('workflow_alert=critical')?note.link.includes('workflow_reviewed=1'):note.citit;
@@ -328,7 +330,7 @@ export class NotificationCenterService {
             else {
               const device=await this.admin.collection('notification_devices').getOne(data.device!,{requestKey:null});
               if(!device.active||device.user_id!==job.user_id){state='expired';}
-              else await this.transport(device.data.subscription,{id:job.id,messageId:data.messageId,userId:job.user_id,token:this.signature(job.id,job.user_id),title:data.title,body:data.text,url:data.link,silent:!sound});
+              else await this.transport(device.data.subscription,{id:job.id,messageId:data.messageId,userId:job.user_id,token:this.signature(job.id,job.user_id),title:t(data.title),body:t(data.text),url:data.link,silent:!sound});
             }
           }
         }

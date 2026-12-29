@@ -1,5 +1,5 @@
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import jsPDF from "./limba/jspdf";
+import autoTable from "./limba/autotable";
 import { addDays, startOfWeekMonday, toLocalDateStr } from "@/lib/calendarWeek";
 import { machineCarryoverInfo, machineHasProblem, machineProgress, machineStatus, machineTasksForDay, type MachineOrder, type MachineTag } from "@/lib/machineCalendar";
 
@@ -53,7 +53,7 @@ export function exportMachineSchedulePdf({ machine, orders, names, day, mode }: 
       didParseCell: (data) => { if (data.section === "body" && machineHasProblem(tasks[data.row.index].plan)) data.cell.styles.textColor = [185, 28, 28]; },
     });
   }
-  const pages = doc.internal.getNumberOfPages();
+  const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page); doc.setFontSize(9); doc.setTextColor(100);
     doc.text(`${page} / ${pages}`, 196, 289, { align: "right" });

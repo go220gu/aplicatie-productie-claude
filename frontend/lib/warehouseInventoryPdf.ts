@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import jsPDF from './limba/jspdf';
 import QRCode from 'qrcode';
 
 export type InventoryMaterial = { id: string; nume: string; unitate_masura: string; stock?: number };
@@ -78,7 +78,7 @@ export async function buildWarehouseInventoryPdf(input: Input, fontData: Fonts) 
     doc.setFontSize(6); doc.text(material.id, qrX + 14, top + 38, { align: 'center' });
     y += height + 4;
   }
-  const total = doc.internal.getNumberOfPages();
+  const total = doc.getNumberOfPages();
   for (let page = 1; page <= total; page++) {
     doc.setPage(page); doc.setFont('Inventory', 'normal'); doc.setFontSize(8); doc.setTextColor(100, 116, 139);
     doc.text('Înregistrare manuală a intrărilor', margin, 290);
