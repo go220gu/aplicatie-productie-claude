@@ -7,9 +7,9 @@ import QuotePdfSettingsDialog from './QuotePdfSettingsDialog';
 import { addDays, toLocalDateStr } from '@/lib/calendarWeek';
 import { calculateProduct, convertCurrency, money, quoteErrors, quoteLine, quoteTotals, restoreQuotePdfSettings, roundMoney, type Currency, type StandardProduct, type StandardQuote } from '@/lib/standardProducts';
 
-export default function StandardQuoteComposer({products,initialProduct,initialProducts,initialClient='',initialNotes='',lockQuantities=false,clientNames,logo,imageUrls,userId,onClose,onExport}: {
+export default function StandardQuoteComposer({products,initialProduct,initialProducts,initialClient='',initialNotes='',initialIssuer='',initialVat=0,lockQuantities=false,clientNames,logo,imageUrls,userId,onClose,onExport}: {
   products:StandardProduct[];initialProduct:StandardProduct|null;clientNames:string[];logo:string;userId:string;
-  initialProducts?:StandardProduct[];initialClient?:string;initialNotes?:string;lockQuantities?:boolean;
+  initialProducts?:StandardProduct[];initialClient?:string;initialNotes?:string;initialIssuer?:string;initialVat?:number;lockQuantities?:boolean;
   imageUrls:(product:StandardProduct)=>string[];onClose:()=>void;onExport:(quote:StandardQuote,id:string)=>Promise<void>;
 }) {
   const [saveId]=useState(()=>crypto.randomUUID().replaceAll('-','').slice(0,15));
@@ -19,7 +19,7 @@ export default function StandardQuoteComposer({products,initialProduct,initialPr
     const firstProduct=initialProduct||initialProducts?.[0];
     const currency=firstProduct?.currency||'EUR',exchangeRate=firstProduct?.exchangeRate||4.97;
     return {reference:`OF-${toLocalDateStr(new Date()).replaceAll('-','')}-${crypto.randomUUID().slice(0,5).toUpperCase()}`,date:toLocalDateStr(new Date()),validUntil:toLocalDateStr(addDays(new Date(),14)),
-      client:initialClient,contact:'',issuer:defaults.issuer||'',issuerDetails:defaults.issuerDetails||'',currency,exchangeRate,vat:defaults.vat??0,
+      client:initialClient,contact:'',issuer:defaults.issuer||initialIssuer,issuerDetails:defaults.issuerDetails||'',currency,exchangeRate,vat:defaults.vat??initialVat,
       delivery:defaults.delivery||'',payment:defaults.payment||'',notes:initialNotes,logo,pdfSettings,lines:(initialProducts||(initialProduct?[initialProduct]:[])).map(product=>quoteLine(product,product.baseQuantity,currency,exchangeRate,imageUrls(product)))};
   });
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[selected,setSelected]=useState('');

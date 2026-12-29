@@ -8,7 +8,7 @@ export const MODULE = [
   { id: 'magazie', nume: 'Magazie', descriere: 'Materiale, formate, stoc și mișcări.', zone: ['magazie'], implicit: true },
   { id: 'livrari', nume: 'Logistică', descriere: 'Livrări pe cantități, programul mașinilor, hartă și trasee.', zone: ['livrari', 'transport'], implicit: true },
   { id: 'costuri', nume: 'Consumuri și postcalcul', descriere: 'Materiale ridicate, folosite și returnate; cost real față de estimare.', zone: ['costuri'], implicit: true },
-  { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu produse repetitive și prețuri calculate.', zone: ['produse_standard'], implicit: false },
+  { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu soluții gata calculate, de pus direct în cereri și estimări.', zone: ['produse_standard'], implicit: true },
   { id: 'relevee', nume: 'Relevee', descriere: 'Fotografii și cote luate la fața locului.', zone: ['relevee'], implicit: false },
   { id: 'pontaj', nume: 'Pontaj', descriere: 'Sosiri și plecări, cu rapoarte.', zone: ['pontaj', 'pontaj_admin'], implicit: false },
   { id: 'asistent', nume: 'Asistent AI pentru cotații', descriere: 'Încadrări și estimări rapide. Are nevoie de internet și de un cont OpenAI.', zone: ['cotatii_rapide'], implicit: false, internet: true },

@@ -125,6 +125,9 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
         }
     }));
 
+    // Un singur curs pentru toată fișa: altfel rândurile în lei ar trece prin EUR la un curs și înapoi la altul.
+    useEffect(() => { if (cursGlobal > 0) setArticoleOferta(prev => prev.map(i => ({ ...i, cost_mat: totalInEur(i.raw_data?.materiale, cursGlobal), cost_proc: totalInEur(i.raw_data?.procese, cursGlobal), cost_amb: totalInEur(i.raw_data?.ambalare, cursGlobal) }))); }, [cursGlobal]);
+
     const loadForOrder = React.useEffectEvent(() => loadData());
     useEffect(() => {
         void loadForOrder();
@@ -144,7 +147,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                 
                 if (estimari.length > 0) {
                     for (const est of estimari) {
-                        const calcTotal = (list?: MaterialEstimare[]) => totalInEur(list, est.setari_financiare?.curs || cursGlobal);
+                        const calcTotal = (list?: MaterialEstimare[]) => totalInEur(list, cursGlobal || est.setari_financiare?.curs || 0);
                         const imgUrl = est.imagine_referinta ? pb.files.getUrl(est, est.imagine_referinta) : null;
 
                         const safeGrid = normalizeGrid(est.price_grid);
@@ -259,7 +262,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                 const expression = formula.map(t => {
                     if (t.label === 'Multiplicator') return multiplicator;
                     if (t.label === 'Discount %') return 0; 
-                    return t.type === 'var' ? (t.value || 0) : t.value;
+                    return t.type === 'var' ? (activePills.find(p => p.raw_key === t.raw_key)?.value ?? t.value ?? 0) : t.value;
                 }).join(' ');
                 base = evaluate(expression);
             } catch { base = 0; }
@@ -280,7 +283,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
             snapshot_price_unit: finalPriceUnit,
             snapshot_price_total: finalPriceTotal,
             // Actualizam si configul in lista principala pentru Save
-            formula_config: { formula, multiplicator, rebate, customPills, currency: offerConfig.currency, vat: offerConfig.includeVAT }
+            formula_config: { ...(activeItem.formula_config?.catalog ? { catalog: activeItem.formula_config.catalog } : {}), formula, multiplicator, rebate, customPills, currency: offerConfig.currency, vat: offerConfig.includeVAT }
         });
 
     });
@@ -329,6 +332,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
         // CRITIC: Propagam in lista principala ca sa se salveze
         syncToMainState({
             formula_config: { 
+                ...(activeItem?.formula_config?.catalog ? { catalog: activeItem.formula_config.catalog } : {}),
                 formula, multiplicator, rebate, customPills, 
                 currency: newConfig.currency, 
                 vat: newConfig.includeVAT 

@@ -2,6 +2,7 @@ import pb from '@/lib/pocketbase';
 import type { RecordModel } from 'pocketbase';
 import { PRODUCT_COLLECTION, QUOTE_COLLECTION, commercialQuote, restoreQuotePdfSettings, newProduct, productErrors, quoteErrors, type ProductData, type StandardProduct, type StandardQuote } from '@/lib/standardProducts';
 
+export const TIPURI_POZA=['image/jpeg','image/png','image/webp'],LIMITA_POZE=8;
 export function asStandardProduct(record:RecordModel):StandardProduct {
   return {...newProduct(),...record.data,id:record.id,name:record.name,code:record.code||'',category:record.category||'',archived:!!record.archived,images:record.images||[],collectionId:record.collectionId,collectionName:record.collectionName};
 }

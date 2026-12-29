@@ -135,7 +135,7 @@ export function comparaMateriale(estimate: readonly RandMaterial[], comandate: r
 }
 
 type RandCalcul = { nume?: string; format?: string; um?: string; cantitate_necesara?: number | null; pret_unitar?: number | null; moneda?: string; total_cost?: number | null };
-export type EstimarePret = { articol_id: string; nume_varianta?: string; selectata?: boolean; created?: string; json_materiale?: RandCalcul[] | null; json_procese?: RandCalcul[] | null; json_ambalare?: RandCalcul[] | null; setari_financiare?: { tiraj?: number; curs?: number } | null; price_grid?: unknown; formula_config?: unknown };
+export type EstimarePret = { articol_id: string; descriere_tehnica?: string; nume_varianta?: string; selectata?: boolean; created?: string; json_materiale?: RandCalcul[] | null; json_procese?: RandCalcul[] | null; json_ambalare?: RandCalcul[] | null; setari_financiare?: { tiraj?: number; curs?: number } | null; price_grid?: unknown; formula_config?: unknown };
 const dinJson = (v: unknown): unknown => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return null; } };
 const lei = (x: { moneda?: string }) => x.moneda === 'RON';
 /** Fiecare rând din estimare are moneda lui; totalul se face în EUR, la cursul estimării. */
@@ -151,6 +151,8 @@ export function articoleEstimate(articole: readonly { id: string; nume?: string;
     // Prețul de vânzare, dacă a fost calculat în zona „prețuri și ofertă”: rândul cu tirajul clientului.
     const g = dinJson(e?.price_grid), grila = (Array.isArray(g) ? g : (g as { rows?: unknown[] } | null)?.rows || []) as { id?: string; qty?: number; finalPrice?: number }[], f = (dinJson(e?.formula_config) || {}) as { currency?: string; vat?: boolean };
     const tinta = grila.find(r => r.id === 'target'), pret = tinta?.finalPrice && tinta.qty ? fel(f.currency === 'RON' ? 'RON' : 'EUR', tinta.finalPrice / tinta.qty / (f.vat ? 1 + tva / 100 : 1)) : 0;
-    return { id: a.id, nume: a.nume?.trim() || 'Articol', tiraj: a.tiraj || 1, tirajCalcul, varianta: e?.nume_varianta || '', cost: bani(pe(toate)), pret: bani(pret), materiale: bani(pe(materiale)), procese: bani(pe(procese)), ambalare: bani(pe(ambalare)), incomplet: toate.some(x => x.pret_unitar == null || x.cantitate_necesara == null), faraCurs: !(cursul > 0) && toate.some(x => lei(x) !== (moneda === 'RON')), randuri: toate.map(x => ({ fel: procese.includes(x) ? 'proces' as const : 'material' as const, nume: x.nume!.trim(), format: x.format || x.um || '', cantitate: x.cantitate_necesara || 0, cost: bani(cost(x)) })) };
+    // Produsul din catalog are adaosul lui: până se face un preț în „prețuri și ofertă”, prețul urmează costul curent al fișei.
+    const catalog = (f as { catalog?: { adaos?: number; um?: string } }).catalog, total = pe(toate), dinCatalog = !pret && catalog && Number.isFinite(catalog.adaos) ? total * (1 + catalog.adaos! / 100) : 0;
+    return { um: catalog?.um || 'buc', descriere: catalog ? e?.descriere_tehnica?.trim() || '' : '', id: a.id, nume: a.nume?.trim() || 'Articol', tiraj: a.tiraj || 1, tirajCalcul, varianta: e?.nume_varianta || '', cost: bani(total), pret: bani(pret || dinCatalog), materiale: bani(pe(materiale)), procese: bani(pe(procese)), ambalare: bani(pe(ambalare)), incomplet: toate.some(x => x.pret_unitar == null || x.cantitate_necesara == null), faraCurs: !(cursul > 0) && toate.some(x => lei(x) !== (moneda === 'RON')), randuri: toate.map(x => ({ fel: procese.includes(x) ? 'proces' as const : 'material' as const, nume: x.nume!.trim(), format: x.format || x.um || '', cantitate: x.cantitate_necesara || 0, cost: bani(cost(x)) })) };
   });
 }

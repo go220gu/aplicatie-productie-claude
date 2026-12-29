@@ -1,4 +1,4 @@
-# Craftelis 1.10 – ghid de instalare
+# Craftelis 1.11 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.10.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.11.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -25,7 +25,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.10.0-linux-x64.tar.gz
+tar xzf Craftelis-1.11.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -75,6 +75,14 @@ Se află în **Administrare, Securitate și autentificare**.
 - **E-mail pentru conturi**: conectezi un cont de e-mail al firmei, urmând pașii afișați. Colegii își verifică apoi adresa cu un cod, din **Contul meu**, și își pot schimba singuri parola uitată.
 - **Verificarea în doi pași**: fiecare coleg o pornește din **Contul meu**, cu o aplicație gratuită de coduri de pe telefon. Merge și fără internet. Dacă telefonul s-a pierdut, folosește un cod de rezervă sau administratorul o oprește.
 - **Verificarea obligatorie**: administratorul poate cere tuturor e-mail verificat, doi pași sau oricare dintre ele. Contul lui trebuie să respecte regula înainte să o pornească. Colegii care nu o îndeplinesc văd numai pagina **Contul meu** până termină verificarea.
+
+## Produse standardizate
+
+Catalogul ține soluțiile pe care le vinzi des, gata calculate: descriere, poze, consumuri și adaos. Dacă nu apare în meniu, pornește modulul **Produse standardizate** din **Administrare → Module**; cine îl vede și cine îl modifică se alege din **Administrare → Drepturi**.
+
+- Consumurile sunt pentru o cantitate anume, de exemplu 10 bucăți. La altă cantitate se înmulțesc; rândurile bifate „O dată pe lot”, cum e pregătirea, rămân la fel.
+- La o cerere nouă apasă **Adaugă din catalog**. Produsele intră direct în Estimare și materiale, iar oferta preia prețul, cantitatea și descrierea. Modificările făcute în cerere nu schimbă produsul din catalog.
+- În Estimare și materiale, **Din catalog** adaugă produse la o lucrare existentă, iar **Salvează ca produs** face un produs nou din articolul deschis.
 
 ## Notificări
 

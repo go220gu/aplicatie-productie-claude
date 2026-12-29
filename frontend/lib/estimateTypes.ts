@@ -35,6 +35,8 @@ export type MaterialEstimare = {
     status_aprov?: 'necomandat' | 'comandat' | 'stoc';
     eta?: string;
     link_achizitie?: string[];
+    /** Se consumă o singură dată pe lot, indiferent de cantitate. */
+    fixed?: boolean;
 };
 
 export type EstimareData = {
@@ -76,6 +78,8 @@ export type FormulaConfig = {
     customPills?: FormulaToken[];
     currency?: 'EUR' | 'RON';
     vat?: boolean;
+    /** Pus la adăugarea din catalog: adaosul (%), unitatea și descrierea comercială ajung în ofertă. */
+    catalog?: { adaos: number; um: string };
 };
 
 export type OfferConfig = { currency: 'EUR' | 'RON'; includeVAT: boolean; vatRate?: number; activePresetId?: string };

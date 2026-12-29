@@ -5,6 +5,7 @@ import { moduleActive } from '@/lib/module';
 import { proceseazaAnunturi } from '../anunturi';
 import { Cereri } from './cereri';
 import { Comenzi } from './comenzi';
+import { Produse } from './produse';
 import { eroare, lista, type Actor } from './nucleu';
 
 const raspuns = (date: unknown, status = 200) => Response.json(date, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -33,6 +34,7 @@ export function creeazaRute(acces: Pick<typeof workflowServerAccess, 'authentica
       }
       if (zona === 'oferte') { const f: Record<string, () => Promise<unknown>> = { salveaza: () => cereri.salveazaOferta(id, i), trimite: () => cereri.trimiteOferta(id, i), raspuns: () => cereri.raspunsClient(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
       if (zona === 'comenzi') { const f: Record<string, () => Promise<unknown>> = { articol: () => comenzi.articol(id, i), 'costuri-din-estimare': () => comenzi.costuriDinEstimare(id), 'articole-din-fisa': () => comenzi.articoleDinFisa(id, i), preturi: () => comenzi.preturi(id, i), 'postcalcul-cere': () => comenzi.cerePostcalcul(id, i), livrare: () => comenzi.livrare(id, i), consum: () => comenzi.consum(id, i), cost: () => comenzi.cost(id, i), termen: () => comenzi.termen(id, i), 'termen-decizie': () => comenzi.termenDecizie(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
+      if (zona === 'produse' && actiune === 'adauga') return raspuns(await new Produse(db, actor).adauga(id, i));
       if (zona === 'articole') { const f: Record<string, () => Promise<unknown>> = { exclude: () => comenzi.exclude(id, i), etapa: () => comenzi.etapa(id, i), bt: () => comenzi.btNou(id, i, fisier) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }
       if (zona === 'bt' && actiune === 'decizie') return raspuns(await comenzi.btDecizie(id, i));
       if (zona === 'livrari' && ['confirma', 'anuleaza'].includes(actiune)) return raspuns(await comenzi.livrareActiune(id, actiune, i));

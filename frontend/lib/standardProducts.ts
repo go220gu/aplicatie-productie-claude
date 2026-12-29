@@ -42,6 +42,8 @@ export function priceByFormula(pricing: QuotePricing, groups: Record<Consumption
 export type ConsumptionRow = {
   id: string; kind: ConsumptionKind; name: string; format: string; unit: string;
   quantity: number; price: number; currency: Currency; fixed: boolean;
+  /** De unde se cumpără. */
+  links?: string[];
 };
 export type ProductData = {
   name: string; code: string; category: string; description: string; unit: string;
