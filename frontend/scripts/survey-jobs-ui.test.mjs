@@ -240,7 +240,7 @@ test('photo callouts support one/two segments, precise point adjustment, edit, l
   const render=()=>{si=ri=0;return Mode({job:photo.project,photo,onSave:async(dimensions,title,surfaces,callouts)=>{if(fail)throw Error('Network failed');photo={...photo,revision:photo.revision+1,data:{...photo.data,dimensions,...(title===undefined?{}:{title}),...(surfaces===undefined?{}:{surfaces}),...(callouts===undefined?{}:{callouts})}};},onMore:()=>{},onDone:()=>{}});};
   let tree=render();states[0]='blob:fixture';tree=render();
   const buttons=()=>nodes(tree,n=>n.type==='button'),click=label=>{const b=buttons().find(n=>n.props['aria-label']===label||n.props.children===label);assert(b,'Missing '+label);b.props.onClick();tree=render();};
-  assert.equal(nodes(tree,n=>n.type==='footer')[0].props.children.props?.children?.length||buttons().filter(n=>['Adaugă dimensiune','Adaugă fotografie','Adaugă suprafață','Callout nou','Termină cotarea'].includes(n.props['aria-label'])).length,5);
+  assert.equal(nodes(tree,n=>n.type==='footer')[0].props.children.props?.children?.length||buttons().filter(n=>['Adaugă dimensiune','Mod ruletă','Adaugă fotografie','Adaugă suprafață','Callout nou','Termină cotarea'].includes(n.props['aria-label'])).length,6);
   const element={getScreenCTM:()=>({a:1,b:0,inverse:()=>({})}),createSVGPoint:()=>({x:0,y:0,matrixTransform(){return{x:this.x,y:this.y};}}),setPointerCapture:()=>{}};refs[0].current=element;
   const point=(x,y)=>{const svg=nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0],e={clientX:x,clientY:y+SURVEY_TOUCH_CURSOR_OFFSET,pointerType:'touch',pointerId:1,currentTarget:element,preventDefault:()=>{}};svg.props.onPointerDown(e);tree=render();assert(nodes(tree,n=>n.type===SurveyPrecisionLoupe).length);svg.props.onPointerUp(e);tree=render();};
   const submit=async text=>{nodes(tree,n=>n.type==='textarea'&&n.props['aria-label']==='Text callout')[0].props.onChange({target:{value:text}});tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});await new Promise(r=>setImmediate(r));tree=render();};
@@ -302,4 +302,36 @@ test('saved photo framing initializes gestures and keeps a stable normalized cro
   const render=()=>{si=ri=0;hook=runGestures({enabled:true,width:1000,height:800,onSwipe:()=>{},initialView});};render();assert.deepEqual(hook.view,initialView);hook.setZoom(3);render();assert.equal(hook.view.zoom,3,'Rerendering with saved settings must not reset an active gesture');hook.reset();render();assert.equal(hook.view.zoom,1);
   const crop=photoViewCrop(initialView);assert(Math.abs(crop.x-.35)<1e-8&&Math.abs(crop.y-.15)<1e-8);assert.equal(crop.w,.5);assert.equal(crop.h,.5);
   for(const view of [{zoom:0,cx:.5,cy:.5},{zoom:9,cx:.5,cy:.5},{zoom:2,cx:1,cy:.5},{zoom:2,cx:.5,cy:Infinity}])assert.throws(()=>validatePhotoView(view));
+});
+
+test('modul ruletă: linii fără întrebări, măsurători venite de la ruletă, trecere automată și anulare',async()=>{
+  const states=[],refs=[],effects=[],asculta=new Set();let si=0,ri=0,saves=0,max=0,acum=0;
+  const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return[states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>refs[ri++]||(refs[ri-1]={current:initial}),useEffect:(f,deps)=>effects.push([f,deps])};
+  const {default:Mode}=load('../components/SurveyPhotoMode.tsx',{react,'react/jsx-runtime':jsx,'@/lib/surveyJobsClient':{surveyJobAsset:()=>new Promise(()=>{})},'@/lib/ruletaBluetooth':{ascultaRuleta:f=>{asculta.add(f);return()=>asculta.delete(f);}},'./SurveyRulerMode':{RulerLegend:'legenda',RulerConnectButton:'conectare',RulerRawLog:'jurnal',useRuleta:()=>({stare:'conectata',jurnal:[]})}});
+  let photo={id:'photo1234567890',project:'rv2abcdef123456',revision:1,data:{version:2,dimensions:[]}},first=true,tree;
+  const render=()=>{si=ri=0;effects.length=0;tree=Mode({job:photo.project,photo,onSave:async dimensions=>{max=Math.max(max,++acum);await new Promise(r=>setTimeout(r,5));acum--;saves++;photo={...photo,revision:photo.revision+1,data:{...photo.data,dimensions}};render();},onMore:()=>{},onDone:()=>{}});for(const [f,deps] of effects)if(!deps||first&&!deps.length)f();first=false;};
+  globalThis.confirm=()=>true;render();states[0]='blob:local';render();
+  const button=label=>nodes(tree,n=>n.type==='button'&&(n.props['aria-label']===label||[n.props.children].flat().includes(label)))[0],click=label=>{const b=button(label);assert(b,'Lipsește '+label);b.props.onClick();render();},legend=()=>nodes(tree,n=>n.type==='legenda')[0]?.props,gata=()=>new Promise(r=>setTimeout(r,150)).then(render);
+  const element={getScreenCTM:()=>({a:1,b:0,inverse:()=>({})}),createSVGPoint:()=>({x:0,y:0,matrixTransform(){return{x:this.x,y:this.y};}}),setPointerCapture:()=>{}};refs[0].current=element;
+  const eveniment=(tip,x,y,pointerType='mouse')=>{nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0].props[tip]({clientX:x,clientY:y+(pointerType==='touch'?96:0),pointerType,pointerId:1,currentTarget:element,preventDefault:()=>{}});render();};
+  click('Mod ruletă');click('Dimensiuni');
+  for(const y of [100,200]){eveniment('onPointerDown',100,y);eveniment('onPointerMove',400,y);eveniment('onPointerUp',800,y);}
+  for(const x of [100,800]){eveniment('onPointerDown',x,300,'touch');eveniment('onPointerUp',x,300,'touch');}
+  await gata();assert.equal(states[2],'ruleta-linii','desenatul nu se oprește după o linie');assert.equal(max,1,'salvările merg pe rând');assert.deepEqual(photo.data.dimensions.map(d=>[d.letter,d.value,d.name]),[['A',0,''],['B',0,''],['C',0,'']]);
+  click('Gata cu liniile');const trimite=mm=>{asculta.forEach(f=>f(mm));render();};
+  trimite(982);await gata();assert.equal(photo.data.dimensions.some(d=>d.value),false,'fără literă aleasă, măsurătoarea așteaptă');assert.equal(legend(),undefined);
+  const [,b]=photo.data.dimensions;nodes(tree,n=>typeof n.type==='function'&&n.props.largeTargets)[0].props.onEdit(b);render();await gata();
+  assert.equal(photo.data.dimensions[1].value,982);assert.equal(legend().aleasa,photo.data.dimensions[2].id,'urmează prima literă nemăsurată');
+  trimite(1500);await gata();assert.equal(legend().aleasa,photo.data.dimensions[0].id);trimite(300);await gata();assert.deepEqual(photo.data.dimensions.map(d=>d.value),[300,982,1500]);assert.equal(legend().aleasa,'','după ultima cotă nu rămâne nimic ales');
+  legend().onAlege(b.id);render();trimite(990);await gata();assert.equal(photo.data.dimensions[1].value,990);click('Undo');await gata();assert.equal(photo.data.dimensions[1].value,982,'remăsurarea se poate anula');
+  legend().onText(b.id,'name','Ușă');render();await gata();assert.equal(photo.data.dimensions[1].name,'Ușă');
+  click('Termină modul ruletă');await gata();assert.equal(states[2],'idle');
+});
+test('cotele rapide pot fi incomplete, cele clasice nu; suprafețele cer cote măsurate',()=>{
+  const c={id:'a',name:'',value:0,a:{x:0,y:0},b:{x:1,y:0}},{validatePhotoSurfaces}=load('../lib/surveyPhotoSurfaces.ts'),r=load('../lib/surveyRuler.ts',{'./surveyJobs':model});
+  assert.throws(()=>model.validatePhotoDimensions([c]));const [q]=model.validatePhotoDimensions([{...c,quick:true}]);assert.equal(q.quick,true);assert.equal(model.dimensionValue(q),'—');assert.equal(model.dimensionName(q),'Cota A');
+  assert.throws(()=>model.validatePhotoDimensions([{...c,quick:true,value:-1}]));assert.throws(()=>model.validatePhotoDimensions([{...c,quick:'da'}]));
+  const d=model.validatePhotoDimensions([{...c,quick:true},{...c,id:'b',quick:true,value:1000}]);assert.throws(()=>validatePhotoSurfaces([{id:'s',label:'S1',name:'X',showLegend:true,color:'#f97316',source:{kind:'dimensions',a:'a',b:'b'},polygon:[]}],d),/nemăsurată/);
+  assert.equal(r.valoareScrisa('1300,5'),1300.5);assert.equal(r.valoareScrisa(''),0);for(const t of ['abc','-3','0','1e3','1.300,5'])assert.equal(r.valoareScrisa(t),null,t);
+  assert.equal(r.urmatoareaCota(d,'b'),'a');assert.equal(r.urmatoareaCota([d[1]],'b'),'');
 });

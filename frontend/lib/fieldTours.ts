@@ -82,6 +82,7 @@ export const fieldTours = {
     ['canvas','Orientează-te în fotografie','Mărește zona cu două degete și deplasează imaginea pentru a vedea precis capetele măsurătorii.'],
     ['title','Identifică fotografia','Dă fotografiei un titlu scurt, de exemplu „Fațadă nord”. Salvează titlul înainte să treci la altă imagine.'],
     ['dimension','Marchează o cotă','Alege cele două capete ale măsurătorii. Urmărește lupa pentru poziționare, apoi completează denumirea, valoarea în milimetri și observațiile.','Introdu valoarea măsurată pe teren. Dimensiunea în pixeli a fotografiei nu indică lungimea reală.'],
+    ['ruler','Mod ruletă','Trage toate liniile de cotă una după alta, apoi apasă pe rând literele și măsoară. Denumirea și observațiile sunt opționale și se adaugă cu „+”.'],
     ['adjust','Corectează o măsurătoare','Alege cota sau apasă reperul de pe fotografie pentru a ajusta punctele, valoarea ori poziția etichetei.'],
     ['surface','Delimitează o suprafață','Ai nevoie de cel puțin două cote. Alege dimensiunile, denumește suprafața, apoi trasează și închide conturul.'],
     ['calculations','Compară suprafețele','Aici poți verifica suprafețele, operațiile dintre ele și elementele incluse în legendă.'],

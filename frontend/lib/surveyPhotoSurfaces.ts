@@ -41,7 +41,7 @@ export function validatePhotoSurfaces(value:unknown,dimensions:PhotoDimension[])
   const calculate=(s:PhotoSurface):number=>{
     if(done.has(s.id))return s.area;if(visiting.has(s.id))throw Error('Formula suprafețelor conține o dependență circulară.');visiting.add(s.id);
     if(s.source.kind==='dimensions'){
-      const a=values.get(s.source.a),b=values.get(s.source.b);if(a===undefined||b===undefined)throw Error(`${s.label} folosește o cotă eliminată. Șterge întâi suprafața sau păstrează cota.`);s.area=a*b/1000000;
+      const a=values.get(s.source.a),b=values.get(s.source.b);if(a===undefined||b===undefined)throw Error(`${s.label} folosește o cotă eliminată. Șterge întâi suprafața sau păstrează cota.`);if(!a||!b)throw Error(`${s.label} folosește o cotă nemăsurată. Măsoară întâi ambele cote.`);s.area=a*b/1000000;
     }else{
       const a=byId.get(s.source.a),b=byId.get(s.source.b);if(!a||!b)throw Error(`${s.label} folosește o suprafață eliminată. Șterge întâi rezultatul care depinde de ea.`);
       const left=calculate(a),right=calculate(b);s.area=s.source.operation==='add'?left+right:left-right;
