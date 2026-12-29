@@ -62,7 +62,7 @@ test('delivery dates are stamped with the status write, preserved on edits and r
       for (const id of [first.id,second.id]) {
         const row=entries.find(r=>r.id===id);
         assert.equal(row.done,done);
-        assert.equal(calendarDeliveryRows([row],[])[0].orderInProduction,!done);
+        assert.equal(calendarDeliveryRows([row],[])[0].done,done);
       }
       for (const id of [machine.id,unrelated.id]) assert.equal(entries.find(r=>r.id===id).done,false);
     }

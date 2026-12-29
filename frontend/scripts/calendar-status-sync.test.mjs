@@ -46,11 +46,10 @@ test('calendar check and uncheck use the statuses of the delivered and active or
 
 test('order changes override old checkmarks on every date without destroying manual colours',()=>{
   const rows = [true,false].map((done,i)=>({id:String(i),day:'2026-12-2'+i,done,color:'blue',comanda:'order'}));
-  for (const [status,checked,yellow] of [['sent',true,false],['work',false,true],['livrata',true,false],['in_productie',false,true],['partial',false,false]]) {
+  for (const [status,checked] of [['sent',true],['work',false],['livrata',true],['in_productie',false],['partial',false]]) {
     const cards = calendarDeliveryRows(rows.map(r=>({...r,expand:{comanda:{id:'order',status}}})),definitions);
     for (const card of cards) {
       assert.equal(card.done,checked);
-      assert.equal(card.orderInProduction,yellow);
       assert.equal(card.color,'blue');
     }
   }
@@ -59,7 +58,7 @@ test('order changes override old checkmarks on every date without destroying man
 test('notes, surveys and unavailable linked orders keep their own checkbox',()=>{
   const survey='rv2abcdef123456';
   const rows=[{done:true},{comanda:'hidden',done:true},{comanda:survey,done:true,expand:{comanda:{id:survey,status:'work'}}}];
-  assert.ok(calendarDeliveryRows(rows,definitions).every(row=>row.done && !row.orderInProduction));
+  assert.ok(calendarDeliveryRows(rows,definitions).every(row=>row.done));
 });
 
 function fixture(status, accepted = true) {

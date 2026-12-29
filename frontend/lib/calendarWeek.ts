@@ -187,7 +187,6 @@ export type CalendarEntry = {
   color?: string;
   pinned?: boolean;
   done?: boolean;
-  orderInProduction?: boolean;
   group_id?: string;
   expand?: {
     comanda?: OrderPreview;

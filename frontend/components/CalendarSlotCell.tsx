@@ -14,6 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { CalendarCheck2, Check, Eye, Pin, SlidersHorizontal, Ruler } from "lucide-react";
 import { CALENDAR_WINDOW_MIME, calendarTransferId, readTrustedCalendarWindowDrag, registerCalendarWindowDrag, type CalendarWindowDrag } from '@/lib/calendarWindows';
 import { useLegenda } from '@/hooks/useLegendaCalendar';
+import AlegeCuloare from '@/components/calendar/AlegeCuloare';
 import { culoareIntrare } from '@/lib/calendarLegenda';
 import { isShelfDay, type CalendarEntry } from "@/lib/calendarWeek";
 import { MachineProgressBars, type OrderMachineProgress } from "@/components/CalendarMachineBar";
@@ -51,6 +52,7 @@ type Props = {
   onOpen: () => void;
   onTogglePin?: () => void;
   onToggleDone?: () => void;
+  onCuloare?: (id: string) => void;
   onEditProduction?: (anchor: HTMLElement) => void;
   onForceRefresh?: () => void;
   onSyncDelivery?: () => void;
@@ -125,6 +127,7 @@ export default function CalendarSlotCell({
   onOpen,
   onTogglePin,
   onToggleDone,
+  onCuloare,
   onEditProduction,
   onForceRefresh,
   onSyncDelivery,
@@ -174,9 +177,8 @@ export default function CalendarSlotCell({
   const isDone = !!entry?.done;
   const cellNotes = entry?.notes?.trim() || "";
   const legendLabel = survey ? 'RELEVEU' : color.nume;
-  const propriu = !(hasWorkflowProblem && !isDone && !entry?.orderInProduction) && !survey;
   const style: React.CSSProperties = {
-    ...(propriu ? { background: color.fundal, borderColor: isOver || windowOver ? undefined : color.margine, color: color.text, outlineColor: isDone ? color.margine : undefined } : {}),
+    background: color.fundal, borderColor: isOver || windowOver ? undefined : color.margine, color: color.text, outlineColor: isDone ? color.margine : undefined,
     transform: CSS.Translate.toString(transform),
     opacity: isDragging ? 0.45 : 1,
     pointerEvents: isDragging ? "none" : undefined,
@@ -227,8 +229,6 @@ export default function CalendarSlotCell({
       className={`relative w-full text-left rounded-[3px] border transition select-none ${S.cell} ${
         "h-auto min-h-full"
       } ${
-        hasWorkflowProblem && !isDone && !entry?.orderInProduction ? 'bg-red-100 border-red-400 text-red-950' : survey ? 'bg-cyan-50 border-cyan-500 text-cyan-950' : ''
-      } ${
         entry ? "opacity-100 cursor-grab active:cursor-grabbing" : "opacity-70 hover:opacity-100 border-dashed cursor-pointer"
       } ${isOver || windowOver ? "ring-2 ring-indigo-400 border-indigo-400" : ""} ${
         isDragging ? "shadow-lg" : "hover:shadow-sm"
@@ -237,7 +237,7 @@ export default function CalendarSlotCell({
       } ${isDone ? "outline outline-2 outline-offset-[-2px]" : ""}`}
       data-workflow-problem={hasWorkflowProblem || undefined}
     >
-      {hasWorkflowProblem && (isDone || entry?.orderInProduction) && (
+      {hasWorkflowProblem && (
         <span title="Problemă semnalată" aria-label="Problemă semnalată" className="absolute bottom-1 left-1 z-10 rounded-full bg-red-700 px-1 text-xs font-bold text-white">!</span>
       )}
       {entry && (
@@ -319,7 +319,7 @@ export default function CalendarSlotCell({
       )}
 
       {isDone && (
-        <div className={`absolute z-10 pointer-events-none ${S.livratWrap} ${!isReadOnly ? '!right-7' : ''}`}>
+        <div className={`absolute z-10 pointer-events-none ${S.livratWrap} ${!isReadOnly ? onCuloare ? '!right-12' : '!right-7' : ''}`}>
           <span data-ui-type="calendarStatus" className={`font-black tracking-wide uppercase bg-emerald-600 text-white rounded-[2px] ${S.livrat}`}>
             Livrat
           </span>
@@ -370,6 +370,7 @@ export default function CalendarSlotCell({
         )}
         {!survey&&<WorkflowOverview target={entry?.comanda || undefined} fallback={production.length > 0 ? <MachineProgressBars items={production} orderId={entry?.comanda || undefined} /> : null}/>}
       </div>
+      {entry && !isReadOnly && onCuloare && <AlegeCuloare valoare={entry.color} onAlege={onCuloare} marime={12} className="absolute bottom-0.5 right-6 z-10 grid h-5 w-5 place-items-center rounded-[2px] border border-slate-200 bg-white/90 text-slate-500 hover:text-indigo-700"/>}
       {entry && !isReadOnly && <CalendarWorkDragHandle attributes={attributes} listeners={listeners} setActivatorNodeRef={setActivatorNodeRef}
         onWindowDrag={allowWindowDrag && windowUserId && onWindowDrop ? e => {
               e.stopPropagation(); onMouseLeave();

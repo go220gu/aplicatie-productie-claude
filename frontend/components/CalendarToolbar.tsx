@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui/Baza';
 
 const AJUTOR: readonly (readonly [string, string])[] = [
   ['Click pe un cartonaș', 'îl deschide pentru editare.'], ['Trage', 'mută lucrarea pe altă zi, pe alt loc sau pe un departament.'], ['Shift și trage', 'face o copie. Pe o zi vecină copia este aliniată; între departamente se deschide pentru editare și se creează la Salvează.'],
-  ['Treci peste un departament sau peste „În așteptare”', 'se deschide sertarul lui.'], ['Bifa', 'marchează livrarea.'], ['Pinul', 'ține lucrarea sus.'], ['Butonul + din dreapta zilelor', 'arată sâmbăta și duminica.'],
+  ['Treci peste un departament sau peste „În așteptare”', 'se deschide sertarul lui.'], ['Paleta de pe cartonaș', 'îi alege culoarea. Aplicația nu o schimbă niciodată singură.'], ['Bifa', 'marchează livrarea.'], ['Pinul', 'ține lucrarea sus.'], ['Butonul + din dreapta zilelor', 'arată sâmbăta și duminica.'],
   ['Click dreapta', 'deschide meniul comenzii.'], ['Ctrl sau ⌘ și mouse-ul peste cartonaș', 'arată articolele și observațiile.'], ['Săgeata ↗ de pe cartonaș', 'se trage în altă fereastră de calendar; un loc ocupat este ocolit.'],
   ['Reglajele de pe lucrare', 'deschid progresul, Gata sau Redeschide și semnalarea unei probleme.'], ['Esc de două ori', 'te duce la pagina ta de start.'],
 ];

@@ -49,7 +49,8 @@ function buildCellLines(entry: CalendarEntry, legenda: readonly CuloareLegenda[]
   const cmd = entry.expand?.comanda;
   const lines: string[] = [];
   const nume = culoareIntrare(legenda, entry).nume?.toUpperCase();
-  if (nume) lines.push(entry.done ? `[${nume}]` : nume);
+  if (entry.done) lines.push('[LIVRAT]');
+  if (nume && !(entry.done && nume === 'LIVRAT')) lines.push(nume);
   if (cmd) {
     if (cmd.ibee_id || cmd.numar) lines.push(`#${cmd.ibee_id || cmd.numar}`);
     if (cmd.client) lines.push(String(cmd.client));

@@ -359,7 +359,7 @@ export default function CalendarCellEditor({
           <div>
             <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Culoare</label>
             <div role="radiogroup" aria-label="Culoare" className="flex flex-wrap gap-1.5">
-              {[{ id: '', nume: 'Fără culoare', culoare: '' }, ...legenda.filter(c => c.id !== 'done')].map(c => { const n = c.culoare ? nuante(c.culoare) : FARA_CULOARE, ales = (color || '') === c.id;
+              {[{ id: '', nume: 'Fără culoare', culoare: '' }, ...legenda].map(c => { const n = c.culoare ? nuante(c.culoare) : FARA_CULOARE, ales = (color || '') === c.id;
                 return <button key={c.id || 'none'} type="button" role="radio" aria-checked={ales} disabled={isReadOnly || saving} onClick={() => setColor(c.id)} style={{ background: n.fundal, borderColor: ales ? '#4f46e5' : n.margine, color: n.text }} className={`inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium disabled:opacity-60 ${ales ? 'ring-2 ring-indigo-200' : ''}`}>{c.nume}</button>; })}
             </div>
           </div>

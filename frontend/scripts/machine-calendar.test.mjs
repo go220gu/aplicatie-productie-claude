@@ -464,7 +464,7 @@ test("main-calendar queries and pin operations isolate free machine tasks", () =
 test("main-card background preserves the manually selected color for every operator state", () => {
   const dnd = { useDraggable: () => ({ attributes: {}, listeners: {}, setNodeRef: () => {}, isDragging: false, transform: null }), useDroppable: () => ({ setNodeRef: () => {}, isOver: false }) };
   const common = { react: { ...React, default: React }, "react-dom": { createPortal: (children) => children }, "react/jsx-runtime": jsxRuntime, "@dnd-kit/core": dnd, "lucide-react": {}, "@/lib/calendarWeek": week, "@/lib/machineCalendar": helpers, "@/lib/machineStandaloneTasks": standalone, "@/lib/serverPaths": serverPaths, "@/components/OpenExplorerButton": { default: () => null }, "@/components/ServerFolderBrowser": { default: () => null }, "@/components/MachineOrderSearch": { default: () => null }, "@/components/MachineHoverDrawer": { default: () => null }, "@/components/MachineBarChip": { default: () => null }, "@/hooks/useCalendarToday": {}, "@/hooks/useMachineDrawerLayout": {} };
-  let editing = false;
+  let editing = false, probleme = [];
   common['@/context/AppFeaturesProvider'] = {useAppFeature:()=>editing};
   common['lucide-react'] = { SlidersHorizontal:()=>null };
   common['@/components/CalendarProgressButton'] = { default: ({target}) => target ? 'quick-editor' : null };
@@ -476,15 +476,17 @@ test("main-card background preserves the manually selected color for every opera
   common['next/navigation'] = {useRouter:()=>({push:()=>{}})};
   common['@/components/MachineProgressDial'] = load('components/MachineProgressDial.tsx', common);
   const bar = load("components/CalendarMachineBar.tsx", common);
-  const { default: Slot } = load("components/CalendarSlotCell.tsx", { ...common, "@/context/MachineAlertsProvider": { useMachineAlerts: () => ({ problemOrderIds: [] }) }, "@/lib/calendarWindows": calendarWindows, "@/components/CalendarMachineBar": bar, "@dnd-kit/utilities": { CSS: { Translate: { toString: () => undefined } } } });
-  common['lucide-react'].Check = function Check() { return null; };
-  for (const [done, background] of [[true,common['@/lib/calendarLegenda'].nuante('#10b981').fundal],[false,common['@/lib/calendarLegenda'].nuante('#f59e0b').fundal]]) {
+  common['lucide-react'].Check = function Check() { return null; }; common['lucide-react'].Palette = function Palette() { return null; };
+  common['@/components/calendar/AlegeCuloare'] = load('components/calendar/AlegeCuloare.tsx', common);
+  const { default: Slot } = load("components/CalendarSlotCell.tsx", { ...common, "@/context/MachineAlertsProvider": { useMachineAlerts: () => ({ problemOrderIds: probleme }) }, "@/lib/calendarWindows": calendarWindows, "@/components/CalendarMachineBar": bar, "@dnd-kit/utilities": { CSS: { Translate: { toString: () => undefined } } } });
+  for (const [done, problema] of [[true, false], [false, false], [false, true]]) {
+    probleme = problema ? ['order'] : [];
     const card = renderToStaticMarkup(React.createElement(Slot, {
-      dayKey: freeInput.start, dayLabel:'Luni', slot:0, onToggleDone:()=>{},
-      entry:{id:'card',comanda:'order',slot:0,day:freeInput.start,done,orderInProduction:!done,color:'blue'},
+      dayKey: freeInput.start, dayLabel:'Luni', slot:0, onToggleDone:()=>{}, onCuloare:()=>{},
+      entry:{id:'card',comanda:'order',slot:0,day:freeInput.start,done,color:'blue'},
       onOpen:()=>{}, onMouseMove:()=>{}, onMouseLeave:()=>{},
     }));
-    assert.ok(card.split('>')[0].includes(background));
+    assert.ok(card.split('>')[0].includes(common['@/lib/calendarLegenda'].nuante('#3b82f6').fundal)); assert.equal(card.includes('Problemă semnalată'), problema); assert.ok(card.includes('Schimbă culoarea'));
     assert.ok(card.includes('aria-pressed="'+done+'"'));
   }
   for (editing of [true,false]) {

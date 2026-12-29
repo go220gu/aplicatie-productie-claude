@@ -28,11 +28,11 @@ test('listele de aprovizionare apar numai la cine are treabă cu ele', () => {
   for (const id of ['cereripret', 'aprovizionare', 'materiale', 'stoc', 'postcalcul']) assert.equal(op[id], undefined, id);
   assert.equal(s(['admin']).livrari.length, 0); assert.equal(s(['admin'], { inainte: { livrari: 3 } }).livrari.length, 1);
 });
-test('legenda calendarului: culorile automate rămân, valorile greșite se ignoră', () => {
+test('legenda calendarului: culoarea este numai cea aleasă, valorile greșite se ignoră', () => {
   assert.deepEqual(l.legendaCalendar(null), l.LEGENDA_IMPLICITA);
   const x = l.legendaCalendar([{ id: 'c1', nume: ' Montaj ', culoare: '#0D9488' }, { id: 'c1', nume: 'Dublu', culoare: '#000000' }, { id: 'c2', nume: '', culoare: '#000000' }, { id: 'c3', nume: 'X', culoare: 'red' }]);
-  assert.deepEqual(x.map(c => c.id), ['c1', 'done', 'amber']); assert.equal(x[0].nume, 'Montaj');
-  assert.equal(l.culoareIntrare(x, { color: 'c1', done: true }).nume, 'Livrat'); assert.equal(l.culoareIntrare(x, { color: 'c1', orderInProduction: true }).nume, 'În lucru'); assert.equal(l.culoareIntrare(x, { color: 'c1' }).nume, 'Montaj');
+  assert.deepEqual(x.map(c => c.id), ['c1']); assert.equal(x[0].nume, 'Montaj');
+  assert.equal(l.culoareIntrare(x, { color: 'c1', done: true }).nume, 'Montaj'); assert.equal(l.culoareIntrare(x, { color: 'c1' }).nume, 'Montaj'); assert.equal(l.culoareIntrare(x, { color: '', done: true }).fundal, '#ffffff');
   assert.equal(l.culoareCartonas(x, 'pink').nume, undefined); assert.notEqual(l.culoareCartonas(x, 'pink').fundal, '#ffffff'); assert.equal(l.culoareCartonas(x, 'nu-exista').fundal, '#ffffff');
   const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const c of [...l.PALETA, '#ffff00', '#000000', '#ffffff', ...l.LEGENDA_IMPLICITA.map(c => c.culoare)]) { const n = l.nuante(c); assert.ok((lum(n.fundal) + 0.05) / (lum(n.text) + 0.05) >= 4.5, c); }

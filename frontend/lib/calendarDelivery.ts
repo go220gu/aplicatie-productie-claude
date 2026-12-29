@@ -26,12 +26,11 @@ export async function syncCalendarChecks(pb: PocketBase, id: string, status: str
 }
 
 // Use the order as the source of truth across days, copies and windows.
-// Never persist the colour overlay over the planner's original colour.
+// The card colour is never touched: it belongs to the planner.
 export function calendarDeliveryRows(rows: CalendarEntry[], definitions: DeliveryStatus[]) {
   return rows.map(row => {
     const order = row.expand?.comanda;
     if (!order?.status || !linkedOrder(row.comanda) || order.id !== row.comanda) return row;
-    const done = isOrderDelivered(order.status, definitions);
-    return { ...row, done, orderInProduction: !done && isProductionStatus(order.status, definitions) };
+    return { ...row, done: isOrderDelivered(order.status, definitions) };
   });
 }

@@ -837,6 +837,13 @@ export default function CalendarPage() {
     }
   };
 
+  const schimbaCuloarea = async (entry: CalendarEntry, color: string) => {
+    if (isReadOnly || dndBusy) return;
+    try { await pb.collection("calendar_entries").update(entry.id, { color }); }
+    catch { alert("Culoarea nu a putut fi schimbată. Încearcă din nou."); }
+    await loadEntries();
+  };
+
   const handleSyncDelivery = async (entry: CalendarEntry) => {
     if (isReadOnly || dndBusy) return;
     const orderId = entry.comanda || entry.expand?.comanda?.id;
@@ -1518,6 +1525,7 @@ export default function CalendarPage() {
                                       }
                                       onTogglePin={entry ? () => togglePin(entry) : undefined}
                                       onToggleDone={entry ? () => toggleDone(entry) : undefined}
+                                      onCuloare={entry ? culoare => void schimbaCuloarea(entry, culoare) : undefined}
                                       onForceRefresh={
                                         entry && !isReadOnly && forceRefreshingId !== entry.id
                                           ? () => forceRefreshSlot(entry)
@@ -1767,6 +1775,7 @@ export default function CalendarPage() {
                                         onOpen={() => openCell(day.key, `${day.label} ${day.short}`, slot)}
                                         onTogglePin={entry ? () => togglePin(entry) : undefined}
                                         onToggleDone={entry ? () => toggleDone(entry) : undefined}
+                                        onCuloare={entry ? culoare => void schimbaCuloarea(entry, culoare) : undefined}
                                         onForceRefresh={
                                           entry && !isReadOnly && forceRefreshingId !== entry.id
                                             ? () => forceRefreshSlot(entry)

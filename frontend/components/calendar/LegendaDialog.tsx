@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { AUTOMATE, LEGENDA_IMPLICITA, MAX_CULORI, nuante, PALETA, type CuloareLegenda } from '@/lib/calendarLegenda';
+import { LEGENDA_IMPLICITA, MAX_CULORI, nuante, PALETA, type CuloareLegenda } from '@/lib/calendarLegenda';
 import { Avertizare, Buton, Dialog, Intrare } from '@/components/ui/Baza';
 
 /** Firma își stabilește culorile și ce înseamnă fiecare. Schimbarea se vede la toți colegii, în legendă, pe cartonașe și în PDF. */
@@ -15,13 +15,12 @@ export default function LegendaDialog({ legenda, onSalveaza, onInchide }: { lege
     if (new Set(curate.map(c => c.nume.toLocaleLowerCase('ro'))).size < curate.length) return setEroare('Două culori au același nume.');
     setOcupat(true); try { await onSalveaza(curate); onInchide(); } catch { setEroare('Culorile nu au putut fi salvate.'); setOcupat(false); }
   };
-  return <Dialog titlu="Culorile cartonașelor" descriere="Alege culorile și scrie ce înseamnă fiecare. Se schimbă pentru toată firma." onInchide={onInchide} actiuni={<><button type="button" onClick={() => { setL([...LEGENDA_IMPLICITA]); setEroare(''); }} className="mr-auto px-1 text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline">Culorile inițiale</button><Buton onClick={onInchide}>Renunță</Buton><Buton fel="principal" ocupat={ocupat} onClick={salveaza}>Salvează</Buton></>}>
+  return <Dialog titlu="Culorile cartonașelor" descriere="Culorile din care alegi pe cartonașe și ce înseamnă fiecare. Se schimbă pentru toată firma." onInchide={onInchide} actiuni={<><button type="button" onClick={() => { setL([...LEGENDA_IMPLICITA]); setEroare(''); }} className="mr-auto px-1 text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline">Culorile inițiale</button><Buton onClick={onInchide}>Renunță</Buton><Buton fel="principal" ocupat={ocupat} onClick={salveaza}>Salvează</Buton></>}>
     <ul className="space-y-2">{l.map((c, i) => { const n = nuante(c.culoare); return <li key={c.id}>
       <div className="flex items-center gap-2"><button type="button" aria-label={`Schimbă culoarea: ${c.nume || 'culoare nouă'}`} aria-expanded={paleta === c.id} title="Schimbă culoarea" onClick={() => setPaleta(paleta === c.id ? null : c.id)} style={{ background: n.fundal, borderColor: c.culoare }} className="h-10 w-10 shrink-0 rounded-lg border-2"/>
         <Intrare id={`legenda-${c.id}`} aria-label="Ce înseamnă culoarea" maxLength={40} value={c.nume} placeholder="Ce înseamnă" onChange={e => schimba(c.id, { nume: e.target.value })} className="flex-1"/>
         <span className="flex shrink-0">{([[ArrowUp, -1, 'Mută mai sus', i === 0], [ArrowDown, 1, 'Mută mai jos', i === l.length - 1]] as const).map(([Icon, d, t, oprit]) => <button key={t} type="button" aria-label={`${t}: ${c.nume}`} title={t} disabled={oprit} onClick={() => muta(i, d)} className="grid h-9 w-7 place-items-center text-slate-500 hover:text-slate-900 disabled:opacity-30"><Icon size={16}/></button>)}
-          <button type="button" aria-label={`Șterge: ${c.nume}`} title={AUTOMATE[c.id] ? 'Nu se poate șterge' : 'Șterge'} disabled={!!AUTOMATE[c.id]} onClick={() => setL(l.filter(x => x.id !== c.id))} className="grid h-9 w-8 place-items-center text-slate-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16}/></button></span></div>
-      {AUTOMATE[c.id] && <p className="mt-1 pl-12 text-xs text-slate-500">{AUTOMATE[c.id]}</p>}
+          <button type="button" aria-label={`Șterge: ${c.nume}`} title="Șterge" disabled={l.length < 2} onClick={() => setL(l.filter(x => x.id !== c.id))} className="grid h-9 w-8 place-items-center text-slate-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16}/></button></span></div>
       {paleta === c.id && <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">{PALETA.map(p => <button key={p} type="button" aria-label={`Culoarea ${p}`} aria-pressed={c.culoare === p} onClick={() => { schimba(c.id, { culoare: p }); setPaleta(null); }} style={{ background: p }} className={`h-7 w-7 !rounded-full ${c.culoare === p ? 'ring-2 ring-slate-900 ring-offset-2' : ''}`}/>)}<label className="flex items-center gap-1.5 text-xs text-slate-600">Altă culoare<input type="color" value={c.culoare} onChange={e => schimba(c.id, { culoare: e.target.value })} className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"/></label></div>}
     </li>; })}</ul>
     <Buton mic icon={Plus} disabled={l.length >= MAX_CULORI} onClick={adauga}>Adaugă o culoare</Buton>
