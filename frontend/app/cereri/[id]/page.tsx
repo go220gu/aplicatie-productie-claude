@@ -13,6 +13,7 @@ import FormularCerere, { type DateCerere } from '@/components/comercial/Formular
 import ModulEstimare from '@/app/comenzi/[id]/estimari/ModulEstimare';
 import Imagini from '@/components/comercial/Imagini';
 import { imaginiCerere } from '@/components/comercial/DetaliiCerere';
+import ProduseReferinta from '@/components/estimare/ProduseReferinta';
 import Istoric from '@/components/comercial/Istoric';
 import IstoricCurs from '@/components/comercial/IstoricCurs';
 import { Avertizare, Buton, ButonLink, Camp, Card, dataRo, Date2, Dialog, Eticheta, Intrare, oraRo, Pagina, SeIncarca, Text } from '@/components/ui/Baza';
@@ -52,6 +53,7 @@ export default function PaginaCerere() {
       <div className="min-w-0 space-y-5">
         <Card titlu="Ce cere clientul"><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{c.detalii}</p>{!!c.tipologii?.length && <div className="mt-4 flex flex-wrap gap-1.5">{c.tipologii.map(t => <Eticheta key={t}>{t}</Eticheta>)}</div>}
           {(deschisa || !!c.fisiere?.length) && <div className="mt-4"><p className="mb-1.5 text-xs font-semibold text-slate-700">Imagini și fișiere</p><Imagini lista={imaginiCerere(c)} ocupat={ocupat === 'fisiere'} onAdauga={deschisa ? async f => { setOcupat('fisiere'); setEroare(''); try { await trimiteFisiere(`cereri/${id}/fisiere`, f); await reincarca(); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(''); } } : undefined} onSterge={agent && deschisa ? k => { if (confirm('Ștergi fișierul din cerere?')) void fa('fisiere', `cereri/${id}/fisier-sterge`, { fisier: k }); } : undefined}/></div>}</Card>
+        {date.fisa && <ProduseReferinta comanda={date.fisa} blocat={!deschisa || !lucreaza}/>}
         {date.randuri.map(r => { const alMeu = roluri.includes('admin') || roluri.includes(r.departament), responsabil = alMeu && (r.preluat_de === eu || roluri.some(x => ['admin', 'productie'].includes(x))), intrebari = date.mesaje.filter(m => m.departament === r.departament);
           return <Card key={r.id} titlu={DEPARTAMENTE[r.departament]} descriere={r.preluat_de ? `${om(r.preluat_de)} · preluată ${oraRo(r.preluat_la)}` : 'Așteaptă să fie preluată'} actiuni={<Eticheta ton={TON_DEP[r.stare]} punct>{STARI_DEPARTAMENT[r.stare]}</Eticheta>}>
             {intrebari.length > 0 && <ul className="mb-4 space-y-2">{intrebari.map(m => <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.tip === 'raspuns' ? 'ml-6 bg-indigo-50' : m.rezolvat ? 'bg-slate-50' : 'border border-orange-200 bg-orange-50'}`}><p className="whitespace-pre-wrap break-words">{m.text}</p><p className="mt-1 text-xs text-slate-500">{om(m.autor)} · {oraRo(m.created)}</p></li>)}</ul>}

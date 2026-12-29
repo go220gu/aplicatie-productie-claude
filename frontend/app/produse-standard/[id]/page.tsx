@@ -28,5 +28,5 @@ export default function PaginaProdus() {
   } : null, [], `${id}:${dinProdus}:${dinEstimare}`);
   if (!loading && drept === 'none') return <Pagina titlu="Produse standardizate"><Avertizare>Nu ai acces la catalog. Administratorul îl poate deschide pentru rolul tău din Administrare → Drepturi.</Avertizare></Pagina>;
   if (!incarcat || !date) return <Pagina titlu="Produs" inapoi={INAPOI}>{eroare ? <Avertizare ton="red">{eroare}</Avertizare> : <SeIncarca/>}</Pagina>;
-  return <FisaProdus key={id} pornire={date} editabil={drept === 'edit'} dinEstimare={!!dinEstimare} inapoi={INAPOI} onCreat={nou => router.replace(`/produse-standard/${nou}`)}/>;
+  return <FisaProdus key={id} pornire={date} editabil={drept === 'edit'} dinEstimare={!!dinEstimare} salvat={id !== 'nou' && parametri.has('salvat')} inapoi={INAPOI} onCreat={nou => router.replace(`/produse-standard/${nou}?salvat=1`)}/>;
 }

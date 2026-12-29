@@ -1,4 +1,4 @@
-# Craftelis 1.11 – ghid de instalare
+# Craftelis 1.12 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.11.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.12.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -25,7 +25,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.11.0-linux-x64.tar.gz
+tar xzf Craftelis-1.12.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -83,6 +83,15 @@ Catalogul ține soluțiile pe care le vinzi des, gata calculate: descriere, poze
 - Consumurile sunt pentru o cantitate anume, de exemplu 10 bucăți. La altă cantitate se înmulțesc; rândurile bifate „O dată pe lot”, cum e pregătirea, rămân la fel.
 - La o cerere nouă apasă **Adaugă din catalog**. Produsele intră direct în Estimare și materiale, iar oferta preia prețul, cantitatea și descrierea. Modificările făcute în cerere nu schimbă produsul din catalog.
 - În Estimare și materiale, **Din catalog** adaugă produse la o lucrare existentă, iar **Salvează ca produs** face un produs nou din articolul deschis.
+
+### Produsele clienților
+
+În **Produse standardizate → Produsele clienților** ții produsele primite de la clienți, măsurate și pozate, ca referință pentru lucrările următoare.
+
+- Fiecare produs are brand, lățime, înălțime, adâncime, greutate și orice altă cotă ai nevoie. Pozele vin din fișiere, prin tragere sau din clipboard.
+- **Spațiu pe poliță** calculează locul liber dintre polițe, lățimea, adâncimea și greutatea pentru câte bucăți vrei. Jocul de 20 mm sus și de 5 mm între produse este doar un punct de pornire; schimbă-l după produs.
+- La o cerere, din **Produse de referință**, alegi produsele pentru care construiești. Cotele lor apar lângă calcule în Estimare și materiale și rămân la comandă. Nu intră în preț.
+- Drepturile sunt cele de la Produse standardizate.
 
 ## Notificări
 

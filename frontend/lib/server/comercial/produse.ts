@@ -1,6 +1,7 @@
 import type PocketBase from 'pocketbase';
 import { estimareDinProdus, LIMITA_PRODUSE } from '@/lib/produseCatalog';
 import { moduleActive } from '@/lib/module';
+import { LIMITA_REFERINTE, PRODUSE_CLIENTI } from '@/lib/produseClient';
 import { newProduct, productErrors, type ProductData } from '@/lib/standardProducts';
 import { are, cat, cere, eroare, idNou, jurnal, lista, peRand, setari, text, trimite, type Actor, type Batch, type Rand } from './nucleu';
 
@@ -29,6 +30,13 @@ export class Produse {
       if (productErrors(produs).length) throw eroare(`„${nume}” are date incomplete. Deschide-l în catalog și salvează-l din nou.`, 422);
       return { produs, cantitate: cat(x.cantitate, `Cantitatea la „${nume}”`, { min: 0.0001, max: 1e7 }), imagine: await this.coperta(r) };
     }));
+  }
+  /** Produsele clientului luate ca referință: numai cotele și pozele lor, fără consumuri. */
+  async referinte(v: unknown): Promise<string[]> {
+    const id = [...new Set(lista(v).map(x => cere(x, 'Produsul clientului')))]; if (!id.length) return []; await this.acces();
+    if (id.length > LIMITA_REFERINTE) throw eroare(`O lucrare are cel mult ${LIMITA_REFERINTE} de produse de referință.`);
+    for (const x of id) await this.db.collection(PRODUSE_CLIENTI).getOne(x, { fields: 'id', requestKey: null }).catch(() => { throw eroare('Un produs de referință nu mai există în bibliotecă.', 404); });
+    return id;
   }
   /** Prima poză devine referința vizuală a articolului. Fără ea, produsul se adaugă oricum. */
   private async coperta(r: Rand) {

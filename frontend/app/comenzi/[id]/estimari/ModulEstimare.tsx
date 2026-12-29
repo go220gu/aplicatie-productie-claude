@@ -7,6 +7,7 @@ import { loadProcessCurrency } from '@/lib/processPricing';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePermissions } from '@/hooks/usePermissions';
+import ProduseReferinta from '@/components/estimare/ProduseReferinta';
 import AlegeProduse, { type ProdusPus } from '@/components/estimare/AlegeProduse';
 import pb from '@/lib/pocketbase';
 import Sidebar from "@/components/Sidebar";
@@ -38,7 +39,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
     const [cursGlobal, setCursGlobal] = useState(4.97);
     const [clientInfo, setClientInfo] = useState<EstimateClient | null>(null);
     const [comandaDetalii, setComandaDetalii] = useState<{ client: string, titlu: string, ibee_id: string, numar?: string, cerere?: string, estimare?: boolean }>({ client: '', titlu: '', ibee_id: '' });
-    const [detalii, setDetalii] = useState(true), cursAtins = useRef(false);
+    const [panou, setDetalii] = useState<boolean | null>(null), cursAtins = useRef(false);
 
     const [articole, setArticole] = useState<ArticolData[]>([]);
     const [activeArticolId, setActiveArticolId] = useState<string | null>(null);
@@ -290,6 +291,8 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
 
     if(loading) return <PageSkeleton />;
 
+    // Lângă calcule: ce a cerut clientul și produsele lui de referință. La comenzile fără cerere pornește închis, ca tabelul să aibă tot locul.
+    const lateral = !!comandaDetalii.cerere || can('produse_standard') !== 'none', titluLateral = comandaDetalii.cerere ? 'Cererea clientului' : 'Produse de referință', detalii = panou ?? !!comandaDetalii.cerere;
     return (
         <div className={`flex bg-slate-50 text-slate-800 overflow-hidden ${incorporat ? 'h-[calc(100dvh-7rem)] min-h-[34rem] rounded-xl border border-slate-200' : 'h-screen'}`}>
             {!incorporat && <Sidebar />}
@@ -302,7 +305,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                         <Link href={comandaDetalii.estimare ? `/cereri/${comandaDetalii.cerere}` : `/comenzi/${comandaId}`} className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">{comandaDetalii.estimare ? 'Cererea' : 'Fișa comenzii'}</Link>
                     </div></>}
                     <div className="flex items-center justify-between gap-3">                    <EstimateWorkspaceTabs active={viewMode} onChange={changeWorkspaceView} busy={loadingZona} />
-                    {comandaDetalii.cerere && <button type="button" aria-expanded={detalii} onClick={() => setDetalii(!detalii)} className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">{detalii ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}<span className="hidden sm:inline">Cererea clientului</span></button>}</div>
+                    {lateral && <button type="button" aria-expanded={detalii} onClick={() => setDetalii(!detalii)} className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">{detalii ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}<span className="hidden sm:inline">{titluLateral}</span></button>}</div>
                 </header>
                 {viewMode === 'item' && <section aria-label="Articolele estimării" className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 md:px-6">
                     <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
@@ -344,7 +347,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                             {viewMode === 'item' && !activeArticolId && <div className="h-full flex items-center justify-center text-slate-400 font-bold">Alege un articol sau adaugă unul nou.</div>}
                         </div>
                     </div>
-                    {comandaDetalii.cerere && detalii && <aside aria-label="Cererea clientului" className="max-h-56 w-full shrink-0 overflow-y-auto border-t border-slate-200 bg-white p-4 md:max-h-none md:w-72 md:border-l md:border-t-0"><DetaliiCerere id={comandaDetalii.cerere} legatura={!incorporat || !comandaDetalii.estimare}/></aside>}
+                    {lateral && detalii && <aside aria-label={titluLateral} className="flex max-h-56 w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-slate-200 bg-white p-4 md:max-h-none md:w-72 md:border-l md:border-t-0">{comandaDetalii.cerere && <DetaliiCerere id={comandaDetalii.cerere} legatura={!incorporat || !comandaDetalii.estimare}/>}{can('produse_standard') !== 'none' && <ProduseReferinta comanda={comandaId} panou/>}</aside>}
                 </div>
             </div>
             {catalog && <AlegeProduse onInchide={() => setCatalog(false)} onAdauga={adaugaDinCatalog}/>}

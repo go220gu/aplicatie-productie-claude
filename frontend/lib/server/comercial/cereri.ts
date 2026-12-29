@@ -36,13 +36,13 @@ export class Cereri {
   }
   async creeaza(i: Intrare) {
     if (!are(this.actor, ...COMERCIAL)) throw eroare('Cererile se deschid de vânzări sau de directorul de producție.', 403);
-    const { campuri, departamente } = await this.validare(i), id = idNou(), produse = await new Produse(this.db, this.actor).citeste(i.produse);
+    const { campuri, departamente } = await this.validare(i), id = idNou(), catalog = new Produse(this.db, this.actor), produse = await catalog.citeste(i.produse), referinte = await catalog.referinte(i.referinte);
     await cuNumar(this.db, 'cereri', this.actor, i.serie_cheie, async numar => {
       const b = this.db.createBatch();
       if (!campuri.client_ref && i.client_nou === true) { const c = idNou(); b.collection('clienti').create({ id: c, nume: campuri.client }); campuri.client_ref = c; }
       b.collection('cereri').create({ id, numar, ...campuri, stare: departamente.length ? 'lansata' : 'preluata', agent: this.actor.id, emisa_la: new Date().toISOString(), revizie: 1 });
       for (const departament of departamente) b.collection('cereri_departamente').create({ cerere: id, departament, stare: 'nou', revizie: 1 });
-      await this.fisa(b, { id, ...campuri, agent: this.actor.id } as unknown as Rand, true, produse);
+      await this.fisa(b, { id, ...campuri, agent: this.actor.id } as unknown as Rand, true, produse, referinte);
       jurnal(b, this.actor, 'cerere', id, 'creata', `Cerere ${numar} · ${campuri.client} · ${campuri.titlu}`);
       if (departamente.length) anunta(b, this.actor, 'cerere_noua', await persoaneCuRol(this.db, ...departamente), `${campuri.client} · ${campuri.titlu}`, link(id), { cerere: id });
       await trimite(b);
@@ -56,11 +56,11 @@ export class Cereri {
   }
   /** Fișa de lucru a cererii: aici se fac estimarea și materialele. La acceptare, același rând devine comanda, cu tot ce s-a calculat pe el. */
   private async fisaCererii(cerere: string) { return (await this.db.collection('comenzi').getList<Rand>(1, 1, { filter: this.db.filter('cerere_ref={:cerere}', { cerere }), requestKey: null })).items[0] || null; }
-  private async fisa(b: ReturnType<PocketBase['createBatch']>, c: Rand, noua = false, produse: ProdusAles[] = []) {
+  private async fisa(b: ReturnType<PocketBase['createBatch']>, c: Rand, noua = false, produse: ProdusAles[] = [], referinte: string[] = []) {
     const comun = { titlu: c.titlu, client: c.client, client_ref: c.client_ref || null, descriere: c.detalii }, f = noua ? null : await this.fisaCererii(c.id);
     if (f) { if (['cerere', 'anulata'].includes(String(f.status)) && !c.comanda) b.collection('comenzi').update(f.id, { ...comun, status: INCHISE.includes(String(c.stare)) ? 'anulata' : 'cerere' }); return; }
     const id = idNou(), articol = idNou(), agent = await this.agentul(b, c.agent), s = await setari(this.db);
-    b.collection('comenzi').create({ id, ...comun, status: 'cerere', prioritate: 'normala', este_ferma: false, cerere_ref: c.id, agent_vanzari_ref: agent, tip_deadline: 'tbd', curs_la_data_comenzii: s.curs || 0, tags_utilaje: [], tags_persoane: [], planificare_resurse: {}, elemente_oferta: [], status_flux: {} });
+    b.collection('comenzi').create({ id, ...comun, status: 'cerere', prioritate: 'normala', este_ferma: false, cerere_ref: c.id, agent_vanzari_ref: agent, tip_deadline: 'tbd', curs_la_data_comenzii: s.curs || 0, tags_utilaje: [], tags_persoane: [], planificare_resurse: {}, elemente_oferta: [], status_flux: {}, produse_client: referinte });
     if (produse.length) { pune(b, id, produse, s.curs); return; }
     b.collection('estimari_articole').create({ id: articol, comanda_id: id, nume: c.titlu, tiraj: 1 });
     b.collection('estimari').create({ comanda_id: id, articol_id: articol, nume_varianta: 'Standard', selectata: true, json_materiale: [], descriere_tehnica: '', setari_financiare: { curs: s.curs || 0, marja: 30, tiraj: 1 } });
