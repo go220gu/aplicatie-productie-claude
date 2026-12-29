@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Bell, CheckCircle2, KeyRound, Mail, Pencil, Plus, RefreshCw, RotateCcw, Search, Smartphone, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '@/context/AuthProvider';
 import { useNotificationCenter } from '@/components/NotificationCenterProvider';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import EditorRegula from '@/components/notificari/EditorRegula';
 import { OreLiniste, SETURI } from '@/components/notificari/SetNotificari';
 import { mesajEroare } from '@/lib/apel';
@@ -12,7 +13,7 @@ import { LINISTE_IMPLICITA, newCenterRule, type CenterRule, type CenterSettings 
 import { aplicaSetul, setulAles, zonaRegulii, ZONE_NOTIFICARI, type ZonaNotificari } from '@/lib/notificationDefaults';
 import { conecteazaDispozitivul, numeDispozitiv } from '@/lib/notificationDevice';
 import { descrieRegula, type NumeReguli } from '@/lib/notificationText';
-import { Avertizare, Buton, Card, Comutator, Eticheta, Gol, Intrare, oraRo, Optiuni, Pagina, SeIncarca } from '@/components/ui/Baza';
+import { Avertizare, Buton, Card, Comutator, Eticheta, Gol, Intrare, oraRo, Optiuni, SeIncarca } from '@/components/ui/Baza';
 
 type Trimitere = { id: string; userId: string; state: string; created: string; due?: string; channel?: string; title?: string; error?: string; displayed?: string; opened?: string };
 type Panou = NumeReguli & { revision: number; settings: CenterSettings; log: Trimitere[]; devices: { id: string; userId: string; active: boolean; label?: string; updated: string }[]; mail: boolean; pushConfigured: boolean; lastCron: string | null };
@@ -34,12 +35,12 @@ export default function NotificationCenterAdmin() {
   }, [incarca, pune]);
   const regula = (id: string, x: Partial<CenterRule>) => void schimba(s => ({ ...s, rules: s.rules.map(r => r.id === id ? { ...r, ...x } : r) }));
   const zone = useMemo(() => { if (!p) return []; const t = cauta.trim().toLocaleLowerCase('ro'), l = p.settings.rules.filter(r => !t || `${r.name} ${descrieRegula(r, p)}`.toLocaleLowerCase('ro').includes(t)); return (Object.keys(ZONE_NOTIFICARI) as ZonaNotificari[]).map(z => ({ z, reguli: l.filter(r => zonaRegulii(r) === z) })).filter(x => x.reguli.length); }, [p, cauta]);
-  const cap = { titlu: 'Notificări', subtitlu: 'Ce anunță aplicația, cui și cum. Schimbările se salvează pe loc.', inapoi: { href: '/admin', nume: 'Administrare' } };
-  if (isLoading) return <Pagina {...cap}><SeIncarca/></Pagina>;
-  if (!p) return <Pagina {...cap}>{eroare ? <Gol icon={KeyRound} titlu={eroare} actiune={<Buton icon={RefreshCw} onClick={() => void incarca()}>Încearcă din nou</Buton>}/> : <SeIncarca/>}</Pagina>;
+  const cap = { titlu: 'Notificări', subtitlu: 'Ce anunță aplicația, cui și cum. Schimbările se salvează pe loc.' };
+  if (isLoading) return <PaginaAdmin {...cap}><SeIncarca/></PaginaAdmin>;
+  if (!p) return <PaginaAdmin {...cap}>{eroare ? <Gol icon={KeyRound} titlu={eroare} actiune={<Buton icon={RefreshCw} onClick={() => void incarca()}>Încearcă din nou</Buton>}/> : <SeIncarca/>}</PaginaAdmin>;
   const s = p.settings, set = setulAles(s), active = p.devices.filter(d => d.active), nume = (id: string) => p.users.find(u => u.id === id)?.name || '—', sigur = typeof window === 'undefined' || window.isSecureContext, tacut = !!p.lastCron && Date.now() - Date.parse(p.lastCron) > 6e5;
   const conecteaza = async () => { setOcupat(true); setInfo(''); setEroare(''); try { await conecteazaDispozitivul(centru); setInfo('Dispozitivul acesta primește de acum notificări, și cu aplicația închisă.'); await incarca(); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); } };
-  return <Pagina {...cap} actiuni={<><span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Comutator eticheta="Notificările firmei" pornit={s.enabled} onSchimba={enabled => void schimba(v => ({ ...v, enabled }))}/>{s.enabled ? 'Pornite' : 'Oprite'}</span><Buton fel="principal" icon={Plus} onClick={() => setDeschisa({ regula: { ...newCenterRule(), enabled: true, name: '' }, noua: true })}>Regulă nouă</Buton></>}>
+  return <PaginaAdmin {...cap} actiuni={<><span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Comutator eticheta="Notificările firmei" pornit={s.enabled} onSchimba={enabled => void schimba(v => ({ ...v, enabled }))}/>{s.enabled ? 'Pornite' : 'Oprite'}</span><Buton fel="principal" icon={Plus} onClick={() => setDeschisa({ regula: { ...newCenterRule(), enabled: true, name: '' }, noua: true })}>Regulă nouă</Buton></>}>
     <Avertizare ton="red" onInchide={() => setEroare('')}>{eroare}</Avertizare><Avertizare ton="green" onInchide={() => setInfo('')}>{info}</Avertizare>
     {!s.enabled && <Avertizare>Toate notificările sunt oprite, inclusiv cele despre cereri, BT-uri și termene. Problemele și alertele departamentelor apar în continuare în aplicație.</Avertizare>}
     {tacut && <Avertizare>Serverul nu a mai verificat rezumatele și mesajele amânate din {oraRo(p.lastCron!)}. Repornește Craftelis de pe server.</Avertizare>}
@@ -65,5 +66,5 @@ export default function NotificationCenterAdmin() {
       onSterge={() => { if (confirm(`Ștergi regula „${deschisa.regula.name}”?`)) { void schimba(v => ({ ...v, rules: v.rules.filter(x => x.id !== deschisa.regula.id) })); setDeschisa(null); } }}
       onDuplica={() => setDeschisa({ regula: { ...structuredClone(deschisa.regula), id: newCenterRule().id, name: `${deschisa.regula.name} (copie)` }, noua: true })}
       onProba={async () => { const r = await centerRequest('test', { ruleId: deschisa.regula.id, testId: newCenterRule().id }) as { warning?: string }; await centru.refresh(); return r.warning || 'Proba este în clopoțel.'; }}/>}
-  </Pagina>;
+  </PaginaAdmin>;
 }

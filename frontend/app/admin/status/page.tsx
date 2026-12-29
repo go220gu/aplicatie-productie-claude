@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Edit2, LockKeyhole, Plus, RefreshCw, Save, Shuffle, Trash2, X } from 'lucide-react';
 import pb from '@/lib/pocketbase';
-import Sidebar from '@/components/Sidebar';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import SaveFeedback from '@/components/ui/SaveFeedback';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSetariFirma } from '@/hooks/useSetariFirma';
@@ -106,9 +106,7 @@ export default function AdminStatusPage() {
   const current = lists[activeTab].find(item => item.id === currentId);
   const protectedRecord = current && isProtectedDefinition(activeTab, current);
 
-  return <div className="flex min-h-screen bg-slate-50"><Sidebar /><main className="w-full min-w-0 p-4 pb-24 md:ml-64 md:p-8">
-    <div className="mx-auto max-w-6xl space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-800">{copy.title}</h1><p className="mt-1 text-sm text-slate-500">{copy.subtitle}</p></div><button type="button" aria-label={copy.refresh} title={copy.refresh} disabled={busy || loading || access === 'none'} onClick={() => setReload(value => value + 1)} className="rounded-lg border bg-white p-2 text-slate-500 disabled:opacity-40"><RefreshCw size={17} /></button></header>
+  return <PaginaAdmin titlu={copy.title} subtitlu={copy.subtitle} actiuni={<button type="button" aria-label={copy.refresh} title={copy.refresh} disabled={busy || loading || access === 'none'} onClick={() => setReload(value => value + 1)} className="rounded-lg border bg-white p-2 text-slate-500 disabled:opacity-40"><RefreshCw size={17} /></button>}><div className="space-y-4">
       {permissionsLoading ? <p role="status" className="p-4 text-sm text-slate-500">{copy.loading}</p> : access === 'none' ? <p role="alert" className="rounded-lg border bg-white p-4 text-sm text-slate-600">{copy.denied}</p> : <>
         {access === 'view' && <p className="text-xs text-slate-500">{copy.readonly}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3"><div role="tablist" aria-label={copy.title} className="flex gap-1 rounded-lg bg-slate-100 p-1">{(['status', 'prioritate'] as const).map(kind => <button key={kind} type="button" role="tab" aria-selected={activeTab === kind} disabled={busy} onClick={() => changeTab(kind)} className={`rounded-md px-3 py-2 text-sm font-semibold transition ${activeTab === kind ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{copy[kind]} <span className="ml-1 text-xs opacity-60">{lists[kind].length}</span></button>)}</div>{access === 'edit' && <button type="button" disabled={busy || loading || !!loadError} onClick={() => openEditor()} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"><Plus size={16} />{activeTab === 'status' ? copy.addStatus : copy.addPriority}</button>}</div>
@@ -135,6 +133,5 @@ export default function AdminStatusPage() {
           </form> : <p className="rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-400">{copy.select}</p>}
         </div>
       </>}
-    </div>
-  </main></div>;
+    </div></PaginaAdmin>;
 }

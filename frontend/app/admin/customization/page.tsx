@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import TypographySettings from '@/components/TypographySettings';
 import { useEffect, useRef, useState } from 'react';
-import Sidebar from '@/components/Sidebar';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import { useSetariFirma } from '@/hooks/useSetariFirma';
 import pb from '@/lib/pocketbase';
 import { useAuth } from '@/context/AuthProvider';
@@ -76,11 +76,9 @@ export default function CustomizationPage() {
     const order = draft.order.filter((item) => item !== id); order.splice(order.indexOf(before), 0, id);
     change({ ...draft, order });
   };
-  return <div className="min-h-screen bg-slate-50"><Sidebar /><main className="mx-auto max-w-6xl space-y-6 px-4 pb-12 pt-20 sm:px-8">
-    <h1 className="text-2xl font-bold">Personalizare</h1>
+  return <PaginaAdmin titlu="Aspect și meniu" subtitlu="Fonturi, culori, meniu și scurtături. Se salvează pentru fiecare cont în parte."><div className="space-y-6">
     {setariCitite && !aspect && !meniu && <p role="status" className="rounded-lg border bg-white p-4 text-sm text-slate-600">Administratorul nu a deschis personalizarea pentru rolul tău.</p>}
     {user && aspect && <div id="aspect" className="scroll-mt-20"><TypographySettings/></div>}
-    {isAdmin && <Link href="/admin/features" className="inline-block text-sm text-indigo-700 underline">Funcții și automatizări pentru toată firma →</Link>}
     {meniu && <div id="meniu" className="scroll-mt-20 space-y-6">
     <p className="text-sm text-slate-600">Scurtăturile, dimensiunea butoanelor, ordinea și vizibilitatea meniului se salvează separat pentru fiecare utilizator și se aplică pe toate dispozitivele lui.</p>
     {isAdmin && <label className="block max-w-lg text-sm font-semibold">Utilizator<select disabled={saving} value={targetId} onChange={(event) => setSelected(event.target.value)} className="mt-1 w-full rounded border bg-white p-2">
@@ -136,5 +134,5 @@ export default function CustomizationPage() {
     </fieldset>
     {saved && <p role="status" className="font-semibold text-green-700">Personalizarea a fost salvată pentru utilizatorul selectat.</p>}
     </div>}
-  </main></div>;
+  </div></PaginaAdmin>;
 }

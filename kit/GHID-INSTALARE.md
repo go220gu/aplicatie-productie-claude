@@ -1,4 +1,4 @@
-# Craftelis 1.9 – ghid de instalare
+# Craftelis 1.10 – ghid de instalare
 
 Craftelis se instalează pe **un singur calculator** din firmă, care devine server. Colegii folosesc aplicația din browser, prin rețeaua locală, de pe calculatoare, tablete sau telefoane. Internetul nu este necesar nici la instalare, nici la lucru.
 
@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.9.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.10.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -25,7 +25,7 @@ Aplicația pornește singură odată cu calculatorul, chiar dacă nu se autentif
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.9.0-linux-x64.tar.gz
+tar xzf Craftelis-1.10.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -75,6 +75,18 @@ Se află în **Administrare, Securitate și autentificare**.
 - **E-mail pentru conturi**: conectezi un cont de e-mail al firmei, urmând pașii afișați. Colegii își verifică apoi adresa cu un cod, din **Contul meu**, și își pot schimba singuri parola uitată.
 - **Verificarea în doi pași**: fiecare coleg o pornește din **Contul meu**, cu o aplicație gratuită de coduri de pe telefon. Merge și fără internet. Dacă telefonul s-a pierdut, folosește un cod de rezervă sau administratorul o oprește.
 - **Verificarea obligatorie**: administratorul poate cere tuturor e-mail verificat, doi pași sau oricare dintre ele. Contul lui trebuie să respecte regula înainte să o pornească. Colegii care nu o îndeplinesc văd numai pagina **Contul meu** până termină verificarea.
+
+## Notificări
+
+Regulile sunt gata făcute. La prima pornire alegi cât să anunțe aplicația, iar din **Administrare, Notificări** pornești, oprești sau schimbi fiecare regulă și adaugi altele.
+
+| Unde ajunge | De ce are nevoie |
+|---|---|
+| În aplicație, la clopoțel | Nimic în plus. Merge și fără internet |
+| Pe telefon sau calculator, cu aplicația închisă | Internet și adresa `https` (vezi Acces din afara firmei) |
+| Pe e-mail | Contul de e-mail al firmei, conectat, și adresa colegului verificată |
+
+Fiecare coleg pornește notificările pe telefonul lui o singură dată: deschide aplicația la adresa `https`, apasă clopoțelul și **Activează**. Pe iPhone și iPad, întâi Partajare, **Adaugă pe ecranul principal**, apoi deschide aplicația de acolo. Dacă muți aplicația pe alt server, fiecare le pornește din nou, la fel.
 
 ## Acces din afara firmei
 

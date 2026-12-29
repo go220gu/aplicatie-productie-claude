@@ -68,7 +68,7 @@ test('linked operators resolve to accounts, never tag ids', async () => {
 });
 
 test('permissions save only after a successful role lookup', async () => {
-  const source = ts.createSourceFile('page.tsx', read('app/admin/users/page.tsx'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile('page.tsx', read('app/admin/drepturi/page.tsx'), ts.ScriptTarget.Latest, true);
   let handler;
   function visit(node) {
     if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'savePermissions') handler = node.initializer.getText(source);
@@ -90,10 +90,10 @@ test('permissions save only after a successful role lookup', async () => {
     vm.runInNewContext(compile('exports.save = ' + handler), {
       exports, selectedRoleForConfig: 'operator', permissions: { operator: { calendar: 'view' } },
       pb: { collection: () => collection, filter: (_, params) => params.role },
-      alert: message => messages.push(message), t: key => key,
+      setEroare: message => { if (message) messages.push(message); }, setInfo: () => {}, setInitiale: () => {}, setOcupat: () => {}, mesajEroare: e => e.message,
     });
     await exports.save();
     assert.deepEqual(writes, state === 'offline' ? [] : [state === 'existing' ? 'existing-id' : 'operator']);
-    if (state === 'offline') assert.match(messages[0], /error_save_permissions/);
+    if (state === 'offline') assert.match(messages[0], /offline/);
   }
 });

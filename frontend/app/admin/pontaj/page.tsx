@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Sidebar from "@/components/Sidebar";
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Buton, Gol, SeIncarca } from '@/components/ui/Baza';
 import pb from "@/lib/pocketbase";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/context/AuthProvider";
@@ -155,7 +156,7 @@ export default function AdminPontajPage() {
         if (!dep) return;
         if (!rulesMap[dep]) rulesMap[dep] = [];
         rulesMap[dep].push({
-          label: r.label || "Overtime",
+          label: r.label || "Ore suplimentare",
           applies_to: r.applies_to === "weekend" ? "weekend" : "weekday",
           multiplier: Number(r.multiplier ?? 1),
           threshold: Number(r.threshold_minutes_after_schedule ?? 0),
@@ -306,10 +307,10 @@ export default function AdminPontajPage() {
         if (applicable.length > 0) {
           const rule = applicable[0];
           overtimeText = `${formatMinutesHuman(overtimeCandidate)} (${rule.label} x${rule.multiplier})`;
-          overtimeByType[rule.label || "Overtime"] = overtimeCandidate;
+          overtimeByType[rule.label || "Ore suplimentare"] = overtimeCandidate;
         } else {
           overtimeText = formatMinutesHuman(overtimeCandidate);
-          overtimeByType["Overtime"] = overtimeCandidate;
+          overtimeByType["Ore suplimentare"] = overtimeCandidate;
         }
       }
 
@@ -433,7 +434,7 @@ export default function AdminPontajPage() {
         "Intrare (ora | locatie | device)",
         "Iesire (ora | locatie | device)",
         t("pontaj_col_exception"),
-        "Overtime",
+        "Ore suplimentare",
       ]],
       body,
       styles: { fontSize: 8 },
@@ -442,7 +443,7 @@ export default function AdminPontajPage() {
 
     const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || (filterParts.length > 0 ? 35 : 30);
     doc.setFontSize(10);
-    doc.text("Total overtime pe interval:", 14, finalY + 8);
+    doc.text("Total ore suplimentare pe interval:", 14, finalY + 8);
     if (overtimeTotals.length === 0) {
       doc.setFontSize(9);
       doc.text("—", 14, finalY + 14);
@@ -457,50 +458,18 @@ export default function AdminPontajPage() {
   };
 
   if (permLoading) {
-    return (
-      <div className="flex min-h-screen bg-slate-50">
-        <Sidebar />
-        <main className="w-full md:ml-64 p-8 text-slate-500">{t("checking_permissions")}</main>
-      </div>
-    );
+    return <PaginaAdmin titlu={t("pontaj_admin_title")}><SeIncarca text={t("checking_permissions")}/></PaginaAdmin>;
   }
 
   if (!canView) {
-    return (
-      <div className="flex min-h-screen bg-slate-50">
-        <Sidebar />
-        <main className="w-full md:ml-64 p-8 text-slate-600">{t("pontaj_admin_no_access")}</main>
-      </div>
-    );
+    return <PaginaAdmin titlu={t("pontaj_admin_title")}><Gol titlu={t("pontaj_admin_no_access")}/></PaginaAdmin>;
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar />
-      <main className="w-full md:ml-64 p-6 md:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <h1 className="text-2xl font-bold text-slate-800">{t("pontaj_admin_title")}</h1>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => load()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <RefreshCw size={16} /> {t("pontaj_admin_refresh")}
-            </button>
-            <button
-              type="button"
-              onClick={exportPdf}
-              disabled={loading || !rows.length}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-40"
-            >
-              <FileDown size={16} /> {t("pontaj_admin_export_pdf")}
-            </button>
-          </div>
-        </div>
+    <PaginaAdmin lat titlu={t("pontaj_admin_title")} subtitlu="Ore lucrate, intrări, ieșiri și ore suplimentare." actiuni={<><Buton icon={RefreshCw} onClick={() => load()}>{t("pontaj_admin_refresh")}</Buton><Buton fel="principal" icon={FileDown} disabled={loading || !rows.length} onClick={exportPdf}>{t("pontaj_admin_export_pdf")}</Buton></>}>
 
         <div className="flex flex-wrap gap-4 mb-6 bg-white p-4 rounded-xl border border-slate-200">
-          <label className="flex flex-col text-xs font-bold text-slate-400 uppercase">
+          <label className="flex flex-col text-xs font-semibold text-slate-700">
             {t("pontaj_admin_from")}
             <input
               type="date"
@@ -509,7 +478,7 @@ export default function AdminPontajPage() {
               className="mt-1 border rounded-lg px-3 py-2 text-sm font-normal text-slate-800"
             />
           </label>
-          <label className="flex flex-col text-xs font-bold text-slate-400 uppercase">
+          <label className="flex flex-col text-xs font-semibold text-slate-700">
             {t("pontaj_admin_to")}
             <input
               type="date"
@@ -518,7 +487,7 @@ export default function AdminPontajPage() {
               className="mt-1 border rounded-lg px-3 py-2 text-sm font-normal text-slate-800"
             />
           </label>
-          <label className="flex flex-col text-xs font-bold text-slate-400 uppercase min-w-[220px]">
+          <label className="flex flex-col text-xs font-semibold text-slate-700 min-w-[220px]">
             Echipă / departament
             <select
               value={selectedDepartmentId}
@@ -535,7 +504,7 @@ export default function AdminPontajPage() {
                 ))}
             </select>
           </label>
-          <label className="flex flex-col text-xs font-bold text-slate-400 uppercase min-w-[260px]">
+          <label className="flex flex-col text-xs font-semibold text-slate-700 min-w-[260px]">
             Utilizator
             <select
               value={selectedUserId}
@@ -555,7 +524,7 @@ export default function AdminPontajPage() {
         <div className="mb-6 flex flex-wrap gap-3">
           {overtimeTotals.length === 0 ? (
             <div className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-500">
-              Total overtime: —
+              Total ore suplimentare: —
             </div>
           ) : (
             overtimeTotals.map((ot) => (
@@ -618,7 +587,7 @@ export default function AdminPontajPage() {
                       <th className="px-3 py-2">Ieșire</th>
                       <th className="px-3 py-2">{t("pontaj_col_exception")}</th>
                       <th className="px-3 py-2">Lucrat</th>
-                      <th className="px-3 py-2">Overtime</th>
+                      <th className="px-3 py-2">Ore suplimentare</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -703,7 +672,6 @@ export default function AdminPontajPage() {
             </section>
           ))}
         </div>
-      </main>
-    </div>
+    </PaginaAdmin>
   );
 }

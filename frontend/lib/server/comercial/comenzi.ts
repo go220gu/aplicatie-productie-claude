@@ -223,7 +223,7 @@ export class Comenzi {
     try {
       const achizitii = costAchizitii(lista(json(c.necesar_aprovizionare)) as RandAchizitie[], consumuri, mutate, (json(c.aprovizionare_extra) as { moneda_preturi?: string } | null)?.moneda_preturi === 'RON' ? 'RON' : 'EUR', s.moneda, curs);
       return { ...postcalcul(consumuri, costuri, c.valoare_totala ? { suma: Number(c.valoare_totala), moneda: String(c.moneda_valoare_totala || 'RON') } : null, s.moneda, curs, achizitii, estimat), moneda: s.moneda, curs };
-    } catch (e) { throw eroare(`${(e as Error).message} Completează cursul în Setări generale.`, 422); }
+    } catch (e) { throw eroare(`${(e as Error).message} Completează cursul în Administrare, Firma și modulele.`, 422); }
   }
   /** Operațiile din estimare devin costuri ale comenzii, care se corectează apoi cu valorile reale. */
   async costuriDinEstimare(comanda: unknown) {

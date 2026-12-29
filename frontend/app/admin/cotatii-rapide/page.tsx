@@ -1,28 +1,23 @@
 "use client";
-
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { CheckCircle2, CircleAlert, Sparkles, RefreshCw } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
+import { CheckCircle2, CircleAlert, RefreshCw } from 'lucide-react';
 import pb from '@/lib/pocketbase';
+import { useAuth } from '@/context/AuthProvider';
+import { mesajEroare } from '@/lib/apel';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Avertizare, Buton, ButonLink, Card, SeIncarca } from '@/components/ui/Baza';
 
-export default function QuickQuoteAdministration() {
-  const [open, setOpen] = useState(true), [status, setStatus] = useState<{ configured: boolean; enabled: boolean; keyConfigured: boolean; model: string; isAdmin: boolean } | null>(null), [error, setError] = useState('');
-  const refresh = async () => {
-    setError('');
-    try {
-      const response = await fetch('/api/quick-quotes?configuration=1', { headers: { Authorization: `Bearer ${pb.authStore.token}` } });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error); if (!result.isAdmin) throw new Error('Acces rezervat administratorilor.'); setStatus(result);
-    } catch (error) { setError(error instanceof Error ? error.message : 'Configurarea nu a putut fi verificată.'); }
-  };
-  useEffect(() => { void refresh(); }, []);
-  return <div className="flex min-h-dvh bg-slate-50"><Sidebar onToggle={setOpen} /><main className={`min-w-0 flex-1 p-4 sm:p-8 ${open ? 'lg:ml-64' : ''}`}><div className="max-w-3xl space-y-5"><header><div className="flex items-center gap-2"><Sparkles className="text-indigo-600" size={23} /><h1 className="text-xl font-bold">Cotații rapide · configurare AI</h1></div><p className="mt-2 text-sm text-slate-500">Conexiunea firmei, credite și accesul departamentului de vânzări.</p></header>
-    {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
-    {status?.isAdmin && <><section className="rounded-xl border bg-white p-5"><div className="flex items-center gap-2 font-semibold">{status.configured ? <CheckCircle2 size={18} className="text-emerald-600" /> : <CircleAlert size={18} className="text-amber-600" />}{status.configured ? 'AI-ul este activat pe server' : 'AI-ul este dezactivat sau cheia API lipsește'}</div><p className="mt-2 text-xs text-slate-500">Model: {status.model}. Cheie configurată: {status.keyConfigured ? 'da' : 'nu'}. Activare explicită: {status.enabled ? 'da' : 'nu'}. Această verificare nu consumă credite și nu confirmă soldul sau validitatea cheii.</p><button type="button" onClick={() => void refresh()} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-indigo-700"><RefreshCw size={13} />Reverifică</button></section>
-      <section className="space-y-3 rounded-xl border bg-white p-5 text-sm leading-relaxed"><h2 className="font-bold">Activare</h2><ol className="list-decimal space-y-3 pl-5"><li>În setările ChatGPT Business ale firmei, la Billing, verifică și activează beneficiul de credite API. Două locuri Standard eligibile pot oferi în total 40 USD pe lună, conform condițiilor OpenAI.</li><li>În proiectul firmei din <a href="https://platform.openai.com" target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline">OpenAI API Platform</a>, creează o cheie API. Nu o trimite prin chat și nu o introduce în câmpurile aplicației.</li><li>După confirmarea creditelor sau autorizarea bugetului, în Vercel → proiect → Settings → Environment Variables, adaugă <code>OPENAI_API_KEY</code> și <code>OPENAI_QUOTES_ENABLED=true</code>, apoi publică o nouă versiune. Pentru testare locală, adaugă aceleași variabile în <code>frontend/.env.local</code> și repornește aplicația. Cheia trebuie păstrată exclusiv pe server, fără prefixul <code>NEXT_PUBLIC_</code>.</li><li>În <Link href="/admin/users" className="font-semibold text-indigo-700 underline">Utilizatori → Permisiuni</Link>, acordă rolului de vânzări „Încadrări și cotații rapide → Editare”. Citirea nomenclatoarelor trebuie permisă și în PocketBase. Pentru crearea materialelor noi este necesar și „Magazie → Editare”.</li><li>Pentru salvarea ofertelor este folosită colecția existentă <code>oferte_standard</code>. Acordă accesul corespunzător pentru utilizatorii de vânzări și „Produse standardizate → Vizualizare” pentru pagina de istoric.</li></ol></section>
-      <section className="space-y-2 rounded-xl border border-indigo-100 bg-indigo-50 p-5 text-sm leading-relaxed text-indigo-950"><h2 className="font-bold">Consum și control</h2><p>Reper: 20.000 de tokeni de intrare + 4.000 de ieșire ≈ 0,08 USD / analiză. La 180 de analize / lună: ≈ 14,40 USD. Este o estimare, nu un plafon; fișierele, istoricul și răspunsurile pot modifica consumul.</p><p>Limite în aplicație: maximum 4 fișiere, 2 MB în total și 6.000 de tokeni de ieșire per cerere. Folosim cereri fără stocarea răspunsului în istoricul Responses API (<code>store: false</code>); se aplică politicile de retenție OpenAI.</p><p>Urmărește consumul în API Platform. Această versiune nu impune un buget lunar global; evită activarea reîncărcării automate dacă dorești să folosești doar creditele incluse.</p></section>
-      <section className="rounded-xl border bg-white p-5 text-sm leading-relaxed"><h2 className="font-bold">Date și estimări</h2><p className="mt-2 text-slate-600">Emailul, atașamentele, draftul și nomenclatoarele necesare sunt trimise către OpenAI numai la apăsarea „Analizează”. Materialele și tarifele sunt recitite din PocketBase la fiecare analiză. Prețurile nu sunt inventate de AI. Materialele noi sunt create numai după verificarea nomenclatorului și confirmarea utilizatorului; nu se scade stoc.</p><p className="mt-2 text-slate-600">Draftul și ultimele mesaje sunt salvate local în browser, separat pentru fiecare cont. Fișierele atașate nu sunt păstrate în draft. Oferta PDF finală se păstrează în istoricul ofertelor.</p></section>
-      <div className="flex flex-wrap gap-4 text-xs text-indigo-700"><a href="https://developers.openai.com/api/docs/guides/chatgpt-api-credits" target="_blank" rel="noreferrer" className="underline">Credite API · documentație oficială</a><a href="https://developers.openai.com/api/docs/models/gpt-6.1-sol" target="_blank" rel="noreferrer" className="underline">Model și tarife</a><Link href="/cotatii-rapide" className="font-bold">Deschide modulul →</Link></div>
-    </>}
-  </div></main></div>;
+type Stare = { configured: boolean; enabled: boolean; keyConfigured: boolean; model: string };
+const citeste = async () => { const r = await fetch('/api/quick-quotes?configuration=1', { headers: { Authorization: `Bearer ${pb.authStore.token}` } }), d = await r.json(); if (!r.ok) throw Error(d.error); return d as Stare; };
+export default function CotatiiAI() {
+  const { isAdmin } = useAuth(), [s, setS] = useState<Stare | null>(null), [eroare, setEroare] = useState('');
+  const incarca = () => citeste().then(x => { setS(x); setEroare(''); }).catch(e => setEroare(mesajEroare(e)));
+  useEffect(() => { if (isAdmin) void incarca(); }, [isAdmin]);
+  return <PaginaAdmin numaiAdmin titlu="Cotații AI" subtitlu="Asistentul care propune materiale, operații și prețuri pornind de la cererea clientului." actiuni={<><Buton icon={RefreshCw} onClick={() => void incarca()}>Verifică din nou</Buton><ButonLink fel="principal" href="/cotatii-rapide">Deschide cotațiile</ButonLink></>}>
+    <Avertizare ton="red">{eroare}</Avertizare>
+    {!s ? !eroare && <SeIncarca/> : <div className="grid items-start gap-5 lg:grid-cols-2">
+      <Card titlu="Stare"><p className="flex items-center gap-2 text-sm font-semibold text-slate-900">{s.configured ? <CheckCircle2 size={18} className="text-emerald-600"/> : <CircleAlert size={18} className="text-amber-600"/>}{s.configured ? 'Pornit' : s.keyConfigured ? 'Oprit, deși cheia este pusă' : 'Oprit, lipsește cheia de acces'}</p><p className="mt-2 text-sm text-slate-600">{s.configured ? `Folosește modelul ${s.model}, prin contul OpenAI al firmei.` : 'Restul aplicației merge normal fără el. Pentru pornire este nevoie de un cont OpenAI API al firmei, cu credit, iar cheia o pune pe server cel care administrează instalarea.'}</p></Card>
+      <Card titlu="Cost"><p className="text-sm text-slate-600">Se plătește direct la OpenAI, după consum. O analiză obișnuită costă aproximativ 0,08 USD; fișierele mari și discuțiile lungi costă mai mult. Consumul se vede în contul OpenAI, unde poți pune și o limită lunară.</p></Card>
+      <Card titlu="Ce se trimite în afara firmei" className="lg:col-span-2"><ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600"><li>Textul cererii, fișierele atașate și catalogul de materiale și tarife, numai când apeși „Analizează”.</li><li>Prețurile vin din Magazie și din Configurare servicii. Un material nou se adaugă numai după confirmarea ta, iar stocul nu se modifică.</li><li>Cel mult 4 fișiere și 2 MB la o analiză. Fără internet, asistentul nu funcționează.</li></ul></Card></div>}
+  </PaginaAdmin>;
 }

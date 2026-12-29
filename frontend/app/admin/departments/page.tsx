@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar";
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Buton, Gol, SeIncarca } from '@/components/ui/Baza';
 import pb from "@/lib/pocketbase";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/context/AuthProvider";
@@ -117,7 +118,7 @@ export default function AdminDepartmentsPage() {
 
       const mapped: OvertimeRule[] = otRules.map((r) => ({
         id: r.id,
-        label: r.label || "Overtime",
+        label: r.label || "Ore suplimentare",
         applies_to: r.applies_to === "weekend" ? "weekend" : "weekday",
         multiplier: Number(r.multiplier ?? 1),
         threshold_minutes_after_schedule: Number(r.threshold_minutes_after_schedule ?? 0),
@@ -165,13 +166,13 @@ export default function AdminDepartmentsPage() {
       setSchedule(WD.map((w) => ({ weekday: w.v, time_start: "09:00", time_end: "17:00" })));
       setOvertimeRules([
         {
-          label: "Overtime săptămână",
+          label: "Ore suplimentare în săptămână",
           applies_to: "weekday",
           multiplier: 1.5,
           threshold_minutes_after_schedule: 0,
         },
         {
-          label: "Overtime weekend",
+          label: "Ore suplimentare în weekend",
           applies_to: "weekend",
           multiplier: 2,
           threshold_minutes_after_schedule: 0,
@@ -235,7 +236,7 @@ export default function AdminDepartmentsPage() {
       for (const r of overtimeRules) {
         const payload = {
           department: selectedId,
-          label: r.label || "Overtime",
+          label: r.label || "Ore suplimentare",
           applies_to: r.applies_to,
           multiplier: Number.isFinite(r.multiplier) ? r.multiplier : 1,
           threshold_minutes_after_schedule: Number.isFinite(r.threshold_minutes_after_schedule)
@@ -295,38 +296,15 @@ export default function AdminDepartmentsPage() {
   };
 
   if (permLoading) {
-    return (
-      <div className="flex min-h-screen bg-slate-50">
-        <Sidebar />
-        <main className="w-full md:ml-64 p-8 text-slate-500">{t("checking_permissions")}</main>
-      </div>
-    );
+    return <PaginaAdmin titlu={t("dept_page_title")}><SeIncarca text={t("checking_permissions")}/></PaginaAdmin>;
   }
 
   if (!canEdit) {
-    return (
-      <div className="flex min-h-screen bg-slate-50">
-        <Sidebar />
-        <main className="w-full md:ml-64 p-8 text-slate-600">{t("dept_no_access")}</main>
-      </div>
-    );
+    return <PaginaAdmin titlu={t("dept_page_title")}><Gol titlu={t("dept_no_access")}/></PaginaAdmin>;
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar />
-      <main className="w-full md:ml-64 p-6 md:p-8 max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <h1 className="text-2xl font-bold text-slate-800">{t("dept_page_title")}</h1>
-          <button
-            type="button"
-            onClick={createDepartment}
-            disabled={saving || detailState === "loading"}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
-          >
-            <Plus size={18} /> {t("dept_new")}
-          </button>
-        </div>
+    <PaginaAdmin titlu={t("dept_page_title")} subtitlu="Membrii echipelor, programul de lucru și orele suplimentare." actiuni={<Buton fel="principal" icon={Plus} disabled={saving || detailState === "loading"} onClick={createDepartment}>{t("dept_new")}</Buton>}>
 
         {loading ? (
           <p className="text-slate-500">{t("loading")}</p>
@@ -360,7 +338,7 @@ export default function AdminDepartmentsPage() {
                 <>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <label className="block">
-                      <span className="text-xs font-bold text-slate-400 uppercase">{t("dept_name")}</span>
+                      <span className="text-xs font-semibold text-slate-700">{t("dept_name")}</span>
                       <input
                         className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
                         value={name}
@@ -368,7 +346,7 @@ export default function AdminDepartmentsPage() {
                       />
                     </label>
                     <label className="block">
-                      <span className="text-xs font-bold text-slate-400 uppercase">{t("dept_code")}</span>
+                      <span className="text-xs font-semibold text-slate-700">{t("dept_code")}</span>
                       <input
                         className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
                         value={code}
@@ -435,7 +413,7 @@ export default function AdminDepartmentsPage() {
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold text-slate-700 mb-2">Tipologii overtime</h3>
+                    <h3 className="text-sm font-bold text-slate-700 mb-2">Ore suplimentare</h3>
                     <div className="space-y-2">
                       {overtimeRules.map((r, idx) => (
                         <div key={r.id || `new-${idx}`} className="grid md:grid-cols-[1fr_120px_120px_140px_40px] gap-2 items-center">
@@ -447,7 +425,7 @@ export default function AdminDepartmentsPage() {
                               next[idx] = { ...r, label: e.target.value };
                               setOvertimeRules(next);
                             }}
-                            placeholder="Ex: Overtime weekend"
+                            placeholder="Ex: Weekend"
                           />
                           <select
                             className="border rounded px-2 py-1 text-sm"
@@ -487,7 +465,7 @@ export default function AdminDepartmentsPage() {
                               setOvertimeRules(next);
                             }}
                             placeholder="Prag minute"
-                            title="Prag minim minute overtime"
+                            title="De la câte minute peste program"
                           />
                           <button
                             type="button"
@@ -509,7 +487,7 @@ export default function AdminDepartmentsPage() {
                           setOvertimeRules((prev) => [
                             ...prev,
                             {
-                              label: "Overtime",
+                              label: "Ore suplimentare",
                               applies_to: "weekday",
                               multiplier: 1.5,
                               threshold_minutes_after_schedule: 0,
@@ -517,35 +495,20 @@ export default function AdminDepartmentsPage() {
                           ])
                         }
                       >
-                        + Adaugă tip overtime
+                        + Adaugă o regulă
                       </button>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={saveDepartment}
-                      disabled={saving}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 disabled:opacity-50"
-                    >
-                      <Save size={18} /> {t("dept_save")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={deleteDepartment}
-                      disabled={saving}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-semibold text-sm hover:bg-red-100"
-                    >
-                      <Trash2 size={18} /> {t("dept_delete")}
-                    </button>
+                    <Buton fel="principal" icon={Save} disabled={saving} onClick={saveDepartment}>{t("dept_save")}</Buton>
+                    <Buton fel="pericol" icon={Trash2} disabled={saving} onClick={deleteDepartment}>{t("dept_delete")}</Buton>
                   </div>
                 </>
               )}
             </div>
           </div>
         )}
-      </main>
-    </div>
+    </PaginaAdmin>
   );
 }

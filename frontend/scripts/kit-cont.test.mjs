@@ -34,6 +34,11 @@ test('adresa se verifică cu codul primit, este unică și rămâne privată', a
   assert.match((await post(ana, 'email', { adresa: 'alta@example.invalid', parola: 'gresita' })).m, /Parola/); assert.equal((await post(ana, 'email', { adresa: 'alta@example.invalid', parola: PAROLA })).s, 200);
   for (let i = 0; i < 5; i++) await post(ana, 'email-cod', { cod: gresit }); assert.match((await post(ana, 'email-cod', { cod: codul() })).m, /expirat/, 'după cinci greșeli codul nu mai este bun');
 });
+test('notificarea pe e-mail ajunge numai la adresa verificată, cu textul scris ca text', async () => {
+  const cere = (u, x) => k.db.send('/api/craftelis/notificari/email', { method: 'POST', body: { user: u, titlu: 'Comandă\r\nBcc: alt@example.invalid', text: '<b>Panou</b> & litere', ...x } }), n = mesaje.length;
+  assert.deepEqual(await cere(ana.authStore.record.id), {}); assert.equal(mesaje.length, n + 1); const m = mesaje.at(-1); assert.match(m, /To:.*ana\.reala@example\.invalid/i); assert.doesNotMatch(m, /^Bcc:/mi); assert.match(m, /&lt;b&gt;Panou/); assert.doesNotMatch(m.slice(m.search(/text\/html/i)), /<b>Panou/i);
+  assert.match((await cere(boss.authStore.record.id)).motiv, /verificată/); assert.equal(mesaje.length, n + 1);
+});
 test('parola uitată se schimbă cu codul, fără să arate ce conturi există', async () => {
   const c = k.client(), n = mesaje.length; assert.equal((await post(c, 'parola', { identitate: 'nimeni' })).s, 200); assert.equal((await post(c, 'parola', { identitate: 'boss' })).s, 200); assert.equal(mesaje.length, n, 'fără adresă verificată nu pleacă nimic');
   assert.equal((await post(c, 'parola', { identitate: 'ANA.POP' })).s, 200); assert.equal(mesaje.length, n + 1); const cod = codul(), date = { identitate: 'ana.pop', cod, parola: 'Parola-noua-9' };

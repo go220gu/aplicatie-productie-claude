@@ -6,7 +6,8 @@ import QRCode from 'qrcode';
 import pb from '@/lib/pocketbase';
 import { apel, mesajEroare } from '@/lib/apel';
 import { useAuth } from '@/context/AuthProvider';
-import { Avertizare, Buton, Camp, Card, dataRo, Date2, Dialog, Eticheta, Gol, Intrare, oraRo, Pagina, SeIncarca } from '@/components/ui/Baza';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Avertizare, Buton, Camp, Card, dataRo, Date2, Dialog, Eticheta, Gol, Intrare, oraRo, SeIncarca } from '@/components/ui/Baza';
 
 type Copie = { nume: string; marime: number; creata: string; motiv: string; versiune: string };
 type Stare = { versiune: string; calculator: string; sistem: string; pornitLa: string; adrese: { adresa: string; sigura: string | null }[]; licenta: { tip: string; firma?: string; numar?: string; valabilaPana?: string | null; utilizatori?: number | null; zileRamase: number | null; problema?: string }; idInstalare: string; copii: Copie[]; setariCopii: { ora: string; pastreaza: number; pastreazaLunar: number; dosarSuplimentar: string }; ultimaCopieAutomata: string | null; eroareCopie: string; spatiuLiber: number | null; dosarDate: string; ocupat: string; actualizare: { versiune: string; la: string; reusita: boolean } | null };
@@ -27,11 +28,11 @@ export default function InstalareSiCopii() {
     if (v !== x.versiune) throw new Error('Versiunea nouă nu a pornit corect. Aplicația a revenit singură la versiunea anterioară, cu datele neatinse.');
     window.location.reload();
   });
-  if (isLoading) return <Pagina titlu="Instalare și copii"><SeIncarca/></Pagina>;
-  if (!isAdmin) return <Pagina titlu="Instalare și copii"><Gol icon={KeyRound} titlu="Pagină rezervată administratorului"/></Pagina>;
-  if (lipsa) return <Pagina titlu="Instalare și copii"><Avertizare>Aplicația nu rulează din kitul Craftelis, deci copiile și actualizările se administrează din afara ei.</Avertizare></Pagina>;
+  if (isLoading) return <PaginaAdmin titlu="Instalare și copii"><SeIncarca/></PaginaAdmin>;
+  if (!isAdmin) return <PaginaAdmin titlu="Instalare și copii"><Gol icon={KeyRound} titlu="Pagină rezervată administratorului"/></PaginaAdmin>;
+  if (lipsa) return <PaginaAdmin titlu="Instalare și copii"><Avertizare>Aplicația nu rulează din kitul Craftelis, deci copiile și actualizările se administrează din afara ei.</Avertizare></PaginaAdmin>;
   const l = s?.licenta, ultima = s?.copii[0], veche = !ultima || Date.now() - Date.parse(ultima.creata) > 2 * 864e5;
-  return <Pagina titlu="Instalare și copii" subtitlu="Copii de siguranță, adrese, actualizări și licență." inapoi={{ href: '/admin', nume: 'Administrare' }} actiuni={<Buton icon={RefreshCw} onClick={() => void incarca()}>Reîncarcă</Buton>}>
+  return <PaginaAdmin titlu="Instalare și copii" subtitlu="Copii de siguranță, adrese, actualizări și licență." actiuni={<Buton icon={RefreshCw} onClick={() => void incarca()}>Reîncarcă</Buton>}>
     <Avertizare ton="red" onInchide={() => setEroare('')}>{!dialog && eroare}</Avertizare><Avertizare ton="green" onInchide={() => setInfo('')}>{info}</Avertizare>
     {!s || !setari || !l ? !eroare && <SeIncarca/> : <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]"><div className="min-w-0 space-y-5">
       {(s.eroareCopie || veche) && <Avertizare ton={s.eroareCopie ? 'red' : 'amber'}><span className="flex items-start gap-2"><TriangleAlert size={17} className="mt-0.5 shrink-0"/>{s.eroareCopie || (ultima ? 'Nu există o copie de siguranță din ultimele două zile.' : 'Încă nu există o copie de siguranță. Prima se face automat la noapte sau acum, din butonul de mai jos.')}</span></Avertizare>}
@@ -47,5 +48,5 @@ export default function InstalareSiCopii() {
       <a href="#jurnal" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-700" onClick={e => { e.preventDefault(); void fa('jurnal', async () => { const r = await fetch('/__kit/jurnal', { headers: { Authorization: `Bearer ${pb.authStore.token}` } }), a = document.createElement('a'), u = URL.createObjectURL(await r.blob()); a.href = u; a.download = 'craftelis.log'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }); }}><FileDown size={14}/>Jurnalul tehnic, pentru suport</a>
     </div></div>}
     {dialog && <Dialog titlu={dialog.tip === 'actualizeaza' ? 'Actualizează aplicația' : 'Restaurează datele'} descriere={dialog.tip === 'actualizeaza' ? `Fișier: ${dialog.fisier!.name}. Înainte se face automat o copie; dacă versiunea nouă nu pornește, se revine singur la cea veche.` : `Toate datele introduse după ${dialog.nume ? 'această copie' : 'copia din fișier'} vor dispărea din aplicație. Starea de acum se salvează întâi într-o copie separată.`} onInchide={() => { if (!ocupat) setDialog(null); }} actiuni={<><Buton disabled={!!ocupat} onClick={() => setDialog(null)}>Renunță</Buton><Buton fel={dialog.tip === 'actualizeaza' ? 'principal' : 'pericol'} disabled={!parola} ocupat={ocupat === 'critic'} onClick={() => void critic()}>{ocupat ? 'Se lucrează, nu închide pagina' : dialog.tip === 'actualizeaza' ? 'Actualizează' : 'Restaurează'}</Buton></>}><Avertizare ton="red">{eroare}</Avertizare><Camp nume="Confirmă cu parola ta" obligatoriu><Intrare autoFocus type="password" autoComplete="current-password" value={parola} onChange={e => setParola(e.target.value)}/></Camp></Dialog>}
-  </Pagina>;
+  </PaginaAdmin>;
 }

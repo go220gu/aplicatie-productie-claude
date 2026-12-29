@@ -17,7 +17,8 @@ import { LINISTE_IMPLICITA, type CenterSettings } from '@/lib/notificationCenter
 import { aplicaSetul, setulAles, type SetNotificari } from '@/lib/notificationDefaults';
 import { centerRequest } from '@/lib/notificationClient';
 import { LocuriStocare } from '@/components/instalare/Stocare';
-import { Avertizare, Buton, ButonLink, Eticheta, Gol, Pagina, SeIncarca } from '@/components/ui/Baza';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Avertizare, Buton, ButonLink, Eticheta, Gol, SeIncarca } from '@/components/ui/Baza';
 
 const kit = <T,>(cale: string, corp?: unknown) => apel<T>(`/__kit/${cale}`, corp);
 const PASI = [['limba', 'Limba'], ['gazduire', 'Găzduire'], ['firma', 'Firma'], ['module', 'Ce folosiți'], ['departamente', 'Departamente'], ['serii', 'Numerotare'], ['tipologii', 'Tipologii'], ['notificari', 'Notificări'], ['stocare', 'Fișierele comenzilor'], ['acces', 'Acces din afară']] as const;
@@ -35,9 +36,9 @@ export default function Initializare() {
   }, []);
   useEffect(() => { if (isAdmin && pas === 'notificari') void centerRequest('admin').then((r: { revision: number; settings: CenterSettings }) => setCentru({ revision: r.revision, settings: r.settings, set: setulAles(r.settings) })).catch(e => setEroare(mesajEroare(e))); }, [isAdmin, pas]);
   useEffect(() => { if (!isAdmin) return; void Promise.resolve().then(() => { const p = new URLSearchParams(location.search).get('pas'); if (PASI.some(x => x[0] === p)) setPas(p as Pas); return incarca(); }); void kit<{ gazduire: Gazduire }>('acces').then(a => setGazduire(a.gazduire || 'local')).catch(() => setGazduire(null)); }, [isAdmin, incarca]);
-  if (isLoading) return <Pagina titlu="Inițializare"><SeIncarca/></Pagina>;
-  if (!isAdmin) return <Pagina titlu="Inițializare"><Gol icon={KeyRound} titlu="Pagină rezervată administratorului"/></Pagina>;
-  if (!s || !d) return <Pagina titlu="Inițializare"><Avertizare ton="red">{eroare}</Avertizare>{!eroare && <SeIncarca/>}</Pagina>;
+  if (isLoading) return <PaginaAdmin titlu="Inițializare"><SeIncarca/></PaginaAdmin>;
+  if (!isAdmin) return <PaginaAdmin titlu="Inițializare"><Gol icon={KeyRound} titlu="Pagină rezervată administratorului"/></PaginaAdmin>;
+  if (!s || !d) return <PaginaAdmin titlu="Inițializare"><Avertizare ton="red">{eroare}</Avertizare>{!eroare && <SeIncarca/>}</PaginaAdmin>;
   const i = PASI.findIndex(x => x[0] === pas), pune = (x: Partial<Date_>) => setD({ ...d, ...x }), ramase = lista(s.ramase), cuKit = !['gazduire', 'stocare', 'acces'].includes(pas) || gazduire !== null, mergi = (n: number) => { setPas(PASI[n][0]); setEroare(''); setInfo(''); window.scrollTo({ top: 0 }); };
   const salveaza = async () => {
     setEroare(''); setInfo(''); const x: Record<string, unknown> = {};
@@ -56,7 +57,7 @@ export default function Initializare() {
       await incarca(); if (i < PASI.length - 1) mergi(i + 1); else setInfo('Gata. Toate setările sunt salvate.');
     } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); }
   };
-  return <Pagina titlu="Inițializare" subtitlu="Pașii de la prima pornire. Datele, comenzile și conturile rămân neatinse." inapoi={{ href: '/admin', nume: 'Administrare' }}><div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+  return <PaginaAdmin titlu="Inițializare" subtitlu="Pașii de la prima pornire. Datele, comenzile și conturile rămân neatinse."><div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
     <nav aria-label="Pașii inițializării" className="rounded-xl border border-slate-200 bg-white p-2"><ol className="flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">{PASI.map(([id, nume], n) => <li key={id} className="shrink-0"><button type="button" aria-current={id === pas ? 'step' : undefined} onClick={() => mergi(n)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${id === pas ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}><span className="w-4 text-xs text-slate-500">{n + 1}</span><span className="flex-1">{nume}</span>{ramase.includes(id) && <Eticheta ton="amber">De setat</Eticheta>}</button></li>)}</ol></nav>
     <div className="min-w-0 space-y-6">
     {cuKit && ['stocare', 'acces'].includes(pas) && <section className="min-w-0">{pas === 'stocare' ? <LocuriStocare apel={kit}/> : <div className="rounded-xl border border-slate-200 bg-white p-6"><AccesExterior key={gazduire} apel={kit} server={gazduire === 'propriu'}/></div>}</section>}
@@ -71,5 +72,5 @@ export default function Initializare() {
       {pas === 'notificari' && (centru ? <PasNotificari set={centru.set} onSet={set => setCentru({ ...centru, set })} liniste={centru.settings.quiet || LINISTE_IMPLICITA} onLiniste={quiet => setCentru({ ...centru, settings: { ...centru.settings, quiet } })}/> : !eroare && <SeIncarca/>)}
       {pas === 'gazduire' && cuKit && <><h2 className="text-xl font-bold">Unde rulează aplicația</h2><p className="mb-6 mt-1 text-sm text-slate-500">Mutarea pe alt server se face cu o copie de siguranță, din Instalare și copii.</p><AlegeGazduirea valoare={gazduire || 'local'} onAlege={g => { setEroare(''); void kit<{ gazduire: Gazduire }>('acces/gazduire', { gazduire: g }).then(a => setGazduire(a.gazduire)).catch(e => setEroare(mesajEroare(e))); }}/></>}
       <div className={`flex flex-wrap items-center justify-between gap-2 ${['stocare', 'acces'].includes(pas) ? '' : 'mt-8 border-t border-slate-100 pt-5'}`}><Buton icon={ArrowLeft} disabled={!i || ocupat} onClick={() => mergi(i - 1)}>Înapoi</Buton><span className="flex gap-2">{i < PASI.length - 1 ? <Buton fel="discret" disabled={ocupat} onClick={() => mergi(i + 1)}>Sari peste</Buton> : <ButonLink href="/admin">Înapoi la Administrare</ButonLink>}<Buton type="submit" fel="principal" ocupat={ocupat}>{i < PASI.length - 1 ? <>Salvează și continuă<ArrowRight size={16}/></> : <>Încheie<Check size={16}/></>}</Buton></span></div></form></div>
-  </div></Pagina>;
+  </div></PaginaAdmin>;
 }

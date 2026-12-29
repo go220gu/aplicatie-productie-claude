@@ -1,7 +1,6 @@
 "use client";
-import Link from 'next/link';
 import { useState } from 'react';
-import Sidebar from '@/components/Sidebar';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import { APP_FEATURES, appFeatureEnabled, type AppFeatureSnapshot } from '@/lib/appFeatures';
 import { requestAppFeatures, useAppFeatures } from '@/context/AppFeaturesProvider';
 import useUnsavedChanges from '@/hooks/useUnsavedChanges';
@@ -9,13 +8,11 @@ import QuickProgressPermissions from '@/components/QuickProgressPermissions';
 
 export default function FeaturesPage() {
   const { snapshot, loaded, error, refresh, accept } = useAppFeatures();
-  return <div className="min-h-screen bg-slate-50"><Sidebar /><main className="mx-auto max-w-5xl space-y-4 px-4 pb-12 pt-20 sm:px-8">
-    <div><h1 className="text-2xl font-bold text-slate-900">Funcții și automatizări</h1><p className="mt-1 text-sm text-slate-600">Configurare globală pentru toată firma. Oprirea unei funcții păstrează datele, istoricul și personalizările utilizatorilor.</p></div>
-    <Link href="/admin/customization" className="inline-block text-sm text-indigo-700 underline">Personalizarea meniului și a scurtăturilor per utilizator →</Link>
+  return <PaginaAdmin numaiAdmin titlu="Funcții și automatizări" subtitlu="Se aplică la toată firma. O funcție oprită își păstrează datele și istoricul."><div className="space-y-4">
     {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} <button type="button" onClick={() => void refresh()} className="underline">Reîncarcă</button></p>}
     {!loaded ? <p role="status">Se încarcă setările…</p> : !snapshot.canManage ? <p role="alert">Ai nevoie de drept de administrare pentru a modifica aceste setări.</p> : <FeaturesForm snapshot={snapshot} blocked={!!error} onSaved={accept} />}
     {loaded && snapshot.canManage && <QuickProgressPermissions/>}
-  </main></div>;
+  </div></PaginaAdmin>;
 }
 function FeaturesForm({ snapshot, blocked, onSaved }: { snapshot: AppFeatureSnapshot; blocked: boolean; onSaved: (snapshot: AppFeatureSnapshot) => void }) {
   const [base, setBase] = useState(snapshot), [draft, setDraft] = useState(snapshot.flags);

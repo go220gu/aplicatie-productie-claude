@@ -272,7 +272,7 @@ function DetaliiComandaForm() {
   const liniiOfertaRef = useRef(liniiOferta); useEffect(() => { liniiOfertaRef.current = liniiOferta; }, [liniiOferta]);
   const [preturi, setPreturi] = useState<Record<number, number>>({}), [monedaPret, setMonedaPret] = useState<Moneda | ''>('');
   const dinIbee = !!ibeeLink, moneda: Moneda = (dinIbee && valoareIbee?.moneda) || monedaPret || firma?.moneda || 'RON', arePreturi = liniiOferta.some(l => preturi[l.id] > 0);
-  const schimbaMoneda = (m: Moneda) => { if (dinIbee) return; if (arePreturi) { if (!firma?.curs) { alert('Completează cursul euro în Acasă sau în Setări generale, apoi schimbă moneda.'); return; } setPreturi(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, converteste(v, moneda, m, firma.curs)]))); } setMonedaPret(m); };
+  const schimbaMoneda = (m: Moneda) => { if (dinIbee) return; if (arePreturi) { if (!firma?.curs) { alert('Completează cursul euro în Acasă sau în Administrare, Firma și modulele, apoi schimbă moneda.'); return; } setPreturi(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, converteste(v, moneda, m, firma.curs)]))); } setMonedaPret(m); };
   const [cerPostcalcul, setCerPostcalcul] = useState(false), [arataPregatire, setArataPregatire] = useState(false), [estimareDeschisa, setEstimareDeschisa] = useState(false);
   const [numarComanda, setNumarComanda] = useState(""), [cerereRef, setCerereRef] = useState("");
   const serie = useSerie('comenzi', esteComandaNoua && !dinIbee && !searchParams.get('quoteTransfer') && !searchParams.get('importIBee') && !!contul);

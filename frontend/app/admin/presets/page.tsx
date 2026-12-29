@@ -1,8 +1,9 @@
 "use client";
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Plus } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
-import Sidebar from "@/components/Sidebar";
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Buton } from '@/components/ui/Baza';
 import PazaSetare from '@/components/PazaSetare';
 import SmartTagInput from "@/components/SmartTagInput";
 import { useLanguage } from "@/context/LanguageContext";
@@ -66,13 +67,7 @@ function ConfiguratorWorkflow() {
     };
 
     return (
-        <div className="flex min-h-screen bg-slate-50">
-            <Sidebar />
-            <main className="w-full md:ml-64 p-4 md:p-8 transition-all duration-300 pt-16 md:pt-8">
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold text-slate-800">{t('admin_presets_title')}</h1>
-                    {!isEditing && <button onClick={handleNew} className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 font-bold">+ {t('preset_new_config')}</button>}
-                </div>
+        <PaginaAdmin titlu={t('admin_presets_title')} subtitlu="Seturi de departamente și persoane, puse pe o comandă dintr-o singură alegere." actiuni={!isEditing && <Buton fel="principal" icon={Plus} onClick={handleNew}>{t('preset_new_config')}</Buton>}>
 
                 {isEditing ? (
                     <div className="bg-white p-6 rounded-lg shadow border max-w-2xl mx-auto">
@@ -117,8 +112,7 @@ function ConfiguratorWorkflow() {
                         {presets.length === 0 && <div className="col-span-full text-center text-slate-400 py-10">{t('preset_no_config')}</div>}
                     </div>
                 )}
-            </main>
-        </div>
+        </PaginaAdmin>
     );
 }
 

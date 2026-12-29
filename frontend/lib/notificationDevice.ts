@@ -21,3 +21,9 @@ export function numeDispozitiv(v = '') {
   const b = /Edg\//.test(v) ? 'Edge' : /Firefox/.test(v) ? 'Firefox' : /SamsungBrowser/.test(v) ? 'Samsung Internet' : /Chrome|CriOS/.test(v) ? 'Chrome' : /Safari/.test(v) ? 'Safari' : '', s = /iPhone/.test(v) ? 'iPhone' : /iPad/.test(v) ? 'iPad' : /Android/.test(v) ? 'Android' : /Windows/.test(v) ? 'Windows' : /Mac OS/.test(v) ? 'Mac' : /Linux/.test(v) ? 'Linux' : '';
   return b && s ? `${b} pe ${s}` : b || s || v || 'Dispozitiv';
 }
+/** Propunem conectarea numai unde poate reuși; „Nu acum” o ascunde o lună. */
+export function dispozitivLegat() {
+  if (!window.isSecureContext || !('Notification' in window) || !('PushManager' in window) || Notification.permission === 'denied') return true;
+  return !!localStorage.getItem('notification-device') && Notification.permission === 'granted' || Date.now() < Number(localStorage.getItem('notification-device-amanat') || 0);
+}
+export const amanaDispozitivul = () => localStorage.setItem('notification-device-amanat', String(Date.now() + 30 * 864e5));

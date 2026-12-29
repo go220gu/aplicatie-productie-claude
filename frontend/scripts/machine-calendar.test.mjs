@@ -670,11 +670,11 @@ test("saving order defaults keeps the freshly configured print root", async () =
   let written;
   const context = {
     settingsId: "settings", orderDefaults: {status: "montaj", prioritate: "normal", tip_deadline: "fix", tip_livrare: "curier"},
-    setSavingOrderDefaults: () => {}, alert: () => {}, t: value => value,
+    setOcupat: () => {}, setEroare: () => {}, setInfo: () => {}, mesajEroare: String,
     pb: {collection: () => ({getOne: async () => ({comenzi_defaults: {server_paths: {print: "P:/LatestPrint"}, unknown: "keep"}}),
       update: async (id, data) => {written = plain(data);}})},
   };
-  await extracted("app/admin/users/page.tsx", ["saveOrderDefaults"], context).saveOrderDefaults();
+  await extracted("app/admin/comanda-noua/page.tsx", ["saveOrderDefaults"], context).saveOrderDefaults();
   assert.equal(written.comenzi_defaults.server_paths.print, "P:/LatestPrint");
   assert.equal(written.comenzi_defaults.status, "montaj");
   assert.equal(written.comenzi_defaults.unknown, "keep");

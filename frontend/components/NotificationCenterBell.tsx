@@ -5,7 +5,7 @@ import {Bell,X,CheckCheck,RefreshCw,ChevronDown,Settings2} from 'lucide-react';
 import {useRouter} from 'next/navigation';
 import {useNotificationCenter} from './NotificationCenterProvider';
 import {centerRequest,retryLocalNotifications,discardFailedNotifications} from '@/lib/notificationClient';
-import {conecteazaDispozitivul} from '@/lib/notificationDevice';
+import {amanaDispozitivul,conecteazaDispozitivul,dispozitivLegat} from '@/lib/notificationDevice';
 import {safeNotificationLink} from '@/lib/notificationCenter';
 import {groupInbox,notificationPopoverPosition,type InboxNotification} from '@/lib/notificationInbox';
 import {useAuth} from '@/context/AuthProvider';
@@ -46,7 +46,9 @@ export default function NotificationCenterBell(){
     }catch(e){setNotice(`${total?`${total} notificări au fost deja curățate. `:''}${(e as Error).message} Poți relua curățarea pentru cele rămase.`);void center.refresh();}finally{setBusy(false);}
   };
   const toggle=(ids:string[])=>setSelected(previous=>ids.every(id=>previous.includes(id))?previous.filter(id=>!ids.includes(id)):[...new Set([...previous,...ids])]);
-  const enable=async()=>{setBusy(true);setNotice('');try{await conecteazaDispozitivul(center);setNotice('Gata. Notificările ajung aici și cu aplicația închisă.');}catch(e){setNotice((e as Error).message);}finally{setBusy(false);}};
+  const [legat,setLegat]=useState(true);
+  useEffect(()=>{if(open)queueMicrotask(()=>setLegat(dispozitivLegat()));},[open]);
+  const enable=async()=>{setBusy(true);setNotice('');try{await conecteazaDispozitivul(center);setNotice('Gata. Notificările ajung aici și cu aplicația închisă.');}catch(e){setNotice((e as Error).message);}finally{setBusy(false);setLegat(dispozitivLegat());}};
   const active=center.inbox.filter(n=>!n.citit&&!cleared.includes(n.id));
   const unread=active.length,groups=groupInbox(history?historyRows:active),visibleIds=active.map(n=>n.id),selectedVisible=selected.filter(id=>visibleIds.includes(id));
   return <>
@@ -65,6 +67,7 @@ export default function NotificationCenterBell(){
         <button aria-pressed={history} className={`rounded px-2 py-1.5 ${history?'bg-indigo-50 font-semibold text-indigo-700':'hover:bg-slate-100'}`} onClick={()=>{setHistory(true);setSelected([]);}}>Istoric</button>
         {!history&&<button disabled={busy||!unread} className="ml-auto flex items-center gap-1 rounded px-2 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40" onClick={()=>void clear()}><CheckCheck size={14}/> Curăță toate</button>}
       </div>
+      {!legat&&!settings&&<div className="flex shrink-0 items-center gap-3 border-b bg-indigo-50 px-3 py-2 text-xs text-indigo-950"><span className="min-w-0 flex-1">Primește-le aici și cu aplicația închisă.</span><button disabled={busy} className="shrink-0 rounded bg-indigo-600 px-2.5 py-1 font-semibold text-white" onClick={()=>void enable()}>Activează</button><button className="shrink-0 text-indigo-700" onClick={()=>{amanaDispozitivul();setLegat(true);}}>Nu acum</button></div>}
       {settings&&<div className="shrink-0 border-b bg-slate-50 px-3 py-2 text-xs"><button disabled={busy} className="text-indigo-700 underline" onClick={()=>void enable()}>Activează pe acest dispozitiv</button><p className="mt-1 text-[11px] text-slate-500">Sunetul și permisiunea se schimbă din setările telefonului sau ale browserului.</p></div>}
       {(center.queued.pending>0||center.queued.failed>0)&&<div className="shrink-0 border-b bg-amber-50 p-2 text-xs">{center.queued.pending} în așteptare · {center.queued.failed} necesită verificare. {center.queued.failed>0&&<><button className="ml-2 underline" onClick={async()=>{await retryLocalNotifications();await center.refresh();}}>Reîncearcă</button><button className="ml-2 underline" onClick={async()=>{if(confirm('Renunți numai la notificările locale care nu au putut fi validate?')){await discardFailedNotifications();await center.refresh();}}}>Renunță la cele invalide</button></>}</div>}
       {(center.error||notice)&&<p role="status" className="shrink-0 border-b bg-amber-50 px-3 py-2 text-xs">{notice||center.error}</p>}

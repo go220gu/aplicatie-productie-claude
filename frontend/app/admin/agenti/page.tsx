@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { mesajEroare } from '@/lib/apel';
-import { Alegere, Avertizare, Buton, Camp, Card, Dialog, Eticheta, Gol, Intrare, Pagina, SeIncarca } from '@/components/ui/Baza';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Alegere, Avertizare, Buton, Camp, Card, Dialog, Eticheta, Gol, Intrare, SeIncarca } from '@/components/ui/Baza';
 
 type Tag = { id: string; nume: string; culoare: string };
 type Cont = { id: string; nume_complet?: string; name?: string; login_name?: string; dezactivat?: boolean };
@@ -25,7 +26,7 @@ export default function PaginaAgenti() {
   const incearca = async (f: () => Promise<unknown>, gata: () => void) => { setOcupat(true); setEroare(''); try { await f(); gata(); await citeste(); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); } };
   const salveaza = () => { const { id, ...x } = fisa!, corp = { ...x, nume: x.nume.trim(), email: x.email.trim(), telefon: x.telefon.trim() }; return incearca(() => id ? pb.collection('agenti_vanzari').update(id, corp) : pb.collection('agenti_vanzari').create({ ...corp, activ: true }), () => setFisa(null)); };
   const cont = (id?: string) => date?.conturi.find(c => c.id === id), fara = date?.agenti.filter(a => !a.user_account).length || 0;
-  return <Pagina titlu="Agenți" subtitlu="Agenții care se aleg la clienți, cereri și comenzi." inapoi={{ href: '/admin', nume: 'Administrare' }} actiuni={<Buton fel="principal" icon={Plus} onClick={() => setFisa(GOALA)}>Agent nou</Buton>}>
+  return <PaginaAdmin numaiAdmin titlu="Agenți" subtitlu="Agenții care se aleg la clienți, cereri și comenzi." actiuni={<Buton fel="principal" icon={Plus} onClick={() => setFisa(GOALA)}>Agent nou</Buton>}>
     <Avertizare ton="red" onInchide={() => setEroare('')}>{!fisa && !sters && eroare}</Avertizare>
     {fara > 0 && <Avertizare>{fara === 1 ? 'Un agent nu este legat de un cont de utilizator.' : `${fara} agenți nu sunt legați de un cont de utilizator.`} Fără legătură, agentul nu își vede clienții și vânzările pe Acasă și nu primește notificările despre comenzile lui.</Avertizare>}
     {!date ? !eroare && <SeIncarca/> : <Card fara>{!date.agenti.length ? <Gol icon={UserRound} titlu="Niciun agent" text="Adaugă persoanele care răspund de clienți."/> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-xs"><th className="px-5 py-3">Agent</th><th className="px-3 py-3">Cont de utilizator</th><th className="px-3 py-3">Contact</th><th className="px-3 py-3">Etichetă</th><th className="px-5 py-3"><span className="sr-only">Acțiuni</span></th></tr></thead>
@@ -39,5 +40,5 @@ export default function PaginaAgenti() {
       <div className="grid gap-3 sm:grid-cols-2"><Camp nume="Telefon"><Intrare type="tel" value={fisa.telefon} onChange={e => setFisa({ ...fisa, telefon: e.target.value })}/></Camp><Camp nume="E-mail"><Intrare type="email" value={fisa.email} onChange={e => setFisa({ ...fisa, email: e.target.value })}/></Camp></div>
       <Camp nume="Etichetă"><Alegere value={fisa.tag_id} onChange={e => setFisa({ ...fisa, tag_id: e.target.value })}><option value="">Fără etichetă</option>{date.taguri.map(t => <option key={t.id} value={t.id}>{t.nume}</option>)}</Alegere></Camp></Dialog>}
     {sters && <Dialog titlu={`Ștergi agentul ${sters.nume}?`} descriere="Comenzile și clienții lui rămân, dar fără agent." onInchide={() => setSters(null)} actiuni={<><Buton onClick={() => setSters(null)}>Renunță</Buton><Buton fel="pericol" ocupat={ocupat} onClick={() => void incearca(() => pb.collection('agenti_vanzari').delete(sters.id), () => setSters(null))}>Șterge agentul</Buton></>}><Avertizare ton="red">{eroare}</Avertizare></Dialog>}
-  </Pagina>;
+  </PaginaAdmin>;
 }

@@ -154,7 +154,7 @@ try{
  const retryWindow=(await admin.collection('notification_outbox').getFullList({filter:'kind="cursor" && data.quiet=true && state="pending"'}))[0];assert(retryWindow&&retryWindow.attempts===1,'Temporary preparation failures remain durable');
  now=new Date(now.getTime()+31000);await fresh().delayed();await fresh().drain();assert.equal((await notes()).length,4,'Another worker recovers the failed preparation');
  const immediateTest=await fresh().test(actor,{ruleId:quietRule.id,testId:id()});await fresh().drain(immediateTest.messageId);
- assert((await admin.collection('notificari').getOne(immediateTest.messageId)).text.startsWith('[TEST]'),'The admin self-test bypasses the configured delay');
+ assert((await admin.collection('notificari').getOne(immediateTest.messageId)).text.startsWith('Probă · '),'The admin self-test bypasses the configured delay');
 
  // Measure actual HTTP requests against the isolated PocketBase instance.
  const previousHook=admin.beforeSend, measured=[];

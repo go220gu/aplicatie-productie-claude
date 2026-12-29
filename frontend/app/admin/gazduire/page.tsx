@@ -7,7 +7,8 @@ import AccesExterior from '@/components/instalare/AccesExterior';
 import { AlegeGazduirea, type Gazduire } from '@/components/instalare/AlegeGazduirea';
 import { LocuriStocare } from '@/components/instalare/Stocare';
 import { AlegeDosar, uneste, type Rasfoire } from '@/components/instalare/comun';
-import { Avertizare, Buton, Camp, Card, Date2, Dialog, Gol, Intrare, Pagina, SeIncarca } from '@/components/ui/Baza';
+import { Avertizare, Buton, Camp, Card, Date2, Dialog, Gol, Intrare, SeIncarca } from '@/components/ui/Baza';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import pb from '@/lib/pocketbase';
 
 const kit = <T,>(cale: string, corp?: unknown) => apel<T>(`/__kit/${cale}`, corp);
@@ -15,10 +16,10 @@ export default function GazduireSiStocare() {
   const { isAdmin, isLoading } = useAuth(), [stare, setStare] = useState<{ gazduire: Gazduire; fel: string } | null>(null), [date, setDate] = useState<{ dosarDate: string } | null>(null), [lipsa, setLipsa] = useState(false), [eroare, setEroare] = useState(''), [muta, setMuta] = useState(false);
   const incarca = useCallback(() => Promise.all([kit<{ gazduire: Gazduire; fel: string }>('acces'), kit<{ dosarDate: string }>('stare')]).then(([a, s]) => { setStare(a); setDate(s); }).catch(e => { if ((e as { cod?: number }).cod === 404) setLipsa(true); else setEroare(mesajEroare(e)); }), []);
   useEffect(() => { if (isAdmin) void incarca(); }, [isAdmin, incarca]);
-  if (isLoading) return <Pagina titlu="Găzduire și stocare"><SeIncarca/></Pagina>;
-  if (!isAdmin) return <Pagina titlu="Găzduire și stocare"><Gol icon={KeyRound} titlu="Pagină rezervată administratorului"/></Pagina>;
-  if (lipsa) return <Pagina titlu="Găzduire și stocare"><Avertizare>Aplicația nu rulează din kitul Craftelis, deci găzduirea se administrează din afara ei.</Avertizare></Pagina>;
-  return <Pagina titlu="Găzduire și stocare" subtitlu="Unde rulează aplicația, unde stau fișierele și cum se ajunge la ea din afara firmei." inapoi={{ href: '/admin', nume: 'Administrare' }}><Avertizare ton="red">{eroare}</Avertizare>
+  if (isLoading) return <PaginaAdmin titlu="Găzduire și stocare"><SeIncarca/></PaginaAdmin>;
+  if (!isAdmin) return <PaginaAdmin titlu="Găzduire și stocare"><Gol icon={KeyRound} titlu="Pagină rezervată administratorului"/></PaginaAdmin>;
+  if (lipsa) return <PaginaAdmin titlu="Găzduire și stocare"><Avertizare>Aplicația nu rulează din kitul Craftelis, deci găzduirea se administrează din afara ei.</Avertizare></PaginaAdmin>;
+  return <PaginaAdmin titlu="Găzduire și stocare" subtitlu="Unde rulează aplicația, unde stau fișierele și cum se ajunge la ea din afara firmei."><Avertizare ton="red">{eroare}</Avertizare>
     {!stare || !date ? !eroare && <SeIncarca/> : <div className="space-y-6">
       <LocuriStocare apel={kit}/>
       <Card titlu="Acces din afara firmei" descriere="Opțional. În rețeaua firmei aplicația merge oricum, fără internet."><AccesExterior key={stare.gazduire} apel={kit} server={stare.gazduire === 'propriu'}/></Card>
@@ -26,7 +27,7 @@ export default function GazduireSiStocare() {
       <Card titlu="Datele aplicației" descriere="Baza de date, fișierele încărcate și copiile locale."><div className="flex flex-wrap items-center justify-between gap-4"><Date2 nume="Dosarul de acum"><span className="font-mono text-xs">{date.dosarDate}</span></Date2><Buton icon={Database} onClick={() => setMuta(true)}>Mută pe alt disc</Buton></div><p className="mt-3 text-xs text-slate-500">Datele stau întotdeauna pe un disc al serverului. O bază de date ținută direct pe NAS sau în cloud se poate deteriora; acolo se trimit copiile.</p></Card>
     </div>}
     {muta && <MutaDatele onInchide={() => setMuta(false)}/>}
-  </Pagina>;
+  </PaginaAdmin>;
 }
 function MutaDatele({ onInchide }: { onInchide: () => void }) {
   const [dosar, setDosar] = useState(''), [parola, setParola] = useState(''), [alege, setAlege] = useState(false), [ocupat, setOcupat] = useState(false), [eroare, setEroare] = useState(''), [gata, setGata] = useState<{ vechi: string; nou: string } | null>(null);

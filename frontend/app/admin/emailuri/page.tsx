@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,Mail,Send,RotateCcw} from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import {useAuth} from '@/context/AuthProvider';
 import pb from '@/lib/pocketbase';
 import {defaults,kinds,titles,parseDesign,renderMail,type Kind,type Design} from '@/lib/mailDesign';
@@ -67,11 +67,6 @@ function Editor({verified}:{verified:boolean}){
     finally{setBusy(false);}
   }
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="flex items-center gap-3 text-2xl font-semibold"><Mail/>Personalizare e-mailuri</h1>
-      <Link href="/admin/securitate" className="text-sm text-indigo-700">Contul din care se trimite</Link>
-    </div>
-    <p className="text-sm text-slate-600">Previzualizarea este locală. Salvarea modifică mesajele pentru toate conturile.</p>
     {!config.ready&&<p className="rounded-xl bg-amber-50 p-4">Previzualizare disponibilă. Pentru salvare, pornește întâi trimiterea de e-mailuri din Securitate și autentificare.</p>}
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <fieldset disabled={busy} className="min-w-0 space-y-4">
@@ -107,9 +102,6 @@ function Editor({verified}:{verified:boolean}){
   </>;
 }
 export default function EmailPage(){
-  const {isAdmin,isLoading,user}=useAuth();
-  return <div className="min-h-dvh bg-slate-50 text-slate-900"><Sidebar/><main className="mx-auto max-w-6xl space-y-5 px-4 pb-10 pt-16 sm:p-8">
-    <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-indigo-700"><ArrowLeft size={16}/>Administrare</Link>
-    {!isLoading&&(isAdmin&&user?.id?<Editor key={user.id} verified={!!user.verified}/>:<p>Acces rezervat administratorilor.</p>)}
-  </main></div>;
+  const {user}=useAuth();
+  return <PaginaAdmin numaiAdmin titlu="Personalizare e-mailuri" subtitlu={<>Confirmarea adresei și resetarea parolei. <Link href="/admin/securitate" className="font-medium text-indigo-700 underline">Contul din care se trimite</Link></>}><div className="space-y-5">{user?.id&&<Editor key={user.id} verified={!!user.verified}/>}</div></PaginaAdmin>;
 }

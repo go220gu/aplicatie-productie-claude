@@ -5,7 +5,7 @@ import {ArrowLeft,ShieldCheck} from 'lucide-react';
 import VerificareCeruta from '@/components/VerificareCeruta';
 import AdminAccountMail from '@/components/AdminAccountMail';
 import {DoiPasiEchipa} from '@/components/DoiPasi';
-import Sidebar from '@/components/Sidebar';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import {useAuth} from '@/context/AuthProvider';
 import pb from '@/lib/pocketbase';
 import type {LoginMode,LoginSettings} from '@/lib/loginIdentity';
@@ -48,7 +48,7 @@ function Configuration({settings:s,onSaved}:{settings:Settings;onSaved:()=>void}
           <div key={label} className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-1 text-2xl font-semibold">{count}</dd></div>)}
       </dl>
       <p className="mt-4 text-sm">Parolă de minimum {s.min} caractere · Alerte de conectare {s.mailAlerts?'active':'inactive'}</p>
-      <Link href="/admin/users" className="mt-4 inline-block text-sm font-semibold text-indigo-700">Gestionează utilizatorii →</Link>
+      <Link href="/admin/users" className="mt-4 inline-block text-sm font-semibold text-indigo-700">Vezi conturile →</Link>
     </section>
     {s.blocked && <p role="alert" className="rounded-xl bg-amber-100 p-4">{s.blocked}</p>}
     {!s.editable && <p className="rounded-xl bg-indigo-50 p-4 text-sm">Metodele de autentificare și regulile pentru parole sunt doar pentru consultare. Pentru modificări, administratorul serverului trebuie să activeze temporar ALLOW_AUTH_SETUP și să verifice adresa PocketBase. Setările de e-mail se gestionează separat.</p>}
@@ -97,9 +97,7 @@ function SecuritySettings(){
     void read();
     return ()=>controller.abort();
   },[revision]);
-  return <div className="mx-auto max-w-3xl space-y-5">
-    <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-indigo-700"><ArrowLeft size={16}/>Administrare</Link>
-    <h1 className="flex items-center gap-3 text-2xl font-semibold"><ShieldCheck className="shrink-0 text-indigo-600"/>Securitate și autentificare</h1>
+  return <div className="max-w-4xl space-y-5">
     <AdminAccountMail/>
     <VerificareCeruta/>
     <DoiPasiEchipa/>
@@ -110,8 +108,6 @@ function SecuritySettings(){
 }
 
 export default function SecurityPage(){
-  const {isAdmin,isLoading,user}=useAuth();
-  return <div className="min-h-dvh bg-slate-50 text-slate-900"><Sidebar/><main className="min-w-0 px-4 pb-10 pt-16 sm:p-8">
-    {isLoading?null:isAdmin&&user?.id?<SecuritySettings key={user.id}/>:<p>Acces rezervat administratorilor.</p>}
-  </main></div>;
+  const {user}=useAuth();
+  return <PaginaAdmin numaiAdmin titlu="Securitate și autentificare" subtitlu="Contul de e-mail al firmei, parolele și verificarea în doi pași.">{user?.id&&<SecuritySettings key={user.id}/>}</PaginaAdmin>;
 }

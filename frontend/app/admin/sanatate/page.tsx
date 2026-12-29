@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Activity, ArrowLeft, RefreshCw } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
+import PaginaAdmin from '@/components/admin/PaginaAdmin';
+import { Buton } from '@/components/ui/Baza';
 import { useAuth } from '@/context/AuthProvider';
 import pb from '@/lib/pocketbase';
 import { clearHealth, readHealth, subscribeHealth, summarize, SLOW_MS, type ServerHealth } from '@/lib/appHealth';
@@ -63,26 +64,17 @@ function Dashboard({uid}:{uid:string}) {
   const unavailable=report?'Neconfirmat':'Se verifică…';
   const config=(flag?:boolean)=>flag===undefined?unavailable:flag?'Configurat':'Configurare incompletă';
 
-  return <div className="mx-auto max-w-6xl space-y-5">
-    <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-medium text-indigo-700"><ArrowLeft size={16}/>Administrare</Link>
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Sănătatea aplicației</h1>
-        <p role="status" className="mt-1 text-sm text-slate-600">{busy?'Verific conexiunile…':report?'Verificare la '+stamp(report.at)+' · ora României':''}</p>
-      </div>
-      <button onClick={()=>{setBusy(true);void check();}} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60">
-        <RefreshCw size={16} className={busy?'animate-spin motion-reduce:animate-none':''}/>Verifică din nou
-      </button>
-    </header>
+  return <PaginaAdmin titlu="Sănătatea aplicației" subtitlu={<span role="status">{busy?'Verific conexiunile…':report?'Verificare la '+stamp(report.at)+' · ora României':''}</span>} actiuni={<Buton fel="principal" icon={RefreshCw} ocupat={busy} onClick={()=>{setBusy(true);void check();}}>Verifică din nou</Buton>}><div className="space-y-5">
     {report?.error && <p role="alert" className="rounded-xl bg-amber-100 p-4 text-amber-950">{report.error}</p>}
     <div className="grid gap-4 lg:grid-cols-2">
       <section className={card}><h2 className={title}>Conexiuni</h2><dl>
         <Line name="Rețeaua browserului" value={!report?unavailable:report.online?'Online':'Offline'} tone={!report?'neutral':report.online?'ok':'warn'}/>
-        <Line name="Browser → PocketBase" value={report?.pbMs!=null?report.pbMs+' ms':unavailable} tone={!report?'neutral':report.pbMs===null||report.pbMs>=SLOW_MS?'warn':'ok'}/>
-        <Line name="Autentificare server → PocketBase" value={server?server.authMs+' ms':unavailable} tone={!server?'neutral':server.authMs>=SLOW_MS?'warn':'ok'}/>
+        <Line name="Calculatorul acesta → baza de date" value={report?.pbMs!=null?report.pbMs+' ms':unavailable} tone={!report?'neutral':report.pbMs===null||report.pbMs>=SLOW_MS?'warn':'ok'}/>
+        <Line name="Server → baza de date" value={server?server.authMs+' ms':unavailable} tone={!server?'neutral':server.authMs>=SLOW_MS?'warn':'ok'}/>
         <Line name="Actualizări în timp real" value={!report?unavailable:report.realtime?'Conectat':'Fără conexiune activă'} tone={report?.realtime?'ok':'neutral'}/>
       </dl><p className={note}>Valorile reflectă ultima verificare. Conexiunea în timp real poate fi inactivă dacă nu există abonamente.</p></section>
       <section className={card}><h2 className={title}>Copii de siguranță și versiune</h2><dl>
-        <Line name="Ultima arhivă PocketBase" value={backup?.modified?stamp(backup.modified):backup?.state==='empty'?'Nicio arhivă':unavailable} tone={backup?.state==='empty'?'warn':'neutral'}/>
+        <Line name="Ultima copie în baza de date" value={backup?.modified?stamp(backup.modified):backup?.state==='empty'?'Nicio arhivă':unavailable} tone={backup?.state==='empty'?'warn':'neutral'}/>
         <Line name="Versiune în browser" value={version}/>
         <Line name="Versiune pe server" value={server?.version||unavailable} tone={server && server.version!==version?'warn':'neutral'}/>
       </dl>
@@ -91,8 +83,7 @@ function Dashboard({uid}:{uid:string}) {
       <Link href="/admin/backup" className="mt-3 inline-block text-sm font-semibold text-indigo-700">Deschide pagina de backup →</Link></section>
       <section className={card}><h2 className={title}>Integrări</h2><dl>
         <Line name="Google Drive" value={config(server?.drive)}/>
-        <Line name="Firebase" value={config(server?.firebase)}/>
-        <Line name="Notificări V2" value={!server?unavailable:server.notifications?'Activate':'Dezactivate'}/>
+        <Line name="Notificări" value={!server?unavailable:server.notifications?'Activate':'Dezactivate'}/>
       </dl><p className={note}>Verificăm prezența configurării pe server. Nu testăm livrarea notificărilor sau accesul la fișiere.</p></section>
       <section className={card}><h2 className={title}>Performanță în această filă</h2><dl>
         <Line name="Cereri API observate" value={String(stats.calls)}/>
@@ -111,14 +102,10 @@ function Dashboard({uid}:{uid:string}) {
           <time className="text-slate-500">{stamp(row.at)}</time>
         </li>)}</ul>}
     </section>
-  </div>;
+  </div></PaginaAdmin>;
 }
 
 export default function HealthPage() {
-  const {user,isAdmin,isLoading}=useAuth();
-  return <div className="min-h-dvh bg-slate-50 text-slate-900"><Sidebar/>
-    <main className="min-w-0 px-4 pb-12 pt-16 sm:px-8 sm:pt-8">
-      {isLoading?<p>Verific accesul…</p>:isAdmin && user?.id?<Dashboard key={user.id} uid={user.id}/>:<p role="alert">Acces rezervat administratorilor.</p>}
-    </main>
-  </div>;
+  const {user,isAdmin}=useAuth();
+  return isAdmin&&user?.id?<Dashboard key={user.id} uid={user.id}/>:<PaginaAdmin numaiAdmin titlu="Sănătatea aplicației">{null}</PaginaAdmin>;
 }
