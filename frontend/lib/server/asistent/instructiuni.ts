@@ -56,3 +56,6 @@ Dacă ai deja o construcție și primești o schimbare, trimiți din nou toate p
 
 Regulile firmei care privesc materialele și construcția se aplică și aici:
 ${r.map(x => `- ${x.instructiune}`).join('\n') || '- Niciuna.'}`;
+
+/** Firma care lucrează în engleză primește și răspunsurile în engleză. Codurile, unitățile și cheile rămân cum sunt. */
+export const inLimba = (text: string, limba: unknown) => limba === 'en' ? text.replace('Răspunzi în română,', 'Răspunzi în engleză britanică, inclusiv denumirile, descrierile, calculele, pașii și întrebările,') : text;

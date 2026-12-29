@@ -17,3 +17,7 @@ test('câmpurile completate de om și valorile rămân neatinse',()=>{activeaza(
   const p=traduce('input',{value:'Client',placeholder:'Client'});assert.equal(p.value,'Client');assert.equal(p.placeholder,'Customer');
   assert.equal(traduce('option',{children:'Client'}).value,'Client');assert.equal(traduce('p',{translate:'no',children:'Client'}).children,'Client');
   assert.equal(trSelector('input[aria-label="Caută clienți"]'),`input[aria-label="${en['Caută clienți']}"]`);assert.equal(trPdf('Comanda noua'),en['Comandă nouă']);activeaza(null);});
+test('asistentul răspunde în limba firmei', async () => {
+  const { CERCETARE, inLimba } = await import('../lib/server/asistent/instructiuni.ts');
+  assert.match(inLimba(CERCETARE, 'en'), /engleză britanică/); assert.equal(inLimba(CERCETARE, 'ro'), CERCETARE);
+});

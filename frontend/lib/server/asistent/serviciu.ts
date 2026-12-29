@@ -10,7 +10,7 @@ import { are, cat, cere, eroare, idNou, jurnal, lista, peRand, setari, text, tri
 import { ESTIMEAZA, faraArticolGol, Produse, pune } from '../comercial/produse';
 import { citibil, FISIERE_MAX, MARIME_MAX, PAGINI_MAX, pregateste } from './fisiere';
 import { dinJson, EroareAI, imagineAI, intreaba, verificaCheia, type FisierAI, type MesajAI } from './furnizori';
-import { CERCETARE, instructiuniConstructie, instructiuniCotatie } from './instructiuni';
+import { CERCETARE, inLimba, instructiuniConstructie, instructiuniCotatie } from './instructiuni';
 
 export type Mod = 'cotatie' | 'documentatie' | 'imagine';
 type Drept = 'none' | 'view' | 'edit';
@@ -112,12 +112,14 @@ export class Asistent {
     if (r.reduce((s, x) => s + (x.atasament.pagini || 0), 0) > PAGINI_MAX) throw eroare(`Documentele alese au peste ${PAGINI_MAX} de pagini. Trimite numai paginile necesare.`, 413);
     return r;
   }
+  private async limba() { return (await this.db.collection('app_settings').getList(1, 1, { fields: 'limba', requestKey: null }).catch(() => null))?.items[0]?.limba; }
   private async lucreaza(rec: Rand, x: { mod: Mod; f: Furnizor; cheie: string; m: Model; atentie: SetariAI['atentie']; stabil: string; mesaje: MesajAI[]; context: string; intrebare: string; fisiere: FisierAI[]; web: boolean; n: Nomenclator | null; r: QuickQuoteRules; coduri: { cod: string; id: string }[] }) {
     let consum: Consum = CONSUM_ZERO, surse: { adresa: string; titlu: string }[] = [], cercetare = '';
     const comun = { furnizor: x.f, cheie: x.cheie, model: x.m.id, atentie: x.atentie }, gata = (date: Intrare) => this.db.collection('ai_analize').update(rec.id, { consum, cost: cost(x.m, consum), ...date }, O);
     try {
-      if (x.web) { const c = await intreaba({ ...comun, stabil: CERCETARE, mesaje: [{ rol: 'user', fisiere: x.fisiere, text: `${x.context}\n\nCEREREA: ${x.intrebare}` }], web: true }, this.fetch); consum = aduna(consum, c.consum); surse = c.surse.slice(0, 40); cercetare = `\n\nCERCETARE DE PREȚURI PE INTERNET (date, de verificat):\n${c.text.slice(0, 24000)}\nPagini găsite:\n${surse.map(s => `- ${s.adresa}`).join('\n') || '- niciuna'}`; }
-      const r = await intreaba({ ...comun, stabil: x.stabil, schema: x.mod === 'cotatie' ? SCHEMA_COTATIE : SCHEMA_CONSTRUCTIE, mesaje: [...x.mesaje, { rol: 'user', fisiere: x.fisiere, text: `${x.context}${cercetare}\n\nCEREREA COLEGULUI:\n${x.intrebare}` }] }, this.fetch); consum = aduna(consum, r.consum);
+      const limba = await this.limba();
+      if (x.web) { const c = await intreaba({ ...comun, stabil: inLimba(CERCETARE, limba), mesaje: [{ rol: 'user', fisiere: x.fisiere, text: `${x.context}\n\nCEREREA: ${x.intrebare}` }], web: true }, this.fetch); consum = aduna(consum, c.consum); surse = c.surse.slice(0, 40); cercetare = `\n\nCERCETARE DE PREȚURI PE INTERNET (date, de verificat):\n${c.text.slice(0, 24000)}\nPagini găsite:\n${surse.map(s => `- ${s.adresa}`).join('\n') || '- niciuna'}`; }
+      const r = await intreaba({ ...comun, stabil: inLimba(x.stabil, limba), schema: x.mod === 'cotatie' ? SCHEMA_COTATIE : SCHEMA_CONSTRUCTIE, mesaje: [...x.mesaje, { rol: 'user', fisiere: x.fisiere, text: `${x.context}${cercetare}\n\nCEREREA COLEGULUI:\n${x.intrebare}` }] }, this.fetch); consum = aduna(consum, r.consum);
       const brut = dinJson({ ...r, consum: CONSUM_ZERO }); let raspuns: object;
       if (x.mod === 'cotatie') { const p = citestePropunere(brut, { nomenclator: x.n!, reguli: x.r, articole: x.coduri, surse: surse.map(s => s.adresa) }); raspuns = { ...p, surse, ...(p.articole.length ? { brut: { articole: obiect(brut).articole } } : {}) }; if (!p.raspuns && !p.articole.length) throw new EroareAI('Răspunsul a venit gol. Încearcă din nou.'); }
       else { const k = citesteConstructie(brut); raspuns = { ...k, brut: { piese: obiect(brut).piese, montaj: k.montaj } }; }
