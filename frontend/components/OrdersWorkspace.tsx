@@ -29,7 +29,6 @@ const OrderContextMenu = dynamic(() => import("@/components/OrderContextMenu"));
 import { OrdersListTools, OrdersActiveFilters, OrderStatusBadge, OrderFluxIndicators as StatusLeds, OrdersListLegend } from '@/components/OrdersListPresentation';
 import WorkspaceUtilities from '@/components/WorkspaceUtilities';
 import OrdersTutorial from "@/components/OrdersTutorial";
-import CalendarCreateActions from '@/components/CalendarCreateActions';
 import {deleteSurveyJob} from '@/lib/surveyJobsClient';
 import { usePermissions } from "@/hooks/usePermissions"; 
 import { Plus, Settings, Filter, ArrowUpDown, ArrowUp, ArrowDown, Search, GripVertical, Truck, Hammer, Package, Store, FolderCheck, Eye, EyeOff, Highlighter, ChevronLeft, ChevronRight, ChevronDown, Palette, FileDown, CheckCircle2, Archive, ArchiveRestore, Trash2 } from 'lucide-react';
@@ -736,7 +735,6 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
                     <button type="button" onClick={toggleGrayscale} aria-pressed={grayscaleMode} className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${grayscaleMode ? 'bg-slate-100 text-slate-700 border-slate-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`} title={t('tag_colors_mode')}><Palette size={15} />{locale === 'en' ? 'Muted tag colors' : 'Culori discrete pentru etichete'}{grayscaleMode ? ' ✓' : ''}</button>
                     {hiddenCols.length > 0 && <button onClick={() => { if (mobileConfig) { setConfigMobile(m => ({ ...m, hiddenCols: [] })); saveUserPrefs({ listConfigMobile: { ...configMobile, hiddenCols: [] } }); } else { setConfigDesktop(d => ({ ...d, hiddenCols: [] })); saveUserPrefs({ listConfigDesktop: { ...configDesktop, hiddenCols: [] } }); } }} className="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg shadow-sm hover:bg-slate-50 font-semibold flex items-center gap-2 text-xs transition"><Eye size={14}/> {t('unhide_all')}</button>}
                     </OrdersListTools>
-                    <CalendarCreateActions/>
                   </div>
               </div>
               <div data-ui-type-group="ordersFilters" id={embedded ? 'calendar-orders-filters' : 'orders-filters'} hidden={hideFilters}>

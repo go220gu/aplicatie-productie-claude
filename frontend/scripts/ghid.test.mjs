@@ -29,7 +29,7 @@ test('paginile chiar pornesc ghidul lor, iar ancorele sunt în pagini', () => {
 });
 test('amănuntele se leagă de pași existenți și nu îi repetă', () => {
   for (const cheie of Object.keys(DETALII_GHID)) { const [t, p] = cheie.split('/'); const pas = toate[t]?.steps.find(x => x.id === p); assert.ok(pas, cheie); assert.ok(!DETALII_GHID[cheie].includes(pas.description)); }
-  assert.ok(cuDetalii(toate.calendar).steps.find(p => p.id === 'entry').points.some(x => x.includes('nu colorează singură')));
+  assert.ok(cuDetalii(toate.calendar).steps.find(p => p.id === 'entry').points.some(x => x.includes('doar când apeși „Livrat”')));
 });
 test('căutarea ignoră diacriticele și pune întâi titlurile', () => {
   assert.equal(cautaGhid('magazie')[0].id, 'magazie'); assert.ok(cautaGhid('oferta revizie').some(c => c.id === 'oferte')); assert.equal(cautaGhid('zzzqqq').length, 0); assert.equal(cautaGhid('  ').length, CAPITOLE.length);

@@ -52,7 +52,7 @@ import CalendarToolbar from "@/components/CalendarToolbar";
 import LegendaDialog from "@/components/calendar/LegendaDialog";
 import { BUTON, BUTON_ICON, GRUP, IN_GRUP, IN_GRUP_ALES } from "@/components/calendar/stil";
 import { LegendaCalendar, useLegendaFirmei } from "@/hooks/useLegendaCalendar";
-import { culoareIntrare } from "@/lib/calendarLegenda";
+import { culoareIntrare, culoareLivrat } from "@/lib/calendarLegenda";
 import { tintaSubSertar } from "@/lib/calendarDrag";
 import CalendarTutorial, {CalendarTutorialAnchor} from "@/components/CalendarTutorial";
 import OperatorReportsButton from '@/components/OperatorReportsButton';
@@ -702,7 +702,7 @@ export default function CalendarPage() {
       day: dayKey,
       slot,
       notes: payload.notes ?? "",
-      color: payload.color ?? "",
+      color: payload.done && !entry?.done ? culoareLivrat(legenda) : payload.color ?? "",
       text: payload.text ?? "",
       comanda: payload.comanda || "",
       done: !!payload.done,
@@ -825,7 +825,7 @@ export default function CalendarPage() {
     try {
       const orderId = entry.comanda || entry.expand?.comanda?.id;
       if (linkedOrder(orderId)) await setCalendarOrderDelivery(orderId, nextDone);
-      else await pb.collection("calendar_entries").update(entry.id, { done: nextDone });
+      else await pb.collection("calendar_entries").update(entry.id, { done: nextDone, ...(nextDone ? { color: culoareLivrat(legenda) } : {}) });
       await loadEntries();
     } catch (e) {
       alert(

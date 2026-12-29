@@ -26,7 +26,7 @@ export async function syncCalendarChecks(pb: PocketBase, id: string, status: str
 }
 
 // Use the order as the source of truth across days, copies and windows.
-// The card colour is never touched: it belongs to the planner.
+// The card colour is not derived here: the server stores green once, when the order becomes delivered.
 export function calendarDeliveryRows(rows: CalendarEntry[], definitions: DeliveryStatus[]) {
   return rows.map(row => {
     const order = row.expand?.comanda;

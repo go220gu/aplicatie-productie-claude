@@ -28,5 +28,7 @@ export function culoareCartonas(legenda: readonly CuloareLegenda[], id?: string 
   const k = cheie(id), c = legenda.find(x => x.id === k); if (c) return { ...nuante(c.culoare), nume: c.nume };
   return VECHI[k] ? nuante(VECHI[k]) : FARA_CULOARE;
 }
-/** Culoarea este numai cea aleasă de om; statusul, livrarea și problemele se văd ca semne pe cartonaș, nu prin culoare. Aceeași regulă la mouse și în PDF. */
+/** Verdele pus când se apasă „Livrat”: cel din legendă, dacă firma l-a păstrat verde. Aceeași alegere este în kit/pb_hooks/ajutor.js, pentru cartonașele legate de comenzi. */
+export const culoareLivrat = (legenda: readonly CuloareLegenda[]) => { const c = legenda.find(x => x.id === 'done'), [r, g, b] = c ? rgb(c.culoare) : [0, 1, 0]; return g > r && g > b ? 'done' : 'green'; };
+/** Culoarea este cea păstrată pe cartonaș: aleasă de om sau verde, din momentul în care s-a apăsat „Livrat”. Statusul și problemele se văd ca semne, nu prin culoare. Aceeași regulă la mouse și în PDF. */
 export const culoareIntrare = (legenda: readonly CuloareLegenda[], e?: { color?: string } | null) => culoareCartonas(legenda, e?.color);

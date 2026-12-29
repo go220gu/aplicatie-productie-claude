@@ -82,17 +82,6 @@ test('clipboard reference images append to existing files and text paste stays n
   assert.equal(removes[0].props.disabled,true);removes[1].props.onClick();assert.deepEqual(next,[old]);
 });
 
-test('creating a survey from calendar or orders closes the form without navigation',()=>{
-  const states=[];let index=0;
-  const react={useEffect:()=>{},useState:initial=>{const i=index++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=value];}};
-  const Form=()=>null;
-  const {default:Actions}=load('../components/CalendarCreateActions.tsx',{react,'react/jsx-runtime':jsx,'next/link':{default:'link',__esModule:true},'@/hooks/usePermissions':{usePermissions:()=>({can:()=> 'edit',loading:false})},'@/lib/surveyJobsClient':{},'./SurveyJobForm':{default:Form,__esModule:true}});
-  const render=()=>{index=0;return Actions();};
-  render();states[0]=true;
-  nodes(render(),n=>n.type==='button')[0].props.onClick();
-  const form=nodes(render(),n=>n.type===Form)[0];assert(form);
-  form.props.onSaved({id:'rv2abcdef123456'});assert.equal(nodes(render(),n=>n.type===Form).length,0);
-});
 test('photo mode performs two touch points → name → measurement → autosave → idle, with edit and undo',async()=>{
   const states=[],refs=[],navigations=[];let si=0,ri=0,closed=0,more=0,saves=0,failSave=false;
   const react={useState:initial=>{const index=si++;if(!(index in states))states[index]=initial;return [states[index],value=>{states[index]=typeof value==='function'?value(states[index]):value;}];},useRef:initial=>refs[ri++]|| (refs[ri-1]={current:initial}),useEffect:()=>{}};

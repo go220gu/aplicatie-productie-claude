@@ -181,6 +181,15 @@ test('data livrării apare la „Livrat” și dispare când comanda iese din li
   const c = await comanda(1), pb = p.sef.pb.collection('comenzi'), pune = async status => { await pb.update(c.id, { status }); return (await una('comenzi', c.id)).livrata_la; };
   const data = await pune('livrat'); assert.ok(data); assert.equal(await pune('livrat'), data, 'o salvare nouă nu mută data'); assert.equal(await pune('in_productie'), ''); assert.ok(await pune('livrat')); assert.equal(await pune('anulata'), '');
 });
+test('cartonașul din calendar se colorează singur numai la livrare, cu verde peste orice culoare', async () => {
+  const c = await comanda(2), alta = await comanda(2), pb = p.sef.pb, e = pb.collection('calendar_entries'), pune = status => pb.collection('comenzi').update(c.id, { status }), culori = async () => (await Promise.all(ids.map(id => e.getOne(id, { requestKey: null })))).map(x => x.color), ids = [];
+  for (const [comanda, color, slot, group_id] of [[c.id, 'red', 1, ''], [c.id, '', 2, ''], [c.id, 'amber', 3, 'machine-task:x'], [alta.id, 'blue', 4, '']]) ids.push((await e.create({ comanda, color, slot, group_id, day: '2031-03-03', created_by: pb.authStore.record.id })).id);
+  await pune('in_productie'); assert.deepEqual(await culori(), ['red', '', 'amber', 'blue']); await pune('livrat'); assert.deepEqual(await culori(), ['done', 'done', 'amber', 'blue']);
+  await e.update(ids[0], { color: 'pink' }); await pb.collection('comenzi').update(c.id, { status: 'livrat', titlu: 'Alt titlu' }); assert.equal((await culori())[0], 'pink', 'culoarea aleasă după livrare rămâne'); await pune('in_productie'); assert.deepEqual(await culori(), ['pink', 'done', 'amber', 'blue']);
+  const r = await k.db.collection('app_settings').getFirstListItem('id!=""'), vechi = r.calendar_legenda ?? null; await k.db.collection('app_settings').update(r.id, { calendar_legenda: [{ id: 'done', nume: 'Livrat', culoare: '#ef4444' }] }); await pune('livrat'); assert.deepEqual(await culori(), ['green', 'green', 'amber', 'blue']); await k.db.collection('app_settings').update(r.id, { calendar_legenda: vechi });
+  // Livrarea confirmată din fișă sau Logistică trece prin același loc.
+  await ok(p.sef, `comenzi/${alta.id}/livrare`, { linii: [{ articol: alta.articol.id, cantitate: 2 }], livrata: true }); assert.equal((await culori())[3], 'done');
+});
 test('avizele au serie proprie, fără goluri și fără numere repetate', async () => {
   const c = await comanda(10), l = n => ({ linii: [{ articol: c.articol.id, cantitate: n }] }), unu = await ok(p.sef, `comenzi/${c.id}/livrare`, { ...l(4), livrata: true, aviz: true, delegat: 'Ion', masina: 'B 1 X' }); assert.match(unu.aviz.numar, /^AV-\d{5}$/); const n = Number(unu.aviz.numar.slice(3));
   const a = await una('avize', unu.aviz.id); assert.equal(a.linii[0].cantitate, 4); assert.equal(a.firma.nume, 'Firma Test'); assert.equal(a.client.nume, 'Client Fictiv'); assert.equal((await una('livrari', unu.id)).document, a.numar); await refuz(409, p.sef, `livrari/${unu.id}/aviz`);

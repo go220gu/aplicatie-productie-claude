@@ -9467,4 +9467,7 @@
 "Un client, {0} în comenzi noi":"One customer, {0} in new orders",
 "Un client, {0} livrați":"One customer, {0} delivered",
 "În {0}. Din cererile încheiate, {1}% au devenit comenzi.":"In the {0}. Of the closed requests, {1}% became orders.",
-"Nicio cerere în {0}.":"No requests in the {0}."}
+"Nicio cerere în {0}.":"No requests in the {0}.",
+"Bifa mută comanda în Livrate și face verzi toate cartonașele ei, orice culoare aveau. Debifarea o readuce în producție, iar culoarea o alegi tu. Schimbările din lista de comenzi se văd și aici.":"The tick moves the order to Delivered and turns all its cards green, whatever colour they had. Unticking returns it to production, and you choose the colour. Changes in the order list show here too.",
+"Butonul de culoare de pe cartonaș îți lasă ție alegerea. Singurul pas care o schimbă automat este „Livrat”, când cartonașul se face verde. Din „Culori” scrii ce înseamnă fiecare.":"The colour button on the card leaves the choice to you. The only step that changes it automatically is “Delivered”, when the card turns green. In “Colours” you write what each one means.",
+"„Schimbă culoarea” se află pe cartonaș. Se schimbă singură doar când apeși „Livrat”: cartonașul se face verde.":"“Change colour” is on the card. It changes on its own only when you press “Delivered”: the card turns green."}

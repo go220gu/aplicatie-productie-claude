@@ -111,7 +111,7 @@ export const CAPITOLE: readonly Capitol[] = [
     ['Așază o lucrare', 'O tragi din lista de sub calendar sau din „Așteptare” pe un loc ori pe numele zilei. Pe numele zilei intră în primul loc liber.'],
     ['Pune-o pe departamente', 'Trage aceeași lucrare peste numele unui departament. Intră în programul lui, iar operatorul o vede în ziua respectivă.'],
     ['Editează taskul', 'În calendarul departamentului, meniul lucrării schimbă perioada, instrucțiunile pentru operator și ordinea. Tot aici sunt adresele fișierelor, cu buton Explorer.'],
-    ['Alege culoarea', 'Butonul de culoare de pe cartonaș îți lasă ție alegerea. Aplicația nu colorează singură în funcție de stadiu. Din „Culori” scrii ce înseamnă fiecare.'],
+    ['Alege culoarea', 'Butonul de culoare de pe cartonaș îți lasă ție alegerea. Singurul pas care o schimbă automat este „Livrat”, când cartonașul se face verde. Din „Culori” scrii ce înseamnă fiecare.'],
     ['Urmărește progresul', 'Cercurile de pe cartonaș sunt departamentele. Se umplu pe măsură ce operatorii lucrează, iar o problemă le schimbă culoarea.'],
     ['Anunță operatorii', 'Butonul de lângă departament le trimite programul nou.'],
     ['Printează programul', 'Export A4 sau A3, pe săptămână sau pe un interval ales.'],

@@ -4,7 +4,7 @@ import type { TourDefinition } from './guidedTours';
 export const DETALII_GHID: Record<string, readonly string[]> = {
   'calendar/navigation': ['Poți vedea o săptămână sau două alăturate.', 'O altă săptămână se deschide și într-o fereastră separată, ca să tragi lucrări între ele.'],
   'calendar/grid': ['Coloana este ziua, slotul este ordinea în zi.', 'Aceeași comandă poate sta în mai multe zile.', 'Un slot poate ține și un text liber, de exemplu „Ședință”.'],
-  'calendar/entry': ['Din meniu deschizi fișa, schimbi departamentele, semnalezi o problemă sau scoți lucrarea din zi.', '„Schimbă culoarea” se află pe cartonaș. Aplicația nu colorează singură lucrările.', 'La editarea unui task de departament găsești și calea dosarului, cu butonul Explorer.'],
+  'calendar/entry': ['Din meniu deschizi fișa, schimbi departamentele, semnalezi o problemă sau scoți lucrarea din zi.', '„Schimbă culoarea” se află pe cartonaș. Se schimbă singură doar când apeși „Livrat”: cartonașul se face verde.', 'La editarea unui task de departament găsești și calea dosarului, cu butonul Explorer.'],
   'calendar/delivery': ['Livrarea pe cantități se face din fișa comenzii sau din Logistică și schimbă singură statusul.'],
   'calendar/progress': ['Vezi fără telefon cine lucrează, cât mai are și unde s-a blocat.'],
   'calendar/machines': ['Ordinea din departament este ordinea pe care o vede operatorul.', 'Clopoțelul anunță operatorii că ai schimbat programul.', 'Rândurile de departamente se pot redenumi, împărți și reordona.'],
@@ -14,7 +14,6 @@ export const DETALII_GHID: Record<string, readonly string[]> = {
 
   'orders/views': ['Cererile neconfirmate apar în tabul lor și nu se amestecă cu comenzile ferme.', 'O vedere poate păstra numai lucrările tale, numai montajele sau numai ce are termen săptămâna asta.', 'Ordinea și regulile sunt numai pentru contul tău.'],
   'orders/search': ['Căutarea avansată se uită și în articole, detalii și observații.'],
-  'orders/create': ['„Comandă nouă” este pentru lucrările deja hotărâte. Dacă trebuie preț, pornește din Cereri.'],
   'orders/row': ['Din meniu schimbi statusul, prioritatea și fluxul fără să deschizi fișa.', 'Tot de acolo pui comanda în Sarcinile mele, semnalezi o problemă sau deschizi dosarul.', '„Fermă” înseamnă că a fost acceptată; „cerere” înseamnă că încă se negociază.'],
   'orders/flux': ['Apasă un punct ca să îi schimbi starea, dacă ai dreptul.', 'Aprovizionarea se face verde când toate materialele au sosit.'],
   'orders/tools': ['Exportul păstrează filtrele și ordinea de pe ecran.'],

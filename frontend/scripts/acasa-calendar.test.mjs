@@ -33,6 +33,7 @@ test('legenda calendarului: culoarea este numai cea aleasă, valorile greșite s
   const x = l.legendaCalendar([{ id: 'c1', nume: ' Montaj ', culoare: '#0D9488' }, { id: 'c1', nume: 'Dublu', culoare: '#000000' }, { id: 'c2', nume: '', culoare: '#000000' }, { id: 'c3', nume: 'X', culoare: 'red' }]);
   assert.deepEqual(x.map(c => c.id), ['c1']); assert.equal(x[0].nume, 'Montaj');
   assert.equal(l.culoareIntrare(x, { color: 'c1', done: true }).nume, 'Montaj'); assert.equal(l.culoareIntrare(x, { color: 'c1' }).nume, 'Montaj'); assert.equal(l.culoareIntrare(x, { color: '', done: true }).fundal, '#ffffff');
+  assert.equal(l.culoareLivrat(l.LEGENDA_IMPLICITA), 'done'); assert.equal(l.culoareLivrat(x), 'done'); assert.equal(l.culoareLivrat([{ id: 'done', nume: 'Livrat', culoare: '#ef4444' }]), 'green');
   assert.equal(l.culoareCartonas(x, 'pink').nume, undefined); assert.notEqual(l.culoareCartonas(x, 'pink').fundal, '#ffffff'); assert.equal(l.culoareCartonas(x, 'nu-exista').fundal, '#ffffff');
   const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const c of [...l.PALETA, '#ffff00', '#000000', '#ffffff', ...l.LEGENDA_IMPLICITA.map(c => c.culoare)]) { const n = l.nuante(c); assert.ok((lum(n.fundal) + 0.05) / (lum(n.text) + 0.05) >= 4.5, c); }

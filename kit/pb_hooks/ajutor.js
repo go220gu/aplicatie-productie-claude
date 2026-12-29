@@ -2,6 +2,8 @@ const BIROU = ['admin', 'vanzari', 'proiectare', 'dtp', 'productie', 'aprovizion
 const are = (auth, rol) => !!auth && auth.collection().name === 'users' && auth.getStringSlice('roluri').includes(rol);
 // Ce setări poate schimba fiecare tip de utilizator, până când administratorul alege altfel. Aceeași listă este în frontend/lib/setariRoluri.ts.
 const SETARI_ROL = { birou: ['aspect', 'meniu', 'servicii', 'workflows', 'statusuri', 'tipologii'], hala: ['aspect'] };
+const norma = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+const stareComanda = (app, slug) => { let r = null; try { r = app.findFirstRecordByFilter('workflow_statuses', 'slug = {:s}', { s: slug }); } catch (_) { /* status necunoscut */ } return { livrata: [slug, r && r.getString('nume')].some(x => /^(livrat|livrata|livrate|delivered)$/.test(norma(x))), ordine: r ? r.getInt('ordine') : 0 }; };
 module.exports = {
   are,
   poateSetarea: (app, auth, id) => {
@@ -40,11 +42,17 @@ module.exports = {
   },
   /** Data livrării urmează statusul: se pune când comanda devine livrată și se șterge când iese din livrate. Un status al firmei aflat după „Livrată” (de exemplu „Facturată”) păstrează data. */
   dataLivrarii: (app, record, inainte) => {
-    const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_'), acum = record.getString('status'); if (acum === inainte) return;
-    const stare = (slug) => { let r = null; try { r = app.findFirstRecordByFilter('workflow_statuses', 'slug = {:s}', { s: slug }); } catch (_) { /* status necunoscut */ } return { livrata: [slug, r && r.getString('nume')].some(x => /^(livrat|livrata|livrate|delivered)$/.test(norm(x))), ordine: r ? r.getInt('ordine') : 0 }; };
-    const nou = stare(acum), vechi = stare(inainte); if (nou.livrata) { if (!vechi.livrata && !record.getString('livrata_la')) record.set('livrata_la', new DateTime()); return; }
+    const acum = record.getString('status'); if (acum === inainte) return;
+    const nou = stareComanda(app, acum), vechi = stareComanda(app, inainte); if (nou.livrata) { if (!vechi.livrata && !record.getString('livrata_la')) record.set('livrata_la', new DateTime()); return; }
     if (!record.getString('livrata_la')) return; if (acum !== 'anulata' && nou.ordine > app.findRecordsByFilter('workflow_statuses', 'slug = "livrat" || slug = "livrata"', '', 1, 0).reduce((m, r) => r ? r.getInt('ordine') : m, 1e9)) return;
     record.set('livrata_la', '');
+  },
+  /** Singura colorare automată din calendar: când comanda devine livrată, cartonașele ei se fac verzi, orice culoare ar avea. La orice altă schimbare culoarea rămâne cea aleasă de om. Aceeași alegere a verdelui este în frontend/lib/calendarLegenda.ts. */
+  cartonaseLivrate: (app, id, acum, inainte) => {
+    if (acum === inainte || !stareComanda(app, acum).livrata || stareComanda(app, inainte).livrata) return;
+    let legenda = null; try { legenda = JSON.parse(toString(app.findRecordsByFilter('app_settings', 'id != ""', '', 1, 0)[0].get('calendar_legenda'))); } catch (_) { /* legenda implicită */ }
+    const c = Array.isArray(legenda) && legenda.find(x => x && String(x.id).trim().toLowerCase() === 'done'), [r, g, b] = c ? [1, 3, 5].map(i => parseInt(String(c.culoare).slice(i, i + 2), 16)) : [0, 1, 0], verde = g > r && g > b ? 'done' : 'green';
+    for (const x of app.findRecordsByFilter('calendar_entries', 'comanda = {:id} && group_id !~ "machine-task:"', '', 0, 0, { id })) { if (x.getString('color') === verde) continue; x.set('color', verde); app.save(x); }
   },
   json: (record, camp) => {
     try { return JSON.parse(toString(record.get(camp))) || {}; } catch (_) { return {}; }
