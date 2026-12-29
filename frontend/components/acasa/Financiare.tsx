@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { BarChart3, Filter, Target as IconTinta, Users } from 'lucide-react';
 import { conversie, clienti, evolutie, inceput, inPerioada, numeWidget, PERIOADE, ritm, total, type ComandaBani, type Perioada, type OptiuniWidget, type Target } from '@/lib/acasa';
 import { numar, type Moneda, type StareCerere } from '@/lib/comercial';
@@ -35,7 +35,7 @@ export function Evolutie({ comenzi, azi, curs, indice, nume, o, optiuni }: Bani 
     <div className={`mt-1 flex ${des ? 'gap-1' : 'gap-2'}`}>{l.map(p => <span key={p.luna} className={`min-w-0 flex-1 text-center text-slate-500 ${des ? 'text-[10px]' : 'text-[11px]'}`}>{luna(p.luna)}</span>)}</div>
     <p className="mt-2 text-xs text-slate-500">{masura === 'livrate' ? 'Comenzi livrate' : 'Comenzi ferme noi'}, {moneda === 'RON' ? 'în lei' : 'în euro'}, fără TVA.</p></Cadru>;
 }
-export function Clienti({ comenzi, azi, curs, indice, nume, o, optiuni, gol, onPerioada }: Omit<Bani, 'firma'> & Reglabil & { gol?: string; onPerioada: (p: Perioada) => void }) {
+export function Clienti({ comenzi, azi, curs, indice, nume, o, optiuni, gol, onPerioada }: Omit<Bani, 'firma'> & Reglabil & { gol?: ReactNode; onPerioada: (p: Perioada) => void }) {
   const { masura, moneda } = alese(o), p = o.perioada as Perioada, cate = Number(o.randuri), [toti, setToti] = useState(false), l = useMemo(() => clienti(inPerioada(comenzi, masura, inceput(p, azi)), moneda, curs), [comenzi, masura, moneda, p, azi, curs]), max = l[0]?.suma || 1, vizibili = toti ? l : l.slice(0, cate), suma = l.reduce((t, c) => t + c.suma, 0);
   return <Cadru nume={nume} icon={Users} culoare="emerald" indice={indice} optiuni={optiuni}>
     <div role="radiogroup" aria-label="Perioada" className="mb-3 flex rounded-lg bg-slate-100 p-0.5">{(Object.keys(PERIOADE) as Perioada[]).map(k => <button key={k} type="button" role="radio" aria-checked={p === k} onClick={() => onPerioada(k)} className={`flex-1 px-1 py-1.5 text-xs font-medium ${p === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{{ luna: 'Lună', trimestru: 'Trimestru', an: 'An' }[k]}</button>)}</div>

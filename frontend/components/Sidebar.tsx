@@ -16,6 +16,7 @@ import { useUiCustomization } from "@/context/UiCustomizationProvider";
 import { machineAlertInfo } from "@/lib/machineAlerts";
 import { Settings, UserCheck, UserRound, Wrench, LogOut, X, ArrowDown, ArrowUp } from "lucide-react";
 import SidebarRail from "./SidebarRail";
+import { doarHala } from "./GardaHala";
 import { useIdentitate } from "@/hooks/useIdentitate";
 import { sidebarLayoutStyles } from '@/lib/sidebarLayout';
 import { accountMenuPosition } from '@/lib/accountMenu';
@@ -196,9 +197,11 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
   const roles: unknown = userModel?.roluri;
   const isAdmin = Array.isArray(roles) ? roles.includes("admin") : roles === "admin";
   const adminVisible = !!(isAdmin && can('zona_admin') !== 'none') || can('pontaj_admin') !== 'none';
+  // Personalul de hală lucrează numai în Mod Hală și în ecranele deschise din el; restul legăturilor l-ar întoarce din drum.
+  const hala = doarHala(userModel?.roluri);
   const visibleItems = preferences.order.flatMap(id => {
     const item = NAV_ITEMS.find(entry => entry.id === id);
-    if (!item || preferences.hidden.includes(id) || !accesNav(item, can)) return [];
+    if (!item || preferences.hidden.includes(id) || !accesNav(item, can) || hala && item.id !== 'hall' && item.id !== 'operator') return [];
     return [item];
   });
   const translation: Record<string,string> = { dashboard:'nav_dashboard',pontaj:'nav_pontaj',orders:'nav_orders',calendar:'nav_calendar',warehouse:'nav_magazie',clients:'nav_clients',operator:'nav_operator',hall:'home_option_hala' };
@@ -221,7 +224,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
 
   return (
     <>
-      <SidebarRail firma={firma?.firma} sigla={firma?.sigla} items={visibleItems} pathname={pathname} label={itemLabel} admin={adminVisible} unread={unreadUtilaje.length} hidden={false} onNavigate={closeOnMobile} scope={sidebarStorageScope} accountOpen={isOpen} onAccount={event => { menuButton.current = event.currentTarget; toggleSidebar(); }}/>
+      <SidebarRail firma={firma?.firma} sigla={firma?.sigla} items={visibleItems} pathname={pathname} label={itemLabel} admin={adminVisible} unread={unreadUtilaje.length} hidden={false} onNavigate={closeOnMobile} scope={sidebarStorageScope} doarHala={hala} accountOpen={isOpen} onAccount={event => { menuButton.current = event.currentTarget; toggleSidebar(); }}/>
       <button type="button" aria-label="Cont și meniu" aria-expanded={isOpen} aria-controls="app-account-menu" onClick={event => { menuButton.current = event.currentTarget; toggleSidebar(); }} className="ui-mobile-account" data-sidebar-account><UserRound size={18}/></button>
       <style>{sidebarLayoutStyles(preferences.sidebarScale)}</style>
       <section ref={menuPanel} id="app-account-menu" role={isOpen ? 'dialog' : undefined} aria-label="Cont și preferințe" hidden={!isOpen} className="ui-account-menu">
@@ -242,8 +245,8 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
             <Link prefetch={false} href="/cont" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><UserRound size={16}/>{locale==='en'?'My account':'Contul meu'}</Link>
             {adminVisible && <Link prefetch={false} href="/admin" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Settings size={16}/>Administrare</Link>}
  {(userModel?.roluri as string[] | undefined)?.some(r => ['admin','productie','vanzari','aprovizionare'].includes(r)) && <Link prefetch={false} href="/delegari" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><UserCheck size={16}/>Delegări</Link>}
-            <Link prefetch={false} href="/admin/customization" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Settings size={16}/>Personalizare</Link>
-            <Link prefetch={false} href="/setup" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Wrench size={16}/>Configurare PC</Link>
+            {!hala && <><Link prefetch={false} href="/admin/customization" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Settings size={16}/>Personalizare</Link>
+            <Link prefetch={false} href="/setup" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Wrench size={16}/>Resurse downloadabile</Link></>}
           </div>
           <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg border-t border-slate-100 px-2 py-2 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut size={16}/>{t('logout')}</button>
         </div>

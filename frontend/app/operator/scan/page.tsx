@@ -4,6 +4,7 @@ import type { Html5QrcodeScanner } from "html5-qrcode";
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Sidebar from "@/components/Sidebar";
 import pb from "@/lib/pocketbase";
 import { comercial } from "@/lib/apel";
 import { checkMaterialStockAlerts } from "@/lib/notifications";
@@ -126,6 +127,7 @@ export default function OperatorScanPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24">
+      <Sidebar/>
       <header className="ui-page-header bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
         <div className="p-4 flex items-center gap-3">
           <Link href={orderId ? `/operator?orderId=${orderId}` : "/operator"} className="text-slate-500 p-1">←</Link>

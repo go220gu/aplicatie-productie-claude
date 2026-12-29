@@ -1,5 +1,5 @@
 // Construiește kiturile de instalare și pachetele de actualizare.
-// Folosire: node kit/unelte/construieste.mjs --cheie <pem> [--platforma win32-x64] [--iesire dosar] [--binare dosar] [--versiune 1.0.1] [--fara-build] [--fara-instalator]
+// Folosire: node kit/unelte/construieste.mjs --cheie <pem> [--platforma win32-x64] [--iesire dosar] [--binare dosar] [--versiune 1.0.1] [--harta fisier.harta] [--fara-build] [--fara-instalator]
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { toateFisierele } from '../lansator/actualizare.mjs';
 import { semneaza, semnaturaValida } from '../lansator/licenta.mjs';
 
 const kit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), proiect = path.dirname(kit), frontend = path.join(proiect, 'frontend');
-const { values: v } = parseArgs({ options: { platforma: { type: 'string', multiple: true }, iesire: { type: 'string', default: path.join(proiect, 'livrare') }, binare: { type: 'string', default: path.join(proiect, 'livrare', 'binare') }, cheie: { type: 'string', default: process.env.VERTEX_CHEIE_PRIVATA }, versiune: { type: 'string' }, 'fara-build': { type: 'boolean' }, 'fara-instalator': { type: 'boolean' } } });
+const { values: v } = parseArgs({ options: { platforma: { type: 'string', multiple: true }, iesire: { type: 'string', default: path.join(proiect, 'livrare') }, binare: { type: 'string', default: path.join(proiect, 'livrare', 'binare') }, cheie: { type: 'string', default: process.env.VERTEX_CHEIE_PRIVATA }, versiune: { type: 'string' }, harta: { type: 'string' }, 'fara-build': { type: 'boolean' }, 'fara-instalator': { type: 'boolean' } } });
 const platforme = v.platforma || ['win32-x64', 'linux-x64'], iesire = path.resolve(v.iesire), binare = path.resolve(v.binare), surse = JSON.parse(fs.readFileSync(path.join(kit, 'unelte/binare.json'), 'utf8'));
 const produs = JSON.parse(fs.readFileSync(path.join(kit, 'produs.json'), 'utf8')), versiune = v.versiune || produs.versiune; produs.versiune = versiune;
 // Înregistrările produsului la Google și Microsoft vin din mediu: depozitul este public, iar valorile nu se scriu în el.
@@ -41,6 +41,9 @@ function licente() {
   for (const [cale, x] of Object.entries(blocat)) { if (!cale || x.dev || x.optional) continue; const d = path.join(frontend, cale); if (!fs.existsSync(d)) continue; const f = fs.readdirSync(d).find(n => /^licen[cs]e/i.test(n) && fs.statSync(path.join(d, n)).isFile()); text.push(`${'-'.repeat(70)}\n${cale.replace(/^.*node_modules\//, '')} ${x.version} (${x.license || 'vezi pachetul'})\n${f ? fs.readFileSync(path.join(d, f), 'utf8').trim() : ''}`); }
   return text.join('\n');
 }
+/** Programul pentru butoanele „Explorer”: colegii îl descarcă din aplicație, oricare ar fi serverul. */
+function explorer() { const f = path.join(iesire, '.explorer.exe'); if (!fs.existsSync(f)) ruleaza('makensis', ['-V2', `-DVERSIUNE=${versiune}`, `-DIESIRE=${f}`, `-DICON=${path.join(kit, 'windows/craftelis.ico')}`, path.join(kit, 'windows/explorer.nsi')]); return f; }
+const harta = v.harta && path.resolve(v.harta); if (harta && !fs.existsSync(harta)) throw Error(`Lipsește harta: ${harta}`);
 const sursa = aplicatia(), textLicente = licente(); fs.mkdirSync(iesire, { recursive: true });
 const livrate = [];
 for (const p of platforme) {
@@ -48,6 +51,7 @@ for (const p of platforme) {
   // Fișierele native ale mașinii de construcție nu au ce căuta în pachetul altei platforme; imaginile se servesc neprocesate.
   copiaza(sursa, path.join(d, 'aplicatie'), f => { const r = path.relative(sursa, f).replaceAll('\\', '/'); return !r || (/^(\.next|node_modules|server\.js|package\.json)(\/|$)/.test(r) && !/(^|\/)node_modules\/(@img|sharp|typescript)(\/|$)/.test(r)); });
   copiaza(path.join(frontend, '.next/static'), path.join(d, 'aplicatie/.next/static')); copiaza(path.join(frontend, 'public'), path.join(d, 'aplicatie/public'));
+  fs.copyFileSync(explorer(), path.join(d, 'aplicatie/public/downloads/Craftelis-Explorer.exe'));
   const nativ = toateFisierele(d).filter(f => f.endsWith('.node')); if (nativ.length) throw Error(`Module native neașteptate: ${nativ.join(', ')}`);
   copiaza(path.join(kit, 'lansator'), path.join(d, 'lansator')); copiaza(path.join(frontend, 'node_modules/node-forge'), path.join(d, 'lansator/node_modules/node-forge'), f => !/[\\/](dist|flash)([\\/]|$)/.test(f.split('node-forge')[1] || ''));
   copiaza(path.join(kit, 'pb_migrations'), path.join(d, 'baza/migrari')); copiaza(path.join(kit, 'pb_hooks'), path.join(d, 'baza/reguli'));
@@ -63,12 +67,13 @@ for (const p of platforme) {
   if (win) ruleaza('unzip', ['-q', n, `${nd}/node.exe`, `${nd}/LICENSE`, '-d', dn]); else ruleaza('tar', ['-xJf', n, '-C', dn, `${nd}/bin/node`, `${nd}/LICENSE`]);
   fs.copyFileSync(path.join(dn, nd, win ? 'node.exe' : 'bin/node'), path.join(radacina, win ? 'node.exe' : 'node')); if (!win) fs.chmodSync(path.join(radacina, 'node'), 0o755); fs.copyFileSync(path.join(dn, nd, 'LICENSE'), path.join(radacina, 'LICENTA-NODE.txt'));
   fs.copyFileSync(path.join(kit, 'porneste.mjs'), path.join(radacina, 'porneste.mjs')); fs.copyFileSync(path.join(kit, 'curatenie.mjs'), path.join(radacina, 'curatenie.mjs')); fs.writeFileSync(path.join(radacina, 'versiuni/curent.json'), JSON.stringify({ versiune }, null, 2));
-  copiaza(path.join(kit, win ? 'windows' : 'linux'), radacina, f => !f.endsWith('.nsi')); fs.copyFileSync(path.join(kit, 'GHID-INSTALARE.md'), path.join(radacina, 'GHID-INSTALARE.md'));
+  copiaza(path.join(kit, win ? 'windows' : 'linux'), radacina, f => !/\.ns[ih]$/.test(f)); fs.copyFileSync(path.join(kit, 'GHID-INSTALARE.md'), path.join(radacina, 'GHID-INSTALARE.md'));
   const lung = Math.max(...toateFisierele(radacina).map(f => f.length)); if (win && lung > 215) throw Error(`Cale prea lungă pentru Windows: ${lung} caractere.`);
   if (!v['fara-instalator']) {
-    if (win) { const f = path.join(iesire, `Craftelis-${versiune}-Setup.exe`); ruleaza('makensis', ['-V2', `-DVERSIUNE=${versiune}`, `-DSURSA=${radacina}`, `-DIESIRE=${f}`, `-DICON=${path.join(kit, 'windows/craftelis.ico')}`, path.join(kit, 'windows/instalator.nsi')]); livrate.push(f); }
+    if (win) { const f = path.join(iesire, `Craftelis-${versiune}-Setup.exe`); ruleaza('makensis', ['-V2', `-DVERSIUNE=${versiune}`, `-DSURSA=${radacina}`, `-DIESIRE=${f}`, `-DICON=${path.join(kit, 'windows/craftelis.ico')}`, ...(harta ? [`-DHARTA=${harta}`] : []), path.join(kit, 'windows/instalator.nsi')]); livrate.push(f); }
     else { const f = path.join(iesire, `Craftelis-${versiune}-linux-x64.tar.gz`); ruleaza('tar', ['--owner=0', '--group=0', '-czf', f, '-C', lucru, 'craftelis']); livrate.push(f); }
   }
 }
+fs.rmSync(path.join(iesire, '.explorer.exe'), { force: true });
 fs.writeFileSync(path.join(iesire, 'SHA256SUMS.txt'), livrate.map(f => `${amprenta(f)}  ${path.basename(f)}`).join('\n') + '\n');
 for (const f of livrate) console.log(`${path.basename(f)}  ${(fs.statSync(f).size / 1e6).toFixed(1)} MB`);

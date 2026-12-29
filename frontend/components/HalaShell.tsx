@@ -2,6 +2,7 @@
 
 import FieldTutorial from '@/components/FieldTutorial';
 import React from "react";
+import Sidebar from "@/components/Sidebar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Home, LogOut } from "lucide-react";
@@ -45,6 +46,7 @@ export default function HalaShell({
 
   return (
     <div data-guide={guide} className="ui-hall-shell min-h-screen bg-slate-100 flex flex-col">
+      <Sidebar />
       <header className="ui-page-header ui-hall-header sticky top-0 z-40 border-b border-slate-200 bg-white text-slate-900 safe-area-top">
         <div className="mx-auto flex min-h-16 w-full max-w-[1500px] items-center gap-2 px-3 py-2 md:px-6">
           <button

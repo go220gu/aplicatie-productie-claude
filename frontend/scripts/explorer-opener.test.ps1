@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$file = Join-Path $PSScriptRoot '..\public\downloads\vertex_explorer.ps1'
+$file = Join-Path $PSScriptRoot '..\..\kit\windows\craftelis_explorer.ps1'
 $tokens = $null
 $errors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath $file).Path, [ref]$tokens, [ref]$errors)

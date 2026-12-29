@@ -35,8 +35,13 @@ async function instaleaza() {
   // Baza de date și secretele sunt citite numai de serviciu și de administratorii calculatorului.
   cmd('icacls', [date, '/inheritance:r', '/grant:r', '*S-1-5-19:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '/Q']);
   cmd('icacls', [path.join(radacina, 'versiuni'), '/grant', '*S-1-5-19:(OI)(CI)M', '/Q']);
-  // Pachetul cu harta României stă lângă instalator; aplicația îl despachetează la prima pornire.
-  const langa = process.argv[3], harta = langa && fs.existsSync(langa) && fs.readdirSync(langa).filter(n => /\.harta$/i.test(n)).sort().pop(); if (harta) try { fs.copyFileSync(path.join(langa, harta), path.join(date, 'noua.harta')); } catch (e) { console.log(`The map of Romania was not copied (${e.message}). You can add it later from inside the application.`); }
+  // Harta României vine în instalator; aplicația o despachetează la pornire. Dacă aceeași versiune este deja pusă, nu se mai copiază.
+  const langa = path.join(radacina, 'harta-noua'), harta = fs.existsSync(langa) && fs.readdirSync(langa).filter(n => /\.harta$/i.test(n)).sort().pop();
+  if (harta) try {
+    let are = ''; try { are = JSON.parse(fs.readFileSync(path.join(date, 'harta', 'harta.json'), 'utf8')).versiune; } catch { /* nu este încă nicio hartă */ }
+    if (!are || !harta.endsWith(`-${are}.harta`)) fs.copyFileSync(path.join(langa, harta), path.join(date, 'noua.harta'));
+  } catch (e) { console.log(`The map of Romania was not copied (${e.message}). You can add it later from inside the application.`); }
+  fs.rmSync(langa, { recursive: true, force: true });
   const fisier = path.join(date, 'config.json');
   if (!fs.existsSync(fisier)) { let port = 8080; while (!await liber(port) || !await liber(port + 363)) if (++port > 8180) throw Error('No free port between 8080 and 8180.'); fs.writeFileSync(fisier, JSON.stringify({ port, portSigur: port + 363 }, null, 2)); }
   const c = config(), f = path.join(os.tmpdir(), `craftelis-sarcina-${process.pid}.xml`); fs.writeFileSync(f, `\ufeff${definitie()}`, 'utf16le');

@@ -3,6 +3,7 @@
 import FieldTutorial from '@/components/FieldTutorial';
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Sidebar from '@/components/Sidebar';
 import SurveyLauncher from '@/components/SurveyLauncher';
 import { useRouter } from "next/navigation";
 import { Calendar, Clock, FolderOpen, History, LogOut, Tractor, ArrowUpRight, MessageSquareWarning, ClipboardCheck } from "lucide-react";
@@ -134,6 +135,7 @@ export default function HalaHomePage() {
   const card="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 md:p-6";
   return (
     <div data-guide="hall" className="ui-hall-home min-h-screen bg-slate-50 text-slate-900">
+      <Sidebar/>
       <div className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-7 lg:px-10 lg:py-10">
         <header className="ui-page-header mb-7 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
           <div><p className="mb-1 text-xs font-semibold uppercase tracking-widest text-indigo-600">Spațiu de lucru · Producție</p><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Bun venit, {name}</h1><p className="mt-2 text-sm text-slate-500">Lucrările, echipa și activitatea ta, într-un singur loc.</p></div>

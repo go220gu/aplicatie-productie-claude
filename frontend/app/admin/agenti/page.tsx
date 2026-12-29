@@ -1,152 +1,43 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import pb from '@/lib/pocketbase';
-import Sidebar from "@/components/Sidebar";
-import { useLanguage } from "@/context/LanguageContext";
+import { mesajEroare } from '@/lib/apel';
+import { Alegere, Avertizare, Buton, Camp, Card, Dialog, Eticheta, Gol, Intrare, Pagina, SeIncarca } from '@/components/ui/Baza';
 
-type PersonTag = { id: string; nume: string; culoare: string };
-type SalesAgent = {
-  id: string; nume: string; email: string; telefon: string; tag_id?: string;
-  expand?: { tag_id?: PersonTag };
-};
+type Tag = { id: string; nume: string; culoare: string };
+type Cont = { id: string; nume_complet?: string; name?: string; login_name?: string; dezactivat?: boolean };
+type Agent = { id: string; nume: string; email?: string; telefon?: string; tag_id?: string; user_account?: string };
+type Fisa = { id?: string; nume: string; email: string; telefon: string; tag_id: string; user_account: string };
+const GOALA: Fisa = { nume: '', email: '', telefon: '', tag_id: '', user_account: '' };
+const numeCont = (c?: Cont) => c?.nume_complet || c?.name || c?.login_name || '';
 
-export default function AdminAgenti() {
-  const { t } = useLanguage();
-  const [agenti, setAgenti] = useState<SalesAgent[]>([]);
-  const [tags, setTags] = useState<PersonTag[]>([]); // Lista tag-uri persoane
-  const [nume, setNume] = useState("");
-  const [email, setEmail] = useState("");
-  const [telefon, setTelefon] = useState("");
-  const [selectedTag, setSelectedTag] = useState(""); // ID-ul tag-ului selectat
-  const [editId, setEditId] = useState<string | null>(null);
-
-  const loadData = () => {
-    pb.collection('agenti_vanzari').getFullList<SalesAgent>({ sort: 'nume', expand: 'tag_id' })
-      .then(setAgenti).catch(console.error);
-    pb.collection('global_tags').getFullList<PersonTag>({ filter: 'tip="persoana"', sort: 'nume' })
-      .then(setTags).catch(console.error);
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+export default function PaginaAgenti() {
+  const [date, setDate] = useState<{ agenti: Agent[]; conturi: Cont[]; taguri: Tag[] } | null>(null), [fisa, setFisa] = useState<Fisa | null>(null), [sters, setSters] = useState<Agent | null>(null), [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(false);
+  const citeste = async () => {
+    const o = { requestKey: null };
     try {
-      const data = { 
-          nume, 
-          email, 
-          telefon, 
-          activ: true,
-          tag_id: selectedTag || null // Salvam relatia cu tag-ul
-      };
-      
-      if (editId) {
-        await pb.collection('agenti_vanzari').update(editId, data);
-      } else {
-        await pb.collection('agenti_vanzari').create(data);
-      }
-      
-      setNume(""); setEmail(""); setTelefon(""); setSelectedTag(""); setEditId(null);
-      loadData();
-    } catch (err) {
-      alert("Eroare: " + (err instanceof Error ? err.message : String(err)));
-    }
+      const [agenti, conturi, taguri] = await Promise.all([pb.collection('agenti_vanzari').getFullList<Agent>({ sort: 'nume', ...o }), pb.collection('users').getFullList<Cont>({ fields: 'id,nume_complet,name,login_name,dezactivat', ...o }), pb.collection('global_tags').getFullList<Tag>({ filter: 'tip="persoana"', sort: 'nume', ...o })]);
+      setDate({ agenti, conturi, taguri });
+    } catch (e) { setEroare(mesajEroare(e)); }
   };
-
-  const handleEdit = (a: SalesAgent) => {
-    setNume(a.nume);
-    setEmail(a.email);
-    setTelefon(a.telefon);
-    setSelectedTag(a.tag_id || ""); // Precompletam tag-ul
-    setEditId(a.id);
-  };
-
-  const handleDelete = async (id: string) => {
-    if (confirm(t('admin_delete_agent'))) {
-      await pb.collection('agenti_vanzari').delete(id);
-      loadData();
-    }
-  };
-
-  return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar />
-      <main className="flex-1 ml-64 p-8">
-        <h1 className="text-2xl font-bold mb-6 text-slate-800">{t('admin_agenti_title')}</h1>
-
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200 mb-8">
-          <h2 className="font-bold text-lg mb-4 text-slate-700">{editId ? t('admin_edit_agent') : t('admin_add_agent')}</h2>
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-            <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('name')}</label>
-                <input className="border p-2 rounded w-full outline-none focus:border-blue-500" value={nume} onChange={e => setNume(e.target.value)} required placeholder={t('admin_placeholder_name')} />
-            </div>
-            <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('email')}</label>
-                <input className="border p-2 rounded w-full outline-none focus:border-blue-500" value={email} onChange={e => setEmail(e.target.value)} placeholder={t('admin_placeholder_email')} />
-            </div>
-            <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('phone')}</label>
-                <input className="border p-2 rounded w-full outline-none focus:border-blue-500" value={telefon} onChange={e => setTelefon(e.target.value)} placeholder={t('admin_placeholder_phone')} />
-            </div>
-            
-            {/* SELECTOR TAG */}
-            <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('tag_associated')}</label>
-                <select className="border p-2 rounded w-full outline-none focus:border-blue-500 bg-white" value={selectedTag} onChange={e => setSelectedTag(e.target.value)}>
-                    <option value="">-- {t('no_tag')} --</option>
-                    {tags.map(t => (
-                        <option key={t.id} value={t.id}>{t.nume}</option>
-                    ))}
-                </select>
-            </div>
-
-            <div className="flex gap-2">
-              <button type="submit" className={`flex-1 py-2 px-4 rounded text-white font-bold ${editId ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'}`}>
-                {editId ? t('save') : t('add_btn')}
-              </button>
-              {editId && <button type="button" onClick={() => { setEditId(null); setNume(""); setEmail(""); setTelefon(""); setSelectedTag(""); }} className="bg-slate-200 px-4 rounded text-slate-600 font-bold">{t('cancel')}</button>}
-            </div>
-          </form>
-        </div>
-
-        <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
-          <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-100 text-slate-500 uppercase text-xs">
-              <tr>
-                <th className="p-4 border-b">{t('name')}</th>
-                <th className="p-4 border-b">{t('email')}</th>
-                <th className="p-4 border-b">{t('phone')}</th>
-                <th className="p-4 border-b">{t('tag_associated')}</th>
-                <th className="p-4 border-b text-right">{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {agenti.map(a => (
-                <tr key={a.id} className="hover:bg-slate-50">
-                  <td className="p-4 font-bold text-slate-700">{a.nume}</td>
-                  <td className="p-4 text-slate-600">{a.email || "-"}</td>
-                  <td className="p-4 text-slate-600">{a.telefon || "-"}</td>
-                  <td className="p-4">
-                      {a.expand?.tag_id ? (
-                          <span className="px-2 py-1 rounded text-xs font-bold text-white" style={{ backgroundColor: a.expand.tag_id.culoare || '#94a3b8' }}>
-                              {a.expand.tag_id.nume}
-                          </span>
-                      ) : <span className="text-slate-300 text-xs italic">{t('no_tag')}</span>}
-                  </td>
-                  <td className="p-4 text-right">
-                    <button onClick={() => handleEdit(a)} className="text-blue-600 font-bold mr-4 hover:underline">{t('edit')}</button>
-                    <button onClick={() => handleDelete(a.id)} className="text-red-500 font-bold hover:underline">{t('delete')}</button>
-                  </td>
-                </tr>
-              ))}
-              {agenti.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400">{t('no_results')}</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </main>
-    </div>
-  );
+  useEffect(() => { void Promise.resolve().then(citeste); }, []);
+  const incearca = async (f: () => Promise<unknown>, gata: () => void) => { setOcupat(true); setEroare(''); try { await f(); gata(); await citeste(); } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); } };
+  const salveaza = () => { const { id, ...x } = fisa!, corp = { ...x, nume: x.nume.trim(), email: x.email.trim(), telefon: x.telefon.trim() }; return incearca(() => id ? pb.collection('agenti_vanzari').update(id, corp) : pb.collection('agenti_vanzari').create({ ...corp, activ: true }), () => setFisa(null)); };
+  const cont = (id?: string) => date?.conturi.find(c => c.id === id), fara = date?.agenti.filter(a => !a.user_account).length || 0;
+  return <Pagina titlu="Agenți" subtitlu="Agenții care se aleg la clienți, cereri și comenzi." inapoi={{ href: '/admin', nume: 'Administrare' }} actiuni={<Buton fel="principal" icon={Plus} onClick={() => setFisa(GOALA)}>Agent nou</Buton>}>
+    <Avertizare ton="red" onInchide={() => setEroare('')}>{!fisa && !sters && eroare}</Avertizare>
+    {fara > 0 && <Avertizare>{fara === 1 ? 'Un agent nu este legat de un cont de utilizator.' : `${fara} agenți nu sunt legați de un cont de utilizator.`} Fără legătură, agentul nu își vede clienții și vânzările pe Acasă și nu primește notificările despre comenzile lui.</Avertizare>}
+    {!date ? !eroare && <SeIncarca/> : <Card fara>{!date.agenti.length ? <Gol icon={UserRound} titlu="Niciun agent" text="Adaugă persoanele care răspund de clienți."/> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-xs"><th className="px-5 py-3">Agent</th><th className="px-3 py-3">Cont de utilizator</th><th className="px-3 py-3">Contact</th><th className="px-3 py-3">Etichetă</th><th className="px-5 py-3"><span className="sr-only">Acțiuni</span></th></tr></thead>
+      <tbody className="divide-y divide-slate-100">{date.agenti.map(a => { const tag = date.taguri.find(t => t.id === a.tag_id); return <tr key={a.id}><td className="px-5 py-3 font-semibold text-slate-900">{a.nume}</td><td className="px-3 py-3">{cont(a.user_account) ? numeCont(cont(a.user_account)) : <Eticheta ton="amber">Nelegat</Eticheta>}</td><td className="px-3 py-3 text-slate-600">{[a.telefon, a.email].filter(Boolean).join(' · ') || '—'}</td>
+        <td className="px-3 py-3">{tag ? <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: tag.culoare || '#94a3b8' }}/>{tag.nume}</span> : '—'}</td>
+        <td className="px-5 py-3"><div className="flex justify-end gap-1"><Buton mic fel="discret" icon={Pencil} aria-label={`Modifică ${a.nume}`} onClick={() => { setEroare(''); setFisa({ id: a.id, nume: a.nume, email: a.email || '', telefon: a.telefon || '', tag_id: a.tag_id || '', user_account: a.user_account || '' }); }}>Modifică</Buton><Buton mic fel="discret" icon={Trash2} aria-label={`Șterge ${a.nume}`} onClick={() => { setEroare(''); setSters(a); }}/></div></td></tr>; })}</tbody></table></div>}</Card>}
+    {fisa && date && <Dialog titlu={fisa.id ? 'Modifică agentul' : 'Agent nou'} onInchide={() => setFisa(null)} actiuni={<><Buton onClick={() => setFisa(null)}>Renunță</Buton><Buton fel="principal" ocupat={ocupat} disabled={!fisa.nume.trim()} onClick={() => void salveaza()}>Salvează</Buton></>}>
+      <Avertizare ton="red">{eroare}</Avertizare>
+      <Camp nume="Nume" obligatoriu><Intrare autoFocus value={fisa.nume} onChange={e => setFisa({ ...fisa, nume: e.target.value })}/></Camp>
+      <Camp nume="Cont de utilizator" ajutor={fisa.id ? 'Contul cu care agentul intră în aplicație.' : 'Dacă îl lași necompletat și există un singur cont cu același nume sau e-mail, legătura se face singură.'}><Alegere value={fisa.user_account} onChange={e => setFisa({ ...fisa, user_account: e.target.value })}><option value="">Fără cont</option>{date.conturi.filter(c => !c.dezactivat || c.id === fisa.user_account).sort((a, b) => numeCont(a).localeCompare(numeCont(b), 'ro')).map(c => <option key={c.id} value={c.id}>{numeCont(c)}</option>)}</Alegere></Camp>
+      <div className="grid gap-3 sm:grid-cols-2"><Camp nume="Telefon"><Intrare type="tel" value={fisa.telefon} onChange={e => setFisa({ ...fisa, telefon: e.target.value })}/></Camp><Camp nume="E-mail"><Intrare type="email" value={fisa.email} onChange={e => setFisa({ ...fisa, email: e.target.value })}/></Camp></div>
+      <Camp nume="Etichetă"><Alegere value={fisa.tag_id} onChange={e => setFisa({ ...fisa, tag_id: e.target.value })}><option value="">Fără etichetă</option>{date.taguri.map(t => <option key={t.id} value={t.id}>{t.nume}</option>)}</Alegere></Camp></Dialog>}
+    {sters && <Dialog titlu={`Ștergi agentul ${sters.nume}?`} descriere="Comenzile și clienții lui rămân, dar fără agent." onInchide={() => setSters(null)} actiuni={<><Buton onClick={() => setSters(null)}>Renunță</Buton><Buton fel="pericol" ocupat={ocupat} onClick={() => void incearca(() => pb.collection('agenti_vanzari').delete(sters.id), () => setSters(null))}>Șterge agentul</Buton></>}><Avertizare ton="red">{eroare}</Avertizare></Dialog>}
+  </Pagina>;
 }

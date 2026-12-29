@@ -4,6 +4,7 @@ Unicode true
 !include "WinVer.nsh"
 !include "nsDialogs.nsh"
 !include "FileFunc.nsh"
+!include "protocol.nsh"
 Name "Craftelis"
 OutFile "${IESIRE}"
 InstallDir "$PROGRAMFILES64\Craftelis"
@@ -142,6 +143,13 @@ Section "Craftelis"
   ${EndIf}
   SetOutPath "$INSTDIR"
   File /r "${SURSA}\*.*"
+  !insertmacro ProtocolExplorer HKLM
+!ifdef HARTA
+  DetailPrint "Copying the map of Romania"
+  SetOutPath "$INSTDIR\harta-noua"
+  File "${HARTA}"
+  SetOutPath "$INSTDIR"
+!endif
   ${If} $Curat == 1
     DetailPrint "Setting earlier data aside"
     nsExec::ExecToStack '"$INSTDIR\node.exe" "$INSTDIR\curatenie.mjs" pune-deoparte'
@@ -165,7 +173,7 @@ Section "Craftelis"
   WriteRegDWORD HKLM "${U}" "NoModify" 1
   WriteRegDWORD HKLM "${U}" "NoRepair" 1
   DetailPrint "Starting the application; the first start can take a minute"
-  !insertmacro Ruleaza `instaleaza "$EXEDIR"` "The files were copied, but the application did not start."
+  !insertmacro Ruleaza instaleaza "The files were copied, but the application did not start."
   Delete "$DESKTOP\Vertex.lnk"
   RMDir /r "$SMPROGRAMS\Vertex"
   Delete "$INSTDIR\Vertex.url"
@@ -204,6 +212,9 @@ Section "Uninstall"
   Delete "$INSTDIR\porneste.mjs"
   Delete "$INSTDIR\serviciu.mjs"
   Delete "$INSTDIR\curatenie.mjs"
+  Delete "$INSTDIR\craftelis_explorer.ps1"
+  RMDir /r "$INSTDIR\harta-noua"
+  DeleteRegKey HKLM "Software\Classes\vertex-explorer"
   Delete "$INSTDIR\craftelis.ico"
   Delete "$INSTDIR\Craftelis.url"
   Delete "$INSTDIR\GHID-INSTALARE.md"

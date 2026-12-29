@@ -16,6 +16,12 @@ module.exports = {
     if (app.countRecords('curs_istoric', $dbx.exp('eveniment = {:e} AND comanda = {:c} AND cerere = {:q} AND curs = {:k} AND created >= {:z}', { e: rand.eveniment, c, q, k: curs, z: azi })) > 0) return;
     app.save(new Record(app.findCollectionByNameOrId('curs_istoric'), Object.assign({ curs, data_curs: String(zi.data || '').slice(0, 10), sursa: String(zi.sursa || 'setări') }, rand)));
   },
+  /** Contul care este al agentului: aceeași adresă de e-mail sau același nume, în orice ordine și fără diacritice. Dacă se potrivesc mai multe conturi, alege administratorul. */
+  contulAgentului: (app, agent) => {
+    const cheie = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' '), mail = agent.getString('email').trim().toLowerCase(), nume = cheie(agent.getString('nume'));
+    const conturi = app.findRecordsByFilter('users', 'dezactivat != true', '', 0, 0), una = (l) => l.length === 1 ? l[0].id : '';
+    return mail && una(conturi.filter(u => u.email().toLowerCase() === mail)) || nume && una(conturi.filter(u => [u.getString('nume_complet'), u.getString('name'), u.getString('login_name')].some(n => cheie(n) === nume))) || '';
+  },
   CAMPURI_COMERCIALE: {
     comenzi: ['valoare_totala', 'valoare_cu_tva', 'moneda_valoare_totala', 'elemente_oferta', 'curs_la_data_comenzii', 'curs_preferential', 'oferta_ref'],
     comenzi_articole: ['pret_unitar', 'moneda', 'cost_estimat'],

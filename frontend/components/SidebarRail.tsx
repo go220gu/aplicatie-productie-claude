@@ -14,7 +14,8 @@ const ascultaMeniu = (f: () => void) => { window.addEventListener(EVENIMENT, f);
 function meniuLat() { if (window.innerWidth < 900) return false; try { return localStorage.getItem(CHEIE) === '1'; } catch { return false; } }
 function schimbaMeniul(lat: boolean) { try { localStorage.setItem(CHEIE, lat ? '1' : '0'); } catch { /* preferință opțională */ } window.dispatchEvent(new Event(EVENIMENT)); }
 
-export default function SidebarRail({ firma, sigla, items, pathname, label, admin, unread, hidden, onNavigate, scope, onAccount, accountOpen = false }: {
+export default function SidebarRail({ firma, sigla, items, pathname, label, admin, unread, hidden, onNavigate, scope, onAccount, accountOpen = false, doarHala = false }: {
+  doarHala?: boolean;
   firma?: string; sigla?: string | null; items: Item[]; pathname: string; label: (item: Item) => string; admin: boolean; unread: number; hidden: boolean; onNavigate: () => void; scope: string; onAccount?: (event: MouseEvent<HTMLButtonElement>) => void; accountOpen?: boolean;
 }) {
   const { scrollRef, contentRef } = useSidebarScroll(`sidebar-rail-scroll:${scope}`, !hidden);
@@ -35,9 +36,9 @@ export default function SidebarRail({ firma, sigla, items, pathname, label, admi
     </nav></div></div>
     <div className="ui-rail-bottom">
       <button type="button" className="ui-rail-tab ui-rail-toggle" title={lat ? undefined : 'Extinde meniul'} aria-label={lat ? 'Restrânge meniul' : 'Extinde meniul'} aria-pressed={lat} onClick={() => schimbaMeniul(!lat)}><span className="ui-rail-icon">{lat ? <PanelLeftClose size={17} aria-hidden="true"/> : <PanelLeftOpen size={17} aria-hidden="true"/>}</span><span className="ui-rail-label">{lat ? 'Restrânge meniul' : 'Extinde meniul'}</span></button>
-      <Link href={admin ? '/admin' : '/admin/customization'} prefetch={false} title={lat ? undefined : admin ? 'Administrare' : 'Personalizare'} aria-label={admin ? 'Administrare' : 'Personalizare'} aria-current={pathname.startsWith('/admin') ? 'page' : undefined} className="ui-rail-tab" onClick={onNavigate}>
+      {!doarHala && <Link href={admin ? '/admin' : '/admin/customization'} prefetch={false} title={lat ? undefined : admin ? 'Administrare' : 'Personalizare'} aria-label={admin ? 'Administrare' : 'Personalizare'} aria-current={pathname.startsWith('/admin') ? 'page' : undefined} className="ui-rail-tab" onClick={onNavigate}>
         <span className="ui-rail-icon"><Settings size={17} aria-hidden="true"/></span><span className="ui-rail-label">{admin ? 'Administrare' : 'Personalizare'}</span>
-      </Link>
+      </Link>}
       <button type="button" className="ui-rail-tab" title={lat ? undefined : 'Cont și preferințe'} aria-label="Cont, limbă și deconectare" aria-controls="app-account-menu" aria-expanded={accountOpen} aria-haspopup="dialog" data-sidebar-account onClick={onAccount}>
         <span className="ui-rail-icon"><UserRound size={17} aria-hidden="true"/></span><span className="ui-rail-label">Cont și preferințe</span>
       </button>

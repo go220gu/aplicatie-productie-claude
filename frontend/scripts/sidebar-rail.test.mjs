@@ -82,6 +82,7 @@ test('mobile navigation and rail share filtering without restoring the large sid
     '@/lib/sidebarLayout':{sidebarLayoutStyles:()=>''},
     '@/lib/accountMenu':load('../lib/accountMenu.ts'),
     '@/hooks/useSidebarScroll':{useSidebarScroll:()=>({scrollRef:{current:null},contentRef:{current:null}})},
+    './GardaHala':{doarHala:()=>false},
     './SidebarRail':{default:Rail,__esModule:true},'./NotificationCenterBell':{},
     './NotificationCenterProvider':{useNotificationCenter:()=>({loaded:false,enabled:true})},
     '@/context/AppFeaturesProvider':{useAppFeature:()=>false},

@@ -45,7 +45,6 @@ import { transferCalendarEntry } from '@/lib/calendarWindowTransfer';
 import { useCalendarWindowSync } from '@/hooks/useCalendarWindowSync';
 import CalendarOperationEditor, { type OperationAnchor } from '@/components/CalendarOperationEditor';
 import CalendarCellEditor from "@/components/CalendarCellEditor";
-import CalendarCreateActions from "@/components/CalendarCreateActions";
 import CalendarSlotCell, { parseCellDropId } from "@/components/CalendarSlotCell";
 import CalendarDayHeader from '@/components/CalendarDayHeader';
 import CalendarMachineBar, { MachineTaskContent, type MachineCalendarDrop, type OrderMachineProgress } from "@/components/CalendarMachineBar";
@@ -59,7 +58,6 @@ import CalendarTutorial, {CalendarTutorialAnchor} from "@/components/CalendarTut
 import OperatorReportsButton from '@/components/OperatorReportsButton';
 import CalendarZoomControl from "@/components/CalendarZoomControl";
 import { useCalendarZoom } from "@/hooks/useCalendarZoom";
-import WorkspaceUtilities from '@/components/WorkspaceUtilities';
 import CalendarPdfExportButton, { restoreCalendarPdfChoice, type CalendarPdfChoice } from '@/components/CalendarPdfExportButton';
 import { useMachineCalendar } from "@/hooks/useMachineCalendar";
 import MachineCloneEditor from "@/components/MachineCloneEditor";
@@ -1278,8 +1276,6 @@ export default function CalendarPage() {
             <OperatorReportsButton />
             <CalendarPdfExportButton choice={pdfChoice} busy={pdfBusy} disabled={loading}
               onWeek={format => { void exportCurrentWeekPdf(format); }} onRange={() => openPdfRangeDialog(pdfChoice.format)} />
-            <WorkspaceUtilities />
-            <CalendarCreateActions/>
           </div>
         </header>}
         </CalendarDesktopHeader>

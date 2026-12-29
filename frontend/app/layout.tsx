@@ -28,6 +28,7 @@ import AppRecovery from '@/components/AppRecovery';
 import NotificationCenterProvider from '@/components/NotificationCenterProvider';
 import MobileDesktopControls from '@/components/MobileDesktopControls';
 import GardaVerificare from '@/components/GardaVerificare';
+import GardaFerestre from "@/components/GardaFerestre";
 import GardaHala from "@/components/GardaHala";
 
 export async function generateViewport(): Promise<Viewport> {
@@ -55,6 +56,7 @@ export default function RootLayout({
       <body suppressHydrationWarning={true}>
         <script dangerouslySetInnerHTML={{ __html: PORNIRE }}/>
         <AppRecovery />
+        <GardaFerestre />
         <Suspense fallback={null}><MobileDesktopControls /></Suspense>
        <Suspense fallback={null}>
             <ScrollKeeper />
