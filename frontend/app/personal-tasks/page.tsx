@@ -1,5 +1,6 @@
 "use client";
 
+import GhidPagina from '@/components/GhidPagina';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import pb from "@/lib/pocketbase";
@@ -966,13 +967,13 @@ export default function PersonalTasksPage() {
         <div className="p-4 md:p-8">
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-800">Taskuri personale</h1>
+              <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-800">Taskuri personale</h1><GhidPagina id="tasks"/></div>
               <p className="text-slate-500 text-sm mt-1">
                 Tipologii restrânse/deschise per secțiune · trage taskul pe altă tipologie · detalii + fișiere (Ctrl+V).
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+              <div data-tour="sarcini-culori" className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1.5">
                 <button
                   type="button"
                   onClick={() => setSelectedColorFilter("all")}
@@ -1022,7 +1023,7 @@ export default function PersonalTasksPage() {
               >
                 <ChevronsUpDown size={16} /> Extinde tot
               </button>
-              <div className="text-[11px] text-slate-400 font-bold bg-white border border-slate-200 rounded-lg px-3 py-2">
+              <div data-tour="sarcini-nou" className="text-[11px] text-slate-400 font-bold bg-white border border-slate-200 rounded-lg px-3 py-2">
                 {preferences.shortcuts.newTask && <span><span className="font-mono">{shortcutLabel(preferences.shortcuts.newTask)}</span> task nou </span>}
                 {preferences.shortcuts.quickTasks && <span> · <span className="font-mono">{shortcutLabel(preferences.shortcuts.quickTasks)}</span> quick view</span>}
               </div>
@@ -1042,7 +1043,7 @@ export default function PersonalTasksPage() {
               onTypologyDropHighlight={setTypologyDropHighlight}
               onMoveTaskToTypology={moveTaskToTypology}
             />
-            <div>
+            <div data-tour="sarcini-lista">
           {loadingTasks ? (
             <div className="text-center text-slate-400 text-sm py-10">Se încarcă...</div>
           ) : tasks.length === 0 ? (

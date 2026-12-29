@@ -17,7 +17,7 @@ export default function Bara({ onVazut }: { onVazut: (cand: string) => Promise<u
   const roluri = (user?.roluri || []) as string[], creeaza = roluri.some(r => ['admin', 'vanzari'].includes(r)), pontaj = can('pontaj') !== 'none', relevee = can('relevee') !== 'none', inchide = () => setMod(null);
   useEffect(() => { if (!meniu) return; const f = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setMeniu(false); }; document.addEventListener('pointerdown', f); document.addEventListener('keydown', f); return () => { document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', f); }; }, [meniu]);
   useEffect(() => { if (!mod || mod === 'pontaj' || mod === 'relevee') return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) setMod(null); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [mod]);
-  return <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+  return <div data-tour="acasa-bara" className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
     <div className="flex flex-wrap items-center gap-2">
       {(pontaj || isAdmin) && <Buton icon={Clock} onClick={() => setMod('pontaj')}>Pontaj</Buton>}
       {activitate && <Buton icon={Users} onClick={() => setMod('echipa')}>Activitate colegi</Buton>}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Activity, ArrowUpRight, Bell, ChevronRight, Clock, Factory, Search, Settings, Sparkles, Users } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
+import GhidPagina from '@/components/GhidPagina';
 import { useAuth } from '@/context/AuthProvider';
 import { useSetariFirma } from '@/hooks/useSetariFirma';
 import { PASI_AMANATI } from '@/components/instalare/PasiFirma';
@@ -20,7 +21,7 @@ export default function AdministrationPage() {
   return <div className="min-h-dvh bg-slate-50"><Sidebar/>
     <main className="min-w-0 px-4 pb-16 pt-6 sm:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-5"><div><h1 className="text-2xl font-bold text-slate-900">Administrare</h1><p className="mt-1 text-sm text-slate-500">Toate setările firmei, pe zone.</p></div>
+        <header className="flex flex-wrap items-end justify-between gap-5"><div><div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-900">Administrare</h1><GhidPagina id="admin"/></div><p className="mt-1 text-sm text-slate-500">Toate setările firmei, pe zone.</p></div>
           <label className="flex w-full items-center gap-2 rounded-lg border bg-white px-3 py-2.5 sm:w-80"><Search size={17} className="shrink-0 text-slate-400"/><input type="search" aria-label="Caută în administrare" placeholder="Caută o setare…" value={query} onChange={e => setQuery(e.target.value)} className="w-full min-w-0 bg-transparent text-sm outline-none"/></label>
         </header>
         {!!ramase.length && <section className="rounded-xl border border-amber-200 bg-amber-50 p-4"><h2 className="text-sm font-semibold text-amber-900">Ai lăsat pentru mai târziu</h2><ul className="mt-2 flex flex-wrap gap-2">{ramase.map(x => <li key={x}><Link href={`/admin/initializare?pas=${x}`} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:border-amber-500">{PASI_AMANATI[x]}<ArrowUpRight size={14}/></Link></li>)}</ul></section>}

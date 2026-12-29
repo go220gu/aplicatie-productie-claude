@@ -1,13 +1,17 @@
 "use client";
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowLeft,ArrowRight,Check,X} from 'lucide-react';
+import Link from 'next/link';
+import {CAPITOL_GHID} from '@/lib/ghid';
+import {cuDetalii} from '@/lib/detaliiGhiduri';
 import {placeTourCard,tourArrow,type TourDefinition,type TourRect} from '@/lib/guidedTours';
 import {findTourElement,hasOtherTourDialog,visibleTourRect} from '@/lib/guidedTourDom';
 
-export default function GuidedTour({tour,onFinish,parentDialog}:{tour:TourDefinition;onFinish:(complete:boolean)=>void;parentDialog?:HTMLElement|null}){
+export default function GuidedTour({tour:ghid,onFinish,parentDialog}:{tour:TourDefinition;onFinish:(complete:boolean)=>void;parentDialog?:HTMLElement|null}){
+  const tour=useMemo(()=>cuDetalii(ghid),[ghid]);
   const [index,setIndex]=useState(0),[missing,setMissing]=useState(false);
-  const [layout,setLayout]=useState<{target:TourRect|null;width:number;height:number;cardWidth:number;cardHeight:number}>({target:null,width:innerWidth,height:innerHeight,cardWidth:360,cardHeight:250});
+  const [layout,setLayout]=useState<{target:TourRect|null;width:number;height:number;cardWidth:number;cardHeight:number}>({target:null,width:innerWidth,height:innerHeight,cardWidth:420,cardHeight:250});
   const root=useRef<HTMLDivElement>(null),card=useRef<HTMLDivElement>(null),scrolls=useRef(new Map<HTMLElement,{left:number;top:number}>());
   const titleId=useId(),descriptionId=useId(),arrowId=useId().replaceAll(':','');
   const steps=tour.steps.filter(step=>findTourElement(step.selectors)),step=steps[Math.min(index,Math.max(0,steps.length-1))];
@@ -27,7 +31,7 @@ export default function GuidedTour({tour,onFinish,parentDialog}:{tour:TourDefini
       const target=step&&findTourElement(step.selectors),rect=target?visibleTourRect(target):null;
       const box=card.current?.getBoundingClientRect();
       setMissing(!target);
-      const value={target:rect,width:innerWidth,height:innerHeight,cardWidth:Math.min(innerHeight<420?320:360,innerWidth-24),cardHeight:box?.height||250};
+      const value={target:rect,width:innerWidth,height:innerHeight,cardWidth:Math.min(innerHeight<420?340:420,innerWidth-24),cardHeight:box?.height||250};
       setLayout(previous=>JSON.stringify(previous)===JSON.stringify(value)?previous:value);
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
@@ -49,7 +53,7 @@ export default function GuidedTour({tour,onFinish,parentDialog}:{tour:TourDefini
       else if(event.key==='ArrowRight'){event.preventDefault();event.stopImmediatePropagation();next();}
       else if(event.key==='ArrowLeft'){event.preventDefault();event.stopImmediatePropagation();setIndex(value=>Math.max(0,value-1));}
       else if(event.key==='Tab'){
-        const items=[...root.current?.querySelectorAll<HTMLElement>('button:not(:disabled),[tabindex="0"]')||[]];
+        const items=[...root.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],[tabindex="0"]')||[]];
         if(!items.length)return;
         const first=items[0],last=items.at(-1)!;
         if(event.shiftKey&&(document.activeElement===first||document.activeElement===card.current)){event.preventDefault();last.focus();}
@@ -75,8 +79,10 @@ export default function GuidedTour({tour,onFinish,parentDialog}:{tour:TourDefini
       <p className="mb-1 text-[11px] font-semibold text-amber-300">{steps.length?`${Math.min(index+1,steps.length)} / ${steps.length}`:'Ghid'}</p>
       <h2 id={titleId} className={'font-semibold leading-tight text-amber-300 '+(shortScreen?'pr-7 text-base':'text-lg')}>{missing||!step?'Elementele ghidului nu mai sunt vizibile':step.title}</h2>
       <p id={descriptionId} aria-live="polite" className={'leading-relaxed text-slate-100 '+(shortScreen?'mt-2 text-xs':'mt-3 text-sm')}>{missing||!step?'Elementele acestei pagini nu mai sunt vizibile. Poți închide și relua ghidul din butonul ?.':step.description}</p>
+      {!!step?.points?.length&&!missing&&<ul data-tour-points className={'space-y-1.5 leading-relaxed text-slate-300 '+(shortScreen?'mt-2 text-xs':'mt-3 text-[13px]')}>{step.points.map(punct=><li key={punct} className="flex gap-2"><span aria-hidden="true" className="mt-[.55em] h-1 w-1 shrink-0 rounded-full bg-amber-300"/><span>{punct}</span></li>)}</ul>}
       {step?.tip&&!missing&&!shortScreen&&<p className="mt-3 border-l-2 border-indigo-400 pl-3 text-xs leading-relaxed text-slate-400">{step.tip}</p>}
       <div className={'flex items-center justify-between gap-3 border-t border-white/10 pt-3 '+(shortScreen?'mt-3':'mt-5')}><button type="button" disabled={!index} aria-label="Pasul anterior" onClick={()=>setIndex(value=>value-1)} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs text-slate-300 hover:bg-white/10 disabled:opacity-30"><ArrowLeft size={15}/>Înapoi</button><button type="button" aria-label={last?'Termină ghidul':'Pasul următor'} onClick={missing||!step?()=>onFinish(false):next} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-300 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-200">{last?<Check size={16}/>:null}{missing||!step?'Închide':last?'Am înțeles':'Următorul'}{!last&&<ArrowRight size={16}/>}</button></div>
+      {last&&CAPITOL_GHID[tour.id]&&<Link href={`/ghid?capitol=${CAPITOL_GHID[tour.id]}`} prefetch={false} onClick={()=>onFinish(true)} className="mt-2 block rounded-lg py-1 text-center text-xs font-semibold text-indigo-300 hover:text-white">Citește capitolul complet din Ghidul aplicației</Link>}
       {!shortScreen&&<p className="mt-2 hidden text-center text-[10px] text-slate-500 sm:block">← → pentru navigare · Esc pentru închidere</p>}
     </div>
   </div>,document.body);

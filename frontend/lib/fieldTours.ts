@@ -20,7 +20,7 @@ export const fieldTours = {
     ['recent','Revino la o comandă','Proiectele deschise recent apar aici. Dacă lipsește o lucrare, caut-o în Proiectele mele.'],
   ]),
   hallProjects: guide('hallProjects','Ghidul proiectelor mele',[
-    ['search','Caută o lucrare','Scrie numărul IBEE, clientul sau o parte din titlu. Șterge căutarea ca să vezi din nou toate rezultatele.'],
+    ['search','Caută o lucrare','Scrie numărul comenzii, clientul sau o parte din titlu. Șterge căutarea ca să vezi din nou toate rezultatele.'],
     ['sort','Schimbă ordinea','Sortează după data creării. Termenul de livrare este afișat separat pe fiecare cartonaș.'],
     ['active','Ce ai în lucru','Verifică aici proiectele active. Dacă o lucrare lipsește, verifică și secțiunea Terminate.'],
     ['order','Deschide fișa','Compară numărul și termenul, apoi deschide cartonașul pentru detalii, referințe vizuale și conversație.'],

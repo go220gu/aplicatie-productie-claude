@@ -1,4 +1,5 @@
 "use client";
+import GhidPagina from '@/components/GhidPagina';
 import { Pencil, Trash2 } from 'lucide-react';
 import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -127,9 +128,9 @@ function ClientiContent() {
       <Sidebar />
       <main className="flex-1 w-full px-4 md:px-8 pt-16 md:pt-8 pb-8 overflow-y-auto">
         <div className="flex justify-between items-center mb-8 border-b border-slate-200 pb-6">
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{t('clients_library')}</h1>
+            <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-800 tracking-tight">{t('clients_library')}</h1><GhidPagina id="clients"/></div>
             {!showForm && (
-                <button onClick={handleOpenCreate} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg shadow-sm font-semibold text-sm transition">
+                <button data-tour="clienti-adauga" onClick={handleOpenCreate} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg shadow-sm font-semibold text-sm transition">
                     + {t('add_client')}
                 </button>
             )}
@@ -209,7 +210,7 @@ function ClientiContent() {
                 </form>
             </div>
         ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div data-tour="clienti-lista" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {!loading && clients.map(client => (
                     <div key={client.id} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition">
                         <div className="flex justify-between items-start mb-2">

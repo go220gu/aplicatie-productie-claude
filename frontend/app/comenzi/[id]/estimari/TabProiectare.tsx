@@ -257,7 +257,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
     return (
         <div className="h-full overflow-y-auto p-3 md:px-6" onPaste={handlePaste}>
             <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_13rem]">
-                <label className="flex flex-col rounded-xl border border-slate-200 bg-white p-3">
+                <label data-tour="estimare-descriere" className="flex flex-col rounded-xl border border-slate-200 bg-white p-3">
                     <span className="mb-1.5 text-xs font-semibold text-slate-600">Descriere tehnică</span>
                     <textarea rows={3} className="w-full flex-1 resize-y border bg-white p-2 text-sm outline-none focus:border-indigo-400" placeholder="Detalii tehnice, apar și în oferta PDF" value={data.descriere_tehnica || ''} onChange={(e) => updateData({...data, descriere_tehnica: e.target.value})}/>
                 </label>
@@ -267,7 +267,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
                         <button type="button" aria-label="Șterge imaginea" onClick={() => updateData({...data, imagine_referinta: null, fisier_nou: null})} className="absolute right-1.5 top-1.5 rounded bg-white p-1 text-red-600 opacity-0 shadow focus:opacity-100 group-hover:opacity-100"><Trash2 size={14}/></button>
                     </> : <label className="cursor-pointer text-center text-xs text-slate-500"><ImageIcon size={22} className="mx-auto mb-1 opacity-60"/><span className="block font-semibold text-slate-600">Referință vizuală</span>Trage, lipește sau alege<input type="file" accept="image/*" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}/></label>}
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                <div data-tour="estimare-excel" className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
                     <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-slate-600"><FileSpreadsheet size={14}/>Excel</p>
                     <div className="flex gap-1.5"><button type="button" onClick={downloadTemplate} className="flex flex-1 items-center justify-center gap-1 border border-slate-300 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"><Download size={14}/>Descarcă</button><label className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-300 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"><Upload size={14}/>Încarcă<input type="file" onChange={uploadTemplate} accept=".xlsx" className="hidden"/></label></div>
                     <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-slate-600"><input type="checkbox" checked={includeDataInTemplate} onChange={e => setIncludeDataInTemplate(e.target.checked)}/>Cu datele din tabel</label>
@@ -275,7 +275,7 @@ export default function TabProiectare({ data, updateData, stocMateriale, stocFor
                 </div>
             </div>
 
-            <TabeleConsum data={data} onChange={c => updateData({ ...data, ...c })} curs={data.curs_folosit} stocMateriale={stocMateriale} stocFormate={stocFormate} proceseDefinite={proceseDefinite} onMaterialAdded={onMaterialAdded}/>
+            <div data-tour="estimare-tabele"><TabeleConsum data={data} onChange={c => updateData({ ...data, ...c })} curs={data.curs_folosit} stocMateriale={stocMateriale} stocFormate={stocFormate} proceseDefinite={proceseDefinite} onMaterialAdded={onMaterialAdded}/></div>
             <div className="h-6"/>
         </div>
     );

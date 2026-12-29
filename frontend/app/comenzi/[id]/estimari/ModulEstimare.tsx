@@ -1,4 +1,5 @@
 "use client";
+import GhidPagina from '@/components/GhidPagina';
 import { allowAppNavigation } from '@/lib/saveFeedback';
 import useManualSave from '@/hooks/useManualSave';
 import useUnsavedChanges from '@/hooks/useUnsavedChanges';
@@ -309,7 +310,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                         <div className="min-w-0"><h1 className="truncate text-base font-semibold text-slate-800" title={comandaDetalii.titlu}>{comandaDetalii.titlu || 'Estimare și materiale'}</h1><p className="truncate text-xs text-slate-500">{comandaDetalii.ibee_id && <span className="mr-2 font-mono">#{comandaDetalii.ibee_id}</span>}{comandaDetalii.client}</p></div>
                         <Link href={comandaDetalii.estimare ? `/cereri/${comandaDetalii.cerere}` : `/comenzi/${comandaId}`} className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">{comandaDetalii.estimare ? 'Cererea' : 'Fișa comenzii'}</Link>
                     </div></>}
-                    <div className="flex items-center justify-between gap-3">                    <EstimateWorkspaceTabs active={viewMode} onChange={changeWorkspaceView} busy={loadingZona} />
+                    <div className="flex items-center justify-between gap-3">                    <div data-tour="estimare-zone" className="flex min-w-0 items-center gap-2"><EstimateWorkspaceTabs active={viewMode} onChange={changeWorkspaceView} busy={loadingZona} /><GhidPagina id="estimate"/></div>
                     {lateral && <button type="button" aria-expanded={detalii} onClick={() => setDetalii(!detalii)} className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">{detalii ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}<span className="hidden sm:inline">{titluLateral}</span></button>}</div>
                 </header>
                 {viewMode === 'item' && <section aria-label="Articolele estimării" className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 md:px-6">
@@ -329,7 +330,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
                 </section>}
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
                     <div className="flex-1 flex flex-col min-h-0 min-w-0 bg-slate-50 relative">
-                        <div className="bg-white border-b border-slate-200 px-3 md:px-5 py-2 flex flex-wrap justify-between items-center gap-2 shrink-0">
+                        <div data-tour="estimare-versiuni" className="bg-white border-b border-slate-200 px-3 md:px-5 py-2 flex flex-wrap justify-between items-center gap-2 shrink-0">
                             <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto">
                                 {viewMode === 'item' && activeArticolId && (<><span className="text-xs font-bold text-slate-400 uppercase mr-2">Versiuni:</span><div className="flex items-center gap-1">{variante.map(v => (<div key={v.id} onClick={() => schimbaVarianta(v)} onDoubleClick={() => redenumesteVarianta(v.id, v.nume_varianta)} className={`group relative px-3 py-1.5 rounded-md text-xs font-bold border transition whitespace-nowrap flex items-center gap-1 cursor-pointer select-none ${currentVariantaId === v.id ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{v.selectata && <span>⭐</span>} {v.nume_varianta}{variante.length > 1 && (<span onClick={(e) => stergeVarianta(v.id, e)} className={`ml-2 p-0.5 rounded-full hover:bg-red-500 hover:text-white transition opacity-0 group-hover:opacity-100 ${currentVariantaId === v.id ? 'text-indigo-200' : 'text-slate-400'}`}><X size={10}/></span>)}</div>))}</div><button onClick={creeazaVariantaNoua} className="text-green-600 hover:bg-green-50 p-1 rounded"><Plus size={16}/></button></>)}
                                 {viewMode === 'oferta' && <span className="font-bold text-green-700 text-lg">Centralizator Ofertă</span>}
@@ -342,7 +343,7 @@ export default function ModulEstimare({ comandaId, incorporat = false }: { coman
 
                                 {viewMode === 'item' && activeArticolId && <SaveFeedback {...save} onDismiss={save.clearMessage} cleanLabel="Salvat"/>}
                                 {viewMode === 'item' && activeArticolId && can('produse_standard') === 'edit' && <button type="button" disabled={save.saving} onClick={() => void caProdusStandard()} title="Pornește un produs nou în catalog, cu descrierea, imaginea și consumurile de aici" className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><PackagePlus size={14}/>Salvează ca produs</button>}
-                                {viewMode === 'item' && (<button disabled={save.saving} onClick={() => salveazaEstimareCurenta(false)} className="flex items-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 shadow-sm transition"><Save size={14}/> Salvează</button>)}
+                                {viewMode === 'item' && (<button data-tour="estimare-salvare" disabled={save.saving} onClick={() => salveazaEstimareCurenta(false)} className="flex items-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 shadow-sm transition"><Save size={14}/> Salvează</button>)}
                             </div>
                         </div>
                         <div className="flex-1 min-h-0 overflow-hidden relative">

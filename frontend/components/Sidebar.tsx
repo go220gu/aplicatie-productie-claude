@@ -14,7 +14,7 @@ import { useOperatorChatUnread } from "@/hooks/useOperatorChatUnread";
 import { accesNav, NAV_ITEMS } from "@/lib/uiCustomization";
 import { useUiCustomization } from "@/context/UiCustomizationProvider";
 import { machineAlertInfo } from "@/lib/machineAlerts";
-import { Settings, UserCheck, UserRound, Wrench, LogOut, X, ArrowDown, ArrowUp } from "lucide-react";
+import { Settings, UserCheck, UserRound, Wrench, LogOut, X, ArrowDown, ArrowUp, BookOpen } from "lucide-react";
 import SidebarRail from "./SidebarRail";
 import { doarHala } from "./GardaHala";
 import { useIdentitate } from "@/hooks/useIdentitate";
@@ -243,6 +243,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
           {unreadUtilaje.length > 0 && <details className="rounded-lg bg-amber-50 px-2 py-1 text-xs"><summary className="cursor-pointer py-1 font-medium text-amber-800">Mesaje necitite · {unreadUtilaje.length} departamente</summary><div className="flex flex-wrap gap-1 py-1">{unreadUtilaje.map(machine => <Link prefetch={false} key={machine} href={`/operator?utilaj=${encodeURIComponent(machine)}`} onClick={closeOnMobile} className="rounded border border-amber-200 bg-white px-2 py-1 text-amber-800">{machine}</Link>)}</div></details>}
           <div className="space-y-0.5 border-t border-slate-100 pt-1">
             <Link prefetch={false} href="/cont" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><UserRound size={16}/>{locale==='en'?'My account':'Contul meu'}</Link>
+            <Link prefetch={false} href="/ghid" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><BookOpen size={16}/>Ghidul aplicației</Link>
             {adminVisible && <Link prefetch={false} href="/admin" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Settings size={16}/>Administrare</Link>}
  {(userModel?.roluri as string[] | undefined)?.some(r => ['admin','productie','vanzari','aprovizionare'].includes(r)) && <Link prefetch={false} href="/delegari" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><UserCheck size={16}/>Delegări</Link>}
             {!hala && <><Link prefetch={false} href="/admin/customization" onClick={closeOnMobile} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"><Settings size={16}/>Personalizare</Link>

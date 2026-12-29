@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ComponentProp
 import Link from 'next/link';
 import { ChevronRight, Loader2, X, type LucideIcon } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
+import GhidPagina from '@/components/GhidPagina';
+import type { GhidPaginaId } from '@/lib/pageTours';
 
 const TON: Record<string, string> = {
   slate: 'bg-slate-100 text-slate-700', blue: 'bg-blue-50 text-blue-700', amber: 'bg-amber-50 text-amber-800', orange: 'bg-orange-50 text-orange-800', violet: 'bg-violet-50 text-violet-700',
@@ -21,18 +23,18 @@ export function Buton({ fel = 'secundar', mic, icon: Icon, ocupat, className = '
 export function ButonLink({ fel = 'secundar', mic, icon: Icon, href, children, ...p }: { fel?: Fel; mic?: boolean; icon?: LucideIcon; href: string; children: ReactNode; target?: string }) {
   return <Link prefetch={false} href={href} {...p} className={`${clasa(fel, mic)} rounded-[0.625rem]`}>{Icon && <Icon size={mic ? 14 : 16}/>}{children}</Link>;
 }
-export function Pagina({ titlu, subtitlu, inapoi, actiuni, children, sus, lat = false }: { titlu: ReactNode; subtitlu?: ReactNode; sus?: ReactNode; inapoi?: { href: string; nume: string }; actiuni?: ReactNode; children: ReactNode; lat?: boolean }) {
+export function Pagina({ titlu, subtitlu, inapoi, actiuni, children, sus, ghid, lat = false }: { titlu: ReactNode; ghid?: GhidPaginaId; subtitlu?: ReactNode; sus?: ReactNode; inapoi?: { href: string; nume: string }; actiuni?: ReactNode; children: ReactNode; lat?: boolean }) {
   return <div className="min-h-dvh bg-slate-50"><Sidebar/><main className="min-w-0 px-4 pb-16 pt-6 sm:px-8">
     <div className={`mx-auto ${lat ? 'max-w-[1600px]' : 'max-w-6xl'}`}>{sus}
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4"><div className="min-w-0">
         {inapoi && <Link prefetch={false} href={inapoi.href} className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-700">{inapoi.nume}<ChevronRight size={13}/></Link>}
-        <h1 className="text-2xl font-bold text-slate-900">{titlu}</h1>{subtitlu && <div className="mt-1 text-sm text-slate-500">{subtitlu}</div>}
-      </div>{actiuni && <div className="flex flex-wrap items-center gap-2">{actiuni}</div>}</header>
+        <div className="flex items-center gap-2"><h1 className="min-w-0 text-2xl font-bold text-slate-900">{titlu}</h1>{ghid && <GhidPagina id={ghid}/>}</div>{subtitlu && <div className="mt-1 text-sm text-slate-500">{subtitlu}</div>}
+      </div>{actiuni && <div data-tour="pagina-actiuni" className="flex flex-wrap items-center gap-2">{actiuni}</div>}</header>
       {children}
     </div></main></div>;
 }
-export function Card({ titlu, descriere, actiuni, children, fara = false, className = '' }: { titlu?: ReactNode; descriere?: ReactNode; actiuni?: ReactNode; children?: ReactNode; fara?: boolean; className?: string }) {
-  return <section className={`rounded-xl border border-slate-200 bg-white ${className}`}>
+export function Card({ titlu, descriere, actiuni, children, fara = false, ancora, className = '' }: { titlu?: ReactNode; ancora?: string; descriere?: ReactNode; actiuni?: ReactNode; children?: ReactNode; fara?: boolean; className?: string }) {
+  return <section data-tour={ancora} className={`rounded-xl border border-slate-200 bg-white ${className}`}>
     {(titlu || actiuni) && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5"><div className="min-w-0"><h2 className="text-sm font-semibold text-slate-900">{titlu}</h2>{descriere && <p className="mt-0.5 text-xs text-slate-500">{descriere}</p>}</div>{actiuni && <div className="flex flex-wrap items-center gap-2">{actiuni}</div>}</div>}
     <div className={fara ? '' : 'p-5'}>{children}</div></section>;
 }
