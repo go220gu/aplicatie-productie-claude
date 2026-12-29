@@ -23,7 +23,7 @@ export default function Resurse() {
           <li>Apasă <b>Load unpacked</b> și alege dosarul <b>craftelis-ibee</b>.</li>
           <li>Deschide o comandă în iBee și apasă extensia din bara Chrome.</li>
         </ol>
-        {aici && <p className="mt-3 text-xs text-slate-500">Extensia descărcată de aici trimite comenzile la {aici}. Adresa se poate schimba din opțiunile extensiei. Dacă ai o versiune mai veche, șterge-o înainte.</p>}
+        {aici && <p className="mt-3 text-xs text-slate-500">Extensia descărcată de aici trimite comenzile la {aici}. Ca să schimbi adresa, apasă click dreapta pe iconița extensiei din Chrome și alege „Opțiuni”. Dacă ai o versiune mai veche, șterge-o înainte.</p>}
       </Resursa>
       <Resursa icon={FolderOpen} nume="Deschidere în Explorer" pentru="Windows" text="Butoanele „Explorer” din aplicație deschid direct dosarul comenzii." buton={<a href="/downloads/Craftelis-Explorer.exe" download className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[0.625rem] bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Download size={16}/>Descarcă programul</a>}>
         <ol className="list-decimal space-y-1.5 pl-5">

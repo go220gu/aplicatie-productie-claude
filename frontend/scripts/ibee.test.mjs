@@ -36,3 +36,6 @@ test('extensia citește numărul, clientul, valorile, moneda și articolele din 
     }
   } finally { await b.close(); }
 });
+test('opțiunile extensiei deschise ca fișier spun de ce nu se poate salva', { skip: !chromium && 'Playwright nu este instalat' }, async () => {
+  const b = await chromium.launch(); try { const p = await b.newPage(), erori = []; p.on('pageerror', e => erori.push(e.message)); await p.goto(new URL('../public/downloads/ibee-extension/optiuni.html', import.meta.url).href); assert.match(await p.locator('output').innerText(), /deschisă ca fișier/); assert.equal(await p.getByRole('button').isDisabled(), true); assert.deepEqual(erori, []); } finally { await b.close(); }
+});
