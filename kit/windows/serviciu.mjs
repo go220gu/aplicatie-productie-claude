@@ -30,7 +30,10 @@ async function opreste() {
   const c = config(); if (c && await viu(c.port)) { await fetch(`http://127.0.0.1:${c.port}/__kit/opreste`, { method: 'POST', headers: { 'x-kit-secret': c.secretProgramator } }).catch(() => {}); for (let i = 0; i < 40 && await viu(c.port); i++) await dorme(500); await dorme(1000); }
   for (const s of SARCINI) cmd('schtasks', ['/End', '/TN', s], true);
 }
+const ramasa = v => Error(`Craftelis ${v} is still running on this computer, so the new version cannot start. Restart the computer, then run this installer again. Your data is safe.`);
 async function instaleaza() {
+  // O versiune veche rămasă pornită după dezinstalare ar răspunde în locul celei noi.
+  await opreste();
   fs.mkdirSync(date, { recursive: true });
   // Baza de date și secretele sunt citite numai de serviciu și de administratorii calculatorului.
   cmd('icacls', [date, '/inheritance:r', '/grant:r', '*S-1-5-19:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '/Q']);
@@ -43,7 +46,7 @@ async function instaleaza() {
   } catch (e) { console.log(`The map of Romania was not copied (${e.message}). You can add it later from inside the application.`); }
   fs.rmSync(langa, { recursive: true, force: true });
   const fisier = path.join(date, 'config.json');
-  if (!fs.existsSync(fisier)) { let port = 8080; while (!await liber(port) || !await liber(port + 363)) if (++port > 8180) throw Error('No free port between 8080 and 8180.'); fs.writeFileSync(fisier, JSON.stringify({ port, portSigur: port + 363 }, null, 2)); }
+  if (!fs.existsSync(fisier)) { let port = 8080; const v = await viu(port); if (v) throw ramasa(v.versiune); while (!await liber(port) || !await liber(port + 363)) if (++port > 8180) throw Error('No free port between 8080 and 8180.'); fs.writeFileSync(fisier, JSON.stringify({ port, portSigur: port + 363 }, null, 2)); }
   const c = config(), f = path.join(os.tmpdir(), `craftelis-sarcina-${process.pid}.xml`); fs.writeFileSync(f, `\ufeff${definitie()}`, 'utf16le');
   cmd('schtasks', ['/Delete', '/TN', 'Vertex', '/F'], true);
   try { cmd('schtasks', ['/Create', '/TN', SARCINA, '/XML', f, '/F']); } finally { fs.rmSync(f, { force: true }); }
@@ -55,8 +58,9 @@ async function instaleaza() {
 /** Prima deschidere a paginilor durează; o face instalatorul, nu omul care așteaptă în browser. */
 const incalzeste = async port => { for (const cale of ['/api/instalare', '/api/identitate', '/instalare', '/login']) for (let i = 0; i < 5; i++) { if (await fetch(`http://localhost:${port}${cale}`, { signal: AbortSignal.timeout(15e3) }).then(r => r.text().then(() => r.ok), () => false)) break; await dorme(1000); } };
 async function porneste() {
+  const versiune = JSON.parse(fs.readFileSync(path.join(radacina, 'versiuni', 'curent.json'), 'utf8')).versiune;
   cmd('schtasks', ['/Run', '/TN', SARCINA]);
-  for (let i = 0; i < 120; i++) { const c = config(), v = c && await viu(c.port); if (v?.pregatit) return incalzeste(c.port); await dorme(1000); }
+  for (let i = 0; i < 120; i++) { const c = config(), v = c && await viu(c.port); if (v && v.versiune !== versiune) throw ramasa(v.versiune); if (v?.pregatit) return incalzeste(c.port); await dorme(1000); }
   throw Error(`The application did not start within two minutes. The log is in ${path.join(date, 'jurnale', 'craftelis.log')}`);
 }
 function pregateste() {
