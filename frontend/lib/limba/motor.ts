@@ -35,6 +35,8 @@ export function traducator(d: Dictionar) {
     for (const t of [...tipare.get(s.slice(0, PREFIX)) || [], ...libere]) {
       if (t.cheie.replace(/[^\p{L}]/gu, '').length < 2) continue;
       const m = t.regex.exec(s); if (!m) continue;
+      // „Comanda {numar}” privește „Comanda CMD-2026-0004”, nu „Comanda mea”.
+      const nr = t.nume.indexOf('numar'); if (nr >= 0 && !/^[^\s]*\d$/.test(m[nr + 1].trim())) continue;
       // „Necesar · 2 poziții” se desparte întâi la punct, apoi se traduce fiecare parte.
       if (!t.cheie.includes(' · ') && m[1].includes(' · ') && s.startsWith(m[1])) continue;
       // „{0} din {1}” s-ar potrivi cu orice propoziție scrisă de om; cere numere sau cuvinte ale aplicației.

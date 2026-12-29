@@ -21,3 +21,6 @@ test('asistentul răspunde în limba firmei', async () => {
   const { CERCETARE, inLimba } = await import('../lib/server/asistent/instructiuni.ts');
   assert.match(inLimba(CERCETARE, 'en'), /engleză britanică/); assert.equal(inLimba(CERCETARE, 'ro'), CERCETARE);
 });
+test('numărul comenzii se recunoaște, iar textul obișnuit nu se traduce pe jumătate', () => {
+  activeaza(en); assert.equal(tr('Comanda CMD-2026-0004'), 'Order CMD-2026-0004'); assert.equal(tr('Comanda lui Popescu'), 'Comanda lui Popescu'); activeaza(null);
+});
