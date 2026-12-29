@@ -1,4 +1,5 @@
 "use client";
+import AdreseFisiere from "@/components/AdreseFisiere";
 import CalendarProgressEditor, { type ProgressEditorState } from "@/components/CalendarProgressEditor";
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 
@@ -349,6 +350,7 @@ export default function CalendarCellEditor({
                   >
                     <ExternalLink size={12} /> Deschide comanda
                   </Link>
+                  <div className="mt-2 empty:hidden"><AdreseFisiere key={linked.id} comanda={linked.id}/></div>
                 </div>
               ) : (
                 <p className="text-sm font-semibold text-slate-800 whitespace-pre-wrap">{freeText}</p>

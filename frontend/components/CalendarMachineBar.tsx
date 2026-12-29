@@ -31,6 +31,7 @@ import MachineProgressDial from '@/components/MachineProgressDial';
 import { useQuickProgress } from '@/context/QuickProgressProvider';
 import MachineOrderSearch from "@/components/MachineOrderSearch";
 import ServerFolderBrowser from "@/components/ServerFolderBrowser";
+import AdreseFisiere from "@/components/AdreseFisiere";
 import OpenExplorerButton from "@/components/OpenExplorerButton";
 import { DEFAULT_PRINT_RECENT_DAYS, serverRootStorageKey, type ServerFilePurpose } from "@/lib/serverPaths";
 import type { MachinePdfMode } from "@/lib/machineSchedulePdf";
@@ -57,8 +58,6 @@ export function MachineTaskContent({ task, day = toLocalDateStr(new Date()), tod
     {task.plan.source_task && <div data-ui-type="calendarJobDetails" className="mt-1 whitespace-pre-wrap break-words text-[11px]"><b>{task.plan.source_task.title}</b>{task.plan.source_task.details && <p>{task.plan.source_task.details}</p>}</div>}
     {task.order._standaloneTaskId && <>
       {task.order.detalii && <p data-ui-type="calendarJobDetails" className="mt-1 text-[11px] whitespace-pre-wrap break-words">{task.order.detalii}</p>}
-      {task.order.manual_path && <p data-ui-type="calendarJobDetails" className="mt-1 text-[10px] font-mono break-all select-text">Producție: {task.order.manual_path} <OpenExplorerButton value={task.order.manual_path} /></p>}
-      {task.order.path_nas_print && <p data-ui-type="calendarJobDetails" className="mt-1 text-[10px] font-mono break-all select-text">Print: {task.order.path_nas_print} <OpenExplorerButton value={task.order.path_nas_print} /></p>}
     </>}
     <WorkflowInstructions target={task.order.id} operationKey={task.key} fallback={task.order._standaloneTaskId ? task.order.detalii || '' : task.plan.source_task?.details || ''} compact/>
     <WorkflowOverview target={task.order.id} fallback={<MachineProgressBars items={[{ machine: task.machine.nume, key: task.key, plan: task.plan }]} orderId={task.order.id}/>} />
@@ -493,12 +492,13 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
       onSelect={(path) => { const field = folderPurpose === "print" ? "printServerPath" : "serverPath"; if (standaloneForm) changeStandaloneField(field, path); else setTaskPaths((current) => ({ ...current, [field]: path })); }} onClose={() => setFolderBrowserOpen(false)} />}
 
     {editing && createPortal(<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4">
-      <form role="dialog" aria-modal="true" aria-label="Perioadă operație" className="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
+      <form role="dialog" aria-modal="true" aria-label="Perioadă operație" className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl" onSubmit={async (event) => {
         event.preventDefault();
         if (readOnly || busy) return;
         try { await onChangeDates(editing.order.id, editing.key, editStart, editEnd); setEditing(null); } catch (err) { setEditError(err instanceof Error ? err.message : "Salvarea a eșuat."); }
       }}>
         <h3 className="font-bold">Perioadă · {editing.machine.nume}</h3><p className="text-sm">{editing.order.client} · {editing.order.titlu}</p>
+        <AdreseFisiere adrese={editing.order}/>
         <label className="block text-sm">De la<input required type="date" value={editStart} onChange={(event) => setEditStart(event.target.value)} className="mt-1 w-full rounded border p-2" /></label>
         <label className="block text-sm">Până la<input required type="date" min={editStart} value={editEnd} onChange={(event) => setEditEnd(event.target.value)} className="mt-1 w-full rounded border p-2" /></label>
         {editError && <p role="alert" className="text-sm text-red-700">{editError}</p>}

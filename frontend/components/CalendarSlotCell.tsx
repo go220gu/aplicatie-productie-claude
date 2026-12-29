@@ -227,7 +227,7 @@ export default function CalendarSlotCell({
       onMouseMove={onMouseMove}
       onMouseLeave={onMouseLeave}
       className={`relative w-full text-left rounded-[3px] border transition select-none ${S.cell} ${
-        "h-auto min-h-full"
+        "flex flex-col" /* fără înălțimi în procente: în Safari rândul ar crește și nu ar mai reveni */
       } ${
         entry ? "opacity-100 cursor-grab active:cursor-grabbing" : "opacity-70 hover:opacity-100 border-dashed cursor-pointer"
       } ${isOver || windowOver ? "ring-2 ring-indigo-400 border-indigo-400" : ""} ${
@@ -327,7 +327,7 @@ export default function CalendarSlotCell({
       )}
 
       <div
-        className={`min-h-full ${entry && !isReadOnly ? S.contentPad : ""} ${
+        className={`w-full grow ${entry && !isReadOnly ? S.contentPad : ""} ${
           isDone ? "opacity-80" : ""
         } ${isDone ? "pb-4" : ""}`}
         {...(entry && !isReadOnly ? { ...listeners, ...attributes } : {})}

@@ -3,6 +3,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { WINDOWS, salveazaConfig, scrieAtomic } from './config.mjs';
@@ -42,6 +43,17 @@ export const mesaj = text => {
   return r ? r[1] : 'Operația cu stocarea nu a reușit. Detaliile sunt în jurnalul tehnic.';
 };
 
+/** Numele sub care un dosar local este partajat din Windows, citit din registru; partajările ascunse (cu $) nu sunt pentru colegi. */
+export function adresaPartajata(registru, cale, calculator) {
+  const curata = c => c.replaceAll('/', '\\').replace(/\\+$/, ''), tinta = curata(cale); let ales = null;
+  for (const rand of String(registru).split(/\r?\n/)) {
+    const m = /^\s+(.+?)\s+REG_MULTI_SZ\s+(.*)$/.exec(rand), p = m && /(?:^|\\0)Path=(.*?)(?:\\0(?:[A-Z][A-Za-z]*=|\\0|$)|$)/.exec(m[2]); if (!p || m[1].endsWith('$')) continue;
+    const baza = curata(p[1]), mic = baza.toLowerCase(); if (tinta.toLowerCase() !== mic && !tinta.toLowerCase().startsWith(`${mic}\\`)) continue;
+    if (!ales || baza.length > ales.baza.length) ales = { nume: m[1], baza };
+  }
+  return ales ? `\\\\${calculator}\\${ales.nume}${tinta.slice(ales.baza.length)}` : '';
+}
+
 export class Stocare {
   constructor(server) { this.server = server; this.conectari = new Map(); this.stari = {}; this.lucru = false; this.config = { locuri: [], sablon: SABLON, automat: true, deCand: '', ...server.config.stocare }; }
   get dosar() { return path.join(this.server.date, 'stocare'); }
@@ -79,9 +91,17 @@ export class Stocare {
     if (l.tip === 'dosar') return rel ? path.join(l.cale, ...rel.split('/')) : l.cale;
     return `${l.id}:${[l.cale, rel].filter(Boolean).join('/')}`;
   }
+  partajata(l) {
+    if (l.tip !== 'dosar' || !WINDOWS) return '';
+    if (Date.now() > (this.partajariPana || 0)) { const r = spawnSync('reg', ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Shares'], { windowsHide: true, encoding: 'utf8', timeout: 5000 }); this.partajari = r.status === 0 ? r.stdout : ''; this.partajariPana = Date.now() + 60e3; }
+    return adresaPartajata(this.partajari, l.cale, os.hostname());
+  }
+  /** Dosar de pe un server Windows, încă nepartajat: calea lui se deschide numai pe calculatorul-server. */
+  numaiServer(l) { return WINDOWS && l.tip === 'dosar' && !l.adresaColegi && !this.partajata(l); }
+  bazaAdresei(l) { return l.adresaColegi || (l.tip === 'nas' ? `\\\\${l.gazda}\\${(l.cale || '').replaceAll('/', '\\')}` : this.partajata(l) || (WINDOWS && l.tip === 'dosar' ? l.cale : '')); }
   /** Adresa pe care o deschid colegii în Explorer; pentru cloud nu există una. */
-  adresa(l, rel = '') {
-    const baza = l.adresaColegi || (l.tip === 'nas' ? `\\\\${l.gazda}\\${(l.cale || '').replaceAll('/', '\\')}` : ''); if (!baza) return '';
+  adresa(l, rel = '', baza = this.bazaAdresei(l)) {
+    if (!baza) return '';
     const s = baza.includes('\\') ? '\\' : '/'; return [baza.replace(/[\\/]+$/, ''), ...rel.split('/').filter(Boolean)].join(s);
   }
   // Configurația rclone este scrisă direct: parolele nu trec prin linia de comandă, vizibilă altor programe.
@@ -108,7 +128,7 @@ export class Stocare {
     let cale = curat(x.cale, 500);
     if (x.tip === 'dosar') { if (/^(\\\\|\/\/)/.test(cale)) throw eroare('Pentru un dosar din rețea alege varianta NAS sau server de fișiere.'); if (!path.isAbsolute(cale)) throw eroare(WINDOWS ? 'Scrie calea completă, de exemplu D:\\Comenzi.' : 'Scrie calea completă, de exemplu /srv/comenzi.'); cale = path.resolve(cale); const d = path.resolve(this.server.date), r = path.relative(d, cale); if (!r || (!r.startsWith('..') && !path.isAbsolute(r))) throw eroare('Alege un dosar în afara celui cu datele aplicației.'); }
     else { cale = caleSigura(cale); if (x.tip === 'nas' && !cale) throw eroare('Alege dosarul partajat de pe NAS.'); if (x.tip === 's3' && !cale) throw eroare('Scrie numele spațiului (bucket).'); if (['google', 'microsoft'].includes(x.tip) && !cale) cale = 'Craftelis'; }
-    const l = { id, tip: x.tip, nume: curat(x.nume, 80) || { dosar: 'Dosar pe server', nas: 'NAS', google: 'Google Drive', microsoft: 'OneDrive / SharePoint', webdav: 'Nextcloud', s3: 'Stocare S3' }[x.tip], cale, comenzi: !!x.comenzi, oglinda: !!x.oglinda && !x.comenzi, faraDosare: (Array.isArray(x.faraDosare) ? x.faraDosare : []).map(caleSigura).filter(Boolean).slice(0, 40), copii: !!x.copii, dosarCopii: existent ? existent.dosarCopii : 'Copii Craftelis', adresaColegi: curat(x.adresaColegi, 300), ...(valori?.host ? { gazda: valori.host, utilizator: valori.user, domeniu: valori.domain, port: valori.port } : valori?.url || valori?.endpoint ? { url: valori.url || valori.endpoint, utilizator: valori.user || valori.access_key_id, regiune: valori.region } : {}), ...(existent?.cont || x.cont ? { cont: curat(x.cont || existent?.cont, 200) } : {}) };
+    const l = { id, tip: x.tip, nume: curat(x.nume, 80) || { dosar: 'Dosar pe server', nas: 'NAS', google: 'Google Drive', microsoft: 'OneDrive / SharePoint', webdav: 'Nextcloud', s3: 'Stocare S3' }[x.tip], cale, comenzi: !!x.comenzi, oglinda: !!x.oglinda && !x.comenzi, faraDosare: (Array.isArray(x.faraDosare) ? x.faraDosare : []).map(caleSigura).filter(Boolean).slice(0, 40), copii: !!x.copii, dosarCopii: existent ? existent.dosarCopii : 'Copii Craftelis', adresaColegi: curat(x.adresaColegi, 300), ...(existent?.adresaScrisa ? { adresaScrisa: existent.adresaScrisa } : {}), ...(valori?.host ? { gazda: valori.host, utilizator: valori.user, domeniu: valori.domain, port: valori.port } : valori?.url || valori?.endpoint ? { url: valori.url || valori.endpoint, utilizator: valori.user || valori.access_key_id, regiune: valori.region } : {}), ...(existent?.cont || x.cont ? { cont: curat(x.cont || existent?.cont, 200) } : {}) };
     if (l.oglinda && l.tip === 'dosar') for (const y of this.config.locuri) if (y.id !== id && y.comenzi && y.tip === 'dosar' && [path.relative(y.cale, l.cale), path.relative(l.cale, y.cale)].some(r => !r || (!r.startsWith('..') && !path.isAbsolute(r)))) throw eroare('Alege pentru copie un dosar separat de cel în care lucrați.');
     if (valori) this.scrieConf(id, valori);
     try { await this.proba(l); } catch (e) { if (valori) this.scrieConf(id, vechi); throw e; }
@@ -179,11 +199,35 @@ export class Stocare {
     for (const d of dosare) await this.rclone(['mkdir', this.tinta(l, cale, d.nume)]);
     const r = await this.server.cere('POST', '/api/collections/dosare_comenzi/records', { comanda: c.id, loc: l.id, cale }); this.oglindaDupa = 0;
     // Adresele folosite deja în fișă, calendar și Mod Operator se completează numai dacă sunt goale.
-    if (this.adresa(l)) { const completare = {}; for (const [rol, camp] of [['productie', 'manual_path'], ['print', 'path_nas_print']]) { const d = dosare.find(x => x.rol === rol); if (d && !c[camp]) completare[camp] = this.adresa(l, `${cale}/${d.nume}`); } if (Object.keys(completare).length) await this.server.cere('PATCH', `/api/collections/comenzi/records/${c.id}`, completare); }
+    await this.scrieAdresele(l, c, cale, l.adresaScrisa);
     return r;
+  }
+  /** O adresă scrisă de om nu se atinge; cele puse de aplicație urmează mutarea sau partajarea dosarului. */
+  async scrieAdresele(l, c, cale, veche = '') {
+    const completare = {}, fara = p => String(p || '').toLowerCase();
+    for (const [rol, camp] of [['productie', 'manual_path'], ['print', 'path_nas_print']]) {
+      const d = this.config.sablon.dosare.find(x => x.rol === rol), rel = d ? `${cale}/${d.nume}` : rol === 'productie' ? cale : ''; if (!rel) continue;
+      const inainte = veche && this.adresa(l, cale, veche), noua = this.adresa(l, rel), acum = c[camp] || '';
+      if (!acum) { if (noua) completare[camp] = noua; }
+      else if (noua && inainte && (fara(acum) === fara(inainte) || fara(acum).startsWith(fara(inainte) + (inainte.includes('\\') ? '\\' : '/')))) { const x = this.adresa(l, cale) + acum.slice(inainte.length); if (x !== acum) completare[camp] = x; }
+    }
+    if (Object.keys(completare).length) await this.server.cere('PATCH', `/api/collections/comenzi/records/${c.id}`, completare);
+  }
+  /** Când dosarul primește altă adresă (partajat, mutat, completată de administrator), comenzile nelivrate o află singure. */
+  async actualizeazaAdresele() {
+    const l = this.locComenzi, baza = l && this.bazaAdresei(l); if (!baza || l.adresaScrisa === baza || this.scriuAdrese) return 0; this.scriuAdrese = true; let n = 0;
+    try {
+      for (let pagina = 1; ; pagina++) {
+        const f = encodeURIComponent(`loc='${l.id}'&&comanda.status!='livrat'&&comanda.status!='anulata'`), r = await this.server.cere('GET', `/api/collections/dosare_comenzi/records?perPage=200&page=${pagina}&sort=id&expand=comanda&filter=${f}`);
+        for (const d of r.items) if (d.expand?.comanda) { await this.scrieAdresele(l, d.expand.comanda, d.cale, l.adresaScrisa); n++; }
+        if (pagina >= r.totalPages) break;
+      }
+      l.adresaScrisa = baza; this.salveaza(); return n;
+    } catch (e) { this.server.jurnal(`[stocare] adresele comenzilor: ${e.message}`); return n; } finally { this.scriuAdrese = false; }
   }
   /** Reia singură comenzile rămase fără dosar, de exemplu cât NAS-ul a fost oprit. */
   async completeaza({ toate = false, limita = 25 } = {}) {
+    await this.actualizeazaAdresele();
     const l = this.locComenzi; if (!l || this.lucru || (!toate && !this.config.automat)) return { create: 0, ramase: 0 }; this.lucru = true; let create = 0;
     try {
       const f = ["este_ferma=true", "status!='anulata'", "status!='livrat'", 'dosare_comenzi_via_comanda.id=null', ...(toate ? [] : [`created>='${this.config.deCand.replace('T', ' ')}'`])].join('&&');

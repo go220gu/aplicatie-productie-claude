@@ -53,6 +53,12 @@ test('numele dosarelor sunt sigure și nu pot ieși din locul ales', () => {
 test('mesajele de stocare spun cauza', () => {
   assert.match(mesaj('mkdir \\\\?\\D:\\Comenzi\\CMD-1: Access is denied.'), /LOCAL SERVICE/); assert.match(mesaj('NT_STATUS: {Access Denied} STATUS_ACCESS_DENIED'), /refuzat/); assert.match(mesaj('googleapi: Error 403: storageQuotaExceeded'), /loc liber/);
 });
+test('adresa pentru colegi se află din partajarea Windows', async () => {
+  const { adresaPartajata } = await import('../../kit/lansator/stocare.mjs'), linie = (nume, cale) => `    ${nume}    REG_MULTI_SZ    CSCFlags=0\\0MaxUses=4294967295\\0Path=${cale}\\0Permissions=0\\0ShareName=${nume}\\0Type=0`.replaceAll('\\\\0', '\\0');
+  const reg = ['HKEY_LOCAL_MACHINE\\SYSTEM', linie('Tot discul', 'D:\\'), linie('Comenzi 2026', 'D:\\Lucru\\Comenzi'), linie('Ascuns$', 'D:\\Lucru\\Comenzi\\X'), ''].join('\r\n');
+  assert.equal(adresaPartajata(reg, 'd:\\lucru\\comenzi', 'SERVER'), '\\\\SERVER\\Comenzi 2026'); assert.equal(adresaPartajata(reg, 'D:\\Lucru\\Comenzi\\X\\Y', 'SERVER'), '\\\\SERVER\\Comenzi 2026\\X\\Y');
+  assert.equal(adresaPartajata(reg, 'D:\\Lucru\\Comenzi noi', 'SERVER'), '\\\\SERVER\\Tot discul\\Lucru\\Comenzi noi'); assert.equal(adresaPartajata(reg, 'E:\\Comenzi', 'SERVER'), ''); assert.equal(adresaPartajata('', 'D:\\x', 'S'), '');
+});
 test('dreptul pierdut după partajare se reface o singură dată, numai pentru dosarul implicat', async () => {
   const { Stocare } = await import('../../kit/lansator/stocare.mjs'), x = new Stocare({ config: { stocare: { locuri: [{ id: 'a', tip: 'dosar', cale: '/lucru' }, { id: 'b', tip: 'dosar', cale: '/altul' }] } }, jurnal() {} }), redate = []; let rulari = 0, reusite = 1;
   x.redaDreptul = c => { redate.push(c); return true; }; x.executa = async () => { if (++rulari <= reusite) throw Object.assign(Error('x'), { interzis: true }); return 'ok'; };
@@ -84,6 +90,10 @@ test('dosarul comenzii se creează singur, cu drepturi pe roluri', { skip: faraR
   assert.equal((await d(vanzari)).j.fisiere.length, 6); const h = (await d(hala)).j; assert.equal(h.fisiere.length, 5); assert.equal(h.edit, false); assert.equal((await d(hala, '&cale=6%20oferte%20si%20facturi')).cod, 403); assert.equal((await d(null)).cod, 401);
   assert.equal((await urca(hala, '3 Print', 'a.pdf', 'x')).cod, 403); assert.equal((await urca(vanzari, '3 Print', 'Afiș "A1".pdf', 'conținut')).j.nume, 'Afis A1.pdf'); assert.equal((await urca(vanzari, '3 Print', 'Afiș "A1".pdf', 'altul')).j.nume, 'Afis A1 (2).pdf');
   const f = await cere(`/__kit/dosar/fisier?comanda=${c.id}&cale=${encodeURIComponent('3 Print/Afis A1.pdf')}`, { token: hala }); assert.equal(f.t, 'conținut'); assert.equal((await cere(`/__kit/dosar/fisier?comanda=${c.id}&cale=${encodeURIComponent('../CMD-2026-0001 x')}`, { token: vanzari })).cod, 400);
+  // Adresa nouă ajunge și în comenzile existente; ce a scris omul rămâne.
+  const cit = async id => { const x = await s.cere('GET', `/api/collections/comenzi/records/${id}`); return [x.manual_path, x.path_nas_print]; }, lc = l.j.locuri[0];
+  await s.cere('PATCH', `/api/collections/comenzi/records/${veche.id}`, { manual_path: 'Z:\\ales de om', path_nas_print: '' }); assert.equal((await post('loc', { id: lc.id, tip: 'dosar', cale: loc, comenzi: true, copii: true, adresaColegi: 'P:\\Comenzi' })).cod, 200); await s.stocare.completeaza();
+  assert.deepEqual(await cit(c.id), ['P:\\Comenzi\\CMD-2026-0002 Stefan & Fiii - Caseta lumi noasa\\4 Taiere si prelucrare', 'P:\\Comenzi\\CMD-2026-0002 Stefan & Fiii - Caseta lumi noasa\\3 Print']); const v = await cit(veche.id); assert.equal(v[0], 'Z:\\ales de om'); assert.match(v[1], /^P:\\Comenzi\\CMD-2026-0001.*3 Print$/);
   const op = (t, fel, corp) => cere(`/__kit/dosar/${fel}?comanda=${c.id}`, { token: t, corp }), baza = path.join(loc, fs.readdirSync(loc).find(x => x.startsWith('CMD-2026-0002')));
   assert.equal((await op(hala, 'copiaza', { surse: ['3 Print/Afis A1.pdf'], catre: '2 Grafica' })).cod, 403); assert.equal((await op(vanzari, 'copiaza', { surse: ['3 Print/../../x'], catre: '' })).cod, 400);
   for (const nume of ['Afis A1.pdf', 'Afis A1 (2).pdf']) assert.deepEqual((await op(vanzari, 'copiaza', { surse: ['3 Print/Afis A1.pdf'], catre: '2 Grafica' })).j.nume, [nume]); assert.equal(fs.readFileSync(path.join(baza, '2 Grafica', 'Afis A1.pdf'), 'utf8'), 'conținut');

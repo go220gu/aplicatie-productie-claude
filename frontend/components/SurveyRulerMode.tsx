@@ -1,13 +1,28 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {Bluetooth,BluetoothConnected,Copy,Plus,Trash2,X} from 'lucide-react';
 import type {PhotoDimension} from '@/lib/surveyJobs';
 import {esteMasurata,valoareScrisa} from '@/lib/surveyRuler';
-import {conecteazaRuleta,deconecteazaRuleta,stareRuleta,urmaresteRuleta} from '@/lib/ruletaBluetooth';
+import {conecteazaRuleta,deconecteazaRuleta,iosFaraRuleta,stareRuleta,urmaresteRuleta} from '@/lib/ruletaBluetooth';
 export function useRuleta(){const [stare,setStare]=useState(stareRuleta());useEffect(()=>urmaresteRuleta(setStare),[]);return stare;}
 export function RulerConnectButton({className,onError}:{className:string;onError:(text:string)=>void}){
-  const {stare,nume}=useRuleta(),conectata=stare==='conectata';
-  return <button type="button" title={conectata?`${nume} · apasă pentru deconectare`:undefined} disabled={stare==='se_conecteaza'} className={className+(conectata?' !border-emerald-500 !text-emerald-300':'')} onClick={()=>{onError('');if(conectata)deconecteazaRuleta();else void conecteazaRuleta().catch(e=>onError((e as Error).message));}}>{conectata?<BluetoothConnected size={18}/>:<Bluetooth size={18}/>}{conectata?'Ruletă conectată':stare==='se_conecteaza'?'Se conectează…':stare==='pierduta'?'Reconectează ruleta':'Conectează ruleta'}</button>;
+  const {stare,nume}=useRuleta(),conectata=stare==='conectata',[ghid,setGhid]=useState(false);
+  return <><button type="button" title={conectata?`${nume} · apasă pentru deconectare`:undefined} disabled={stare==='se_conecteaza'} className={className+(conectata?' !border-emerald-500 !text-emerald-300':'')} onClick={()=>{onError('');if(conectata)deconecteazaRuleta();else if(iosFaraRuleta())setGhid(true);else void conecteazaRuleta().catch(e=>onError((e as Error).message));}}>{conectata?<BluetoothConnected size={18}/>:<Bluetooth size={18}/>}{conectata?'Ruletă conectată':stare==='se_conecteaza'?'Se conectează…':stare==='pierduta'?'Reconectează ruleta':'Conectează ruleta'}</button>{ghid&&createPortal(<GhidRuletaIos onClose={()=>setGhid(false)}/>,document.body)}</>;
+}
+/** Safari nu are Bluetooth pentru pagini web; două programe gratuite îl adaugă, iar aplicația rămâne aceeași. */
+function GhidRuletaIos({onClose}:{onClose:()=>void}){
+  const [copiat,setCopiat]=useState(false),sigur=window.isSecureContext,adresa=window.location.href,fereastra=useRef<HTMLDialogElement>(null);
+  // Modul foto este el însuși o fereastră modală: numai alta, deschisă după ea, ajunge deasupra.
+  useEffect(()=>{const d=fereastra.current;d?.showModal();return()=>d?.close();},[]);
+  const legatura='font-semibold text-indigo-700 underline';
+  return <dialog ref={fereastra} aria-label="Ruleta pe iPhone și iPad" className="m-auto max-h-[88dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl bg-white p-0 text-sm text-slate-700 shadow-2xl backdrop:bg-slate-950/60" onCancel={e=>{e.preventDefault();e.stopPropagation();onClose();}} onKeyDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();if(e.target===e.currentTarget)onClose();}}><div className="space-y-4 p-5">
+    <div className="flex items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">Ruleta pe iPhone și iPad</h2><p className="mt-1">Apple nu lasă Safari să vorbească direct cu aparatele Bluetooth. Instalează o singură dată un program ajutător gratuit; Craftelis rămâne la fel.</p></div><button autoFocus type="button" aria-label="Închide" className="rounded p-2 hover:bg-slate-100" onClick={onClose}><X size={18}/></button></div>
+    {!sigur&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">Acum ai deschis aplicația printr-o adresă fără https. Ruleta merge numai prin adresa https a firmei; cere-o administratorului.</p>}
+    <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4"><h3 className="font-semibold text-slate-900">Varianta 1: rămâi în Safari</h3><ol className="mt-2 list-decimal space-y-1.5 pl-5"><li>Instalează <a className={legatura} href="https://apps.apple.com/app/id6761301368" target="_blank" rel="noopener noreferrer">beacio</a> din App Store.</li><li>În Safari, din meniul paginii aflat lângă adresă, deschide extensiile și pornește beacio.</li><li>Permite-i accesul la adresa Craftelis și reîncarcă pagina.</li><li>Apasă din nou „Conectează ruleta” și alege ruleta SOLA din listă.</li></ol></section>
+    <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-semibold text-slate-900">Varianta 2: browserul Bluefy</h3><p className="mt-1">Potrivită dacă extensia nu se instalează, de exemplu pe un iPad mai vechi.</p><ol className="mt-2 list-decimal space-y-1.5 pl-5"><li>Instalează <a className={legatura} href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener noreferrer">Bluefy</a> din App Store.</li><li><button type="button" className={legatura} onClick={()=>void navigator.clipboard?.writeText(adresa).then(()=>setCopiat(true)).catch(()=>{})}>{copiat?'Adresa a fost copiată':'Copiază adresa acestei pagini'}</button> și deschide-o în Bluefy.</li><li>Intră în cont și apasă „Conectează ruleta”.</li></ol></section>
+    <p className="text-xs text-slate-500">Programele sunt făcute de alte firme și pot vedea pagina în care le folosești. Dă-le acces numai la adresa Craftelis și închide aplicația SOLA înainte de conectare. Fără ele, poți scrie cotele de mână.</p>
+  </div></dialog>;
 }
 /** Banda se citește live; valoarea intră în legendă numai când o confirmi. */
 export function RulerLive({litera,onPune}:{litera?:string;onPune:(mm:number)=>void}){

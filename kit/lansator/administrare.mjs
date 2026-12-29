@@ -56,9 +56,9 @@ export function administrareInstalare(server) {
     if (metoda === 'POST') { const x = await corp(req); await server.exclusiv('accesul din afară', () => server.acces.seteaza(x)); scrie(`Acces din afară: ${x.fel}`); }
     return raspuns(res, 200, server.acces.stare());
   }
-  async function dosar(req, res, raspuns, cale, metoda, url) {
+  async function dosar(req, res, raspuns, cale, metoda, url, local) {
     const s = server.stocare, id = url.searchParams.get('comanda'), sub = url.searchParams.get('cale') || '', scrie = metoda === 'POST', d = await drepturiComanda(req, id, scrie), loc = d.dosar && s.config.locuri.find(l => l.id === d.dosar.loc);
-    if (cale === 'dosar' && metoda === 'GET') { if (!loc) return raspuns(res, 200, { disponibil: !!s.locComenzi, creat: false, edit: d.edit }); return raspuns(res, 200, { disponibil: true, creat: true, edit: d.edit, loc: loc.nume, tip: loc.tip, adresa: s.adresa(loc, [d.dosar.cale, sub].filter(Boolean).join('/')), fisiere: await s.lista(d.dosar, sub, d.birou) }); }
+    if (cale === 'dosar' && metoda === 'GET') { if (!loc) return raspuns(res, 200, { disponibil: !!s.locComenzi, creat: false, edit: d.edit }); return raspuns(res, 200, { disponibil: true, creat: true, edit: d.edit, loc: loc.nume, tip: loc.tip, numaiServer: s.numaiServer(loc), peServer: !!local, adresa: s.adresa(loc, [d.dosar.cale, sub].filter(Boolean).join('/')), fisiere: await s.lista(d.dosar, sub, d.birou) }); }
     if (cale === 'dosar/creeaza' && scrie) { await s.creeaza(d.c); server.jurnal(`Dosar creat pentru ${d.c.numar || d.c.id} (${d.u.login_name || d.u.id})`); return raspuns(res, 200, { ok: true }); }
     if (!loc) throw eroare('Comanda nu are încă dosar.', 404);
     if (cale === 'dosar/fisier' && metoda === 'GET') return s.trimite(d.dosar, sub, d.birou, res);
@@ -105,7 +105,7 @@ export function administrareInstalare(server) {
       if (!local && !egal(String(req.headers['x-cod-instalare'] || '').trim(), server.config.codInstalare)) { await new Promise(r => setTimeout(r, 1000)); throw eroare('Scrie codul de instalare afișat pe server.', 403); }
       return acces(req, res, raspuns, cale, metoda, () => {});
     }
-    if (cale === 'dosar' || cale.startsWith('dosar/')) return dosar(req, res, raspuns, cale, metoda, url);
+    if (cale === 'dosar' || cale.startsWith('dosar/')) return dosar(req, res, raspuns, cale, metoda, url, local);
 
     // Licența se poate citi de oricine are cont, pentru mesajul din aplicație; restul cere administrator.
     const actor = await administrator(req, local), scrie = text => server.jurnal(`${text} (${actor.login_name || actor.nume || actor.id})`);
