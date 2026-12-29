@@ -1,5 +1,6 @@
 import PocketBase, { type RecordModel } from 'pocketbase';
 import { randomInt } from 'node:crypto';
+import type { NoticeEvent } from '@/lib/notificationEvents';
 import { WorkflowIssueError } from '../workflowIssuesService';
 
 export const eroare = (mesaj: string, cod = 400) => new WorkflowIssueError(mesaj, cod);
@@ -45,9 +46,9 @@ export async function cuNumar<T>(db: PocketBase, tip: 'comenzi' | 'cereri', acto
 export function jurnal(batch: Batch, actor: Actor, entitate: string, id: string, actiune: string, descriere: string, date: Record<string, unknown> = {}) {
   batch.collection('jurnal').create({ entitate, entitate_id: id, actiune, descriere: descriere.slice(0, 2000), actor: actor.id, actor_nume: actor.nume, date });
 }
-/** O persoană primește un singur mesaj, chiar dacă are mai multe roluri; autorul nu se anunță pe sine. */
-export function anunta(batch: Batch, actor: Actor, destinatari: Iterable<string | undefined>, mesaj: string, link: string, tip = 'comercial') {
-  for (const id of new Set(destinatari)) if (id && id !== actor.id) batch.collection('notificari').create({ user_id: id, text: mesaj.slice(0, 1000), link, citit: false, tip });
+/** Anunțul se scrie în aceeași tranzacție cu operația; cui și cum ajunge hotărăsc regulile din Administrare → Notificări. Autorul nu se anunță pe sine. */
+export function anunta(batch: Batch, actor: Actor, event: NoticeEvent, destinatari: Iterable<string | undefined>, mesaj: string, link: string, despre: { comanda?: string; cerere?: string } = {}) {
+  batch.collection('notification_outbox').create({ id: idNou(), kind: 'cursor', state: 'pending', attempts: 0, user_id: actor.id, due: new Date().toISOString(), data: { notice: true, event, mesaj: mesaj.slice(0, 1000), link, firesc: [...new Set(destinatari)].filter((id): id is string => !!id && id !== actor.id), ...despre } });
 }
 export async function persoaneCuRol(db: PocketBase, ...roluri: string[]): Promise<string[]> {
   const u = await db.collection('users').getFullList({ fields: 'id,roluri,dezactivat', requestKey: null });

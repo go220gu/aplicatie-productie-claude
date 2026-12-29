@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Loader2, X, type LucideIcon } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
@@ -50,12 +50,16 @@ const INTRARE = 'w-full border border-slate-300 bg-white px-3 py-2 text-sm text-
 export function Camp({ nume, ajutor, obligatoriu, children, className = '' }: { nume: ReactNode; ajutor?: ReactNode; obligatoriu?: boolean; children: ReactNode; className?: string }) {
   return <label className={`block min-w-0 ${className}`}><span className="mb-1.5 block text-xs font-semibold text-slate-700">{nume}{obligatoriu && <span className="text-red-600" aria-hidden="true"> *</span>}</span>{children}{ajutor && <span className="mt-1 block text-xs text-slate-500">{ajutor}</span>}</label>;
 }
-export const Intrare = ({ className = '', ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`${INTRARE} ${className}`}/>;
-export const Text = ({ className = '', ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={`${INTRARE} ${className}`}/>;
+export const Intrare = ({ className = '', ...p }: ComponentProps<'input'>) => <input {...p} className={`${INTRARE} ${className}`}/>;
+export const Text = ({ className = '', ...p }: ComponentProps<'textarea'>) => <textarea rows={3} {...p} className={`${INTRARE} ${className}`}/>;
 export const Alegere = ({ className = '', ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`${INTRARE} ${className}`}/>;
 /** Alegere vizibilă, pentru puține opțiuni: se vede dintr-o privire ce este ales. */
 export function Optiuni<T extends string>({ valoare, onSchimba, optiuni, eticheta }: { valoare: T; onSchimba: (v: T) => void; optiuni: readonly (readonly [T, string])[]; eticheta: string }) {
   return <div role="radiogroup" aria-label={eticheta} className="flex flex-wrap gap-2">{optiuni.map(([v, n]) => <button key={v} type="button" role="radio" aria-checked={valoare === v} onClick={() => onSchimba(v)} className={`min-h-9 border px-3 py-1.5 text-sm ${valoare === v ? 'border-indigo-600 bg-indigo-50 font-semibold text-indigo-700' : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'}`}>{n}</button>)}</div>;
+}
+/** Pornit sau oprit, cu efect imediat. */
+export function Comutator({ pornit, onSchimba, eticheta, disabled }: { pornit: boolean; onSchimba: (v: boolean) => void; eticheta: string; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={pornit} aria-label={eticheta} title={eticheta} disabled={disabled} onClick={() => onSchimba(!pornit)} className={`relative inline-flex h-5 w-9 shrink-0 items-center !rounded-full disabled:opacity-50 ${pornit ? 'bg-indigo-600' : 'bg-slate-300'}`}><span className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${pornit ? 'translate-x-[1.125rem]' : 'translate-x-0.5'}`}/></button>;
 }
 export function Dialog({ titlu, descriere, onInchide, children, actiuni, lat = false }: { titlu: string; descriere?: ReactNode; onInchide: () => void; children?: ReactNode; actiuni?: ReactNode; lat?: boolean | 'mare' }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId(), inchide = useRef(onInchide);

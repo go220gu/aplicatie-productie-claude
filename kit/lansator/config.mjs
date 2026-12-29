@@ -31,6 +31,9 @@ export function scrieAtomic(fisier, continut, mode = 0o600) {
   fs.renameSync(temporar, fisier);
 }
 
+/** Perechea cu care serverul își semnează notificările către telefoane. Rămâne aceeași la actualizare: alta ar deconecta dispozitivele. */
+function cheiTelefon() { const e = crypto.createECDH('prime256v1'); e.generateKeys(); const p = e.getPrivateKey(); return { publica: e.getPublicKey().toString('base64url'), privata: Buffer.concat([Buffer.alloc(32 - p.length), p]).toString('base64url') }; }
+
 export function incarcaConfig(date, produs) {
   fs.mkdirSync(date, { recursive: true, mode: 0o700 });
   for (const sub of ['copii', 'jurnale', 'temporar']) fs.mkdirSync(path.join(date, sub), { recursive: true });
@@ -44,7 +47,7 @@ export function incarcaConfig(date, produs) {
     port: produs.portImplicit, portSigur: produs.portImplicit + 363, instalatLa: new Date().toISOString(), idInstalare: crypto.randomUUID(),
     codInstalare: String(crypto.randomInt(0, 1e8)).padStart(8, '0'),
     administratorBaza: { email: 'server@vertex.invalid', parola: secret(24) }, secretProgramator: secret(32),
-    copii: { ora: '02:30', pastreaza: 14, pastreazaLunar: 6, dosarSuplimentar: '' }, fusOrar: '', mediu: {},
+    copii: { ora: '02:30', pastreaza: 14, pastreazaLunar: 6, dosarSuplimentar: '' }, fusOrar: '', mediu: {}, ...(config.cheiTelefon ? {} : { cheiTelefon: cheiTelefon() }),
   };
   const complet = { ...implicit, ...config, copii: { ...implicit.copii, ...config.copii } };
   if (JSON.stringify(complet) !== JSON.stringify(config)) scrieAtomic(fisier, JSON.stringify(complet, null, 2));

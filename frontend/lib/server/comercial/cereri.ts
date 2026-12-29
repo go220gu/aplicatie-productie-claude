@@ -43,7 +43,7 @@ export class Cereri {
       for (const departament of departamente) b.collection('cereri_departamente').create({ cerere: id, departament, stare: 'nou', revizie: 1 });
       await this.fisa(b, { id, ...campuri, agent: this.actor.id } as unknown as Rand, true);
       jurnal(b, this.actor, 'cerere', id, 'creata', `Cerere ${numar} · ${campuri.client} · ${campuri.titlu}`);
-      if (departamente.length) anunta(b, this.actor, await persoaneCuRol(this.db, ...departamente), `Cerere nouă ${numar}: ${campuri.titlu} (${campuri.client})`, link(id));
+      if (departamente.length) anunta(b, this.actor, 'cerere_noua', await persoaneCuRol(this.db, ...departamente), `${campuri.client} · ${campuri.titlu}`, link(id), { cerere: id });
       await trimite(b);
     });
     return { id };
@@ -72,9 +72,9 @@ export class Cereri {
     b.collection('cereri').update(c.id, { ...campuri, revizie: cat(i.revizie, 'Revizia') + 1 });
     await this.fisa(b, { ...c, ...campuri } as Rand);
     jurnal(b, this.actor, 'cerere', c.id, 'modificata', 'Datele cererii au fost actualizate');
-    if (noi.length) anunta(b, this.actor, await persoaneCuRol(this.db, ...noi), `Cerere nouă ${c.numar}: ${campuri.titlu} (${campuri.client})`, link(c.id));
+    if (noi.length) anunta(b, this.actor, 'cerere_noua', await persoaneCuRol(this.db, ...noi), `${campuri.client} · ${campuri.titlu}`, link(c.id), { cerere: c.id });
     const inLucru = existente.filter(r => r.stare !== 'nou').map(r => r.preluat_de as string);
-    anunta(b, this.actor, inLucru, `Cererea ${c.numar} a fost modificată: ${campuri.titlu}`, link(c.id));
+    if (inLucru.length) anunta(b, this.actor, 'cerere_modificata', inLucru, `${campuri.client} · ${campuri.titlu}`, link(c.id), { cerere: c.id });
     await trimite(b); return { id: c.id };
   }
   /** Preluare, întrebare și răspuns: fiecare departament își are propriul rând. Statusul cererii este unul singur și se schimbă manual, prin `stare`. */
@@ -110,7 +110,7 @@ export class Cereri {
       if (actiune === 'raspunde' && curenta === 'feedback' && !altele.some(x => x.stare === 'intrebare')) stare = await this.inainteDeFeedback(c.id);
     }
     jurnal(b, this.actor, 'cerere', c.id, actiune, mesaj, { departament: nume, ...(stare !== curenta && { din: curenta, in: stare }) });
-    anunta(b, this.actor, catre, `${c.numar} · ${mesaj}`, link(c.id));
+    anunta(b, this.actor, actiune === 'intreaba' ? 'cerere_intrebare' : actiune === 'raspunde' ? 'cerere_raspuns' : 'cerere_departament', catre, mesaj, link(c.id), { cerere: c.id });
     if (stare === curenta) await trimite(b); else await this.scrieStarea(b, c, stare);
     return { stare };
   }
@@ -139,13 +139,13 @@ export class Cereri {
     const catre = new Set<string | undefined>([...this.echipa(c), ...randuri.map(r => r.preluat_de as string)]);
     if (noua === 'asteapta_preturi') for (const u of await persoaneCuRol(this.db, 'aprovizionare')) catre.add(u);
     if (noua === 'lansata') for (const u of await persoaneCuRol(this.db, ...randuri.filter(r => r.stare === 'nou').map(r => String(r.departament)))) catre.add(u);
-    anunta(b, this.actor, catre, `${c.numar} · ${nume}: ${c.titlu}${t ? `. ${t}` : ''}`, link(c.id));
+    anunta(b, this.actor, 'cerere_stare', catre, `${nume}: ${c.titlu}${t ? `. ${t}` : ''}`, link(c.id), { cerere: c.id });
     await this.scrieStarea(b, c, noua); return { stare: noua };
   }
   async mesaj(id: unknown, i: Intrare) {
     const c = await this.cerere(id), t = text(i.text, 5000); if (!t) throw eroare('Scrie mesajul.');
     const b = this.db.createBatch(); b.collection('cereri_mesaje').create({ cerere: c.id, autor: this.actor.id, tip: 'comentariu', text: t, rezolvat: true });
-    anunta(b, this.actor, [...this.echipa(c), ...(await this.departamente(c.id)).map(r => r.preluat_de as string)], `${c.numar} · ${this.actor.nume}: ${t}`, link(c.id)); await trimite(b); return { ok: true };
+    anunta(b, this.actor, 'cerere_mesaj', [...this.echipa(c), ...(await this.departamente(c.id)).map(r => r.preluat_de as string)], `${this.actor.nume}: ${t}`, link(c.id), { cerere: c.id }); await trimite(b); return { ok: true };
   }
   /** Imaginile le poate adăuga oricine lucrează la cerere; de șters, numai agentul sau directorul de producție. */
   async fisiere(id: unknown, fisiere: File[]) {
@@ -160,7 +160,7 @@ export class Cereri {
   async inchide(id: unknown, i: Intrare) {
     const c = await this.cerere(id); this.poateComercial(c); this.deschisa(c); const stare = i.stare === 'refuzata' ? 'refuzata' : 'anulata', motiv = text(i.motiv, 1000); if (!motiv) throw eroare('Scrie motivul.');
     const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv, urmarire_la: null, revizie: Number(c.revizie) + 1 }); await this.fisa(b, { ...c, stare } as Rand); jurnal(b, this.actor, 'cerere', c.id, stare, `${STARI_CERERE[stare].nume}: ${motiv}`);
-    anunta(b, this.actor, (await this.departamente(c.id)).map(r => r.preluat_de as string), `${c.numar} · ${STARI_CERERE[stare].nume.toLowerCase()}`, link(c.id)); await trimite(b); return { ok: true };
+    anunta(b, this.actor, 'cerere_inchisa', (await this.departamente(c.id)).map(r => r.preluat_de as string), `${STARI_CERERE[stare].nume}: ${c.titlu}. ${motiv}`, link(c.id), { cerere: c.id }); await trimite(b); return { ok: true };
   }
   async redeschide(id: unknown) {
     const c = await this.cerere(id); this.poateComercial(c); if (!['refuzata', 'anulata'].includes(String(c.stare)) && !(c.stare === 'acceptata' && !c.comanda)) throw eroare('Cererea nu este închisă.', 409);
@@ -253,7 +253,7 @@ export class Cereri {
       linii.forEach((l, k) => b.collection('comenzi_articole').create({ comanda: nou, ordine: k + 1, nume: l.nume, descriere: l.descriere || '', cantitate: l.cantitate, um: l.um, pret_unitar: l.pret, moneda: curenta!.moneda, cost_estimat: Math.round((l.cost || 0) * l.cantitate * 100) / 100, etapa: 'de_facut', bt_necesar: l.bt !== false, bt_stare: l.bt === false ? 'nu_necesita' : 'de_trimis', bt_versiune: 0, revizie: 1 }));
       b.collection('cereri').update(c.id, { stare: 'acceptata', comanda: nou, urmarire_la: null, revizie: Number(c.revizie) + 1 });
       jurnal(b, this.actor, 'cerere', c.id, 'comanda', `Transformată în comanda fermă ${numar}`); jurnal(b, this.actor, 'comanda', nou, 'creata', `Comandă fermă din cererea ${c.numar}${curenta ? `, oferta ${curenta.numar}` : ', fără ofertă'}`);
-      anunta(b, this.actor, [...await persoaneCuRol(this.db, 'productie'), ...this.echipa(c)], `Comandă fermă nouă ${numar}: ${c.titlu} (${c.client})${c.deadline ? ' · are termen cerut' : ''}`, `/comenzi/${nou}`);
+      anunta(b, this.actor, 'comanda_ferma', [...await persoaneCuRol(this.db, 'productie'), ...this.echipa(c)], `${c.client} · ${c.titlu}${c.deadline ? ' · are termen cerut' : ''}`, `/comenzi/${nou}`, { comanda: nou });
       await trimite(b); return numar;
     });
     return { id: nou, numar: numarNou };

@@ -5,7 +5,7 @@ import { NotificationCenterService, centerId, type PushSubscriptionData } from '
 import { WorkflowIssueError } from './workflowIssuesService';
 import { notificationCronHealthy } from '../notificationSync';
 const envEnabled = () => process.env.NOTIFICATIONS_V2_ENABLED === 'true';
-const publicKey = () => process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
+const publicKey = () => process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
 const privateKey = () => process.env.VAPID_PRIVATE_KEY || '';
 const subject = () => process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_APP_URL || '';
 export function vapidConfigured() {
@@ -71,10 +71,10 @@ export function notificationCenterHandlers(deps=workflowServerAccess,transport=c
         // from sending a job at the same time. A later bucket recovers a crash.
         let acquired=true;try{await admin.collection('notification_outbox').create({id:centerId('maintenance',Math.floor(Date.now()/15000)),kind:'claim',data:{at:new Date().toISOString()}},{requestKey:null});}catch(e){if((e as {status:number}).status===400)acquired=false;else throw e;}
         if(!acquired)return json({ok:true,busy:true});
-        const delayed=await service.delayed(),drained=await service.drain(),legacy=await service.scanLegacy(),scheduled=await service.scheduled();
+        const notices=await service.notices(),delayed=await service.delayed(),scheduled=await service.scheduled(),summaries=await service.summaries(),legacy=await service.scanLegacy(),drained=await service.drain();
         if(path==='cron')await service.put({id:centerId('cron-heartbeat'),kind:'cursor',data:{at:new Date().toISOString()}});
         const old=await admin.collection('notification_outbox').getList(1,20,{filter:`kind="claim" && created<"${new Date(Date.now()-7*86400000).toISOString().replace('T',' ')}"`,fields:'id',skipTotal:true,requestKey:null});if(old.items.length){const cleanup=admin.createBatch();for(const row of old.items)cleanup.collection('notification_outbox').delete(row.id);await cleanup.send();}
-        return json({...legacy,...scheduled,...delayed,...drained});
+        return json({...notices,...summaries,...legacy,...scheduled,...delayed,...drained});
       }
       if(request.method!=='POST')throw new WorkflowIssueError('Metodă neacceptată.',405);
       const input=await deps.readBody(request);
@@ -84,6 +84,6 @@ export function notificationCenterHandlers(deps=workflowServerAccess,transport=c
       if(path==='test'){const result=await service.test(actor!,input);await service.drain(result.messageId);return json(result);}
       if(path==='retry')return json(await service.retry(actor!,input));
       throw new WorkflowIssueError('Ruta nu există.',404);
-    }catch(e){if(e instanceof WorkflowIssueError)return json({error:e.message,...typeof (e as WorkflowIssueError & {retryable?:boolean}).retryable==='boolean'?{retryable:(e as WorkflowIssueError & {retryable?:boolean}).retryable}:{}},e.status);if(new URL(request.url).pathname.endsWith('/clear'))return json({error:`Cur\u0103\u021barea s-a oprit la \u201e${stage}\u201d (PocketBase ${Number((e as {status?:number}).status)||'conexiune'}).`},503);console.error('Notification center request failed',{status:Number((e as {status?:number}).status)||500,path:new URL(request.url).pathname});return json({error:Number((e as {status?:number}).status)===404?'Importă cele trei colecții din pocketbase/notification-center/collections.json, folosind Merge. Nu șterge colecțiile existente.':'Operațiunea nu a reușit. Verifică schema, Batch Web API și conexiunea; apoi reîncearcă.'},503);}
+    }catch(e){if(e instanceof WorkflowIssueError)return json({error:e.message,...typeof (e as WorkflowIssueError & {retryable?:boolean}).retryable==='boolean'?{retryable:(e as WorkflowIssueError & {retryable?:boolean}).retryable}:{}},e.status);if(new URL(request.url).pathname.endsWith('/clear'))return json({error:`Cur\u0103\u021barea s-a oprit la \u201e${stage}\u201d (PocketBase ${Number((e as {status?:number}).status)||'conexiune'}).`},503);console.error('Notification center request failed',{status:Number((e as {status?:number}).status)||500,path:new URL(request.url).pathname});return json({error:Number((e as {status?:number}).status)===404?'Înregistrarea nu mai există. Reîncarcă pagina.':'Operațiunea nu a reușit. Verifică legătura cu serverul și încearcă din nou.'},503);}
   };return{GET:handle,POST:handle};
 }

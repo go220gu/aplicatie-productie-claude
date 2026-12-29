@@ -26,3 +26,24 @@ export const NOTIFICATION_SLUGS = {
     deadline_mutat: { category: 'comenzi', label: 'Deadline comandă mutat', recipients: 'agent_si_operators' as RecipientsType, placeholders: 'titlu, client, data_veche, data_noua' },
 } as const;
 
+/** Anunțurile scrise de server. „natural” spune pe cine privește evenimentul; destinatarii exacți vin odată cu el. */
+export const NOTICE_SLUGS = {
+  cerere_noua: { category: 'cereri', label: 'Cerere nouă', placeholders: 'mesaj, numar, titlu, client', natural: 'departamentele cerute' },
+  cerere_modificata: { category: 'cereri', label: 'Cerere modificată', placeholders: 'mesaj, numar, titlu, client', natural: 'cei care lucrează la ea' },
+  cerere_departament: { category: 'cereri', label: 'Cerere preluată sau eliberată', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul și colaboratorii cererii' },
+  cerere_intrebare: { category: 'cereri', label: 'Întrebare la o cerere', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul și colaboratorii cererii' },
+  cerere_raspuns: { category: 'cereri', label: 'Răspuns la o întrebare', placeholders: 'mesaj, numar, titlu, client', natural: 'colegul care a întrebat' },
+  cerere_mesaj: { category: 'cereri', label: 'Mesaj la o cerere', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul, colaboratorii și departamentele care lucrează la cerere' },
+  cerere_stare: { category: 'cereri', label: 'Status cerere schimbat', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul, colaboratorii și departamentele cererii; Aprovizionarea, la „Așteaptă prețuri”' },
+  cerere_inchisa: { category: 'cereri', label: 'Cerere refuzată sau anulată', placeholders: 'mesaj, numar, titlu, client', natural: 'departamentele care au lucrat la ea' },
+  comanda_ferma: { category: 'comenzi', label: 'Cerere transformată în comandă fermă', placeholders: 'mesaj, numar, titlu, client', natural: 'directorul de producție, agentul și colaboratorii' },
+  termen_cerut: { category: 'comenzi', label: 'Termen cerut de vânzări', placeholders: 'mesaj, numar, titlu, client', natural: 'directorul de producție' },
+  termen_raspuns: { category: 'comenzi', label: 'Termen stabilit sau refuzat', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul și colaboratorii' },
+  postcalcul_cerut: { category: 'comenzi', label: 'Postcalcul cerut', placeholders: 'mesaj, numar, titlu, client', natural: 'directorul de producție' },
+  bt_trimis: { category: 'bt', label: 'BT trimis', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul și colaboratorii' },
+  bt_aprobat: { category: 'bt', label: 'BT aprobat de client', placeholders: 'mesaj, numar, titlu, client', natural: 'autorul BT-ului și directorul de producție' },
+  bt_respins: { category: 'bt', label: 'BT cu modificări', placeholders: 'mesaj, numar, titlu, client', natural: 'autorul BT-ului și DTP' },
+  livrare_efectuata: { category: 'livrari', label: 'Livrare efectuată', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul și colaboratorii' },
+  delegare: { category: 'personal', label: 'Rol delegat', placeholders: 'mesaj', natural: 'colegul care primește rolul' },
+} as const;
+export type NoticeEvent = keyof typeof NOTICE_SLUGS;

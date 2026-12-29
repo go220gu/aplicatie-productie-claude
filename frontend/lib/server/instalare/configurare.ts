@@ -4,6 +4,9 @@ import type PocketBase from 'pocketbase';
 import { LOGIN_PATTERN } from '@/lib/loginIdentity';
 import { MODULE, MODULE_IMPLICITE } from '@/lib/module';
 import { curataSerii } from '@/lib/serii';
+import { validateCenterSettings } from '@/lib/notificationCenter';
+import { setariImplicite, type SetNotificari } from '@/lib/notificationDefaults';
+import { centerId } from '../notificationCenterService';
 import { cat, eroare, lista, peRand, text } from '../comercial/nucleu';
 
 const CULORI = ['#2563eb', '#0891b2', '#7c3aed', '#c2410c', '#15803d', '#be185d', '#a16207', '#475569', '#4f46e5', '#0f766e'];
@@ -30,8 +33,10 @@ export async function configureaza(db: PocketBase, d: Record<string, unknown>, s
     const alese = MODULE.map(m => m.id as string).filter(id => (Array.isArray(d.module) ? d.module : MODULE_IMPLICITE).includes(id) || id === 'comenzi');
     const departamente = lista(d.departamente).map(x => text(x, 60).replace(/_/g, ' ')).filter((x, i, l) => x && l.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 40);
     const s = curataSerii(d.serii); if (s.eroare) throw eroare(s.eroare);
-    const tipologii = [...new Set(lista(d.tipologii).map(x => text(x, 60)).filter(Boolean))].slice(0, 200), ramase = lista(d.ramase).filter(x => ['gazduire', 'serii', 'tipologii'].includes(String(x)));
+    const tipologii = [...new Set(lista(d.tipologii).map(x => text(x, 60)).filter(Boolean))].slice(0, 200), ramase = lista(d.ramase).filter(x => ['gazduire', 'serii', 'tipologii', 'notificari'].includes(String(x)));
+    const n = (d.notificari || {}) as { set?: string; liniste?: unknown }, notificari = setariImplicite((['recomandat', 'esential', 'toate'].includes(String(n.set)) ? n.set : 'recomandat') as SetNotificari, new Date().toISOString()); if (n.liniste) { try { notificari.quiet = validateCenterSettings({ ...notificari, rules: [], quiet: n.liniste }).quiet; } catch { throw eroare('Verifică orele de liniște.'); } }
     const b = db.createBatch();
+    b.collection('notification_center_config').create({ id: centerId('notification-center-config'), revision: 1, data: notificari });
     b.collection('users').create({ login_name: utilizator, name: numeAdmin, nume_complet: numeAdmin, roluri: ['admin'], password: parola, passwordConfirm: parola, emailVisibility: false });
     departamente.forEach((x, i) => b.collection('global_tags').create({ nume: x, tip: 'utilaj', culoare: CULORI[i % CULORI.length], activ: true }));
     b.collection('app_settings').update(setari.id, {

@@ -1,6 +1,8 @@
+import type PocketBase from 'pocketbase';
 import { workflowServerAccess } from '../workflowIssuesHttp';
 import { WorkflowIssueError } from '../workflowIssuesService';
 import { moduleActive } from '@/lib/module';
+import { proceseazaAnunturi } from '../anunturi';
 import { Cereri } from './cereri';
 import { Comenzi } from './comenzi';
 import { eroare, lista, type Actor } from './nucleu';
@@ -8,11 +10,12 @@ import { eroare, lista, type Actor } from './nucleu';
 const raspuns = (date: unknown, status = 200) => Response.json(date, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export function creeazaRute(acces: Pick<typeof workflowServerAccess, 'authenticate' | 'administrator'> = workflowServerAccess) {
-  return async (request: Request, cale: string[]) => {
+  const executa = async (request: Request, cale: string[], anunturi: (db: PocketBase) => void) => {
     try {
       const origine = request.headers.get('origin'); if (origine && origine !== new URL(request.url).origin) throw eroare('Origine nepermisă.', 403);
       const sesiune = await acces.authenticate(request), db = await acces.administrator(), u = sesiune.client.authStore.record!;
       if (u.dezactivat) throw eroare('Contul este dezactivat.', 403);
+      if (request.method !== 'GET') anunturi(db);
       const acum = new Date().toISOString().replace('T', ' ');
       const delegari = await db.collection('delegari').getFullList({ filter: db.filter('delegat={:u} && revocata=false && de_la<={:a} && pana_la>={:a}', { u: u.id, a: acum }), fields: 'rol', requestKey: null });
       const actor: Actor = { id: u.id, nume: String(u.nume_complet || u.name || u.login_name || 'Coleg'), roluri: [...new Set([...lista(u.roluri).map(String), ...delegari.map(d => String(d.rol))])], pb: db };
@@ -42,5 +45,8 @@ export function creeazaRute(acces: Pick<typeof workflowServerAccess, 'authentica
       if (e instanceof WorkflowIssueError) return raspuns({ error: e.message }, e.status);
       console.error('[comercial]', e instanceof Error ? e.message : 'eroare'); return raspuns({ error: 'Operația nu a reușit. Datele nu au fost modificate; încearcă din nou.' }, 500);
     }
+  };
+  return async (request: Request, cale: string[]) => {
+    let db: PocketBase | null = null; const r = await executa(request, cale, x => { db = x; }); if (r.ok && db) await proceseazaAnunturi(db); return r;
   };
 }

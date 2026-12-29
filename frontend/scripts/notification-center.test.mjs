@@ -15,7 +15,7 @@ class WorkflowIssueError extends Error{constructor(message,status=400){super(mes
 const errors={WorkflowIssueError};
 function load(file,imports={},extra={}){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'frontend/lib',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>{assert(name in imports,name);return imports[name]},crypto:crypto.webcrypto,console,Buffer,Response,Request,URL,Date,...extra});return exports;}
 const inboxModel=load('notificationInbox.ts');
-const events=load('notificationEvents.ts'),model=load('notificationCenter.ts',{'./notificationEvents':events}),access=load('server/quickProgressAccess.ts',{'node:crypto':crypto,'./workflowIssuesService':errors}),serviceModule=load('server/notificationCenterService.ts',{'../notificationInbox':inboxModel,'node:crypto':crypto,'../notificationCenter':model,'./quickProgressAccess':access,'./workflowIssuesService':errors});
+const events=load('notificationEvents.ts'),model=load('notificationCenter.ts',{'./notificationEvents':events}),defaults=load('notificationDefaults.ts',{'./notificationCenter':model}),access=load('server/quickProgressAccess.ts',{'node:crypto':crypto,'./workflowIssuesService':errors}),serviceModule=load('server/notificationCenterService.ts',{'../notificationEvents':events,'../notificationDefaults':defaults,'./listeZi':{listeZi:async()=>()=>[]},'../notificationInbox':inboxModel,'node:crypto':crypto,'../notificationCenter':model,'./quickProgressAccess':access,'./workflowIssuesService':errors});
 const id=()=>crypto.randomUUID().replace(/-/g,'').slice(0,15);
 try{
  for(let n=0;n<60;n++){try{await admin.health.check();break;}catch{await new Promise(r=>setTimeout(r,100));}}
@@ -34,7 +34,7 @@ try{
  const change={...model.newCenterRule(),enabled:true,recipients:['operators','admins'],includeActor:true},daily={...model.newCenterRule(),enabled:true,name:'Azi',event:'programat',conditions:[{field:'deadline_days',op:'eq',value:'0'}],recipients:['operators'],time:'08:00',weekdays:[5]},legacy={...model.newCenterRule(),enabled:true,event:'sistem_existent',title:'Alertă',text:'{mesaj}'};
  assert.equal(model.bucharestClock(new Date('2026-10-25T01:30:00Z')).time,'03:30');assert.equal(model.bucharestClock(new Date('2026-03-29T01:30:00Z')).time,'04:30');
  assert.equal(model.validPushEndpoint('https://127.0.0.1/private'),false);assert.equal(model.validPushEndpoint('https://fcm.googleapis.com.evil.test/send'),false);assert.equal(model.validPushEndpoint('https://web.push.apple.com/Q'),true);assert.equal(model.safeNotificationLink('//evil.test'),'/');
- const settings={enabled:true,activatedAt:'',rules:[change,daily,legacy]};await service.save(actor,{revision:0,settings});await assert.rejects(service.save(actor,{revision:0,settings}),e=>e.status===409);await assert.rejects(service.save({id:viewer.id,client},{revision:1,settings}),e=>e.status===403);
+ const settings={enabled:true,activatedAt:'',known:defaults.setariImplicite().known,rules:[change,daily,legacy]};await service.save(actor,{revision:0,settings});await assert.rejects(service.save(actor,{revision:0,settings}),e=>e.status===409);await assert.rejects(service.save({id:viewer.id,client},{revision:1,settings}),e=>e.status===403);
  await admin.collections.create({name:'notification_rules',type:'base',fields:[...['slug','label','template','recipients'].map(name=>({name,type:'text'})),{name:'recipients_config',type:'json'}]});
  await admin.collection('notification_rules').create({slug:'comanda_status',label:'Legacy status',template:'{client}: {status}',recipients_config:{admins:true}});
  const imported=await service.importLegacy(actor);assert.equal(imported.rules.length,1);assert.equal(imported.rules[0].enabled,false,'Legacy imports require explicit activation');assert(imported.rules[0].recipients.includes('admins'));assert.equal(imported.warnings.length,0);
@@ -117,7 +117,7 @@ try{
  await Promise.all([fresh().event(actor,{event:'aprovizionare_modificata',orderId:order.id,eventId:sameSave}),fresh().event(actor,{event:'aprovizionare_modificata',orderId:order.id,eventId:sameSave})]);await fresh().drain(sameMessage);
  assert.equal((await admin.collection('notificari').getList(1,1,{filter:`user_id="${manager.id}"`})).totalItems,countBeforeOverlap+1,'Actual immediate delivery stays unique across overlapping roles and concurrent retries');
  const quietRule={...overlap,id:id(),name:'Quiet procurement',title:'Quiet fixture {numar}',text:'{titlu} · {nume_utilizator}',delayMinutes:3,push:true};
- const quietSettings={enabled:true,activatedAt:'',rules:[quietRule]};
+ const quietSettings={enabled:true,activatedAt:'',known:defaults.setariImplicite().known,rules:[quietRule]};
  await fresh().save(actor,{revision:(await fresh().settings()).revision,settings:quietSettings});
  assert.throws(()=>model.validateCenterSettings({...quietSettings,rules:[{...quietRule,delayMinutes:-1}]}));
  assert.throws(()=>model.validateCenterSettings({...quietSettings,rules:[{...quietRule,delayMinutes:1.5}]}));

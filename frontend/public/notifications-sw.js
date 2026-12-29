@@ -4,9 +4,9 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 const internalUrl = value => { try { const u=new URL(value||'/',self.location.origin);return u.origin===self.location.origin?u.href:self.location.origin+'/'; } catch { return self.location.origin+'/'; } };
 const receipt = (data,action) => !data.id||!data.token ? Promise.resolve() : fetch('/api/notification-center/receipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:data.id,userId:data.userId,token:data.token,action})}).catch(()=>{});
 self.addEventListener('push', event => {
-  let data;try{data=event.data.json();}catch{data={title:'Sistem Producție',body:'Ai o notificare nouă.',url:'/'};}
+  let data;try{data=event.data.json();}catch{data={title:'Craftelis',body:'Ai o notificare nouă.',url:'/'};}
   event.waitUntil((async()=>{
-    await self.registration.showNotification(data.title||'Sistem Producție',{body:data.body||'',icon:'/icon-192x192.png',badge:'/icon-192x192.png',tag:data.messageId||data.id||'production',renotify:false,silent:!!data.silent,data:{...data,url:internalUrl(data.url)}});
+    await self.registration.showNotification(data.title||'Craftelis',{body:data.body||'',icon:'/icon-192x192.png',badge:'/icon-192x192.png',tag:data.messageId||data.id||'production',renotify:false,silent:!!data.silent,data:{...data,url:internalUrl(data.url)}});
     await Promise.all([receipt(data,'displayed'),self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>Promise.all(clients.map(client=>client.postMessage({type:'notification-center-refresh'}))))]);
   })());
 });

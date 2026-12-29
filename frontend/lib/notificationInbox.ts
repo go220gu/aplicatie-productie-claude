@@ -7,13 +7,17 @@ export function notificationOrderId(link: string) {
   return /^\/comenzi\/([a-z0-9]{15})(?:[/?#]|$)/.exec(link || '')?.[1] || '';
 }
 
+export function notificationRequestId(link: string) {
+  return /^\/cereri\/([a-z0-9]{15})(?:[/?#]|$)/.exec(link || '')?.[1] || '';
+}
+
 export function groupInbox(notes: InboxNotification[]) {
   const groups = new Map<string, {id: string; label: string; notes: InboxNotification[]}>();
   for (const note of notes) {
-    const orderId = notificationOrderId(note.link), key = orderId || 'other';
+    const orderId = notificationOrderId(note.link), requestId = notificationRequestId(note.link), key = orderId || (requestId && `cerere:${requestId}`) || 'other';
     let group = groups.get(key);
     if (!group) {
-      group = {id: key, label: note.orderLabel || (orderId ? note.title : 'Alte notificări'), notes: []};
+      group = {id: key, label: note.orderLabel || (orderId || requestId ? note.title : 'Alte notificări'), notes: []};
       groups.set(key, group);
     }
     group.notes.push(note);

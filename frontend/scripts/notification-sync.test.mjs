@@ -168,6 +168,8 @@ function httpFixture(heartbeat, ignored = false) {
       return { ok: true, ids: [], nextCursor: '' };
     }
     async inbox() { return []; }
+    async notices() { return {}; }
+    async summaries() { return {}; }
     async drain() { calls.drain++; return { processed: 0 }; }
     async scanLegacy() { calls.legacy++; return { scanned: 0 }; }
     async scheduled() { calls.scheduled++; return { scheduled: 0 }; }
