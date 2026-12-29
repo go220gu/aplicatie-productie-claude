@@ -261,3 +261,8 @@ html[data-rail-wide] .ui-home-control { display: none; }
 
 /* Cât timp contul trebuie verificat, rămân pe ecran numai pașii de verificare. */
 html[data-verificare] [data-ascuns-verificare]{display:none}
+
+/* Fotografia din releveu: elemente cu o cincime mai mici pe telefon și tabletă, fără butoanele care plutesc peste ea. */
+@media (pointer: coarse) { html[data-foto] { font-size: 80%; } }
+[data-guide="surveyPhoto"] .lucide { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+html[data-foto] :is([data-app-recovery-launcher], [data-mobile-tools]:not([data-floating-panel^="mobile-keyboard"])) { display: none !important; }

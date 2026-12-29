@@ -104,22 +104,26 @@ test('photo mode performs two touch points → name → measurement → autosave
   button('Adaugă dimensiune').props.onClick();tree=render();
   const matrix={inverse:()=>({})},element={getScreenCTM:()=>matrix,createSVGPoint:()=>({x:0,y:0,matrixTransform(){return {x:this.x,y:this.y};}}),setPointerCapture:()=>{}};refs[0].current=element;
   function point(x,y){const svg=nodes(tree,n=>n.type==='svg'&&n.props['aria-label']==='Fotografie cotată')[0],event={clientX:x,clientY:y+SURVEY_TOUCH_CURSOR_OFFSET,pointerType:'touch',pointerId:1,currentTarget:element,preventDefault:()=>{}};svg.props.onPointerDown(event);tree=render();assert(nodes(tree,n=>n.type===SurveyPrecisionLoupe).length===1,'Live loupe appears during positioning');svg.props.onPointerUp(event);tree=render();assert(nodes(tree,n=>n.type===SurveyPrecisionLoupe).length===0,'Loupe disappears on release');}
-  point(100,200);assert.equal(states[3].length,1);point(700,200);assert.equal(states[2],'name');
-  let input=nodes(tree,n=>n.type==='input')[0];input.props.onChange({target:{value:'Lățime perete'}});tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});tree=render();assert.equal(states[2],'value');
-  input=nodes(tree,n=>n.type==='input')[0];assert.equal(input.props.inputMode,'decimal');input.props.onChange({target:{value:'2300'}});tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});tree=render();assert.equal(states[2],'notes');nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});await new Promise(resolve=>setImmediate(resolve));tree=render();
+  const fisa=()=>nodes(tree,n=>n.props?.litera&&n.props.onSave)[0]?.props,salveaza=async v=>{fisa().onSave(v);await new Promise(r=>setImmediate(r));tree=render();};
+  point(100,200);assert.equal(states[3].length,1);point(700,200);assert.equal(states[2],'cota');assert.equal(fisa().litera,'A');assert.equal(fisa().onDelete,undefined);
+  await salveaza({value:2300,name:'Lățime perete',notes:''});
   assert.equal(SURVEY_TOUCH_CURSOR_OFFSET,96);assert.equal(saves,1);assert.equal(photo.data.dimensions[0].value,2300);assert.equal(photo.data.dimensions[0].letter,'A');assert.equal(photo.data.dimensions[0].a.y,.2,'Precision cursor offset is applied in screen pixels');assert.equal(states[2],'idle');
-  const marks=nodes(tree,n=>n.props?.dimensions&&n.props.onEdit)[0];marks.props.onEdit(photo.data.dimensions[0]);tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});tree=render();nodes(tree,n=>n.type==='input')[0].props.onChange({target:{value:'2400'}});tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});tree=render();assert.equal(states[2],'notes');nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});await new Promise(resolve=>setImmediate(resolve));tree=render();assert.equal(photo.data.dimensions[0].value,2400);
+  const apasa=()=>{nodes(tree,n=>n.props?.dimensions&&n.props.onEdit)[0].props.onEdit(photo.data.dimensions[0]);tree=render();};
+  assert.equal(button('Poziționează cota'),undefined);apasa();assert.equal(states[2],'idle','Apăsarea literei nu deschide formularul');assert(button('Poziționează cota')&&button('Reglează punctele'));assert.equal(button('Salvează titlul fotografiei')||nodes(tree,n=>n.props?.['aria-label']==='Titlul fotografiei')[0],undefined,'sus rămân numai acțiunile cotei');assert(nodes(tree,n=>n.props?.['aria-label']==='Legenda cotelor').length,'legenda se deschide singură');
+  apasa();assert.equal(nodes(tree,n=>n.props?.['aria-label']==='Legenda cotelor').length,0,'a doua apăsare deselectează și închide legenda deschisă automat');apasa();
+  button('Editează cota A').props.onClick({stopPropagation:()=>{}});tree=render();assert.equal(fisa().cota.value,2300);fisa().onClose();tree=render();assert.equal(states[2],'idle');assert.equal(saves,1,'Renunță nu salvează');
+  button('Editează cota A').props.onClick({stopPropagation:()=>{}});tree=render();await salveaza({value:2400,name:'Lățime perete',notes:''});assert.equal(photo.data.dimensions[0].value,2400);
   button('Undo').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.equal(photo.data.dimensions[0].value,2300);
   const first=structuredClone(photo.data.dimensions[0]),nearby={...structuredClone(first),id:'neighbor',letter:'B',name:'Nearby detail',a:{x:.101,y:.201},b:{x:.701,y:.201}};
   photo.data.dimensions.push(nearby);tree=render();
-  nodes(tree,n=>n.type==='select'&&n.props['aria-label']==='Ajustează o cotă')[0].props.onChange({target:{value:first.id}});tree=render();assert.equal(states[2],'adjust');
+  button('Deselectează cota').props.onClick();tree=render();button('Reglează punctele unei cote sau suprafețe').props.onClick();tree=render();{const lista=nodes(tree,n=>n.props?.onCota)[0].props;assert.equal(lista.cote.length,2);lista.onCota(first);}tree=render();assert.equal(states[2],'adjust');
   button('Mută punctul B').props.onClick();tree=render();point(750,220);
   assert.deepEqual(photo.data.dimensions[0].b,first.b,'Adjustment remains a local draft until confirmed');assert.equal(states[3][1].x,.75);
   button('Undo').props.onClick();tree=render();assert.deepEqual(states[3],[first.a,first.b],'Undo restores previous endpoint positions locally');
   point(760,230);button('Salvează punctele').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();
   assert.deepEqual(photo.data.dimensions[0].a,first.a);assert.deepEqual(photo.data.dimensions[0].b,{x:.76,y:.23});assert.deepEqual(photo.data.dimensions[1],nearby,'Close neighboring dimensions are untouched');assert.equal(photo.data.dimensions[0].value,2300);assert.equal(states[2],'idle');
   button('Undo').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.deepEqual(photo.data.dimensions[0],first,'Saved point adjustments participate in global Undo');
-  nodes(tree,n=>n.props?.dimensions&&n.props.onEdit)[0].props.onEdit(photo.data.dimensions[0]);tree=render();
+  if(!button('Poziționează cota'))apasa();
   button('Pozi\u021bioneaz\u0103 cota').props.onClick();tree=render();assert.equal(states[2],'layout');
   point(420,420);assert.deepEqual(photo.data.dimensions[0],first,'Moving the rail is only a local preview');
   button('Doar litera').props.onClick();tree=render();point(150,650);
@@ -130,16 +134,16 @@ test('photo mode performs two touch points → name → measurement → autosave
   assert.equal(photo.data.dimensions[0].value,2300);assert.deepEqual(photo.data.dimensions[1],nearby);
   button('Undo').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.deepEqual(photo.data.dimensions[0],first,'Undo restores automatic placement');
 
+  button('Deselectează cota').props.onClick();tree=render();
   button('Ascunde cotele').props.onClick();tree=render();assert.equal(nodes(tree,n=>n.props?.dimensions&&n.props.onEdit).length,0,'Clean photo hides all existing measurements');button('Arată cotele').props.onClick();tree=render();assert.equal(nodes(tree,n=>n.props?.dimensions&&n.props.onEdit).length,1);
   nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Titlul fotografiei')[0].props.onChange({target:{value:' Wall detail '}});tree=render();button('Salvează titlul fotografiei').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.equal(photo.data.title,'Wall detail');assert.deepEqual(photo.data.dimensions[0],first,'Saving a title preserves measurement geometry');
   assert(!('notes' in photo.data.dimensions[0]),'Empty optional notes do not create data');
-  button('Legendă cote').props.onClick();tree=render();assert(nodes(tree,n=>n.props?.['aria-label']==='Legenda cotelor').length);
+  if(!nodes(tree,n=>n.props?.['aria-label']==='Legenda cotelor').length){button('Legendă cote').props.onClick();tree=render();}assert(nodes(tree,n=>n.props?.['aria-label']==='Legenda cotelor').length);
   button('Evidențiază cota A').props.onClick();tree=render();assert.equal(nodes(tree,n=>n.props?.dimensions&&n.props.onEdit)[0].props.selectedId,first.id);
-  button('Editează cota A').props.onClick({stopPropagation:()=>{}});tree=render();assert.equal(states[2],'name');
-  nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});tree=render();
-  nodes(tree,n=>n.type==='textarea')[0].props.onChange({target:{value:'  Verifică peretele\nNu găuri lângă cablu  '}});tree=render();nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault:()=>{}});await new Promise(resolve=>setImmediate(resolve));tree=render();
+  button('Editează cota A').props.onClick({stopPropagation:()=>{}});tree=render();await salveaza({value:2300,name:first.name,notes:'Verifică peretele\nNu găuri lângă cablu'});
   assert.equal(photo.data.dimensions[0].notes,'Verifică peretele\nNu găuri lângă cablu');assert(nodes(tree,n=>n.type==='td'&&n.props.children===photo.data.dimensions[0].notes).length,'Saved notes appear immediately in the in-app legend');
   button('Închide legenda').props.onClick();tree=render();assert.equal(nodes(tree,n=>n.props?.['aria-label']==='Legenda cotelor').length,0);
+  button('Deselectează cota').props.onClick();tree=render();
   assert.equal(button('Fotografia anterioară').props.disabled,true,'Gallery stops at its first photo');
   nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Titlul fotografiei')[0].props.onChange({target:{value:'Before switching'}});tree=render();button('Fotografia următoare').props.onClick();assert.deepEqual(navigations,[],'Dirty titles are saved before switching');await new Promise(resolve=>setImmediate(resolve));tree=render();assert.deepEqual(navigations,[1]);assert.equal(photo.data.title,'Before switching');
   failSave=true;nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Titlul fotografiei')[0].props.onChange({target:{value:'Unsaved title'}});tree=render();button('Fotografia următoare').props.onClick();await new Promise(resolve=>setImmediate(resolve));tree=render();assert.deepEqual(navigations,[1],'A failed save blocks navigation and keeps the photo open');assert.equal(nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='Titlul fotografiei')[0].props.value,'Unsaved title');
@@ -325,6 +329,14 @@ test('modul ruletă: linii fără întrebări, măsurători venite de la ruletă
   trimite(1500);await gata();assert.equal(legend().aleasa,photo.data.dimensions[0].id);trimite(300);await gata();assert.deepEqual(photo.data.dimensions.map(d=>d.value),[300,982,1500]);assert.equal(legend().aleasa,'','după ultima cotă nu rămâne nimic ales');
   legend().onAlege(b.id);render();trimite(990);await gata();assert.equal(photo.data.dimensions[1].value,990);click('Undo');await gata();assert.equal(photo.data.dimensions[1].value,982,'remăsurarea se poate anula');
   legend().onText(b.id,'name','Ușă');render();await gata();assert.equal(photo.data.dimensions[1].name,'Ușă');
+  // Corectarea punctelor: Undo păstrează primul punct al liniei; un capăt prins se mută cu deplasarea degetului.
+  click('Dimensiuni');eveniment('onPointerDown',50,400);eveniment('onPointerMove',300,400);eveniment('onPointerUp',600,400);await gata();assert.equal(photo.data.dimensions.length,4);
+  click('Anulează ultimul punct');await gata();assert.equal(photo.data.dimensions.length,3);assert.deepEqual(states[3],[{x:.05,y:.4}],'rămâne primul punct');
+  for(const tip of ['onPointerDown','onPointerUp'])eveniment(tip,700,450,'touch');await gata();assert.deepEqual(photo.data.dimensions[3].b,{x:.7,y:.45});
+  click('Reglează punctele liniilor');assert.equal(states[2],'ruleta-puncte');const brut=(tip,x,y)=>eveniment(tip,x,y-96,'touch');
+  brut('onPointerDown',705,455);brut('onPointerUp',705,455);await gata();assert.deepEqual(photo.data.dimensions[3].b,{x:.7,y:.45},'atingerea nu mută punctul');
+  brut('onPointerDown',55,405);brut('onPointerMove',80,425);brut('onPointerUp',105,445);await gata();const mutat=photo.data.dimensions[3];assert(Math.abs(mutat.a.x-.1)<1e-9&&Math.abs(mutat.a.y-.44)<1e-9);assert.deepEqual(mutat.b,{x:.7,y:.45});
+  click('Anulează ultimul punct');await gata();assert.deepEqual(photo.data.dimensions[3].a,{x:.05,y:.4});click('Gata cu punctele');assert.equal(states[2],'ruleta-linii');click('Gata cu liniile');
   click('Termină modul ruletă');await gata();assert.equal(states[2],'idle');
 });
 test('cotele rapide pot fi incomplete, cele clasice nu; suprafețele cer cote măsurate',()=>{
@@ -347,4 +359,18 @@ test('ruleta METEC: mesajele reale devin milimetri; banda este live, laserul con
   trimite('M 0.499 m F\r\n');assert.equal(r.stareRuleta().viu,499);assert.deepEqual(citiri,[],'banda live nu scrie singură nicio cotă');
   trimite('B 1 0.5');assert.deepEqual(citiri,[]);trimite('89 m B\r\nM 0.500 m F\r\n');assert.deepEqual(citiri,[589],'mesajul rupt în două se citește întreg');assert.equal(r.stareRuleta().viu,500);
   trimite('Err 204\r\n');assert.deepEqual(r.stareRuleta().jurnal,['Err 204']);aparat.gatt.disconnect();assert.equal(r.stareRuleta().stare,'pierduta');assert.equal(r.stareRuleta().viu,null);
+});
+
+test('butonul „înapoi”: urcă un nivel, rămâne pe loc când ecranul refuză și nu lasă pași în plus după închidere',async()=>{
+  const g=globalThis,vechi={window:g.window,history:g.history},w=new EventTarget(),stiva=[{}];let loc=0;
+  const muta=n=>{loc+=n;setTimeout(()=>w.dispatchEvent(new Event('popstate')),1);},pauza=()=>new Promise(r=>setTimeout(r,20));
+  Object.defineProperty(g,'window',{value:w,configurable:true,writable:true});Object.defineProperty(g,'history',{value:{get state(){return stiva[loc];},pushState(s){stiva.length=loc+1;stiva.push(s);loc++;},go:muta},configurable:true,writable:true});
+  try{
+    const refs=[],vechiDeps=[];let ri=0,ei=0;const react={useRef:v=>refs[ri++]||(refs[ri-1]={current:v}),useEffect:(f,d)=>{const i=ei++;if(!d||!vechiDeps[i]||d.some((x,k)=>x!==vechiDeps[i][k])){vechiDeps[i]=d;f();}}};
+    const {useNivelInapoi}=load('../hooks/useEcranFoto.ts',{react});let accepta=true,cereri=0,adanc=0;const pune=n=>{adanc=n;ri=ei=0;useNivelInapoi(n,()=>{cereri++;if(!accepta)return false;pune(adanc-1);return true;});};
+    pune(0);assert.equal(loc,0);pune(1);pune(2);assert.equal(loc,2);
+    accepta=false;muta(-1);await pauza();assert.equal(loc,2,'refuzul reface pasul');assert.equal(adanc,2);
+    accepta=true;muta(-1);await pauza();assert.deepEqual([loc,adanc,cereri],[1,1,2]);
+    pune(2);pune(0);await pauza();assert.deepEqual([loc,cereri],[0,2],'închiderea din butoane nu cere din nou ieșirea');pune(1);assert.equal(loc,1);
+  }finally{for(const k of ['window','history'])if(vechi[k]===undefined)delete g[k];else g[k]=vechi[k];}
 });

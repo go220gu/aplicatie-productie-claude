@@ -18,6 +18,6 @@ export function useSurveyRulerDraft({revision,onSave}:{revision:number;onSave:(c
   return {cote,salveaza,eroare,poateAnula:trecut.length>0,
     porneste:(initiale:PhotoDimension[])=>{salvat.current=initiale;setTrecut([]);setEroare('');pune(initiale);},
     schimba:(noi:PhotoDimension[])=>{const vechi=curent.current;if(!vechi)return;setTrecut(t=>[...t,vechi]);pune(noi);void trimite();},
-    anuleaza:()=>{const vechi=trecut.at(-1);if(!vechi)return;setTrecut(t=>t.slice(0,-1));pune(vechi);void trimite();},
+    /** Întoarce cotele la care s-a revenit. */anuleaza:()=>{const vechi=trecut.at(-1);if(!vechi)return null;setTrecut(t=>t.slice(0,-1));pune(vechi);void trimite();return vechi;},
     trimite,opreste:()=>{pune(null);setTrecut([]);setEroare('');}};
 }
