@@ -24,3 +24,8 @@ test('asistentul răspunde în limba firmei', async () => {
 test('numărul comenzii se recunoaște, iar textul obișnuit nu se traduce pe jumătate', () => {
   activeaza(en); assert.equal(tr('Comanda CMD-2026-0004'), 'Order CMD-2026-0004'); assert.equal(tr('Comanda lui Popescu'), 'Comanda lui Popescu'); activeaza(null);
 });
+test('textele compuse se traduc întregi, nu pe jumătate', () => {
+  activeaza(en); const t = tr;
+  assert.equal(t('Pasul 2 din 11'), 'Step 2 of 11'); assert.equal(t('7 din 7 operații programate · Workflow'), '7 of 7 operations scheduled · Workflow'); assert.equal(t('· Rezolvată'), '· Solved');
+  activeaza(null);
+});

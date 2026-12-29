@@ -40,7 +40,7 @@ export function traducator(d: Dictionar) {
       // „Necesar · 2 poziții” se desparte întâi la punct, apoi se traduce fiecare parte.
       if (!t.cheie.includes(' · ') && m[1].includes(' · ') && s.startsWith(m[1])) continue;
       // „{0} din {1}” s-ar potrivi cu orice propoziție scrisă de om; cere numere sau cuvinte ale aplicației.
-      if ((m.length > 2 || !m[0].startsWith(t.cheie.slice(0, 2))) && t.cheie.replace(/[^\p{L}]/gu, '').length < 5 && !m.slice(1).every(x => /^\s*[\d+−-]/.test(x) || cunoscut(curat(x)) !== null)) continue;
+      if ((m.length > 2 || !m[0].startsWith(t.cheie.slice(0, 2))) && t.cheie.replace(/[^\p{L}]/gu, '').length < 5 && !m.slice(1).every(x => /^\s*[\d+−-]/.test(x) && !x.includes(' · ') || cunoscut(curat(x)) !== null)) continue;
       const v = m.slice(1).map(x => { const c = curat(x), r = c && (cauta(c, adanc + 1) ?? cuPunctuatie(c)); return r ? x.replace(c, () => r) : x; });
       // „{0:order|orders}” alege forma după numărul prins la poziția 0.
       return t.en.replace(/\{(\w+)(?::([^|}]*)\|([^}]*))?\}/g, (_, n, unu, multe) => { const i = t.nume.indexOf(n); return unu === undefined ? v[i] ?? '' : m[i + 1]?.trim() === '1' ? unu : multe; });
@@ -50,6 +50,8 @@ export function traducator(d: Dictionar) {
   // „Client:” și „Client *” folosesc traducerea lui „Client”; listele „Print · Livrat” se traduc bucată cu bucată.
   function cuPunctuatie(c: string): string | null {
     const m = /^(.*?)(\s*[:*…!?.]+)$/.exec(c); if (m) { const r = cauta(m[1], 1); if (r) return r + m[2]; }
+    // Bucățile adăugate la coada unui rând încep cu punctul: „· Rezolvată”.
+    const p = /^([·•] )(.+)$/.exec(c); if (p) { const r = cauta(p[2], 1) ?? cuPunctuatie(p[2]); if (r) return p[1] + r; }
     for (const sep of [' · ', ' → ', ' | ', '\n']) if (c.includes(sep)) { let schimbat = false; const l = c.split(sep).map(x => { const r = cauta(x, 1) ?? bucati(x); if (r && r !== x) schimbat = true; return r ?? x; }); if (schimbat) return l.join(sep); }
     return bucati(c);
   }
