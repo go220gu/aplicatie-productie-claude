@@ -307,7 +307,7 @@ test('saved photo framing initializes gestures and keeps a stable normalized cro
 test('modul ruletă: linii fără întrebări, măsurători venite de la ruletă, trecere automată și anulare',async()=>{
   const states=[],refs=[],effects=[],asculta=new Set();let si=0,ri=0,saves=0,max=0,acum=0;
   const react={useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return[states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>refs[ri++]||(refs[ri-1]={current:initial}),useEffect:(f,deps)=>effects.push([f,deps])};
-  const {default:Mode}=load('../components/SurveyPhotoMode.tsx',{react,'react/jsx-runtime':jsx,'@/lib/surveyJobsClient':{surveyJobAsset:()=>new Promise(()=>{})},'@/lib/ruletaBluetooth':{ascultaRuleta:f=>{asculta.add(f);return()=>asculta.delete(f);}},'./SurveyRulerMode':{RulerLegend:'legenda',RulerConnectButton:'conectare',RulerRawLog:'jurnal',useRuleta:()=>({stare:'conectata',jurnal:[]})}});
+  const {default:Mode}=load('../components/SurveyPhotoMode.tsx',{react,'react/jsx-runtime':jsx,'@/lib/surveyJobsClient':{surveyJobAsset:()=>new Promise(()=>{})},'@/lib/ruletaBluetooth':{ascultaRuleta:f=>{asculta.add(f);return()=>asculta.delete(f);}},'./SurveyRulerMode':{RulerLegend:'legenda',RulerConnectButton:'conectare',RulerRawLog:'jurnal',RulerLive:'viu',useRuleta:()=>({stare:'conectata',jurnal:[]})}});
   let photo={id:'photo1234567890',project:'rv2abcdef123456',revision:1,data:{version:2,dimensions:[]}},first=true,tree;
   const render=()=>{si=ri=0;effects.length=0;tree=Mode({job:photo.project,photo,onSave:async dimensions=>{max=Math.max(max,++acum);await new Promise(r=>setTimeout(r,5));acum--;saves++;photo={...photo,revision:photo.revision+1,data:{...photo.data,dimensions}};render();},onMore:()=>{},onDone:()=>{}});for(const [f,deps] of effects)if(!deps||first&&!deps.length)f();first=false;};
   globalThis.confirm=()=>true;render();states[0]='blob:local';render();
@@ -334,4 +334,17 @@ test('cotele rapide pot fi incomplete, cele clasice nu; suprafețele cer cote m�
   const d=model.validatePhotoDimensions([{...c,quick:true},{...c,id:'b',quick:true,value:1000}]);assert.throws(()=>validatePhotoSurfaces([{id:'s',label:'S1',name:'X',showLegend:true,color:'#f97316',source:{kind:'dimensions',a:'a',b:'b'},polygon:[]}],d),/nemăsurată/);
   assert.equal(r.valoareScrisa('1300,5'),1300.5);assert.equal(r.valoareScrisa(''),0);for(const t of ['abc','-3','0','1e3','1.300,5'])assert.equal(r.valoareScrisa(t),null,t);
   assert.equal(r.urmatoareaCota(d,'b'),'a');assert.equal(r.urmatoareaCota([d[1]],'b'),'');
+});
+
+test('ruleta METEC: mesajele reale devin milimetri; banda este live, laserul confirmat',async()=>{
+  const r=load('../lib/ruletaBluetooth.ts'),text=hex=>hex.split('-').map(b=>String.fromCharCode(parseInt(b,16))).join('');
+  for(const [hex,mm,live] of [['4D-20-30-2E-31-30-30-20-6D-20-46-0D-0A',100,true],['4D-20-30-2E-34-39-39-20-6D-20-46-0D-0A',499,true],['4D-20-31-2E-30-30-30-20-6D-20-46-0D-0A',1000,true],['4D-20-32-2E-35-30-30-20-66-74-20-46-0D-0A',762,true],['42-20-31-20-30-2E-35-38-39-20-6D-20-42-0D-0A',589,false],['42-20-31-20-31-2E-33-30-38-20-6D-20-42-0D-0A',1308,false]])assert.deepEqual(r.decodeazaMetec(text(hex)),{mm,live},hex);
+  for(const t of ['','M','M 0.1 km F','M -0.100 m F','M 0.100 m2 F','B 1 2 3.000 m B','M 1.2.3 m F','Err 204'])assert.equal(r.decodeazaMetec(t),null,t);
+  const canal=new EventTarget(),aparat=new EventTarget();canal.startNotifications=async()=>{};Object.assign(aparat,{name:'SOLA_METEC_1',gatt:{connect:async()=>({getPrimaryService:async s=>{assert.equal(s,0xfff0);return{getCharacteristic:async c=>{assert.equal(c,0xfff1);return canal;}};}}),disconnect(){aparat.dispatchEvent(new Event('gattserverdisconnected'));}}});
+  Object.defineProperty(globalThis.navigator,'bluetooth',{value:{requestDevice:async()=>aparat},configurable:true});
+  const citiri=[];r.ascultaRuleta(mm=>citiri.push(mm));await r.conecteazaRuleta();assert.equal(r.stareRuleta().stare,'conectata');
+  const trimite=t=>{canal.value=new DataView(new TextEncoder().encode(t).buffer);canal.dispatchEvent(new Event('characteristicvaluechanged'));};
+  trimite('M 0.499 m F\r\n');assert.equal(r.stareRuleta().viu,499);assert.deepEqual(citiri,[],'banda live nu scrie singură nicio cotă');
+  trimite('B 1 0.5');assert.deepEqual(citiri,[]);trimite('89 m B\r\nM 0.500 m F\r\n');assert.deepEqual(citiri,[589],'mesajul rupt în două se citește întreg');assert.equal(r.stareRuleta().viu,500);
+  trimite('Err 204\r\n');assert.deepEqual(r.stareRuleta().jurnal,['Err 204']);aparat.gatt.disconnect();assert.equal(r.stareRuleta().stare,'pierduta');assert.equal(r.stareRuleta().viu,null);
 });

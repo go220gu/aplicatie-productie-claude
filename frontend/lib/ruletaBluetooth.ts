@@ -4,18 +4,27 @@ const SERVICIU=0xfff0,MASURATORI=0xfff1;
 type Caracteristica=EventTarget&{value?:DataView;startNotifications():Promise<unknown>};
 type Aparat=EventTarget&{name?:string;gatt?:{connected:boolean;connect():Promise<{getPrimaryService(s:number):Promise<{getCharacteristic(c:number):Promise<Caracteristica>}>}>;disconnect():void}};
 type Bluetooth={requestDevice(o:object):Promise<Aparat>};
-export type StareRuleta={stare:'oprita'|'se_conecteaza'|'conectata'|'pierduta';nume:string;jurnal:string[]};
-let stare:StareRuleta={stare:'oprita',nume:'',jurnal:[]},aparat:Aparat|null=null;
+export type StareRuleta={stare:'oprita'|'se_conecteaza'|'conectata'|'pierduta';nume:string;/** Cât arată banda acum, în mm; se schimbă în timp ce o tragi. */ viu:number|null;jurnal:string[]};
+let stare:StareRuleta={stare:'oprita',nume:'',viu:null,jurnal:[]},rest='',aparat:Aparat|null=null;
 const urmaresc=new Set<(s:StareRuleta)=>void>(),citesc=new Set<(mm:number)=>void>();
 const pune=(nou:Partial<StareRuleta>)=>{stare={...stare,...nou};urmaresc.forEach(f=>f(stare));};
 export const stareRuleta=()=>stare;
 export const urmaresteRuleta=(f:(s:StareRuleta)=>void)=>{urmaresc.add(f);return()=>{urmaresc.delete(f);};};
 export const ascultaRuleta=(f:(mm:number)=>void)=>{citesc.add(f);return()=>{citesc.delete(f);};};
-/** Formatul mesajului nu este încă stabilit pe măsurători reale: până atunci nu ghicim nicio valoare. */
-export function decodeazaMetec(octeti:Uint8Array):number|null{void octeti;return null;}
-const primit=(e:Event)=>{const v=(e.target as Caracteristica).value;if(!v)return;const octeti=new Uint8Array(v.buffer,v.byteOffset,v.byteLength),hex=[...octeti].map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join('-');
-  const mm=decodeazaMetec(octeti);if(mm===null)pune({jurnal:[...stare.jurnal,`${new Date().toISOString().slice(11,23)}  ${hex}`].slice(-200)});else citesc.forEach(f=>f(mm));};
-const pierduta=(e:Event)=>{if(e.target===aparat)pune({stare:'pierduta'});};
+const UNITATI:Record<string,number>={m:1000,ft:304.8,in:25.4,inch:25.4};
+/** Ruleta trimite text, stabilit pe măsurători reale: banda „M 0.499 m F”, continuu; laserul „B 1 0.589 m B”, la apăsarea butonului.
+ *  Mesajele care încep cu M sunt citiri live; restul sunt măsurători confirmate. Ce nu se potrivește întocmai nu se ghicește. */
+export function decodeazaMetec(text:string):{mm:number;live:boolean}|null{
+  const m=/^([A-Z])(?: \d+)? (\d+(?:\.\d+)?) ([a-z]+) [A-Z]$/.exec(text.trim().replace(/ +/g,' ')),unitate=m&&Object.hasOwn(UNITATI,m[3])?UNITATI[m[3]]:0;
+  return m&&unitate?{mm:Math.round(Number(m[2])*unitate),live:m[1]==='M'}:null;
+}
+const primit=(e:Event)=>{const v=(e.target as Caracteristica).value;if(!v)return;rest+=String.fromCharCode(...new Uint8Array(v.buffer,v.byteOffset,v.byteLength));
+  const randuri=rest.split('\n');rest=randuri.pop()!.slice(-100);
+  for(const rand of randuri){const text=rand.trim(),citit=decodeazaMetec(text);if(!text)continue;
+    if(!citit)pune({jurnal:[...stare.jurnal,text.replace(/[^\x20-\x7e]/g,c=>`<${c.charCodeAt(0).toString(16).padStart(2,'0')}>`)].slice(-200)});
+    else if(citit.live){if(citit.mm!==stare.viu)pune({viu:citit.mm});}
+    else{pune({viu:null});if(citit.mm>0)citesc.forEach(f=>f(citit.mm));}}};
+const pierduta=(e:Event)=>{if(e.target===aparat)pune({stare:'pierduta',viu:null});};
 export function motivFaraBluetooth():string{
   if(typeof navigator==='undefined'||'bluetooth' in navigator)return '';
   if(!window.isSecureContext)return 'Pentru ruletă, deschide aplicația prin adresa ei https, ca la scanarea codurilor.';
@@ -28,11 +37,11 @@ export async function conecteazaRuleta(){
   try{
     if(!aparat||inainte!=='pierduta'){const ales=await (navigator as unknown as {bluetooth:Bluetooth}).bluetooth.requestDevice({filters:[{namePrefix:'SOLA'}],optionalServices:[SERVICIU]});if(ales!==aparat){aparat?.removeEventListener('gattserverdisconnected',pierduta);ales.addEventListener('gattserverdisconnected',pierduta);aparat=ales;}}
     const canal=await (await (await aparat.gatt!.connect()).getPrimaryService(SERVICIU)).getCharacteristic(MASURATORI);
-    canal.removeEventListener('characteristicvaluechanged',primit);canal.addEventListener('characteristicvaluechanged',primit);await canal.startNotifications();
-    pune({stare:'conectata',nume:aparat.name||'Ruletă'});
+    canal.removeEventListener('characteristicvaluechanged',primit);canal.addEventListener('characteristicvaluechanged',primit);rest='';await canal.startNotifications();
+    pune({stare:'conectata',nume:aparat.name||'Ruletă',jurnal:[]});
   }catch(e){
     const nume=(e as Error).name;if(nume==='NotFoundError'){pune({stare:inainte});return;}
     aparat?.gatt?.disconnect();pune({stare:'oprita'});aparat=null;throw Error('Ruleta nu s-a conectat. Verifică să fie pornită, cu Bluetooth activ, și închide aplicația SOLA dacă este deschisă.');
   }
 }
-export function deconecteazaRuleta(){const a=aparat;aparat=null;a?.gatt?.disconnect();pune({stare:'oprita',nume:''});}
+export function deconecteazaRuleta(){const a=aparat;aparat=null;a?.gatt?.disconnect();pune({stare:'oprita',nume:'',viu:null});}
