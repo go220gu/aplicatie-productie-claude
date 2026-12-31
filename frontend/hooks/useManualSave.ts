@@ -38,6 +38,8 @@ export default function useManualSave(value: unknown, scope: string, enabled = t
     if (ticket && latest.current.scope !== ticket.scope) return;
     setState(current => ({ ...current, scope, saving: false, message: '', error: error instanceof Error ? error.message : String(error) }));
   };
+  /** Un câmp schimbat de altcineva pe server intră în reperul formularului, ca să nu apară drept modificare nesalvată a acestui utilizator. */
+  const preia = useCallback((camp: string, valoare: unknown) => setState(current => { if (current.baseline === null) return current; const x = JSON.parse(current.baseline); return x && typeof x === 'object' && camp in x ? { ...current, baseline: saveFingerprint({ ...x, [camp]: valoare }) } : current; }), []);
   const clearMessage = () => setState(current => ({ ...current, error: '', message: '' }));
-  return { dirty, hasChanges, isSaving, saving: state.scope === scope && state.saving, error: state.scope === scope ? state.error : '', message: state.scope === scope ? state.message : '', savedAt: state.scope === scope ? state.savedAt : null, begin, saved, failed, clearMessage };
+  return { dirty, hasChanges, isSaving, saving: state.scope === scope && state.saving, error: state.scope === scope ? state.error : '', message: state.scope === scope ? state.message : '', savedAt: state.scope === scope ? state.savedAt : null, begin, saved, failed, preia, clearMessage };
 }

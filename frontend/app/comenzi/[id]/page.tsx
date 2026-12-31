@@ -9,7 +9,7 @@ import OrderSheetTabs, { OrderSheetPanel, orderSheetText, useOrderSheetSection }
 import ProductionReadiness from '@/components/ProductionReadiness';
 import OrderSheetTutorial from '@/components/OrderSheetTutorial';
 import { allowAppNavigation } from '@/lib/saveFeedback';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { adresaComanda, converteste, esteCerere, totaluriOferta, type Moneda } from '@/lib/comercial';
 import pb from '@/lib/pocketbase';
@@ -312,6 +312,9 @@ function DetaliiComandaForm() {
 
   const formSnapshot = { titlu, client, clientId, agentId, status, prioritate, dataStart, termenLimitaDate, tipDeadline, transeLivrare, inProductie, esteFerma, ibeeId, ibeeLink, valoareIbee, liniiOferta, preturi, cerPostcalcul, descriere, manualPath, pathNasPrint, tipLivrare, detaliiLivrare, infoMontaj, tagsUtilaje, tagsPersoane, statusFlux, planificareResurse };
   const save = useManualSave(formSnapshot, `order:${comandaId}`, definitionsLoaded && !loading && !permLoading && accessLevel === 'edit');
+  // Statusul schimbat în altă parte (livrare, calendar, listă) se vede pe loc; dacă utilizatorul a ales deja altul aici, alegerea lui rămâne. În timpul salvării proprii nu se atinge nimic: notificările compară cu statusul dinainte.
+  const statusRef = useRef(status), preiaCamp = save.preia, seSalveaza = save.isSaving; useEffect(() => { statusRef.current = status; }, [status]);
+  const statusDeAfara = useCallback((nou: string) => { const vechi = String(incarcatRef.current?.status || ''); if (seSalveaza() || !incarcatRef.current || !nou || nou === vechi) return; incarcatRef.current = { ...incarcatRef.current, status: nou }; initialDataRef.current = { ...initialDataRef.current, status: nou }; preiaCamp('status', nou); if (statusRef.current === vechi) { statusRef.current = nou; setStatus(nou); } }, [preiaCamp, seSalveaza]);
   useUnsavedChanges(() => save.hasChanges() || save.isSaving());
 
   const filteredClients = clientiList.filter(c => c.nume.toLowerCase().includes(client.toLowerCase()));
@@ -1264,9 +1267,9 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
       } catch (e) { console.error("Err load:", e); } finally { setLoading(false);}
     }
     loadData();
-    pb.collection('comenzi').subscribe(comandaId, function (e) { if(e.action === 'update') { if(e.record.path_nas) setPathNas(e.record.path_nas); if(e.record.manual_path !== undefined) setManualPath(e.record.manual_path || ""); if(e.record.path_nas_print !== undefined) setPathNasPrint(e.record.path_nas_print || ""); } }).catch(() => {});
+    pb.collection('comenzi').subscribe(comandaId, function (e) { if(e.action === 'update') { statusDeAfara(e.record.status); if(e.record.path_nas) setPathNas(e.record.path_nas); if(e.record.manual_path !== undefined) setManualPath(e.record.manual_path || ""); if(e.record.path_nas_print !== undefined) setPathNasPrint(e.record.path_nas_print || ""); } }).catch(() => {});
     return () => { safeUnsubscribe('comenzi', comandaId); };
-  }, [comandaId, esteComandaNoua, router]);
+  }, [comandaId, esteComandaNoua, router, statusDeAfara]);
 
   useEffect(() => {
     if (permLoading) return;
