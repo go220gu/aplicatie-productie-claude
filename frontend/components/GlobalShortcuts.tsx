@@ -40,6 +40,9 @@ export default function GlobalShortcuts() {
       if(event.target instanceof Element&&event.target.closest('[data-survey-canvas]')&&(['Escape','Delete','Backspace','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)||(event.ctrlKey||event.metaKey)&&['a','d','z','y'].includes(event.key.toLowerCase())))return;
       if (blocked()) { dispatcher.reset(); return; }
       const chord = keyboardChord(event);
+      // Un meniu desfășurat se închide întâi el; abia următorul Escape duce înapoi.
+      const meniu = chord === 'Escape' && document.querySelector<HTMLDetailsElement>('details[data-meniu][open]');
+      if (meniu) { event.preventDefault(); event.stopImmediatePropagation(); dispatcher.reset(); meniu.open = false; meniu.querySelector('summary')?.focus(); return; }
       // Escape keeps its local dismissal role in dialogs and forms.
       const localEscape = chord === 'Escape' && (editable() || dialog());
       escapeLocal = localEscape;

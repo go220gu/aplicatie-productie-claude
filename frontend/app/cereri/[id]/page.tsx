@@ -1,4 +1,5 @@
 "use client";
+import Sterge, { intrebareCerere } from '@/components/ui/Sterge';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -43,6 +44,7 @@ export default function PaginaCerere() {
       {agent && deschisa && (acceptata ? <Buton fel="succes" icon={CheckCircle2} ocupat={ocupat === 'comanda'} onClick={() => void fa('comanda', `cereri/${id}/comanda`, {}, r => router.push(`/comenzi/${r.id}`))}>Transformă în comandă fermă</Buton> : trimisa || ciorna ? <ButonLink fel="principal" icon={FileText} href={`/oferte/${(ciorna || trimisa)!.id}`}>Deschide oferta</ButonLink> : <Buton fel={toateGata ? 'principal' : 'secundar'} icon={FileText} ocupat={ocupat === 'oferta'} onClick={() => void fa('oferta', `cereri/${id}/oferta`, {}, r => router.push(`/oferte/${r.id}`))}>Pregătește oferta</Buton>)}
       {c.comanda && <ButonLink fel="principal" icon={ArrowRight} href={`/comenzi/${c.comanda}`}>Deschide comanda</ButonLink>}
       {agent && (['refuzata', 'anulata'].includes(c.stare) || (c.stare === 'acceptata' && !c.comanda)) && <Buton icon={Undo2} ocupat={ocupat === 'redeschide'} onClick={() => void fa('redeschide', `cereri/${id}/redeschide`)}>Redeschide</Buton>}
+      {agent && !c.comanda && <Sterge nume="Șterge cererea" intrebare={intrebareCerere(c.titlu)} sterge={() => comercial(`cereri/${id}/sterge`)} onEroare={setEroare} onGata={() => router.replace('/cereri')}/>}
     </>}>
     <Avertizare ton="red" onInchide={() => setEroare('')}>{eroare}</Avertizare>
     {agent && pas && zona === 'cerere' && <div data-tour="cerere-pas"><Avertizare ton="blue"><strong className="font-semibold">Pasul următor:</strong> {pas}</Avertizare></div>}

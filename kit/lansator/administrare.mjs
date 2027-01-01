@@ -145,6 +145,18 @@ export function administrareInstalare(server) {
     if (cale === 'stocare' || cale.startsWith('stocare/')) return stocare(req, res, raspuns, cale, metoda, scrie);
     if (metoda === 'POST' && cale === 'dosare-server') return raspuns(res, 200, rasfoiesteServer((await corp(req)).cale));
     if (metoda === 'POST' && cale === 'muta-datele') { const x = await corp(req, 4096); await confirma(req, actor); return server.exclusiv('mutarea datelor', async () => raspuns(res, 200, await mutaDatele(server, x.dosar))); }
+    if (cale === 'imagini' || cale.startsWith('imagini/')) {
+      const g = server.imagini, x = metoda === 'POST' ? await corp(req, 4096) : {};
+      if (metoda === 'GET' && cale === 'imagini/pregatire') return raspuns(res, 200, await g.pregatire(url.searchParams.get('dosar') || ''));
+      if (metoda === 'GET' && cale === 'imagini/alt-calculator') return raspuns(res, 200, { text: await g.altCalculator() });
+      if (metoda === 'POST' && cale === 'imagini/instaleaza') { const r = await g.instaleaza(x); scrie(`Instalarea generatorului de imagini în ${r.dosar}`); return raspuns(res, 200, r); }
+      if (metoda === 'POST' && cale === 'imagini/intrerupe') return raspuns(res, 200, await g.intrerupe());
+      if (metoda === 'POST' && cale === 'imagini/porneste') { scrie('Generatorul de imagini: pornire'); return raspuns(res, 200, await g.porneste()); }
+      if (metoda === 'POST' && cale === 'imagini/opreste') { scrie('Generatorul de imagini: oprire'); return raspuns(res, 200, await g.opreste()); }
+      if (metoda === 'POST' && cale === 'imagini/proba') return raspuns(res, 200, await g.proba());
+      if (metoda === 'POST' && cale === 'imagini/sterge') { const r = await g.sterge(); scrie('Generatorul de imagini a fost șters de pe disc'); return raspuns(res, 200, r); }
+      return raspuns(res, 200, await g.stareProaspata());
+    }
     if (cale === 'harta') {
       if (metoda === 'GET') return raspuns(res, 200, stareHarta(server.date));
       if (metoda === 'POST') return server.exclusiv('instalarea hărții', async () => { const f = await primeste(req, '.harta'); try { let v; try { v = await instaleazaHarta(server.date, f); } catch (e) { throw eroare(e.message); } scrie(`Harta României ${v.versiune} a fost instalată`); return raspuns(res, 200, stareHarta(server.date)); } finally { fs.rmSync(f, { force: true }); } });

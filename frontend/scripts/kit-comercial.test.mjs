@@ -53,6 +53,19 @@ test('S2 preluare simultană, clarificare la Proiectare fără oprirea DTP, noti
   await ok(p.ana, `cereri/${id}/stare`, { stare: 'oferta_trimisa' }); await refuz(403, ales, `cereri/${id}/stare`, { stare: 'completata' });
 });
 
+test('Ștergerea cererii: cine poate, ce dispare odată cu ea și ce nu se atinge', async () => {
+  const { id } = await ok(p.ana, 'cereri', cerere({})), f = (await toate('comenzi', `cerere_ref="${id}"`))[0], alta = (await ok(p.ana, 'cereri', cerere({}))).id;
+  await ok(p.ana, `cereri/${id}/oferta`); await k.db.collection('calendar_entries').create({ comanda: f.id, day: '2026-08-03', slot: 0 }, { requestKey: null });
+  await refuz(403, p.dora, `cereri/${id}/sterge`); await refuz(403, p.dan, `cereri/${id}/sterge`);
+  await ok(p.ana, `cereri/${id}/sterge`); await refuz(404, p.ana, `cereri/${id}/sterge`);
+  for (const [col, filtru] of [['cereri', `id="${id}"`], ['cereri_departamente', `cerere="${id}"`], ['oferte', `cerere="${id}"`], ['comenzi', `id="${f.id}"`], ['estimari_articole', `comanda_id="${f.id}"`], ['estimari', `comanda_id="${f.id}"`], ['calendar_entries', `comanda="${f.id}"`]]) assert.equal((await toate(col, filtru)).length, 0, col);
+  assert.equal((await toate('cereri', `id="${alta}"`)).length, 1); assert.equal((await toate('comenzi', `cerere_ref="${alta}"`)).length, 1); assert.equal((await toate('jurnal', `entitate_id="${id}" && actiune="stearsa"`)).length, 1);
+  // Închisă se poate șterge; cu o comandă fermă ieșită din ea, nu.
+  await ok(p.ana, `cereri/${alta}/inchide`, { stare: 'anulata', motiv: 'Dublură' }); await ok(p.ana, `cereri/${alta}/sterge`);
+  const ferma = (await ok(p.ana, 'cereri', cerere({}))).id, com = await ok(p.ana, `cereri/${ferma}/comanda`, { fara_oferta: true }); await refuz(409, p.ana, `cereri/${ferma}/sterge`); assert.equal((await toate('comenzi', `id="${com.id}"`)).length, 1);
+  await k.db.collection('comenzi').delete(com.id, { requestKey: null }); await ok(p.ana, `cereri/${ferma}/sterge`);
+});
+
 test('S3 V1 cu 5 articole, acceptare parțială, V2 cu 3, comandă fără iBee și revenire', async () => {
   const { id } = await ok(p.ana, 'cereri', cerere({ sursa_pret: 'vanzari', departamente: [], colaboratori: [p.dan.id] }));
   const o1 = await ok(p.ana, `cereri/${id}/oferta`), linii = Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, nume: `Articol ${i}`, cantitate: 3, um: 'buc', pret: 33.333, cost: 20, bt: i !== 1 }));

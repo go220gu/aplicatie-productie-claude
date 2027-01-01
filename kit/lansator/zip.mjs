@@ -41,7 +41,7 @@ export function citesteZip(fisier) {
     return { intrari, comentariu: s.b.subarray(22).toString('utf8') };
   } finally { fs.closeSync(fd); }
 }
-export async function extrage(fisier, destinatie, { filtru = () => true, limita = 200e9 } = {}) {
+export async function extrage(fisier, destinatie, { filtru = () => true, limita = 200e9, legaturi = false } = {}) {
   const { intrari } = citesteZip(fisier), baza = path.resolve(destinatie); let total = 0;
   fs.mkdirSync(baza, { recursive: true });
   const fd = fs.openSync(fisier, 'r');
@@ -50,7 +50,7 @@ export async function extrage(fisier, destinatie, { filtru = () => true, limita 
       if (!filtru(e.nume)) continue;
       const tinta = path.resolve(baza, e.nume);
       if (tinta !== baza && !tinta.startsWith(baza + path.sep)) throw Error('Arhiva conține o cale nepermisă.');
-      if ((e.atribute & 0o170000) === 0o120000) throw Error('Arhiva conține o legătură nepermisă.');
+      const legatura = (e.atribute & 0o170000) === 0o120000; if (legatura && !legaturi) throw Error('Arhiva conține o legătură nepermisă.');
       if (e.nume.endsWith('/')) { fs.mkdirSync(tinta, { recursive: true }); continue; }
       total += e.marime; if (total > limita) throw Error('Arhiva este prea mare.');
       fs.mkdirSync(path.dirname(tinta), { recursive: true });
@@ -66,6 +66,8 @@ export async function extrage(fisier, destinatie, { filtru = () => true, limita 
         await pipeline(...pasi, verifica, fs.createWriteStream(tinta));
       }
       if (scris !== e.marime || (e.marime && crc !== e.crc)) throw Error(`Fișier deteriorat în arhivă: ${e.nume}`);
+      // O bibliotecă Linux are mai multe nume; se admite numai legătura către un fișier din același dosar.
+      if (legatura) { const spre = fs.readFileSync(tinta, 'utf8'); if (!/^[\w+-][\w.+-]*$/.test(spre)) throw Error('Arhiva conține o legătură nepermisă.'); fs.rmSync(tinta); fs.symlinkSync(spre, tinta); continue; }
       if (process.platform !== 'win32' && e.atribute & 0o111) fs.chmodSync(tinta, 0o755);
     }
   } finally { fs.closeSync(fd); }

@@ -14,7 +14,7 @@ export function OrdersListTools({ children }: { children: ReactNode }) {
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, []);
-  return <details data-tour="orders-list-tools" ref={ref} className="relative" onKeyDown={event => { if (event.key === 'Escape' && ref.current) { event.preventDefault(); ref.current.open = false; ref.current.querySelector('summary')?.focus(); } }}>
+  return <details data-meniu data-tour="orders-list-tools" ref={ref} className="relative" onKeyDown={event => { if (event.key === 'Escape' && ref.current) { event.preventDefault(); ref.current.open = false; ref.current.querySelector('summary')?.focus(); } }}>
     <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><SlidersHorizontal size={14} />{locale === 'en' ? 'List options' : 'Opțiuni listă'}<ChevronDown size={12} /></summary>
     <div className="absolute left-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xl sm:left-auto sm:right-0">{children}</div>
   </details>;

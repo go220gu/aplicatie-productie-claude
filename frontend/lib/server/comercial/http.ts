@@ -29,7 +29,7 @@ export function creeazaRute(acces: Pick<typeof workflowServerAccess, 'authentica
       if (zona === 'cereri') {
         if (!id) return raspuns(await cereri.creeaza(i));
         if (actiune === 'departament') return raspuns(await cereri.departament(id, id2, i));
-        const f: Record<string, () => Promise<unknown>> = { modifica: () => cereri.modifica(id, i), stare: () => cereri.stare(id, i), mesaj: () => cereri.mesaj(id, i), inchide: () => cereri.inchide(id, i), redeschide: () => cereri.redeschide(id), urmarire: () => cereri.urmarire(id, i), fisiere: () => cereri.fisiere(id, fisiere), 'fisier-sterge': () => cereri.stergeFisier(id, i), oferta: () => cereri.ofertaNoua(id), comanda: () => cereri.comanda(id, i) };
+        const f: Record<string, () => Promise<unknown>> = { modifica: () => cereri.modifica(id, i), stare: () => cereri.stare(id, i), mesaj: () => cereri.mesaj(id, i), inchide: () => cereri.inchide(id, i), redeschide: () => cereri.redeschide(id), sterge: () => cereri.sterge(id), urmarire: () => cereri.urmarire(id, i), fisiere: () => cereri.fisiere(id, fisiere), 'fisier-sterge': () => cereri.stergeFisier(id, i), oferta: () => cereri.ofertaNoua(id), comanda: () => cereri.comanda(id, i) };
         if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]());
       }
       if (zona === 'oferte') { const f: Record<string, () => Promise<unknown>> = { salveaza: () => cereri.salveazaOferta(id, i), trimite: () => cereri.trimiteOferta(id, i), raspuns: () => cereri.raspunsClient(id, i) }; if (Object.hasOwn(f, actiune)) return raspuns(await f[actiune]()); }

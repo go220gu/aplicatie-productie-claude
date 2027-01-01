@@ -169,6 +169,18 @@ export class Cereri {
     const r = await this.departamente(c.id), stare: StareCerere = r.length && r.every(x => x.stare === 'nou') ? 'lansata' : 'preluata';
     const b = this.db.createBatch(); b.collection('cereri').update(c.id, { stare, motiv: '', revizie: Number(c.revizie) + 1 }); await this.fisa(b, { ...c, stare } as Rand); jurnal(b, this.actor, 'cerere', c.id, 'redeschisa', 'Cererea a fost redeschisă'); await trimite(b); return { ok: true };
   }
+  /** Se șterge tot ce ține numai de cerere: departamentele, mesajele, fișierele, ofertele și fișa de lucru cu estimarea ei. O comandă fermă nu se atinge. */
+  sterge(id: unknown) { return peRand(`cerere:${id}`, () => this.stergeCererea(id)); }
+  private async stergeCererea(id: unknown) {
+    const c = await this.cerere(id); this.poateComercial(c); const f = await this.fisaCererii(c.id), O = { fields: 'id', requestKey: null };
+    if (idValid(c.comanda) || f && !['cerere', 'anulata'].includes(String(f.status))) throw eroare('Din cererea aceasta a ieșit o comandă. Șterge întâi comanda.', 409);
+    const ale = (col: string, camp: string, x: string) => this.db.collection(col).getFullList({ filter: this.db.filter(`${camp}={:x}`, { x }), ...O });
+    if (f && (await ale('stoc_miscari', 'comanda_id', f.id)).length) throw eroare('Pentru cererea aceasta s-au scos materiale din magazie, iar mișcările trebuie să rămână legate de ea. Închide cererea ca anulată.', 409);
+    const b = this.db.createBatch();
+    for (const o of await ale('oferte', 'cerere', c.id)) b.collection('oferte').delete(o.id);
+    if (f) { for (const [col, camp] of [['calendar_entries', 'comanda'], ['transport_program_entries', 'comanda_id'], ['sarcini_productie', 'comanda_id'], ['necesar_materiale', 'comanda_id'], ['comentarii', 'comanda_id']]) for (const r of await ale(col, camp, f.id)) b.collection(col).delete(r.id); b.collection('comenzi').delete(f.id); }
+    b.collection('cereri').delete(c.id); jurnal(b, this.actor, 'cerere', c.id, 'stearsa', `Cerere ștearsă: ${[c.numar, c.client, c.titlu].filter(Boolean).join(' · ')}`); await trimite(b); return { ok: true };
+  }
   async urmarire(id: unknown, i: Intrare) {
     const c = await this.cerere(id); this.poateComercial(c); const b = this.db.createBatch(); b.collection('cereri').update(c.id, { urmarire_la: i.data ? data(i.data) : null, revizie: Number(c.revizie) + 1 }); await trimite(b); return { ok: true };
   }

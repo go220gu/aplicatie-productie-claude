@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.20.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.20.1-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -27,7 +27,7 @@ După instalare, fiecare coleg găsește în meniul contului **Ghidul aplicație
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.20.0-linux-x64.tar.gz
+tar xzf Craftelis-1.20.1-linux-x64.tar.gz
 ```
 
 ```bash
@@ -122,7 +122,18 @@ Modelul rulează pe un calculator cu placă video, al firmei. Nu costă nimic la
 - Modelul caută singur în Magazie, în procese, în produsele standardizate și în devizele vechi pe care colegul are voie să le vadă. Aplicația calculează colile, ariile și prețurile și îi dă înapoi greșelile pe care le găsește.
 - Un model local greșește mai des decât Claude și nu caută prețuri pe internet. Pornește de la **Probează modelele**: îi dai lucrări cu deviz făcut de oameni și vezi cât de aproape ajunge fiecare model.
 - Cererile locale se lucrează pe rând, fiindcă placa video este una singură.
-- **Imagini locale** folosește FLUX.2 klein 4B prin stable-diffusion.cpp. Pașii și fișierul de pornire sunt în aceeași pagină. Varianta 9B are o licență care nu permite folosirea comercială.
+
+### Imagini locale
+
+În aceeași pagină, la **Imagini locale**, apasă **Instalează** și alege dosarul. Craftelis descarcă singur tot ce trebuie (aproximativ 10 GB cu o placă NVIDIA), verifică fișierele și pornește generatorul.
+
+- Dosarul trebuie să fie direct pe un disc al serverului, de exemplu `D:\Craftelis Imagini AI`. Pe Desktop sau în Documente serviciul Craftelis nu are voie să scrie.
+- Dacă internetul se întrerupe, descărcarea continuă de unde a rămas.
+- **Pornește** și **Oprește** sunt în aceeași pagină. Oprit de tine, rămâne oprit și după repornirea calculatorului. **Fă o imagine de probă** arată că placa video chiar lucrează.
+- Dacă nu pornește din aplicație, deschide `porneste-imagini.bat` din dosarul ales, apoi apasă din nou **Pornește**.
+- Dacă placa video este în alt calculator, pornește „Placa video este în alt calculator”, descarcă fișierul de instalare și deschide-l acolo.
+- **Șterge de pe disc** scoate numai ce a descărcat aplicația.
+- Se folosește FLUX.2 klein 4B, cu licență Apache 2.0. Varianta 9B nu este oferită: licența ei nu permite folosirea comercială.
 
 ## Notificări
 

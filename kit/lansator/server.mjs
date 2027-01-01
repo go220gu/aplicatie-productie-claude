@@ -15,6 +15,7 @@ import { certificat, adreseRetea } from './certificat.mjs';
 import { administrareInstalare } from './administrare.mjs';
 import { Stocare } from './stocare.mjs';
 import { Acces } from './acces.mjs';
+import { Imagini } from './imagini.mjs';
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 const portLiber = () => new Promise((ok, nu) => { const s = net.createServer(); s.on('error', nu); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
@@ -34,7 +35,7 @@ export class Server {
     Object.assign(this, { radacina, date, config, produs, jurnal });
     this.dosar = path.join(radacina, 'versiuni', versiune); this.versiune = versiune;
     this.porturi = { baza: 0, aplicatie: 0 }; this.procese = {}; this.oprire = false; this.ocupat = ''; this.copil = {}; this.rulari = {};
-    this.fisierProcese = path.join(date, 'procese.json'); this.stocare = new Stocare(this); this.acces = new Acces(this);
+    this.fisierProcese = path.join(date, 'procese.json'); this.stocare = new Stocare(this); this.acces = new Acces(this); this.imagini = new Imagini(this);
   }
   schimbaDosar(date) { this.date = date; this.fisierProcese = path.join(date, 'procese.json'); this.jurnal.date = date; if (this.autoritate) this.autoritate = path.join(date, 'certificat', 'autoritate.crt'); }
   async asculta() {
@@ -151,7 +152,7 @@ export class Server {
   }
   async pornesteServicii() { this.opresteResturi(); await preiaHartaNoua(this.date, this.jurnal); await this.pornesteBaza(); await this.pornesteAplicatia(); this.jurnal(`Aplicația este pornită: ${this.adrese()[0].adresa}`); }
   async opresteServicii() { this.porturi.aplicatie = 0; this.porturi.baza = 0; await this.opresteCopil('aplicatie'); await this.opresteCopil('baza'); }
-  async inchide() { this.oprire = true; clearInterval(this.ceas); clearInterval(this.ceasStocare); this.stocare.inchide(); this.acces.inchide(); await this.acces.opresteTunel(); await this.opresteServicii(); this.http?.close(); this.https?.close(); fs.rmSync(this.fisierProcese, { force: true }); }
+  async inchide() { this.oprire = true; clearInterval(this.ceas); clearInterval(this.ceasStocare); this.stocare.inchide(); this.acces.inchide(); await this.acces.opresteTunel(); await this.imagini.inchide(); await this.opresteServicii(); this.http?.close(); this.https?.close(); fs.rmSync(this.fisierProcese, { force: true }); }
 
   async exclusiv(nume, f) {
     if (this.ocupat) throw Object.assign(Error(`Se lucrează deja: ${this.ocupat}. Așteaptă să se termine.`), { cod: 409 });
@@ -187,7 +188,7 @@ export class Server {
         catch (e) { this.eroareCopie = e.message; this.jurnal(`Copia automată nu a reușit: ${e.message}`); }
       }
     };
-    this.pornitLa = Date.now(); this.ceas = setInterval(() => void bate(), 60e3);
+    this.pornitLa = Date.now(); this.imagini.laPornire(); this.ceas = setInterval(() => void bate(), 60e3);
     this.ceasStocare = setInterval(() => { if (!this.ocupat && this.porturi.baza && this.porturi.aplicatie) void this.stocare.teren.bate(); if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocare.oglindaDupa || 0)) void this.stocare.oglindeste(); if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocareDupa || 0)) void this.stocare.completeaza().then(r => { this.stocareDupa = r.create || !r.ramase ? 0 : Date.now() + 2 * 60e3; }); }, 10e3);
   }
   stare() {

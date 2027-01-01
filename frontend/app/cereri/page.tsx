@@ -1,4 +1,5 @@
 "use client";
+import Sterge, { intrebareCerere } from '@/components/ui/Sterge';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, Bell, Inbox, Plus, Search } from 'lucide-react';
@@ -49,6 +50,7 @@ export default function Cereri() {
         <span className={`w-32 text-xs ${deschisa(c) && zile !== null && zile < 0 ? 'font-semibold text-red-700' : deschisa(c) && zile !== null && zile <= 3 ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>{c.deadline ? dataRo(c.deadline) : DEADLINE[c.deadline_tip]}</span>
         <span className="w-40">{c.stare === 'oferta_trimisa' && c.urmarire_la && c.urmarire_la.replace(' ', 'T') <= acum ? <Eticheta ton="amber"><Bell size={12}/>Sună clientul</Eticheta> : <Eticheta ton={s.ton} punct>{c.stare === 'feedback' ? <AlertCircle size={12}/> : null}{s.nume}</Eticheta>}</span>
         {liber && <span className="relative z-10"><Buton mic fel="principal" ocupat={ocupat === c.id} onClick={() => void preia(c, liber.departament)}>Preia</Buton></span>}
+        {!c.comanda && (roluri.some(r => ['admin', 'productie'].includes(r)) || c.agent === user?.id || c.colaboratori?.includes(user?.id || '')) && <span className="relative z-10"><Sterge mic nume="Șterge cererea" intrebare={intrebareCerere(c.titlu)} sterge={() => comercial(`cereri/${c.id}/sterge`)} onEroare={setEroare} onGata={() => void reincarca()}/></span>}
       </li>; })}</ul>}</div>}
   </Pagina>;
 }
