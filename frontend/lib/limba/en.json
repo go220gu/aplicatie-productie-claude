@@ -9778,7 +9778,7 @@
 "{0} locații adăugate.":"{0} locations added.",
 "Un rând exista deja și a fost sărit.":"1 row already existed and was skipped.",
 "{0} rânduri existau deja și au fost sărite.":"{0} rows already existed and were skipped.",
-"Le vezi la filtrul „Negăsite”, unde le corectezi sau pui punctul cu mâna.":"You will find them under the “Not found” filter, where you can correct them or place the point by hand.",
+"La filtrul „Negăsite” corectezi adresa sau pui punctul cu mâna.":"Use the “Not found” filter to correct the address or place the point by hand.",
 "Rânduri neimportate":"Rows not imported",
 "Rând fără denumire":"Row without a name",
 "Import din Excel":"Import from Excel",

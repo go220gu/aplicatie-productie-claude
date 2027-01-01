@@ -86,7 +86,7 @@ const MARI: Record<string, number> = { bucuresti: 12, 'cluj napoca': 9, timisoar
 /** Locul unei adrese scrise liber. `precizie` spune cât de aproape este: strada nu înseamnă și numărul. */
 export function gaseste(adresa: string): Punct | null {
   const q = adresa.trim().slice(0, 400), c = dinCoordonate(q); if (c) return { ...c, precizie: 'punct' }; const n = normalizeaza(q); if (n.length < 3) return null;
-  if (memorie.has(n)) return memorie.get(n)!; const lista = forma(n).split(' '), cuv = new Set(lista), prima = lista.findIndex(x => STRAZI.has(x)), cuStrada = prima >= 0, dupa = cuStrada ? lista.slice(prima + 1).find(x => !STRAZI.has(x)) || '' : '', are = (t: string) => !!t && forma(normalizeaza(t)).split(' ').every(x => cuv.has(x)); let bun: Intrare | null = null, scor = 0, oras: Intrare | null = null, scorOras = 0;
+  if (memorie.has(n)) return memorie.get(n)!; const lista = forma(n).split(' '), cuv = new Set(lista), prima = lista.findIndex(x => STRAZI.has(x)), cuStrada = prima >= 0, dupa = cuStrada ? lista.slice(prima + 1).find(x => !STRAZI.has(x)) || '' : '', are = (t: string) => !!t && forma(normalizeaza(t)).split(' ').every(x => cuv.has(x)); const numit = (i: Intrare) => !!i.com && i.com !== i.loc && ` ${n} `.includes(` ${normalizeaza(i.com)} `); let bun: Intrare | null = null, scor = 0, oras: Intrare | null = null, scorOras = 0;
   for (const i of citesteIntrari()) {
     if (!i.miez || (i.tip === 'P' && cuStrada)) continue; const mz = i.forma.split(' '); if (!mz.every(x => cuv.has(x)) || mz.every(x => STRAZI.has(x))) continue;
     if (i.tip === 'S' && mz.every(x => /^\d+$/.test(x)) && !lista.some((x, k) => x === mz[0] && k > 0 && STRAZI.has(lista[k - 1]))) continue;
@@ -96,7 +96,7 @@ export function gaseste(adresa: string): Punct | null {
     if (i.tip === 'S' && dupa && !mz.includes(dupa) && forma(normalizeaza(i.loc)).split(' ').includes(dupa)) continue; const lungime = i.miez.length, l = i.tip === 'L' ? true : are(i.loc), j = are(i.jud); let s: number;
     if (i.tip === 'S' && l && are2(i.loc, mz) && lista.filter(x => x === mz[0]).length < 2) continue;
     if (i.tip === 'L') s = 10 + i.g * 2 + (j ? 6 : 0) + (i.com && are(i.com) ? 5 : 0) + lungime / 10; else if (i.tip === 'C') s = l ? 26 + lungime / 10 : 0;
-    else { const loc = l ? 30 : i.com && are(i.com) ? 22 : 0; if (i.tip === 'P' && (!loc || lungime < 4 || are2(i.loc, mz))) continue; s = (i.tip === 'S' ? 20 : 12) + loc + (j ? 4 : 0) + lungime / 2 + (loc ? i.rang * 2 : MARI[normalizeaza(i.loc)] || 0) + (are(i.nume) ? 3 : 0); if (!loc && lungime < 4) continue; }
+    else { const loc = l ? 30 : i.com && are(i.com) ? 22 : 0; if (i.tip === 'P' && (!loc || lungime < 4 || are2(i.loc, mz))) continue; s = (i.tip === 'S' ? 20 : 12) + loc + (j ? 4 : 0) + lungime / 2 + (loc ? i.rang * 2 : MARI[normalizeaza(i.loc)] || 0) + (are(i.nume) ? 3 : 0) + (i.tip === 'S' && numit(i) ? 8 : 0); if (!loc && lungime < 4) continue; }
     if (i.tip === 'L' && s > scorOras) { scorOras = s; oras = i; } if (s > scor) { scor = s; bun = i; }
   }
   // Dacă adresa numește o localitate, o stradă cu același nume din alt oraș nu este răspunsul.
@@ -104,7 +104,10 @@ export function gaseste(adresa: string): Punct | null {
   // O localitate necunoscută nu se ghicește: mai bine negăsită decât pusă în alt oraș.
   if (bun && (bun.tip === 'S' || bun.tip === 'C') && !are(bun.loc) && !(bun.com && are(bun.com)) && !are(bun.jud)) { const ale = new Set(bun.forma.split(' ')); if (lista.some(x => x.length > 2 && !/\d/.test(x) && !COMUNE.has(x) && !STRAZI.has(x) && !ale.has(x))) bun = null; }
   const r: Punct | null = bun && { lat: bun.lat, lon: bun.lon, precizie: bun.tip === 'S' ? 'strada' : bun.tip === 'P' ? 'punct' : 'localitate' };
-  const nr = r && bun && (bun.tip === 'S' || (bun.tip === 'L' && !cuStrada)) ? casa(bun, numarulDin(n, bun)) : null; if (r && nr) { r.lat = nr.lat; r.lon = nr.lon; if (nr.exact) r.precizie = 'punct'; }
+  let nr = r && bun && (bun.tip === 'S' || (bun.tip === 'L' && !cuStrada)) ? casa(bun, numarulDin(n, bun)) : null;
+  // O stradă lungă din București trece prin mai multe sectoare: casa se caută în toate, dacă adresa nu spune sectorul.
+  const b = bun; if (b && b.tip === 'S' && b.jud === 'București' && !nr?.exact && !numit(b)) for (const x of citesteIntrari()) { if (x.tip !== 'S' || x.miez !== b.miez || x.jud !== b.jud || x.com === b.com) continue; const c = casa(x, numarulDin(n, x)); if (c?.exact) { nr = c; break; } }
+  if (r && nr) { r.lat = nr.lat; r.lon = nr.lon; if (nr.exact) r.precizie = 'punct'; }
   if (memorie.size > 2000) memorie.clear(); memorie.set(n, r); return r;
 }
 
