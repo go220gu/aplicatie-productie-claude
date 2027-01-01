@@ -1,4 +1,5 @@
 "use client";
+import { EscapeInchide } from '@/hooks/useEscape';
 import { useState } from "react";
 import pb from "@/lib/pocketbase";
 import { apel } from "@/lib/apel";
@@ -49,7 +50,8 @@ export default function TransformaInFerma({ comandaId, numar, numeVechi, client,
       <button onClick={() => setShowModal(true)} className="bg-orange-500 text-white px-4 py-2 rounded shadow hover:bg-orange-600 transition flex items-center gap-2">Transformă în Comandă Fermă</button>
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in zoom-in duration-100">
-            <div className="bg-white p-6 rounded-lg shadow-xl w-96">
+            <div role="dialog" aria-modal="true" aria-label="Comandă fermă" className="bg-white p-6 rounded-lg shadow-xl w-96">
+                <EscapeInchide inchide={() => { if (!loading) setShowModal(false); }}/>
                 <h3 className="font-bold text-lg mb-4">Comandă fermă</h3>
                 <p className="mb-4 text-sm text-slate-600">Cotația {numar} devine comandă fermă, cu același număr.</p>
                 <div className="flex justify-end gap-2">

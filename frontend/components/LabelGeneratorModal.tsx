@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { EscapeInchide } from '@/hooks/useEscape';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   X,
@@ -432,7 +433,8 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
 
   return (
     <div className="fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in zoom-in duration-200 font-sans">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col h-[95vh]">
+      <div role="dialog" aria-modal="true" aria-label="Generator de etichete" className="bg-white rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col h-[95vh]">
+        <EscapeInchide inchide={onClose}/>
         <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
           <div className="flex items-center gap-3">
             <div className="bg-teal-600 p-2 rounded-lg text-white shadow-md">

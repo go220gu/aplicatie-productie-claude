@@ -1,5 +1,6 @@
 "use client";
 
+import { EscapeInchide } from '@/hooks/useEscape';
 import { filtruCautare } from '@/lib/cautare';
 import GhidPagina from '@/components/GhidPagina';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -259,7 +260,8 @@ function LinkCommandModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-[120] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Editează taskul" className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <EscapeInchide inchide={onClose}/>
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <LinkIcon size={18} className="text-indigo-600" />
@@ -1581,12 +1583,14 @@ export default function PersonalTasksPage() {
             if (e.target === e.currentTarget) setTaskContextMenu(null);
           }}
         >
+          <EscapeInchide inchide={() => setTaskContextMenu(null)}/>
           {(() => {
             const ctxTask = tasks.find((x) => x.id === taskContextMenu.taskId);
             const comandaId = resolveTaskComandaId(ctxTask);
 
             return (
               <div
+                role="dialog" aria-label="Acțiuni task"
                 className="absolute z-[170] bg-white border border-slate-200 rounded-xl shadow-lg p-2 w-48 pointer-events-auto"
                 style={{ left: taskContextMenu.x, top: taskContextMenu.y, transform: "translate(-50%, 0)" }}
                 onClick={(e) => e.stopPropagation()}

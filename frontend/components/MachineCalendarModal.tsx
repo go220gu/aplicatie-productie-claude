@@ -1,3 +1,4 @@
+import { EscapeInchide } from '@/hooks/useEscape';
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import { X, ChevronLeft, ChevronRight, Calendar as CalIcon } from 'lucide-react';
@@ -71,7 +72,8 @@ export default function MachineCalendarModal({ onClose }: { onClose: () => void 
 
     return (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl h-[80vh] flex flex-col overflow-hidden">
+            <div role="dialog" aria-modal="true" aria-label="Calendarul departamentului" className="bg-white rounded-xl shadow-2xl w-full max-w-6xl h-[80vh] flex flex-col overflow-hidden">
+                <EscapeInchide inchide={onClose}/>
                 <div className="p-4 border-b flex justify-between items-center bg-slate-50">
                     <div className="flex items-center gap-4">
                         <div className="bg-white border p-1 rounded-md shadow-sm">

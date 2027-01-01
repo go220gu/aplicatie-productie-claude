@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from '@/hooks/useEscape';
 import PreviewImage from 'next/image';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { getReferintaDisplayName, downloadReferintaFile } from '@/lib/referinteVizualeFiles';
@@ -36,15 +37,15 @@ export default function ReferinteVizualeViewer({ items, initialIndex, getFileUrl
   const goPrev = useCallback(() => { setIndex((i) => Math.max(0, i - 1)); setZoom(1); setPan({ x: 0, y: 0 }); }, []);
   const goNext = useCallback(() => { setIndex((i) => Math.min(total - 1, i + 1)); setZoom(1); setPan({ x: 0, y: 0 }); }, [total]);
 
+  useEscape(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft' && hasPrev) goPrev();
       if (e.key === 'ArrowRight' && hasNext) goNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, hasPrev, hasNext, goPrev, goNext]);
+  }, [hasPrev, hasNext, goPrev, goNext]);
 
   const handleWheel = (e: React.WheelEvent) => {
     if (!sim || isPdf(sim.imagine) || isPptx(sim.imagine)) return;
@@ -80,7 +81,7 @@ export default function ReferinteVizualeViewer({ items, initialIndex, getFileUrl
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-black/95" onMouseUp={handleMouseUp} onMouseLeave={handleMouseLeave} onMouseMove={handleMouseMove}>
+    <div role="dialog" aria-modal="true" aria-label="Referințe vizuale" className="fixed inset-0 z-[100] flex flex-col bg-black/95" onMouseUp={handleMouseUp} onMouseLeave={handleMouseLeave} onMouseMove={handleMouseMove}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2 bg-black/50 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-3 text-white">

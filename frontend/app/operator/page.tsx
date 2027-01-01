@@ -1,4 +1,5 @@
 "use client";
+import { EscapeInchide } from '@/hooks/useEscape';
 import { WorkflowOverview, WorkflowInstructions, WorkflowJobHeading, WorkflowReference } from '@/components/WorkflowControls';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 import { DependencyBadge } from '@/components/OperationDependencies';
@@ -228,7 +229,8 @@ const WeeklyScheduleModal = ({ utilaj, machineNames, machineTags, onClose, t }: 
 
     return (
         <div className="fixed inset-0 bg-slate-900/50 z-[100] flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl w-full max-w-6xl h-[85vh] flex flex-col shadow-2xl animate-in zoom-in duration-200">
+            <div role="dialog" aria-modal="true" aria-label={utilaj} className="bg-white rounded-xl w-full max-w-6xl h-[85vh] flex flex-col shadow-2xl animate-in zoom-in duration-200">
+                <EscapeInchide inchide={onClose}/>
                 <div className="p-4 border-b flex justify-between items-center bg-slate-50 rounded-t-xl"><h3 className="font-bold text-lg text-slate-800 flex items-center gap-2"><CalendarIcon /> {t('program_utilaj')} {utilaj} ({t('week_current')})</h3><button onClick={onClose} className="text-2xl text-slate-400 hover:text-red-500 font-bold px-2">×</button></div>
                 <div className="flex-1 overflow-auto p-4 bg-slate-100">
                     <div className="grid grid-cols-7 gap-2 h-full min-w-[900px]">
@@ -665,7 +667,7 @@ export default function OperatorInterface() {
             {/* FIX EROARE TYPESCRIPT AICI: clientName si orderName in loc de folderName */}
             {selectedOrderForFiles && (
                 <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4" onClick={() => setSelectedOrderForFiles(null)}>
-                    <div role="dialog" aria-modal="true" aria-label="Fișierele lucrării" className="bg-white rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" aria-label="Fișierele lucrării" className="bg-white rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}><EscapeInchide inchide={() => setSelectedOrderForFiles(null)}/>
                         <div className="border-b border-slate-200 bg-white p-4 text-slate-900 flex justify-between items-center rounded-t-xl"><h3 className="font-bold flex items-center gap-2">Fișiere: {selectedOrderForFiles.client}</h3><button aria-label="Închide fișierele lucrării" onClick={() => setSelectedOrderForFiles(null)} className="text-slate-500 hover:text-slate-900 text-xl">✕</button></div>
                         <div className="p-4 bg-slate-100 flex-1 overflow-auto">{selectedOrderForFiles._standaloneTaskId ? <div className="space-y-4">
                             <p className="text-sm font-semibold text-slate-700">{selectedOrderForFiles.titlu}</p>
@@ -675,11 +677,11 @@ export default function OperatorInterface() {
                 </div>
             )}
 
-            {showProblemModal && <div className="fixed inset-0 bg-slate-900/50 z-[100] flex items-center justify-center p-4"><div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6"><h3 className="text-lg font-semibold text-slate-900 mb-4">Raportează o problemă</h3><textarea className="w-full border border-slate-300 rounded-lg p-3 h-32" placeholder="Descrie..." value={problemText} onChange={e => setProblemText(e.target.value)} /><div className="flex gap-3 mt-4"><button onClick={() => setShowProblemModal(null)} className="flex-1 py-3 text-slate-500 bg-slate-100 rounded-lg">Anulează</button><button onClick={submitProblem} className="flex-1 py-3 bg-red-600 text-white rounded-lg shadow">Trimite</button></div></div></div>}
+            {showProblemModal && <div className="fixed inset-0 bg-slate-900/50 z-[100] flex items-center justify-center p-4"><div role="dialog" aria-modal="true" aria-label="Raportează o problemă" className="bg-white rounded-xl shadow-xl w-full max-w-md p-6"><EscapeInchide inchide={() => setShowProblemModal(null)}/><h3 className="text-lg font-semibold text-slate-900 mb-4">Raportează o problemă</h3><textarea className="w-full border border-slate-300 rounded-lg p-3 h-32" placeholder="Descrie..." value={problemText} onChange={e => setProblemText(e.target.value)} /><div className="flex gap-3 mt-4"><button onClick={() => setShowProblemModal(null)} className="flex-1 py-3 text-slate-500 bg-slate-100 rounded-lg">Anulează</button><button onClick={submitProblem} className="flex-1 py-3 bg-red-600 text-white rounded-lg shadow">Trimite</button></div></div></div>}
 
             {mentiuniModalTask && (
                 <div className="fixed inset-0 bg-slate-900/50 z-[100] flex items-center justify-center p-4" onClick={() => setMentiuniModalTask(null)}>
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[85vh]" onClick={e => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" aria-label="Mențiuni" className="bg-white rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[85vh]" onClick={e => e.stopPropagation()}><EscapeInchide inchide={() => setMentiuniModalTask(null)}/>
                         <div className="p-4 border-b bg-slate-50 flex justify-between items-center rounded-t-xl">
                             <h3 className="font-bold text-slate-800 flex items-center gap-2"><MessageSquare size={18} /> Mențiuni – {mentiuniModalTask.client}</h3>
                             <button type="button" onClick={() => setMentiuniModalTask(null)} className="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">×</button>
@@ -727,7 +729,7 @@ export default function OperatorInterface() {
 
             {showExportPdfModal && (
                 <div className="fixed inset-0 bg-slate-900/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowExportPdfModal(false)}>
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in duration-200" onClick={e => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" aria-label="Export PDF" className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in duration-200" onClick={e => e.stopPropagation()}><EscapeInchide inchide={() => setShowExportPdfModal(false)}/>
                         <h3 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2"><Download className="w-5 h-5" /> Export PDF</h3>
                         <p className="text-sm text-slate-600 mb-4">Pentru ce departamente doriți să exportați comenzile din data <strong>{currentDate.toLocaleDateString('ro-RO')}</strong>?</p>
                         <div className="space-y-2 max-h-60 overflow-y-auto mb-6">

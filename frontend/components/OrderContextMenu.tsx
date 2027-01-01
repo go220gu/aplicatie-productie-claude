@@ -1,4 +1,6 @@
 "use client";
+import { laVedere, useListaMentiuni } from '@/hooks/useListaMentiuni';
+import { useEscape } from '@/hooks/useEscape';
 import OrderQuickTags from './OrderQuickTags';
 import type { ListOrder, OrderOption, OrderTag } from '@/lib/orderListModel';
 import type { Vehicle } from '@/lib/transportProgram';
@@ -326,6 +328,9 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
     const handleMsgChange = (val: string) => { setMsg(val); const m = val.match(/@([^@]*)$/); if (m) { setShowMentions(true); setMentionQuery(m[1].trim().toLowerCase()); } else { setShowMentions(false); setMentionDropdownRect(null); } };
     const filteredMentionUsers = mentionQuery ? usersList.filter((u) => (u.nume_complet || u.name || '').toLowerCase().includes(mentionQuery)).slice(0, 6) : usersList.slice(0, 6);
 
+    const listaMentiuni = useListaMentiuni(showMentions, filteredMentionUsers.map(u => u.nume_complet || u.name || ''), mentionQuery, insertMention, () => setShowMentions(false));
+    useEscape(() => { if (showMentions && filteredMentionUsers.length) setShowMentions(false); else handleCloseWithRefresh(); }, mounted && !!orderId);
+
     useEffect(() => {
         if (showMentions && filteredMentionUsers.length > 0 && chatInputRef.current) {
             const id = requestAnimationFrame(() => {
@@ -628,12 +633,12 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
 
                                 <MenuSection id="chat" title={"" + t('communication')} defaultOpen={false} visible={visibleSections.chat}>
                                     <div className="flex gap-1 relative">
-                                            <input ref={chatInputRef} type="text" className="flex-1 border border-slate-200 p-1.5 rounded-md text-xs outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200" placeholder={t('quick_message_placeholder')} value={msg} onChange={e => handleMsgChange(e.target.value)} onKeyDown={e => e.key === 'Enter' && !isSending && !messageSent && handleQuickMessage()} disabled={isSending || messageSent} />
+                                            <input ref={chatInputRef} type="text" className="flex-1 border border-slate-200 p-1.5 rounded-md text-xs outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200" placeholder={t('quick_message_placeholder')} value={msg} onChange={e => handleMsgChange(e.target.value)} onKeyDown={e => { if (!listaMentiuni.tasta(e) && e.key === 'Enter' && !isSending && !messageSent) void handleQuickMessage(); }} disabled={isSending || messageSent} />
                                             <button onClick={handleQuickMessage} disabled={isSending || messageSent} className={`px-2 rounded-md text-xs text-white font-bold transition w-8 flex justify-center items-center shrink-0 ${messageSent ? 'bg-green-500' : 'bg-blue-600 hover:bg-blue-700'}`}> {messageSent ? '✓' : '➤'} </button>
                                             {showMentions && filteredMentionUsers.length > 0 && mentionDropdownRect && typeof document !== 'undefined' && createPortal(
-                                                <div className="fixed z-[100000] bg-white border border-slate-200 rounded-md shadow-xl max-h-32 overflow-y-auto min-w-[160px]" style={{ left: mentionDropdownRect.left, top: mentionDropdownRect.top, width: Math.max(mentionDropdownRect.width, 160) }} onClick={e => e.stopPropagation()}>
-                                                    {filteredMentionUsers.map((u) => (
-                                                        <button key={u.id} type="button" onClick={() => insertMention(u.nume_complet || u.name || '')} className="w-full text-left px-2 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-1.5">
+                                                <div role="listbox" aria-label={english ? 'Colleagues' : 'Colegi'} className="fixed z-[100000] bg-white border border-slate-200 rounded-md shadow-xl max-h-32 overflow-y-auto min-w-[160px]" style={{ left: mentionDropdownRect.left, top: mentionDropdownRect.top, width: Math.max(mentionDropdownRect.width, 160) }} onClick={e => e.stopPropagation()}>
+                                                    {filteredMentionUsers.map((u, i) => (
+                                                        <button key={u.id} ref={laVedere(i === listaMentiuni.activ)} type="button" role="option" aria-selected={i === listaMentiuni.activ} onClick={() => insertMention(u.nume_complet || u.name || '')} className="w-full aria-selected:bg-blue-50 text-left px-2 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-1.5">
                                                             <span className="font-medium text-slate-700">{u.nume_complet || u.name || ''}</span>
                                                         </button>
                                                     ))}

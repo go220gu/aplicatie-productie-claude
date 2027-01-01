@@ -1,4 +1,6 @@
 "use client";
+import { cautareMentiune, puneMentiunea } from '@/lib/mentiuni';
+import { laVedere, useListaMentiuni } from '@/hooks/useListaMentiuni';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import pb from "@/lib/pocketbase";
 import { sendSmartNotification } from "@/lib/notifications";
@@ -110,11 +112,13 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
 
   const insertMention = (userName: string) => {
     // înlocuiește @query curent cu @nume complet
-    const newVal = input.replace(/@(\w*)$/, `@${userName} `);
+    const newVal = puneMentiunea(input, userName);
     setInput(newVal);
     setShowMentions(false);
     inputRef.current?.focus();
   };
+
+  const listaMentiuni = useListaMentiuni(showMentions, filteredUsers.map(u => u.name || u.id), mentionQuery, insertMention, () => setShowMentions(false));
 
   const parseMentionUserIdsFromGlobalTags = async (text: string): Promise<string[]> => {
     const allTags = await pb
@@ -210,14 +214,14 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
       </div>
 
       {showMentions && filteredUsers.length > 0 && (
-        <div className="absolute bottom-16 left-2 bg-white border border-slate-300 shadow-xl rounded-md w-64 max-h-48 overflow-y-auto z-50">
+        <div role="listbox" aria-label="Colegi" className="absolute bottom-16 left-2 bg-white border border-slate-300 shadow-xl rounded-md w-64 max-h-48 overflow-y-auto z-50">
           <div className="text-xs font-bold text-slate-400 bg-slate-50 p-2 border-b">Menționează colegi...</div>
-          {filteredUsers.map((u) => {
+          {filteredUsers.map((u, i) => {
             const label = u.name || u.id;
             return (
               <div
-                key={u.id}
-                className="p-2 hover:bg-blue-50 cursor-pointer flex items-center gap-2 text-sm text-slate-700"
+                key={u.id} ref={laVedere(i === listaMentiuni.activ)} role="option" aria-selected={i === listaMentiuni.activ}
+                className="p-2 aria-selected:bg-blue-50 hover:bg-blue-50 cursor-pointer flex items-center gap-2 text-sm text-slate-700"
                 onClick={() => insertMention(label)}
               >
                 <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
@@ -237,15 +241,12 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
           onChange={(e) => {
             const val = e.target.value;
             setInput(val);
-            const match = val.match(/@(\w*)$/);
-            if (match) {
-              setShowMentions(true);
-              setMentionQuery((match[1] || "").toLowerCase());
-            } else {
-              setShowMentions(false);
-            }
+            const cautat = cautareMentiune(val);
+            setShowMentions(cautat !== null);
+            if (cautat !== null) setMentionQuery(cautat);
           }}
           onKeyDown={(e) => {
+            if (listaMentiuni.tasta(e)) return;
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               send();

@@ -1,4 +1,5 @@
 "use client";
+import { EscapeInchide } from '@/hooks/useEscape';
 import PreviewImage from 'next/image';
 import { normalizeGrid, normalizeFormulaConfig, offerRowPrice } from '@/lib/offerData';
 import React, { useMemo, useState, useEffect, useImperativeHandle, forwardRef, useRef } from 'react';
@@ -503,7 +504,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
 
             {activeModal === 'delivery' && (
                 <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+                    <div role="dialog" aria-modal="true" aria-label="Termene de livrare" className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden"><EscapeInchide inchide={() => setActiveModal(null)}/>
                         <div className="p-4 border-b bg-slate-50 flex justify-between items-center"><h3 className="font-bold text-lg flex items-center gap-2"><Truck size={18}/> Termene Livrare</h3><button onClick={() => setActiveModal(null)}><X size={20}/></button></div>
                         <div className="p-6 space-y-6">
                             <div className="flex items-center justify-between border-b pb-4">
@@ -524,7 +525,7 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
             
             {activeModal === 'pricing' && activeItem && (
                 <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                    <div role="dialog" aria-modal="true" aria-label="Prețuri și tiraje" className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"><EscapeInchide inchide={() => setActiveModal(null)}/>
                         <div className="p-4 border-b bg-slate-50 flex justify-between items-center"><h3 className="font-bold text-lg flex items-center gap-2"><Coins size={18} className="text-blue-600"/> Prețuri & Tiraje: {activeItem.articol}</h3><button onClick={() => setActiveModal(null)}><X size={20}/></button></div>
                         <div className="p-6 flex-1 overflow-y-auto">
                             <div className="mb-4 bg-blue-50 p-3 rounded text-sm text-blue-800 border border-blue-200">Cost Brut Producție (Fără Adaos/TVA): <b>{(costProductieTotal / (activeItem.tiraj_calcul || 1)).toFixed(2)} EUR / buc</b></div>
@@ -539,12 +540,12 @@ const TabOfertare = forwardRef<TabOfertareHandle, Props>(({ comandaId, clientInf
                 </div>
             )}
             
-            {activeModal === 'presets' && <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"><div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6"><div className="flex justify-between mb-4"><h3 className="font-bold text-lg">Administrare Preseturi</h3><button onClick={() => setActiveModal(null)}><X/></button></div><div className="space-y-2 max-h-60 overflow-y-auto">{presets.map(p => <div key={p.id} className="flex justify-between items-center p-2 border rounded hover:bg-slate-50"><span className="text-sm font-bold">{p.name}</span><button onClick={() => deletePreset(p.id)} className="text-red-500 hover:bg-red-50 p-1 rounded"><Trash2 size={14}/></button></div>)}</div><button onClick={saveNewPreset} className="mt-4 w-full border border-dashed border-blue-300 text-blue-600 py-2 rounded text-sm font-bold hover:bg-blue-50">+ Salvează Formula Curentă ca Preset</button></div></div>}
+            {activeModal === 'presets' && <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"><div role="dialog" aria-modal="true" aria-label="Administrare preseturi" className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6"><EscapeInchide inchide={() => setActiveModal(null)}/><div className="flex justify-between mb-4"><h3 className="font-bold text-lg">Administrare Preseturi</h3><button onClick={() => setActiveModal(null)}><X/></button></div><div className="space-y-2 max-h-60 overflow-y-auto">{presets.map(p => <div key={p.id} className="flex justify-between items-center p-2 border rounded hover:bg-slate-50"><span className="text-sm font-bold">{p.name}</span><button onClick={() => deletePreset(p.id)} className="text-red-500 hover:bg-red-50 p-1 rounded"><Trash2 size={14}/></button></div>)}</div><button onClick={saveNewPreset} className="mt-4 w-full border border-dashed border-blue-300 text-blue-600 py-2 rounded text-sm font-bold hover:bg-blue-50">+ Salvează Formula Curentă ca Preset</button></div></div>}
             
             {/* PEEK CLIENT MODAL */}
             {showClientPeek && clientInfo && (
                 <div className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm flex items-center justify-center p-6">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 relative animate-in fade-in zoom-in-95">
+                    <div role="dialog" aria-modal="true" aria-label="Detalii client" className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 relative animate-in fade-in zoom-in-95"><EscapeInchide inchide={() => setShowClientPeek(false)}/>
                         <button onClick={() => setShowClientPeek(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><X size={20}/></button>
                         <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Eye size={20} className="text-blue-500"/> Detalii Client: {clientInfo.nume}</h3>
                         <div className="space-y-3 text-sm text-slate-600">

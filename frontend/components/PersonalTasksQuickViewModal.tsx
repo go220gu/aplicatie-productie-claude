@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from '@/hooks/useEscape';
 import React, { useEffect, useMemo, useState } from "react";
 import type { OrderPreview } from "@/lib/calendarWeek";
 import pb from "@/lib/pocketbase";
@@ -133,14 +134,7 @@ export default function PersonalTasksQuickViewModal() {
     return () => window.removeEventListener("personal-tasks-refresh", onRefresh);
   }, [open, reloadTasks]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  useEscape(() => { if (taskContextMenu) setTaskContextMenu(null); else setOpen(false); }, open);
 
   const title = useMemo(() => {
     const activeCount = (tasks || []).filter((t) => !t?.done).length;
@@ -189,7 +183,7 @@ export default function PersonalTasksQuickViewModal() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden"
+        role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">

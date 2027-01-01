@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from '@/hooks/useEscape';
 import React, { useEffect, useMemo, useState } from "react";
 import pb from "@/lib/pocketbase";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
@@ -120,13 +121,7 @@ function ColleagueTasks({
     });
   };
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div
@@ -134,7 +129,7 @@ function ColleagueTasks({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden"
+        role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">

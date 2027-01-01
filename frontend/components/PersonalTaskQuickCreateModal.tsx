@@ -182,7 +182,7 @@ export default function PersonalTaskQuickCreateModal() {
 
   return (
     <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-4" onClick={close}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Task nou" className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="font-bold text-slate-800 flex items-center gap-2">
             <Plus size={18} className="text-indigo-600" /> Task nou (on the fly)

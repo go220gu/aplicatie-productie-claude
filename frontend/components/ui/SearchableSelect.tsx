@@ -129,7 +129,8 @@ export default function SearchableSelect<T extends { hasPretInDb?: boolean; pret
         else if (e.key === 'Tab') {
             setIsOpen(false);
         }
-        else if (e.key === 'Escape') {
+        else if (e.key === 'Escape' && isOpen) {
+            e.preventDefault();
             setIsOpen(false);
         }
     };

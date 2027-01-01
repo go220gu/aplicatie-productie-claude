@@ -1,4 +1,6 @@
 "use client";
+import { cautareMentiune, puneMentiunea } from '@/lib/mentiuni';
+import { laVedere, useListaMentiuni } from '@/hooks/useListaMentiuni';
 import Image from "next/image";
 import { useState, useEffect, useRef, useEffectEvent } from "react";
 import { Trash2, Mic, MicOff } from "lucide-react";
@@ -341,13 +343,14 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
       // Auto-resize logic
       resizeTextarea();
 
-      const match = val.match(/@(\w*)$/); 
-      if (match) { setShowMentions(true); setMentionQuery(match[1].toLowerCase()); } 
-      else { setShowMentions(false); } 
+      const cautat = cautareMentiune(val);
+      setShowMentions(cautat !== null);
+      if (cautat !== null) setMentionQuery(cautat);
   };
 
   const insertMention = (mentionLabel: string) => {
-    const newVal = mesajNou.replace(/@(\w*)$/, `@${mentionLabel} `);
+    const newVal = puneMentiunea(mesajNou, mentionLabel);
+    mesajNouRef.current = newVal;
     setMesajNou(newVal);
     setShowMentions(false);
     inputRef.current?.focus();
@@ -371,6 +374,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => { 
+      if (listaMentiuni.tasta(e)) return;
       // MODIFICARE 2: Enter trimite, Shift+Enter face linie noua (default behavior la textarea)
       if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
           void trimite(e);
@@ -522,6 +526,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
       }));
     return [...fromTags, ...fromUsers].slice(0, 12);
   })();
+  const listaMentiuni = useListaMentiuni(showMentions, mentionOptions.map(o => o.label), mentionQuery, insertMention, () => setShowMentions(false));
 
   return (
     <div
@@ -618,14 +623,14 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
       </div>
 
       {showMentions && mentionOptions.length > 0 && (
-        <div className={`absolute bottom-20 left-3 right-3 sm:right-auto bg-white border border-slate-300 shadow-xl rounded-xl max-h-56 overflow-y-auto z-50 ${isHala ? 'sm:w-80' : 'sm:w-64'}`}>
+        <div role="listbox" aria-label="Colegi" className={`absolute bottom-20 left-3 right-3 sm:right-auto bg-white border border-slate-300 shadow-xl rounded-xl max-h-56 overflow-y-auto z-50 ${isHala ? 'sm:w-80' : 'sm:w-64'}`}>
           <div className={`font-bold text-slate-400 bg-slate-50 p-2 border-b ${isHala ? 'text-sm' : 'text-xs'}`}>
             Menționează pe...
           </div>
-          {mentionOptions.map((opt) => (
+          {mentionOptions.map((opt, i) => (
             <div
-              key={opt.key}
-              className={`hover:bg-blue-50 cursor-pointer flex items-center gap-2 text-slate-700 ${isHala ? 'p-3 text-base' : 'p-2 text-sm'}`}
+              key={opt.key} ref={laVedere(i === listaMentiuni.activ)} role="option" aria-selected={i === listaMentiuni.activ}
+              className={`${i === listaMentiuni.activ ? 'bg-blue-50 ' : ''}hover:bg-blue-50 cursor-pointer flex items-center gap-2 text-slate-700 ${isHala ? 'p-3 text-base' : 'p-2 text-sm'}`}
               onClick={() => insertMention(opt.label)}
             >
               <div className={`rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold ${isHala ? 'w-9 h-9 text-sm' : 'w-6 h-6 text-xs'}`}>

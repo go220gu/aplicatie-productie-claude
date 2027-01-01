@@ -1,4 +1,5 @@
 "use client";
+import { useEscape } from '@/hooks/useEscape';
 import React, { useState } from 'react';
 import { Plus, ExternalLink, X } from 'lucide-react';
 
@@ -25,6 +26,7 @@ export default function LinkAchizitieModal(props: Props) {
 function LinkEditor({ title, links, onClose, onSave }: Props) {
     const [localLinks, setLocalLinks] = useState<string[]>(() => links?.length ? [...links] : ['']);
 
+    useEscape(onClose);
     const addLink = () => setLocalLinks((prev) => [...prev, '']);
     const setLinkAt = (index: number, value: string) => {
         setLocalLinks((prev) => {
@@ -46,10 +48,10 @@ function LinkEditor({ title, links, onClose, onSave }: Props) {
 
     return (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
                 <div className="p-4 border-b border-slate-200 flex justify-between items-center">
                     <h3 className="font-bold text-slate-800 text-sm">{title}</h3>
-                    <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1"><X size={18}/></button>
+                    <button type="button" aria-label="Închide" onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1"><X size={18}/></button>
                 </div>
                 <div className="p-4 flex-1 overflow-y-auto space-y-3">
                     <p className="text-xs text-slate-500 mb-3">Adaugă linkuri unde se poate achiziționa materialul (unul sau mai multe).</p>

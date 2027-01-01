@@ -1,3 +1,4 @@
+import { EscapeInchide } from '@/hooks/useEscape';
 import React, { useState, useEffect } from 'react';
 import pb from '@/lib/pocketbase';
 import { X, Clock } from 'lucide-react';
@@ -48,7 +49,8 @@ export default function MyHistoryModal({ onClose }: { onClose: () => void }) {
 
     return (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div role="dialog" aria-modal="true" aria-label="Istoricul meu" className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+                <EscapeInchide inchide={onClose}/>
                 <div className="p-4 border-b flex justify-between items-center bg-slate-50">
                     <h3 className="font-bold text-slate-800 flex items-center gap-2"><Clock size={18}/> Istoricul Meu</h3>
                     <button onClick={onClose}><X size={20} className="text-slate-400 hover:text-red-500"/></button>

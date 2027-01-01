@@ -1,5 +1,6 @@
 "use client";
 
+import { EscapeInchide } from '@/hooks/useEscape';
 import React, { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, Truck, X } from "lucide-react";
 import pb from "@/lib/pocketbase";
@@ -154,9 +155,10 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[84vh] flex flex-col"
+        role="dialog" aria-modal="true" aria-label="Furnizori" className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[84vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
+        <EscapeInchide inchide={onClose}/>
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
           <div className="flex items-center gap-2">
             <Truck className="text-amber-600" size={20} />

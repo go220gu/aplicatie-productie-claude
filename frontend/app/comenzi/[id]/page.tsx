@@ -1,4 +1,5 @@
 "use client";
+import { EscapeInchide } from '@/hooks/useEscape';
 import { mergeMachineTagEdits } from '@/lib/workflowMachineSync';
 import { workflowRequest, signalWorkflow } from '@/lib/workflowClient';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
@@ -184,7 +185,8 @@ function AddressModalComanda({ type, value, onSave, onClose }: { type: 'livrare'
     const title = type === 'montaj' ? 'Adresă montaj' : 'Adresă livrare';
     return (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+                <EscapeInchide inchide={onClose}/>
                 <h3 className="font-bold text-slate-800 mb-4">{title}</h3>
                 <label className="block text-sm font-medium text-slate-600 mb-1">Adresă</label>
                 <AddressAutocomplete value={adresa} onChange={setAdresa} placeholder="Stradă, număr, localitate" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3" />
