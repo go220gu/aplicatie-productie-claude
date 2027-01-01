@@ -1,13 +1,14 @@
 import type PocketBase from 'pocketbase';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { moduleActive } from '@/lib/module';
-import { lucrarile, ordinea, programul, type Acces, type Arata, type LocatieClient, type VederePublica } from '@/lib/campanii/teren';
+import { extraLocatiei, lucrarile, ordinea, programul, type Acces, type Arata, type LocatieClient, type VederePublica } from '@/lib/campanii/teren';
 import { peHarta } from '@/lib/campanii/tipuri';
 import { cere, eroare, idNou, jurnal, setari, text, trimite, type Actor, type Rand } from '../comercial/nucleu';
 import { workflowServerAccess } from '../workflowIssuesHttp';
 import { WorkflowIssueError } from '../workflowIssuesService';
 import { proceseazaAnunturi } from '../anunturi';
-import { ACCES, C, incarca, lucrarileCampaniei, O, planul, poza, pozele, S, type Date1 } from './date';
+import { adresaPunctului } from '../harta';
+import { ACCES, C, campurile, incarca, lucrarileCampaniei, O, planul, poza, pozele, S, type Date1 } from './date';
 import { actiuneTeren, aleEchipei, fisierPoza, vedereEchipa } from './teren';
 
 const ZI = /^\d{4}-\d{2}-\d{2}$/, arata = (v: unknown): Arata => { const a = (v && typeof v === 'object' ? v : {}) as Partial<Arata>; return { poze: a.poze !== false, probleme: a.probleme !== false, date: a.date !== false }; };
@@ -34,7 +35,7 @@ function limita(max: number, ms: number) { const m = new Map<string, { n: number
 const egal = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 async function vedereClient(db: PocketBase, r: Rand): Promise<VederePublica> {
   const campanie = S(r.campanie), d = await incarca(db, campanie), a = arata(r.arata), [p, s] = await Promise.all([a.poze || a.probleme ? pozele(db, campanie) : [], setari(db)]), cand = a.date ? programul(planul(d.r)) : new Map(), cat = lucrarileCampaniei(d.r), vizibile = p.map(poza).filter(x => !x.ascuns);
-  const locatii = d.locatii.map((l): LocatieClient => ({ id: l.id, denumire: l.denumire, adresa: l.adresa, lat: l.lat, lon: l.lon, pe_harta: peHarta(l), stare: l.stare, data: cand.get(l.id)?.data || '', terminat_la: l.terminat_la, lucrari: lucrarile(l, cat).map(({ text, cant, um, gata }) => ({ text, cant, um, gata })), poze: a.poze ? vizibile.filter(x => x.locatie === l.id && x.faza !== 'problema' && x.foto).map(x => ({ id: x.id, faza: x.faza })) : [], probleme: a.probleme ? vizibile.filter(x => x.locatie === l.id && x.faza === 'problema').map(x => ({ id: x.id, nota: x.nota, foto: x.foto, rezolvata: x.problema === 'rezolvata', created: x.created })) : [] }));
+  const locatii = d.locatii.map((l): LocatieClient => ({ id: l.id, denumire: l.denumire, adresa: l.adresa, lat: l.lat, lon: l.lon, pe_harta: peHarta(l), stare: l.stare, data: cand.get(l.id)?.data || '', terminat_la: l.terminat_la, lucrari: lucrarile(l, cat).map(({ text, cant, um, gata }) => ({ text, cant, um, gata })), extra: extraLocatiei(l, campurile(d.r), true), poze: a.poze ? vizibile.filter(x => x.locatie === l.id && x.faza !== 'problema' && x.foto).map(x => ({ id: x.id, faza: x.faza })) : [], probleme: a.probleme ? vizibile.filter(x => x.locatie === l.id && x.faza === 'problema').map(x => ({ id: x.id, nota: x.nota, foto: x.foto, rezolvata: x.problema === 'rezolvata', created: x.created })) : [] }));
   return { fel: 'client', campanie: S(d.r.titlu), client: S(d.r.client), firma: S(s.firma.nume), incheiata: d.r.stare === 'incheiata', expira: S(r.expira).slice(0, 10), arata: a, locatii: ordinea(locatii, l => l.data) };
 }
 const raspuns = (date: unknown, status = 200, antete: Record<string, string> = {}) => Response.json(date, { status, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...antete } });
@@ -58,7 +59,7 @@ export function creeazaRutePublice(a: Pick<typeof workflowServerAccess, 'adminis
       }
       const actor: Actor = { id: '', nume: S(r.eticheta) || 'Echipă externă', roluri: [], pb: db };
       if (request.method === 'GET') {
-        if (ce === 'poza') { const ar = arata(r.arata), ale = echipa ? aleEchipei(await incarca(db, r.campanie), S(r.echipa)) : null; return await fisierPoza(db, S(r.campanie), x, url.searchParams.get('mic') === '1', p => ale ? ale.has(S(p.locatie)) || p.echipa === r.echipa : !p.ascuns && (p.faza === 'problema' ? ar.probleme : ar.poze)); } if (ce) throw eroare('Necunoscut.', 404);
+        if (ce === 'poza') { const ar = arata(r.arata), ale = echipa ? aleEchipei(await incarca(db, r.campanie), S(r.echipa)) : null; return await fisierPoza(db, S(r.campanie), x, url.searchParams.get('mic') === '1', p => ale ? ale.has(S(p.locatie)) || p.echipa === r.echipa : !p.ascuns && (p.faza === 'problema' ? ar.probleme : ar.poze)); } if (ce === 'adresa' && echipa) return raspuns({ adresa: await adresaPunctului(request.url) }); if (ce) throw eroare('Necunoscut.', 404);
         if (!r.vazut_la || Date.now() - Date.parse(S(r.vazut_la).replace(' ', 'T')) > 30 * 60e3) await db.collection(ACCES).update(r.id, { vazut_la: new Date().toISOString(), 'vizite+': 1 }, O).catch(() => {}); return raspuns(echipa ? await vedereEchipa(db, S(r.campanie), S(r.echipa), '', S(r.expira).slice(0, 10)) : await vedereClient(db, r));
       }
       if (!echipa) throw eroare('Pagina este numai pentru citit.', 403); const { i, fisiere } = await citesteCerere(request); const rez = await actiuneTeren(db, { actor, echipa: S(r.echipa) }, S(r.campanie), ce || '', i, fisiere); await proceseazaAnunturi(db); return raspuns(rez);

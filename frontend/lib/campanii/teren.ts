@@ -1,21 +1,25 @@
 import type { LinieOferta } from '../comercial';
-import type { Campanie, Echipa, Locatie, LucrareCampanie, Plan, StareLocatie } from './tipuri';
+import type { LocGeo } from '../montaje';
+import type { CampCampanie, Campanie, Echipa, Locatie, LucrareCampanie, Plan, StareLocatie } from './tipuri';
 
-export const FAZE_CAMPANIE = { inainte: 'Înainte', dupa: 'După', problema: 'Problemă' } as const;
+export const FAZE_CAMPANIE = { inainte: 'Înainte', dupa: 'După', geo: 'Cu geolocație', problema: 'Problemă' } as const;
 export type FazaCampanie = keyof typeof FAZE_CAMPANIE;
-export type PozaCampanie = { id: string; locatie: string; faza: FazaCampanie; foto: boolean; nota: string; problema: '' | 'deschisa' | 'rezolvata'; critic: boolean; ascuns: boolean; autor_nume: string; created: string };
+export type PozaCampanie = { id: string; locatie: string; faza: FazaCampanie; foto: boolean; nota: string; problema: '' | 'deschisa' | 'rezolvata'; critic: boolean; ascuns: boolean; autor_nume: string; created: string; loc: LocGeo | null; facuta_la: string };
+/** O informație proprie, gata de arătat. */
+export type Extra = { nume: string; valoare: string };
+export const extraLocatiei = (l: Pick<Locatie, 'extra'>, campuri: readonly CampCampanie[], client = false): Extra[] => campuri.filter(c => l.extra[c.id] && (!client || c.client)).map(c => ({ nume: c.nume, valoare: l.extra[c.id] }));
 export type FelAcces = 'client' | 'echipa';
 export type Arata = { poze: boolean; probleme: boolean; date: boolean };
 export type Acces = { id: string; fel: FelAcces; echipa: string; eticheta: string; token: string; pin: string; expira: string; stare: 'activ' | 'expirat' | 'inchis'; arata: Arata; vazut_la: string; vizite: number };
 /** Ce se vede în „Desfășurare” pe lângă campanie. */
 export type TerenCampanie = { poze: PozaCampanie[]; acces: Acces[]; adresa: { publica: string; retea: string } };
 export type LucrareTeren = { id: string; text: string; cant: number; um: string; gata: boolean };
-export type PozaTeren = Pick<PozaCampanie, 'id' | 'faza' | 'foto' | 'nota' | 'problema' | 'autor_nume' | 'created'> & { a_mea: boolean };
-export type LocatieTeren = { id: string; denumire: string; adresa: string; navigare: string; contact: string; telefon: string; de_la: string; pana_la: string; note: string; stare: StareLocatie; inceput_la: string; terminat_la: string; observatii: string; lucrari: LucrareTeren[]; poze: PozaTeren[] };
+export type PozaTeren = Pick<PozaCampanie, 'id' | 'faza' | 'foto' | 'nota' | 'problema' | 'autor_nume' | 'created' | 'loc'> & { a_mea: boolean };
+export type LocatieTeren = { id: string; denumire: string; adresa: string; navigare: string; contact: string; telefon: string; de_la: string; pana_la: string; note: string; stare: StareLocatie; inceput_la: string; terminat_la: string; observatii: string; lucrari: LucrareTeren[]; poze: PozaTeren[]; extra: Extra[] };
 export type ZiTeren = { data: string; plecare: number; opriri: { locatie: string; start: number; stop: number }[] };
 /** Ecranul echipei: numai locațiile ei, fără costuri și fără celelalte echipe. */
 export type VedereEchipa = { fel: 'echipa'; campanie: string; client: string; firma: string; semn: string; culoare: string; nume: string; incheiata: boolean; expira: string; zile: (ZiTeren & { nota: string })[]; locatii: LocatieTeren[] };
-export type LocatieClient = { id: string; denumire: string; adresa: string; lat: number; lon: number; pe_harta: boolean; stare: StareLocatie; data: string; terminat_la: string; lucrari: Omit<LucrareTeren, 'id'>[]; poze: { id: string; faza: FazaCampanie }[]; probleme: { id: string; nota: string; foto: boolean; rezolvata: boolean; created: string }[] };
+export type LocatieClient = { id: string; denumire: string; adresa: string; lat: number; lon: number; pe_harta: boolean; stare: StareLocatie; data: string; terminat_la: string; lucrari: Omit<LucrareTeren, 'id'>[]; extra: Extra[]; poze: { id: string; faza: FazaCampanie }[]; probleme: { id: string; nota: string; foto: boolean; rezolvata: boolean; created: string }[] };
 /** Pagina clientului: fără prețuri, telefoane, persoane sau date despre echipe. */
 export type VedereClient = { fel: 'client'; campanie: string; client: string; firma: string; incheiata: boolean; expira: string; arata: Arata; locatii: LocatieClient[] };
 export type VederePublica = VedereEchipa | VedereClient | { fel: 'pin'; firma: string };

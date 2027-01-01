@@ -3,18 +3,19 @@ import { planEchipa, type Specificatie } from '@/lib/campanii/trasee';
 import { specificatie } from '@/lib/campanii/muta';
 import { DEPLASARE, liniiOferta, traseeleEchipei, type TerenCampanie } from '@/lib/campanii/teren';
 import { totaluriOferta, type LinieOferta } from '@/lib/comercial';
-import { acoperire, cantitate, citesteCoordonate, CULORI, inRomania, MAX_ECHIPE, MAX_LOCATII, optiuniImplicite, peHarta, RAZA_MAX, RAZA_MIN, verificaCampanie, verificaEchipa, verificaLocatie, verificaLucrare, verificaOptiuni, type Campanie, type Echipa, type Locatie, type LucrareCampanie, type LucrareLocatie, type Optiuni, type Plan, type PlanEchipa, type RandCampanie, type StareCampanie } from '@/lib/campanii/tipuri';
+import { acoperire, cantitate, citesteCoordonate, MAX_CAMPURI, MAX_ECHIPE, MAX_LOCATII, numeCamp, optiuniImplicite, peHarta, verificaCampanie, verificaExtra, verificaLocatie, verificaLucrare, verificaOptiuni, type Campanie, type CampCampanie, type Echipa, type Locatie, type LucrareCampanie, type LucrareLocatie, type Optiuni, type Plan, type PlanEchipa, type RandCampanie, type StareCampanie } from '@/lib/campanii/tipuri';
 import { are, cat, cere, COMERCIAL, eroare, idNou, idValid, jurnal, lista, peRand, text, trimite, type Actor, type Batch, type Rand } from '../comercial/nucleu';
 import { Cereri } from '../comercial/cereri';
-import { gaseste, localitatea, stareHarta, traseu } from '../harta';
+import { normalizeaza } from '@/lib/hartaText';
+import { gaseste, traseu } from '../harta';
 import { accesele, actiuneAcces } from './acces';
-import { amprenta, C, E, incarca, L, lucrarileCampaniei, O, planul, poza, pozele, S, type Date1 } from './date';
+import { cereHarta, copie, culoareLibera, dinFormular, dinHarta, echipeleLibrariei, LIB, MAX_LIBRARIE, punct, semnLiber, verifica } from './librarie';
+import { amprenta, C, campurile, E, incarca, L, lucrarileCampaniei, O, planul, poza, pozele, S, type Date1 } from './date';
 import { calculeaza, distanta, type Punct2 } from './distante';
 import { actiuneTeren, aleEchipei, echipaMea, etichetele, fisierPoza, vedereEchipa } from './teren';
 
-const verifica = <T>(f: (v: unknown) => T, v: unknown): T => { try { return f(v); } catch (e) { throw eroare((e as Error).message); } };
 /** Ce se poate face și după acceptarea traseelor. */
-const DUPA = ['plecare', 'lucrare', 'sterge-lucrare', 'lucrare-locatii', 'oferta', 'incheie'];
+const DUPA = ['plecare', 'lucrare', 'sterge-lucrare', 'lucrare-locatii', 'oferta', 'incheie', 'camp', 'sterge-camp', 'extra', 'in-librarie'];
 
 export class Campanii {
   constructor(private db: PocketBase, private actor: Actor, private drept: 'none' | 'view' | 'edit') {}
@@ -28,7 +29,7 @@ export class Campanii {
   private async date(id: unknown): Promise<Date1> { this.vede(); return incarca(this.db, id); }
   private optiuni(r: Rand): Optiuni { const i = optiuniImplicite(), v = r.optiuni as Partial<Optiuni> | null; return v && typeof v === 'object' ? { ...i, ...v } : i; }
   private plan(r: Rand) { return planul(r); }
-  async citeste(id: unknown): Promise<Campanie & { invechit: boolean }> { const d = await this.date(id), plan = this.plan(d.r); return { ...this.cap(d.r), note: S(d.r.note), lucrari: lucrarileCampaniei(d.r), cerere: S(d.r.cerere), incheiat_la: S(d.r.incheiat_la), revizie: Number(d.r.revizie) || 0, optiuni: this.optiuni(d.r), locatii: d.locatii, echipe: d.echipe, plan, invechit: !!plan && plan.amprenta !== amprenta(d), acceptat_la: S(d.r.acceptat_la), poate: this.drept === 'edit' }; }
+  async citeste(id: unknown): Promise<Campanie & { invechit: boolean }> { const d = await this.date(id), plan = this.plan(d.r); return { ...this.cap(d.r), note: S(d.r.note), campuri: campurile(d.r), lucrari: lucrarileCampaniei(d.r), cerere: S(d.r.cerere), incheiat_la: S(d.r.incheiat_la), revizie: Number(d.r.revizie) || 0, optiuni: this.optiuni(d.r), locatii: d.locatii, echipe: d.echipe, plan, invechit: !!plan && plan.amprenta !== amprenta(d), acceptat_la: S(d.r.acceptat_la), poate: this.drept === 'edit' }; }
   async salveaza(id: string | null, i: Record<string, unknown>) {
     this.cereEdit(); const f = verifica(verificaCampanie, i); if (f.client_ref && !await this.db.collection('clienti').getOne(f.client_ref, O).catch(() => null)) f.client_ref = ''; const rand = { ...f, client_ref: f.client_ref || null }, nou = id || text(i.cheie, 15); if (!/^[a-z0-9]{15}$/.test(nou)) throw eroare('Formularul nu este valid. Închide-l și deschide-l din nou.');
     return peRand(`campanie:${nou}`, async () => {
@@ -44,7 +45,7 @@ export class Campanii {
       if (a === 'redeschide' && d.r.stare === 'incheiata') { b.collection(C).update(id, { stare: 'acceptata', incheiat_la: '', incheiat_de: null }); jurnal(b, this.actor, 'campanie', id, 'redeschis', 'Campanie redeschisă.'); await trimite(b); return this.citeste(id); }
       if (a === 'redeschide') { b.collection(C).update(id, { stare: 'lucru', acceptat_la: '', acceptat_de: null }); jurnal(b, this.actor, 'campanie', id, 'redeschis', 'Trasee redeschise.'); await trimite(b); return this.citeste(id); }
       if (d.r.stare === 'incheiata') throw eroare('Campania este încheiată. Redeschide-o ca să schimbi ceva.', 409); if (d.r.stare === 'acceptata' && !DUPA.includes(a)) throw eroare('Traseele sunt acceptate. Redeschide campania ca să schimbi ceva.', 409); let extra: Record<string, unknown> | null = null;
-      if (a === 'locatii') extra = this.locatii(d, b, i); else if (a === 'sterge-locatii') this.stergeLocatii(d, b, i); else if (a === 'muta-locatie') this.mutaLocatie(d, b, i); else if (a === 'atribuie') this.atribuie(d, b, i); else if (a === 'echipa') this.echipa(d, b, i); else if (a === 'pozitie') this.pozitie(d, b, i);
+      if (a === 'locatii') extra = this.locatii(d, b, i); else if (a === 'sterge-locatii') this.stergeLocatii(d, b, i); else if (a === 'muta-locatie') this.mutaLocatie(d, b, i); else if (a === 'atribuie') this.atribuie(d, b, i); else if (a === 'echipa') await this.echipa(d, b, i); else if (a === 'din-librarie') await this.dinLibrarie(d, b, i); else if (a === 'in-librarie') { const e = this.gasesteEchipa(d, i.id); b.collection(E).update(e.id, { model: await this.inLibrarie(b, e) }); } else if (a === 'camp') extra = this.camp(d, b, i); else if (a === 'sterge-camp') this.stergeCamp(d, b, i); else if (a === 'extra') extra = this.extra(d, b, i); else if (a === 'pozitie') this.pozitie(d, b, i);
       else if (a === 'sterge-echipa') { const e = this.gasesteEchipa(d, i.id); b.collection(E).delete(e.id); } else if (a === 'genereaza') await this.genereaza(d, b, i); else if (a === 'planifica') this.planifica(d, b, i);
       else if (a === 'plecare') this.plecare(d, b, i); else if (a === 'lucrare') extra = this.lucrare(d, b, i); else if (a === 'sterge-lucrare') this.stergeLucrare(d, b, i); else if (a === 'lucrare-locatii') this.lucrareLocatii(d, b, i); else if (a === 'oferta') return this.oferta(d, i);
       else if (a === 'incheie') { if (d.r.stare !== 'acceptata') throw eroare('Acceptă întâi traseele.', 409); b.collection(C).update(id, { stare: 'incheiata', incheiat_la: new Date().toISOString(), incheiat_de: this.actor.id }); jurnal(b, this.actor, 'campanie', id, 'incheiat', 'Campanie încheiată.'); }
@@ -53,42 +54,57 @@ export class Campanii {
     });
   }
   // ---- Locații ----
-  private harta() { if (!stareHarta().disponibila) throw eroare('Harta României nu este instalată. Administratorul o adaugă din Administrare, Instalare și copii.', 409); }
+  private harta() { cereHarta(); }
   private gaseste(d: Date1, id: unknown) { const l = d.locatii.find(x => x.id === id); if (!l) throw eroare('Locația nu mai există.', 404); return l; }
   /** Un grup de cel mult 40 de rânduri; rândurile greșite se întorc cu motivul, celelalte se salvează. */
   private locatii(d: Date1, b: Batch, i: Record<string, unknown>) {
     this.harta(); const randuri = lista(i.randuri); if (!randuri.length || randuri.length > 40) throw eroare('Trimite între una și 40 de locații.'); const gresite: { rand: number; mesaj: string }[] = [], ids: string[] = []; const implicite = Object.fromEntries(lucrarileCampaniei(d.r).filter(x => x.toate).map(x => [x.id, lucrareNoua(1)])); let ordine = d.locatii.length, negasite = 0; if (ordine + randuri.length > MAX_LOCATII) throw eroare(`O campanie poate avea cel mult ${MAX_LOCATII} de locații.`);
     randuri.forEach((r, n) => {
       try {
-        const { coordonate, ...f } = verificaLocatie(r), id = S((r as { id?: string }).id), veche = id ? this.gaseste(d, id) : null, c = citesteCoordonate(coordonate); if (f.echipa && !d.echipe.some(e => e.id === f.echipa)) f.echipa = '';
-        const p = c ? { ...c, precizie: 'manual' } : veche && veche.precizie && veche.precizie !== 'manual' && veche.adresa === f.adresa ? { lat: veche.lat, lon: veche.lon, precizie: veche.precizie } : f.adresa ? gaseste(f.adresa) : null; if (!p) negasite++; const rand = { ...f, echipa: f.echipa || null, lat: p?.lat || 0, lon: p?.lon || 0, precizie: p?.precizie || '' };
+        const { coordonate, extra, ...f } = verificaLocatie(r), id = S((r as { id?: string }).id), veche = id ? this.gaseste(d, id) : null, c = citesteCoordonate(coordonate); if (f.echipa && !d.echipe.some(e => e.id === f.echipa)) f.echipa = '';
+        const p = c ? { ...c, precizie: 'manual' } : veche && veche.precizie && veche.precizie !== 'manual' && veche.adresa === f.adresa ? { lat: veche.lat, lon: veche.lon, precizie: veche.precizie } : f.adresa ? gaseste(f.adresa) : null; if (!p) negasite++; const rand = { ...f, echipa: f.echipa || null, lat: p?.lat || 0, lon: p?.lon || 0, precizie: p?.precizie || '', ...(extra ? { extra: this.extraBun(d, extra) } : {}) };
         if (veche) { b.collection(L).update(veche.id, rand); ids.push(veche.id); } else { const nou = idNou(); b.collection(L).create({ id: nou, campanie: d.r.id, ordine: ++ordine, lucrari: implicite, ...rand }); ids.push(nou); }
       } catch (e) { gresite.push({ rand: n, mesaj: (e as Error).message }); }
     });
     if (randuri.length === 1 && gresite.length) throw eroare(gresite[0].mesaj); return { gresite, salvate: ids.length, negasite, ids };
   }
   private stergeLocatii(d: Date1, b: Batch, i: Record<string, unknown>) { const ids = new Set(lista(i.ids).map(String)), l = d.locatii.filter(x => ids.has(x.id)); if (!l.length) throw eroare('Alege locațiile.'); if (l.length > 150) throw eroare('Șterge cel mult 150 de locații odată.'); for (const x of l) b.collection(L).delete(x.id); }
-  private punct(i: Record<string, unknown>): Punct2 { const lat = Number(i.lat), lon = Number(i.lon); if (!inRomania(lat, lon)) throw eroare('Punctul trebuie să fie în România.'); return { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 }; }
-  private mutaLocatie(d: Date1, b: Batch, i: Record<string, unknown>) { b.collection(L).update(this.gaseste(d, i.id).id, { ...this.punct(i), precizie: 'manual' }); }
+  private mutaLocatie(d: Date1, b: Batch, i: Record<string, unknown>) { b.collection(L).update(this.gaseste(d, i.id).id, { ...punct(i), precizie: 'manual' }); }
   private atribuie(d: Date1, b: Batch, i: Record<string, unknown>) { const e = i.echipa ? this.gasesteEchipa(d, i.echipa) : null, ids = lista(i.ids).slice(0, 150); if (!ids.length) throw eroare('Alege locațiile.'); for (const x of ids) b.collection(L).update(this.gaseste(d, x).id, { echipa: e?.id || null }); }
   // ---- Echipe ----
   private gasesteEchipa(d: Date1, id: unknown) { const e = d.echipe.find(x => x.id === id); if (!e) throw eroare('Echipa nu mai există.', 404); return e; }
-  private echipa(d: Date1, b: Batch, i: Record<string, unknown>) {
-    const f = verifica(verificaEchipa, i), veche = i.id ? this.gasesteEchipa(d, i.id) : null, baza = text(i.baza, 500); let loc: Record<string, unknown> = {};
-    if (!baza && veche?.pozata && i.baza !== undefined) loc = { pozata: false, baza: '' }; else if (baza && baza !== veche?.baza) { this.harta(); const p = gaseste(baza); if (!p) throw eroare('Baza echipei nu a fost găsită pe hartă. Scrie orașul sau trage echipa pe hartă.'); loc = { baza, lat: p.lat, lon: p.lon, pozata: true }; }
-    if (veche) b.collection(E).update(veche.id, { ...f, ...loc }); else { if (d.echipe.length >= MAX_ECHIPE) throw eroare(`O campanie poate avea cel mult ${MAX_ECHIPE} de echipe.`); const semn = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(x => !d.echipe.some(e => e.semn === x))!, culoare = CULORI.find(x => !d.echipe.some(e => e.culoare === x)) || CULORI[d.echipe.length % CULORI.length]; b.collection(E).create({ campanie: d.r.id, semn, culoare, raza: 100, pozata: false, ...f, ...loc }); }
+  private async echipa(d: Date1, b: Batch, i: Record<string, unknown>) {
+    const veche = i.id ? this.gasesteEchipa(d, i.id) : null, f = dinFormular(i, veche); if (veche) { b.collection(E).update(veche.id, f); return; }
+    this.loc(d, 1); const semn = semnLiber(d.echipe.map(e => e.semn)), culoare = culoareLibera(d.echipe.map(e => e.culoare)), e = { raza: 100, acoperire: 'raza', pozata: false, ...f }; b.collection(E).create({ campanie: d.r.id, semn, culoare, ...e, model: i.librarie === true ? await this.inLibrarie(b, { nume: '', persoane: [], oameni: 1, sef: '', telefon: '', baza: '', lat: 0, lon: 0, judete: [], zona: [], ...e, id: '', semn, culoare, model: '' } as unknown as Echipa) : '' });
   }
-  private pozitie(d: Date1, b: Batch, i: Record<string, unknown>) {
-    const e = this.gasesteEchipa(d, i.id), x: Record<string, unknown> = {}; if (i.raza !== undefined) { const r = Number(i.raza); if (!Number.isFinite(r)) throw eroare('Raza nu este validă.'); x.raza = Math.round(Math.min(RAZA_MAX, Math.max(RAZA_MIN, r)) * 10) / 10; }
-    if (i.lat !== undefined) { this.harta(); const p = this.punct(i); Object.assign(x, p, { pozata: true, baza: localitatea(p) }); } else if (i.scoate === true) Object.assign(x, { pozata: false, baza: '' }); b.collection(E).update(e.id, x);
+  private loc(d: Date1, n: number) { if (d.echipe.length + n > MAX_ECHIPE) throw eroare(`O campanie poate avea cel mult ${MAX_ECHIPE} de echipe.`); }
+  private pozitie(d: Date1, b: Batch, i: Record<string, unknown>) { const e = this.gasesteEchipa(d, i.id); b.collection(E).update(e.id, dinHarta(i, e)); }
+  private async dinLibrarie(d: Date1, b: Batch, i: Record<string, unknown>) {
+    const l = await echipeleLibrariei(this.db), ids = [...new Set(lista(i.ids).map(String))], alese = l.filter(x => ids.includes(x.id) && !d.echipe.some(e => e.model === x.id)), semne = d.echipe.map(e => e.semn), culori = d.echipe.map(e => e.culoare); if (!alese.length) throw eroare('Alege echipele din librărie.'); this.loc(d, alese.length);
+    for (const x of alese) { const semn = semnLiber(semne), culoare = x.culoare && !culori.includes(x.culoare) ? x.culoare : culoareLibera(culori); semne.push(semn); culori.push(culoare); b.collection(E).create({ campanie: d.r.id, semn, culoare, ...copie(x), model: x.id }); }
   }
+  /** Echipa din campanie ajunge în librărie sau își actualizează datele de acolo. Întoarce rândul din librărie. */
+  private async inLibrarie(b: Batch, e: Echipa): Promise<string> {
+    const l = await echipeleLibrariei(this.db), x = l.find(y => y.id === e.model); if (x) { b.collection(LIB).update(x.id, copie(e)); return x.id; } if (l.length >= MAX_LIBRARIE) throw eroare(`Librăria poate avea cel mult ${MAX_LIBRARIE} de echipe.`);
+    const id = idNou(); b.collection(LIB).create({ id, semn: semnLiber(l.map(y => y.semn)), culoare: culoareLibera(l.map(y => y.culoare)), ...copie(e), autor: this.actor.id || null }); return id;
+  }
+  // ---- Informații proprii la locații ----
+  /** Un nume scris la fel este același câmp, ca un import reluat să nu-l dubleze. */
+  private camp(d: Date1, b: Batch, i: Record<string, unknown>) {
+    const l = campurile(d.r); if (i.id) { const x = l.find(y => y.id === i.id); if (!x) throw eroare('Câmpul nu mai există.', 404); const nume = i.nume === undefined ? x.nume : verifica(numeCamp, i.nume); if (l.some(y => y.id !== x.id && normalizeaza(y.nume) === normalizeaza(nume))) throw eroare(`Există deja un câmp „${nume}”.`, 409); b.collection(C).update(d.r.id, { campuri: l.map(y => y.id === x.id ? { ...y, nume, client: i.client === undefined ? y.client : i.client === true } : y) }); return { ids: [x.id] }; }
+    const noi: CampCampanie[] = [], ids = lista(i.nume_noi).map(v => { const nume = verifica(numeCamp, v), ex = [...l, ...noi].find(y => normalizeaza(y.nume) === normalizeaza(nume)); if (ex) return ex.id; const n = { id: idNou(), nume, client: true }; noi.push(n); return n.id; }); if (!ids.length) throw eroare('Scrie numele informației.'); if (l.length + noi.length > MAX_CAMPURI) throw eroare(`O campanie poate avea cel mult ${MAX_CAMPURI} de câmpuri proprii.`); b.collection(C).update(d.r.id, { campuri: [...l, ...noi] }); return { ids };
+  }
+  private stergeCamp(d: Date1, b: Batch, i: Record<string, unknown>) { const l = campurile(d.r); if (!l.some(x => x.id === i.id)) throw eroare('Câmpul nu mai există.', 404); b.collection(C).update(d.r.id, { campuri: l.filter(x => x.id !== i.id) }); }
+  private extraBun(d: Date1, v: unknown) { const ale = new Set(campurile(d.r).map(x => x.id)); return Object.fromEntries(Object.entries(verificaExtra(v)).filter(([k]) => ale.has(k))); }
+  /** Completează informațiile proprii ale locațiilor care există deja; celelalte valori rămân. */
+  private extra(d: Date1, b: Batch, i: Record<string, unknown>) { const l = lista(i.randuri) as { id: string; extra?: unknown }[]; if (!l.length || l.length > 100) throw eroare('Trimite între una și 100 de locații.'); for (const x of l) { const v = this.gaseste(d, x.id); b.collection(L).update(v.id, { extra: this.extraBun(d, { ...v.extra, ...verificaExtra(x.extra) }) }); } return { salvate: l.length }; }
   // ---- Trasee ----
   private grupe(d: Date1) { const a = acoperire(d.locatii, d.echipe); return d.echipe.filter(e => e.pozata).map(e => ({ e, l: d.locatii.filter(x => a.echipa.get(x.id) === e.id && x.stare !== 'gata') })).filter(g => g.l.length); }
-  private async distante(d: Date1) { this.harta(); const g = this.grupe(d); if (!g.length) throw eroare('Nicio echipă nu acoperă vreo locație. Pune echipele pe hartă și mărește razele.'); return calculeaza(g.map(x => [x.e, ...x.l])); }
+  private async distante(d: Date1) { this.harta(); const g = this.grupe(d); if (!g.length) throw eroare('Nicio echipă nu acoperă vreo locație. Pune echipele pe hartă și mărește ce acoperă ele.'); return calculeaza(g.map(x => [x.e, ...x.l])); }
   private calcul(e: Echipa, l: Locatie[], o: Optiuni, s?: Specificatie[]): PlanEchipa { return planEchipa({ locuri: l.map(x => ({ id: x.id, de_la: x.de_la, pana_la: x.pana_la, durata: x.durata })), d: distanta(new Map<string, Punct2>([['', e], ...l.map(x => [x.id, x] as const)])), o, oameni: e.oameni, externa: e.externa }, s); }
   private scrie(d: Date1, b: Batch, optiuni: Optiuni, echipe: Record<string, PlanEchipa>) { b.collection(C).update(d.r.id, { optiuni, plan: { optiuni, echipe, amprenta: amprenta(d), la: new Date().toISOString() } satisfies Plan, revizie: (Number(d.r.revizie) || 0) + 1 }); }
   private async genereaza(d: Date1, b: Batch, i: Record<string, unknown>) {
-    this.harta(); const o = verifica(verificaOptiuni, i.optiuni), g = this.grupe(d), echipe: Record<string, PlanEchipa> = {}; if (!g.length) throw eroare('Nicio echipă nu acoperă vreo locație. Pune echipele pe hartă și mărește razele.'); for (const x of g) { echipe[x.e.id] = this.calcul(x.e, x.l, o); await new Promise(r => setImmediate(r)); } this.scrie(d, b, o, echipe);
+    this.harta(); const o = verifica(verificaOptiuni, i.optiuni), g = this.grupe(d), echipe: Record<string, PlanEchipa> = {}; if (!g.length) throw eroare('Nicio echipă nu acoperă vreo locație. Pune echipele pe hartă și mărește ce acoperă ele.'); for (const x of g) { echipe[x.e.id] = this.calcul(x.e, x.l, o); await new Promise(r => setImmediate(r)); } this.scrie(d, b, o, echipe);
   }
   /** Traseele aranjate de mână. O locație trasă la altă echipă rămâne a ei și la următorul calcul. */
   private planifica(d: Date1, b: Batch, i: Record<string, unknown>) {
