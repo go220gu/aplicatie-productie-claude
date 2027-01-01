@@ -13,7 +13,7 @@ export default function MobileControls() {
   const { preferences } = useUiCustomization();
 
   // Nu arătăm butoanele pe login
-  if (pathname === "/login" || pathname === "/instalare" || pathname.endsWith("/tipar")) return null;
+  if (pathname === "/login" || pathname === "/instalare" || pathname.startsWith("/acces/") || pathname.endsWith("/tipar")) return null;
 
   return (
     // AM SCOS "md:hidden" -> Acum apare si pe PC, si pe Mobil

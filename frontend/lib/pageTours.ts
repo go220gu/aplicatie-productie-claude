@@ -78,7 +78,11 @@ export const pageTours = {
   ]),
   campanii: ghid('campanii', 'Ghidul campaniilor', [
     ['lista', '[data-tour="campanii-lista"]', 'Campaniile', 'Fiecare campanie adună locațiile unui client, echipele și traseele lor.'],
-    ['pasi', '[data-tour="campanie-pasi"]', 'Trei pași', 'Întâi locațiile, apoi echipele pe hartă, la urmă traseele. Poți reveni oricând la un pas.'],
+    ['pasi', '[data-tour="campanie-pasi"]', 'Pașii campaniei', 'Locațiile, lucrările, echipele pe hartă, traseele, apoi desfășurarea. Poți reveni oricând la un pas.'],
+    ['lucrari', '[data-tour="campanie-lucrari"]', 'Lucrările', 'Le scrii o singură dată. În dreapta bifezi locațiile la care se face lucrarea aleasă; căutarea și echipa te ajută să le iei pe grupe.'],
+    ['plecari', '[data-tour="campanie-plecari"]', 'Plecările', 'Apasă pe zi ca să alegi când pleacă echipa și să îi lași o mențiune.'],
+    ['acces', '[data-tour="campanie-acces"]', 'Clientul și echipele externe', 'Faci linkuri temporare: clientul vede progresul, echipa externă își vede numai locațiile. Le poți închide oricând.'],
+    ['stare', '[data-tour="campanie-stare-locatii"]', 'Ce se întâmplă în locații', 'Filtrează după azi, întârziate sau cu probleme. Apasă pe o locație ca să vezi pozele și lucrările.'],
     ['adauga', '[data-tour="campanie-adauga"]', 'Adaugă locațiile', 'Una câte una sau toate dintr-un fișier Excel. La import vezi câteva rânduri din fiecare coloană și spui ce conține.'],
     ['harta', '[data-tour="campanie-harta"]', 'Harta', 'Locațiile apropiate stau într-un singur punct, cu numărul lor. Trage de marginea cercului unei echipe ca să îi schimbi raza; kilometrii se văd în colț.'],
     ['echipe', '[data-tour="campanie-echipe"]', 'Echipele', 'Trage litera echipei pe orașul din care pleacă. Lângă ea vezi câte locații îi revin.'],

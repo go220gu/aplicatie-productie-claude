@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthProvider';
 
-const PERMISE = /^\/(hala|login|cont|semnaleaza|instalare|relevee|montaje|operator)(\/|$)/;
+const PERMISE = /^\/(hala|login|cont|semnaleaza|instalare|relevee|montaje|operator|acces|campanii\/teren)(\/|$)/;
 export const doarHala = (roluri: unknown) => Array.isArray(roluri) && roluri.length > 0 && roluri.every(r => r === 'productie_hala');
 /** Utilizatorii de producție hală lucrează numai în Mod Hală și în ecranele deschise din el, oricum ar ajunge la altă adresă. */
 export default function GardaHala() {

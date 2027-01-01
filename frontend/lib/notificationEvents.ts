@@ -47,6 +47,8 @@ export const NOTICE_SLUGS = {
   montaj_atribuit: { category: 'livrari', label: 'Montaj nou pentru tine', placeholders: 'mesaj, titlu, client', natural: 'echipa montajului' },
   montaj_modificat: { category: 'livrari', label: 'Montaj mutat', placeholders: 'mesaj, titlu, client', natural: 'echipa montajului' },
   montaj_terminat: { category: 'livrari', label: 'Montaj terminat', placeholders: 'mesaj, titlu, client', natural: 'cine l-a programat și agentul' },
+  campanie_problema: { category: 'livrari', label: 'Problemă într-o campanie', placeholders: 'mesaj', natural: 'cine a făcut campania' },
+  campanie_terminata: { category: 'livrari', label: 'Traseu de campanie terminat', placeholders: 'mesaj', natural: 'cine a făcut campania' },
   delegare: { category: 'personal', label: 'Rol delegat', placeholders: 'mesaj', natural: 'colegul care primește rolul' },
 } as const;
 export type NoticeEvent = keyof typeof NOTICE_SLUGS;

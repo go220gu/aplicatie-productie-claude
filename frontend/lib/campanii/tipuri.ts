@@ -2,21 +2,26 @@ import { FELURI_MONTAJ, type FelMontaj } from '../montaje';
 
 export const TIPURI_TRASEU = { turneu: 'Turneu', locatie: 'Locație cu locație', saptamani: 'Pe săptămâni', ieftin: 'Cel mai ieftin' } as const;
 export type TipTraseu = keyof typeof TIPURI_TRASEU;
-export const STARI_CAMPANIE = { lucru: { nume: 'În pregătire', ton: 'amber' }, acceptata: { nume: 'Trasee acceptate', ton: 'green' } } as const;
+export const STARI_CAMPANIE = { lucru: { nume: 'În pregătire', ton: 'amber' }, acceptata: { nume: 'Trasee acceptate', ton: 'green' }, incheiata: { nume: 'Încheiată', ton: 'slate' } } as const;
 export type StareCampanie = keyof typeof STARI_CAMPANIE;
 export type Optiuni = { durata: number; ore: number; cu_transport: boolean; start: string; stop: string; diurna: number; cazare: number; cost_km: number; rezerva: number; tip: TipTraseu; weekend: boolean; vineri: boolean; saptamani: 0 | 1 | 2; zona: number; prima_zi: string };
-export type Locatie = { id: string; denumire: string; adresa: string; contact: string; telefon: string; lat: number; lon: number; precizie: '' | 'punct' | 'strada' | 'localitate' | 'manual'; de_la: string; pana_la: string; durata: number; note: string; echipa: string };
+export type Locatie = { id: string; denumire: string; adresa: string; contact: string; telefon: string; lat: number; lon: number; precizie: '' | 'punct' | 'strada' | 'localitate' | 'manual'; de_la: string; pana_la: string; durata: number; note: string; echipa: string; lucrari: Record<string, LucrareLocatie>; stare: StareLocatie; inceput_la: string; terminat_la: string; terminat_de: string; observatii: string };
+/** O lucrare se scrie o singură dată pe campanie; locațiile țin numai cantitatea și bifa. `toate` o pune singură și pe locațiile adăugate mai târziu. Prețurile sunt în lei, pe unitate. */
+export type LucrareCampanie = { id: string; text: string; um: string; pret: number; cost: number; toate: boolean };
+export type LucrareLocatie = { cant: number; gata: boolean; de: string; la: string };
+export const STARI_LOCATIE = { '': { nume: 'Urmează', ton: 'slate', culoare: '#4338ca' }, lucru: { nume: 'În lucru', ton: 'amber', culoare: '#d97706' }, gata: { nume: 'Gata', ton: 'green', culoare: '#059669' } } as const;
+export type StareLocatie = keyof typeof STARI_LOCATIE;
 export type Echipa = { id: string; semn: string; culoare: string; nume: string; externa: boolean; persoane: string[]; oameni: number; sef: string; telefon: string; baza: string; pozata: boolean; lat: number; lon: number; raza: number };
 /** Orele sunt în minute de la miezul nopții zilei; peste 1440 înseamnă după miezul nopții. */
 export type Oprire = { locatie: string; sosire: number; start: number; stop: number; metri: number; drum: number };
 export type ZiTraseu = { data: string; plecare: number; sfarsit: number; drum: number; munca: number; metri: number; opriri: Oprire[]; acasa: boolean; libera: boolean };
-export type Traseu = { opriri: string[]; zi_noua: string[]; zile: ZiTraseu[]; nopti: number; metri: number; drum: number; munca: number; depaseste: boolean; nepotrivite: string[] };
+export type Traseu = { opriri: string[]; zi_noua: string[]; zile: ZiTraseu[]; nopti: number; metri: number; drum: number; munca: number; depaseste: boolean; nepotrivite: string[]; fixata?: string; nota?: string; suprapus?: boolean };
 export type Rezumat = { trasee: number; locatii: number; zile: number; zile_lucrate: number; metri: number; nopti: number; media: number; drum: number; munca: number; prima: string; ultima: string; cost: { km: number; diurna: number; cazare: number }; total: number };
 export type PlanEchipa = { trasee: Traseu[]; rezumat: Rezumat };
 /** `amprenta` spune dacă locațiile, echipele sau razele s-au schimbat de la calcul. */
 export type Plan = { optiuni: Optiuni; echipe: Record<string, PlanEchipa>; amprenta: string; la: string };
-export type RandCampanie = { id: string; titlu: string; client: string; client_ref: string; feluri: FelMontaj[]; stare: StareCampanie; locatii: number; echipe: number; updated: string; autor_nume: string };
-export type Campanie = Omit<RandCampanie, 'locatii' | 'echipe'> & { note: string; revizie: number; optiuni: Optiuni; locatii: Locatie[]; echipe: Echipa[]; plan: Plan | null; acceptat_la: string; poate: boolean };
+export type RandCampanie = { id: string; titlu: string; client: string; client_ref: string; feluri: FelMontaj[]; stare: StareCampanie; locatii: number; gata: number; echipe: number; updated: string; autor_nume: string };
+export type Campanie = Omit<RandCampanie, 'locatii' | 'echipe' | 'gata'> & { lucrari: LucrareCampanie[]; cerere: string; incheiat_la: string; note: string; revizie: number; optiuni: Optiuni; locatii: Locatie[]; echipe: Echipa[]; plan: Plan | null; acceptat_la: string; poate: boolean };
 
 export const CULORI = ['#4338ca', '#c2410c', '#0f766e', '#be185d', '#1d4ed8', '#a16207', '#7e22ce', '#15803d', '#b91c1c', '#0e7490', '#6d28d9', '#9a3412'];
 export const RAZA_MIN = 2, RAZA_MAX = 700, MAX_LOCATII = 1000, MAX_ECHIPE = 26;
@@ -34,7 +39,7 @@ export function verificaOptiuni(v: unknown): Optiuni {
 }
 export const COORDONATE = { lat: [43.5, 48.4], lon: [20.1, 29.9] } as const;
 export const inRomania = (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon) && lat >= 43.5 && lat <= 48.4 && lon >= 20.1 && lon <= 29.9;
-export type LocatieScrisa = Omit<Locatie, 'id' | 'lat' | 'lon' | 'precizie'> & { coordonate: string };
+export type LocatieScrisa = Omit<Locatie, 'id' | 'lat' | 'lon' | 'precizie' | 'lucrari' | 'stare' | 'inceput_la' | 'terminat_la' | 'terminat_de' | 'observatii'> & { coordonate: string };
 /** „44,4268, 26,1025”, „44.4268 26.1025” sau „44°25'36"N 26°6'9"E”. */
 export function citesteCoordonate(t: string): { lat: number; lon: number } | null {
   const s = t.trim(); if (!s) return null; const g = [...s.matchAll(/(\d{1,2})\s*°\s*(\d{1,2})\s*['’′]\s*(?:([\d.,]+)\s*(?:"|”|″|''))?/g)]; let p: number[];
@@ -45,6 +50,11 @@ export function verificaLocatie(v: unknown): LocatieScrisa {
   const r = obiect(v), l: LocatieScrisa = { denumire: text(r.denumire, 200), adresa: text(r.adresa, 600), coordonate: text(r.coordonate, 100), contact: text(r.contact, 200), telefon: text(r.telefon, 60), de_la: text(r.de_la, 5), pana_la: text(r.pana_la, 5), durata: r.durata === '' || r.durata === undefined || r.durata === null || Number(r.durata) === 0 ? 0 : numar(r.durata, 'Durata', 5, 2880), note: text(r.note, 4000), echipa: text(r.echipa, 15) };
   if (!l.denumire) throw Error('Scrie denumirea locației.'); if (!l.adresa && !l.coordonate) throw Error('Scrie adresa sau coordonatele.'); if (l.coordonate && !citesteCoordonate(l.coordonate)) throw Error('Coordonatele nu sunt valide sau nu sunt din România. Exemplu: 44.4268, 26.1025'); if (l.de_la && !oraBuna(l.de_la) || l.pana_la && !oraBuna(l.pana_la)) throw Error('Intervalul orar nu este valid.'); return l;
 }
+export function verificaLucrare(v: unknown): Omit<LucrareCampanie, 'id'> {
+  const r = obiect(v), suma = (x: unknown, n: string) => x === '' || x === undefined || x === null ? 0 : numar(x, n, 0, 1e7), l = { text: text(r.text, 300), um: text(r.um, 20) || 'buc', pret: suma(r.pret, 'Prețul'), cost: suma(r.cost, 'Costul'), toate: r.toate === true };
+  if (!l.text) throw Error('Scrie ce este de făcut.'); return l;
+}
+export const cantitate = (v: unknown) => v === '' || v === undefined || v === null ? 1 : numar(v, 'Cantitatea', 0.01, 1e6);
 export function verificaEchipa(v: unknown): Pick<Echipa, 'nume' | 'externa' | 'persoane' | 'oameni' | 'sef' | 'telefon'> {
   const r = obiect(v), persoane = [...new Set((Array.isArray(r.persoane) ? r.persoane : []).map(x => text(x, 150)).filter(Boolean))].slice(0, 40), externa = r.externa === true, e = { nume: text(r.nume, 150), externa, persoane: externa ? [] : persoane, oameni: Math.round(numar(r.oameni || Math.max(1, persoane.length), 'Câți oameni', 1, 50)), sef: text(r.sef, 200), telefon: text(r.telefon, 60) };
   if (!e.sef) throw Error('Scrie șeful de echipă.'); if (!e.telefon) throw Error('Scrie telefonul șefului de echipă.'); if (e.telefon.replace(/\D/g, '').length < 6) throw Error('Telefonul nu este valid.'); return e;

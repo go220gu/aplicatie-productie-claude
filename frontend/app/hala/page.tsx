@@ -7,7 +7,7 @@ import Link from "next/link";
 import Sidebar from '@/components/Sidebar';
 import SurveyLauncher from '@/components/SurveyLauncher';
 import { useRouter } from "next/navigation";
-import { Calendar, Clock, FolderOpen, History, LogOut, Tractor, HardHat, ArrowUpRight, MessageSquareWarning, ClipboardCheck } from "lucide-react";
+import { Calendar, Clock, FolderOpen, History, LogOut, Tractor, HardHat, Route, ArrowUpRight, MessageSquareWarning, ClipboardCheck } from "lucide-react";
 import { machinesForOperator, type MachineTag } from "@/lib/machineCalendar";
 import pb from "@/lib/pocketbase";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -37,7 +37,7 @@ function isLivratOrAnulata(status?: string): boolean {
 export default function HalaHomePage() {
   const router = useRouter();
   const { can, loading: permLoading, homePage } = usePermissions();
-  const moduleFirma = useSyncExternalStore(asculta, citesteModule, citesteModuleServer), cuMontaje = moduleFirma.gata && (!moduleFirma.active || moduleFirma.active.has("montaje"));
+  const moduleFirma = useSyncExternalStore(asculta, citesteModule, citesteModuleServer), cuMontaje = moduleFirma.gata && (!moduleFirma.active || moduleFirma.active.has("montaje")), cuCampanii = moduleFirma.gata && (!moduleFirma.active || moduleFirma.active.has("campanii"));
   const { user } = useAuth();
   const canHala = can("mod_hala") !== "none";
 
@@ -150,6 +150,7 @@ export default function HalaHomePage() {
             <Link data-tour="clock" href="/hala/pontaj" className={card}><div className="mb-4 flex items-center justify-between"><span className="rounded-xl bg-emerald-50 p-3 text-emerald-600"><Clock size={23}/></span><ArrowUpRight size={17} className="text-slate-400"/></div><h2 className="text-lg font-semibold">Pontaj</h2><p className="mt-1 text-sm text-slate-500">Înregistrează sosirea sau plecarea.</p></Link>
             <SurveyLauncher compact/>
             {cuMontaje&&<Link data-tour="montaje" href="/montaje?mele=1" className={card}><div className="mb-4 flex items-center justify-between"><span className="rounded-xl bg-violet-50 p-3 text-violet-600"><HardHat size={23}/></span><ArrowUpRight size={17} className="text-slate-400"/></div><h2 className="text-lg font-semibold">Montajele mele</h2><p className="mt-1 text-sm text-slate-500">Adresa, lista de lucrări, poze și semnătura clientului.</p></Link>}
+            {cuCampanii&&<Link data-tour="campanii" href="/campanii/teren" className={card}><div className="mb-4 flex items-center justify-between"><span className="rounded-xl bg-indigo-50 p-3 text-indigo-600"><Route size={23}/></span><ArrowUpRight size={17} className="text-slate-400"/></div><h2 className="text-lg font-semibold">Campaniile mele</h2><p className="mt-1 text-sm text-slate-500">Traseul zilei, lucrările și pozele din fiecare locație.</p></Link>}
             {can("mod_operator")!=="none"&&(myMachines.length>0||user?.roluri?.includes("operator"))&&<section data-tour="machines" className={card+' md:col-span-2'}><Link href="/operator" className="flex items-center gap-4"><span className="rounded-xl bg-violet-50 p-3 text-violet-600"><Tractor size={24}/></span><div className="flex-1"><h2 className="text-lg font-semibold">Departamentele mele</h2><p className="mt-1 text-sm text-slate-500">Ordinea lucrărilor, progres și mesaje.</p></div><ArrowUpRight size={18} className="text-slate-400"/></Link><div className="mt-4 flex flex-wrap gap-2">{myMachines.map(machine=><Link key={machine} href={`/operator?utilaj=${encodeURIComponent(machine)}`} className="rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 text-sm font-medium text-violet-700 transition hover:bg-violet-100">{machine}</Link>)}</div></section>}
             <Link data-tour="signal" href="/semnaleaza" className="group flex items-center gap-4 rounded-2xl border border-red-200 bg-red-50 p-5 transition hover:bg-red-100 md:col-span-2"><span className="rounded-xl bg-red-600 p-3 text-white"><MessageSquareWarning size={24}/></span><div className="flex-1"><h2 className="font-semibold text-red-800">Semnalează / mențiune</h2><p className="mt-1 text-sm text-red-700">Anunță o problemă sau trimite o observație din teren.</p></div><ArrowUpRight size={18} className="text-red-500"/></Link>
           </section>

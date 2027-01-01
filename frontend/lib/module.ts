@@ -8,7 +8,7 @@ export const MODULE = [
   { id: 'magazie', nume: 'Magazie', descriere: 'Materiale, formate, stoc și mișcări.', zone: ['magazie'], implicit: true },
   { id: 'livrari', nume: 'Logistică', descriere: 'Livrări pe cantități, programul mașinilor, hartă și trasee.', zone: ['livrari', 'transport'], implicit: true },
   { id: 'montaje', nume: 'Montaje', descriere: 'Programarea echipelor, lista de lucrări și scule, poze înainte și după, problemele și semnătura clientului.', zone: ['montaje'], implicit: true },
-  { id: 'campanii', nume: 'Campanii', descriere: 'Turnee prin țară: locații din Excel pe hartă, echipe cu raza lor și trasee calculate, cu zile, kilometri, nopți și costuri.', zone: ['campanii'], implicit: true },
+  { id: 'campanii', nume: 'Campanii', descriere: 'Turnee prin țară: locații din Excel pe hartă, echipe cu raza lor și trasee calculate, cu lucrările, plecările și pozele lor. Link temporar pentru client și pentru echipele externe.', zone: ['campanii'], implicit: true },
   { id: 'costuri', nume: 'Consumuri și postcalcul', descriere: 'Materiale ridicate, folosite și returnate; cost real față de estimare.', zone: ['costuri'], implicit: true },
   { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu soluții gata calculate, de pus direct în cereri și estimări, și biblioteca produselor primite de la clienți, cu cote și poze.', zone: ['produse_standard'], implicit: true },
   { id: 'relevee', nume: 'Relevee', descriere: 'Fotografii și cote luate la fața locului.', zone: ['relevee'], implicit: false },

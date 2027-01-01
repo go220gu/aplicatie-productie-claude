@@ -5,7 +5,7 @@ import pb from '@/lib/pocketbase';
 import { useAuth } from '@/context/AuthProvider';
 import type { StareCont } from '@/lib/cont';
 
-const LIBERE = /^\/(cont|login|instalare|setup)(\/|$)/;
+const LIBERE = /^\/(cont|login|instalare|setup|acces)(\/|$)/;
 /** Când administratorul cere conturi verificate, colegul ajunge întâi la pagina contului. Serverul refuză oricum restul cererilor. */
 export default function GardaVerificare() {
   const { user } = useAuth(), cale = usePathname() || '/', id = user?.id, [lipsa, setLipsa] = useState<string | null>(null), muta = !!id && lipsa === id && !LIBERE.test(cale);

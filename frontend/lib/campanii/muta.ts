@@ -3,7 +3,8 @@ import type { Specificatie } from './trasee';
 
 /** Unde ajunge oprirea: înaintea alteia sau la sfârșitul unei zile. Fără `traseu` se face un traseu nou. */
 export type Tinta = { echipa: string; traseu?: number; zi?: number; inainte?: string };
-const spec = (p: Plan, e: string): Specificatie[] => (p.echipe[e]?.trasee || []).map(t => ({ opriri: [...t.opriri], zi_noua: [...t.zi_noua] }));
+const spec = (p: Plan, e: string): Specificatie[] => (p.echipe[e]?.trasee || []).map(t => specificatie(t));
+export const specificatie = (t: Specificatie): Specificatie => ({ opriri: [...t.opriri], zi_noua: [...(t.zi_noua || [])], ...(t.fixata ? { fixata: t.fixata } : {}), ...(t.nota ? { nota: t.nota } : {}) });
 export function muta(p: Plan, oprire: string, t: Tinta): Record<string, Specificatie[]> {
   const de = Object.keys(p.echipe).find(e => p.echipe[e].trasee.some(x => x.opriri.includes(oprire))); if (!de || t.inainte === oprire) return {}; const r: Record<string, Specificatie[]> = { [de]: spec(p, de) }; if (t.echipa !== de) r[t.echipa] = spec(p, t.echipa);
   const tinta = r[t.echipa], traseu = t.traseu === undefined ? undefined : tinta[t.traseu], zile = t.traseu === undefined ? [] : p.echipe[t.echipa].trasee[t.traseu].zile.filter(z => z.opriri.length), zi = t.zi === undefined ? undefined : zile[t.zi]?.opriri.map(x => x.locatie);

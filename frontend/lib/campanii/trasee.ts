@@ -5,7 +5,7 @@ export type Loc = { id: string; de_la?: string; pana_la?: string; durata?: numbe
 export type Drum = { metri: number; secunde: number };
 /** `''` este baza echipei. */
 export type Distanta = (de: string, la: string) => Drum;
-export type Specificatie = { opriri: string[]; zi_noua?: string[] };
+export type Specificatie = { opriri: string[]; zi_noua?: string[]; /** Ziua plecării, aleasă de om. */ fixata?: string; /** Mențiune pentru echipă. */ nota?: string };
 export type Intrari = { locuri: Loc[]; d: Distanta; o: Optiuni; oameni: number; externa: boolean };
 type Cursor = { zi: number; t: number; folosit: number };
 
@@ -47,8 +47,8 @@ export function motor({ locuri, d, o, oameni, externa }: Intrari) {
     }
     if (plecat && pos) { let L = min(pos, ''), M = d(pos, '').metri; for (let pas = 0; pas < 20; pas++) { const r = ramas(); if (L <= r + .01) { conduce(L, M); break; } if (r > 30 && (proaspata || L > plina)) { const q = r / L; conduce(r, M * q); M -= M * q; L -= r; } maine(!acasaVineri); } }
     zi.acasa = true; zi.sfarsit = c.t; for (const z of zile) { z.metri = Math.round(z.metri); for (const k of ['plecare', 'sfarsit', 'drum', 'munca'] as const) z[k] = Math.round(z[k]); for (const x of z.opriri) for (const k of ['sosire', 'start', 'stop', 'drum'] as const) x[k] = Math.round(x[k]); }
-    const ultimaLucrata = zile.reduce((m, z, i) => z.opriri.length ? i : m, 0), limita = luni(zi0) + 7 * saptamani - (o.weekend ? 1 : 3), depaseste = saptamani > 0 && (acasaVineri ? c.zi > limita : zi0 + ultimaLucrata > limita || c.zi > limita + 1);
-    return { opriri: s.opriri, zi_noua: (s.zi_noua || []).filter(x => s.opriri.includes(x)), zile, nopti: zile.length - 1, metri: zile.reduce((a, z) => a + z.metri, 0), drum: zile.reduce((a, z) => a + z.drum, 0), munca: zile.reduce((a, z) => a + z.munca, 0), depaseste, nepotrivite: avert };
+    const ultimaLucrata = zile.reduce((m, z, i) => z.opriri.length ? i : m, 0), limita = luni(urm(zi0)) + 7 * saptamani - (o.weekend ? 1 : 3), depaseste = saptamani > 0 && (acasaVineri ? c.zi > limita : zi0 + ultimaLucrata > limita || c.zi > limita + 1);
+    return { opriri: s.opriri, zi_noua: (s.zi_noua || []).filter(x => s.opriri.includes(x)), zile, nopti: zile.length - 1, metri: zile.reduce((a, z) => a + z.metri, 0), drum: zile.reduce((a, z) => a + z.drum, 0), munca: zile.reduce((a, z) => a + z.munca, 0), depaseste, nepotrivite: avert, ...(s.fixata ? { fixata: s.fixata } : {}), ...(s.nota ? { nota: s.nota } : {}) };
   }
   const capat = (t: Traseu): Cursor => { const z = t.zile[t.zile.length - 1]; return { zi: serial(z.data), t: z.sfarsit, folosit: z.munca + (inc ? z.drum : 0) }; };
   const inceput = (): Cursor => ({ zi: urm(serial(o.prima_zi)), t: P, folosit: 0 }), dimineata = (z: number): Cursor => ({ zi: urm(z), t: P, folosit: 0 });
@@ -57,7 +57,8 @@ export function motor({ locuri, d, o, oameni, externa }: Intrari) {
     if (c.t > P || c.folosit) { if (c.t < Q - 30) { const t = simuleaza(s, c); if (t.zile.length === 1 && !t.depaseste) return t; } c = dimineata(Math.max(c.zi + 1, c.zi + (c.t > ZI ? 1 : 0))); }
     const t = simuleaza(s, c); if (saptamana(c.zi) === 0 || !t.depaseste && (saptamani || !t.zile.some(z => z.libera))) return t; const l = simuleaza(s, dimineata(luni(c.zi) + 7)); return l.depaseste || !t.depaseste && l.nopti >= t.nopti ? t : l;
   }
-  function programeaza(s: readonly Specificatie[]): Traseu[] { let c = inceput(); return s.filter(x => x.opriri.length).map(x => { const t = aseaza(x, c); c = capat(t); return t; }); }
+  /** Un traseu cu ziua plecării aleasă pleacă exact atunci; următoarele se așază după el. */
+  function programeaza(s: readonly Specificatie[]): Traseu[] { let c = inceput(), primul = true; return s.filter(x => x.opriri.length).map(x => { const zi = x.fixata ? serial(x.fixata) : 0, t = zi ? simuleaza(x, { zi, t: P, folosit: 0 }) : aseaza(x, c); if (zi && !primul && (c.zi > zi || c.zi === zi && (c.t > P || c.folosit > 0))) t.suprapus = true; primul = false; c = capat(t); return t; }); }
 
   const cost = (l: readonly Pick<Traseu, 'zile' | 'metri' | 'nopti'>[]) => { const zile = new Set(l.flatMap(t => t.zile.map(z => z.data))).size, nopti = l.reduce((a, t) => a + t.nopti, 0), km = l.reduce((a, t) => a + t.metri, 0) / 1000; return { km: externa ? 0 : km * o.cost_km, diurna: externa ? 0 : zile * o.diurna * oameni, cazare: externa ? 0 : nopti * o.cazare }; };
   const suma = (x: ReturnType<typeof cost>) => x.km + x.diurna + x.cazare;

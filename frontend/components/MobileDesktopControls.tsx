@@ -99,7 +99,7 @@ export default function MobileDesktopControls() {
     if (next) void fullscreen();
     else { try { screen.orientation?.unlock?.(); } catch { /* Unsupported. */ } if (ownedFullscreen.current && document.fullscreenElement) void document.exitFullscreen().catch(() => {}); ownedFullscreen.current = false; }
   };
-  if (!mobile || pathname === '/login') return null;
+  if (!mobile || pathname === '/login' || pathname.startsWith('/acces/')) return null;
   const controlScale = scale;
   const button = (active = false) => ({ width: 29, height: 29, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid ' + (active ? '#93c5fd' : '#dce4ef'), borderRadius: 5, background: active ? '#dbeafe' : 'white', color: '#334155' } as const);
   return createPortal(<>{touchpad && !nativePhotoMode && <VirtualTouchpad scale={controlScale} position={cursorState}/>}<FloatingMobilePanel dockable scale={controlScale} storageKey="mobile-toolbar-position" initialX={64} initialY={9999} label="bara mobilă"><div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', maxWidth: 245 }}>
