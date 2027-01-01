@@ -1,0 +1,29 @@
+import { jsPDF } from './limba/jspdf';
+import { fonts, type Fonts } from './warehouseInventoryPdf';
+import { FAZE, FELURI_MONTAJ, type Montaj } from './montaje';
+
+export type Imagine = { date: string; l: number; h: number };
+export type PozePdf = { inainte: Imagine[]; dupa: Imagine[]; semnatura?: Imagine };
+const clipa = (v: string) => v ? new Date(v.replace(' ', 'T')).toLocaleString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+/** Procesul-verbal: ce s-a lucrat, observațiile, pozele și semnătura. Fără prețuri și fără problemele interne. */
+export function procesMontaj(m: Montaj, firma: string, p: PozePdf, f: Fonts) {
+  const d = new jsPDF({ unit: 'mm', format: 'a4', putOnlyUsedFonts: true, compress: true }), W = 210, H = 297, M = 15, L = W - 2 * M; d.addFileToVFS('E-R.ttf', f.regular); d.addFont('E-R.ttf', 'E', 'normal'); d.addFileToVFS('E-B.ttf', f.bold); d.addFont('E-B.ttf', 'E', 'bold'); let y = M;
+  const loc = (h: number) => { if (y + h > H - M - 6) { d.addPage(); y = M; } }, scrie = (t: string, o: { m?: number; gros?: boolean; gri?: boolean; x?: number; l?: number } = {}) => { const { m: mar = 10, gros = false, gri = false, x = M, l = L } = o, stil = () => { d.setFont('E', gros ? 'bold' : 'normal'); d.setFontSize(mar); d.setTextColor(gri ? 100 : 15, gri ? 116 : 23, gri ? 139 : 42); }; stil(); for (const r of d.splitTextToSize(t, l) as string[]) { loc(mar * .45); stil(); d.text(r, x, y + mar * .32); y += mar * .45; } };
+  const titlu = (t: string, rest = 14) => { y += 5; loc(rest); scrie(t, { m: 11, gros: true }); d.setDrawColor(203, 213, 225); d.setLineWidth(.2); d.line(M, y + 1, W - M, y + 1); y += 4; };
+  if (firma) scrie(firma, { m: 9, gri: true }); y += 2; scrie('Proces-verbal de montaj', { m: 17, gros: true }); y += 1; scrie(m.titlu, { m: 11 }); y += 4;
+  for (const [n, v] of [['Client', m.client], ['Comanda', m.mama_nume], ['Lucrarea', FELURI_MONTAJ[m.fel]], ['Adresa', m.adresa], ['Persoană de contact', m.contact_nume], ['Programat', m.data ? [[m.data, m.pana_la].filter(Boolean).map(z => z.split('-').reverse().join('.')).join(' – '), m.ora_start && [m.ora_start, m.ora_stop].filter(Boolean).join('–')].filter(Boolean).join(', ') : ''], ['Început', clipa(m.pornit_la)], ['Terminat', clipa(m.terminat_la)], ['Echipa', m.persoane.join(', ')]] as const) if (v) { loc(6); const s = y; scrie(n, { m: 9, gri: true, l: 38 }); y = s; scrie(v, { x: M + 42, l: L - 42 }); y += 1.2; }
+  if (m.lucrari.length) { titlu('Lucrări'); for (const x of m.lucrari) { loc(6); const s = y, pag = d.getNumberOfPages(); d.setDrawColor(71, 85, 105); d.setLineWidth(.3); d.rect(M, s + .2, 3.4, 3.4); if (x.gata) { d.setDrawColor(5, 150, 105); d.setLineWidth(.6); d.line(M + .7, s + 2, M + 1.5, s + 2.9); d.line(M + 1.5, s + 2.9, M + 2.9, s + .9); } if (x.cantitate) { d.setFont('E', 'normal'); d.setFontSize(10); d.setTextColor(15, 23, 42); d.text(x.cantitate, W - M, s + 3.2, { align: 'right' }); } if (d.getNumberOfPages() === pag) y = s; scrie(x.text, { x: M + 6, l: L - 40 }); y += 1.5; } }
+  if (m.observatii) { titlu('Observații'); scrie(m.observatii); }
+  for (const faza of ['inainte', 'dupa'] as const) if (p[faza].length) { titlu(`Poze: ${FAZE[faza].toLowerCase()} de lucrare`.replace('după de lucrare', 'după lucrare'), 84); const lp = (L - 6) / 2, hp = 66; p[faza].forEach((g, i) => { if (i % 2 === 0) { loc(hp + 4); } const k = Math.min(lp / g.l, hp / g.h); d.addImage(g.date, 'JPEG', M + i % 2 * (lp + 6) + (lp - g.l * k) / 2, y + (hp - g.h * k) / 2, g.l * k, g.h * k); if (i % 2 || i === p[faza].length - 1) y += hp + 4; }); }
+  y += 6; loc(48); const s = y, col = (L - 10) / 2; scrie('Din partea firmei', { m: 9, gri: true }); scrie(m.responsabil || m.terminat_de || '', { l: col }); y = s; scrie('Din partea clientului', { m: 9, gri: true, x: M + col + 10, l: col }); scrie([m.semnatar, clipa(m.semnat_la)].filter(Boolean).join(', '), { x: M + col + 10, l: col });
+  if (p.semnatura) { const k = Math.min(col / p.semnatura.l, 26 / p.semnatura.h); d.addImage(p.semnatura.date, 'JPEG', M + col + 10, s + 12, p.semnatura.l * k, p.semnatura.h * k); } d.setDrawColor(100, 116, 139); d.setLineWidth(.2); d.line(M, s + 40, M + col, s + 40); d.line(M + col + 10, s + 40, W - M, s + 40);
+  const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('E', 'normal'); d.setFontSize(8); d.setTextColor(100, 116, 139); d.text(`${i} / ${n}`, W - M, H - 9, { align: 'right' }); } return d;
+}
+async function incarca(cale: string): Promise<Imagine> {
+  const { pozaProtejata } = await import('@/components/montaje/Poze'), url = URL.createObjectURL(await pozaProtejata(cale));
+  try { const i = new Image(); i.src = url; await i.decode(); const k = Math.min(1, 1100 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); return { date: c.toDataURL('image/jpeg', .8), l: c.width, h: c.height }; } finally { URL.revokeObjectURL(url); }
+}
+export async function descarcaProces(m: Montaj) {
+  const { default: pb } = await import('./pocketbase'), firma = await pb.collection('app_settings').getList(1, 1, { requestKey: null }).then(r => String(r.items[0]?.nume_firma || ''), () => ''), iau = async (f: string) => { const l: Imagine[] = []; for (const p of m.poze.filter(x => x.faza === f && x.foto).slice(0, 24)) l.push(await incarca(`${m.id}/${p.id}`)); return l; };
+  const [font, inainte, dupa, semnatura] = await Promise.all([fonts(), iau('inainte'), iau('dupa'), m.semnat_la ? incarca(`${m.id}/semnatura`) : undefined]); procesMontaj(m, firma, { inainte, dupa, semnatura }, font).save(`Proces-verbal ${m.titlu}`.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120) + '.pdf');
+}

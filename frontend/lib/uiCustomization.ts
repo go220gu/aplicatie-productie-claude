@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { id: 'operator', label: 'Mod Operator', path: '/operator', icon: '👷', zone: 'mod_operator', defaultKey: '8', group: 'Producție' },
   { id: 'hall', label: 'Mod Hală', path: '/hala', icon: '🏭', zone: 'mod_hala', defaultKey: '', group: 'Producție' },
   { id: 'deliveries', label: 'Logistică', path: '/logistica', icon: '🚚', zone: 'livrari', defaultKey: '9', group: 'Producție' },
+  { id: 'installations', label: 'Montaje', path: '/montaje', icon: '🛠️', zone: 'montaje', defaultKey: '', group: 'Producție' },
   { id: 'supplies', label: 'Aprovizionare', path: '/aprovizionare', icon: '📦', zone: 'aprovizionare', defaultKey: '6', group: 'Materiale' },
   { id: 'warehouse', label: 'Magazie', path: '/magazie', icon: '🔧', zone: 'magazie', defaultKey: '5', group: 'Materiale' },
   { id: 'standardProducts', label: 'Produse standardizate', path: '/produse-standard', icon: '🧩', zone: 'produse_standard', defaultKey: '', group: 'Instrumente' },

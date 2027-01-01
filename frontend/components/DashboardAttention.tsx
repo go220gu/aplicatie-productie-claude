@@ -34,7 +34,7 @@ function DashboardAttentionContent({ canReadOrders, canReadProblems, canReadSupp
       setSnapshot(previous => ({ ...previous, scope, loading: true }));
       const fields = ['id', 'client', 'titlu', 'ibee_id', 'numar', 'status', 'termen_limita', 'tip_deadline', ...(canReadProblems ? ['planificare_resurse'] : []), ...(canReadSupplies ? ['status_flux', 'necesar_aprovizionare'] : [])].join(',');
       const [orders, tags, standalone] = await Promise.allSettled([
-        pb.collection('comenzi').getFullList<AttentionOrder>({ filter: 'status!="anulata" && status!="cerere" && status!="livrat"', fields, requestKey: null }),
+        pb.collection('comenzi').getFullList<AttentionOrder>({ filter: 'status!="anulata" && status!="cerere" && status!="livrat" && id !~ "mtj%"', fields, requestKey: null }),
         canReadProblems ? pb.collection('global_tags').getFullList<MachineTag & { tip?: string; category?: string }>({ fields: 'id,nume,tip,category', requestKey: null }) : Promise.resolve([]),
         canReadProblems ? pb.collection('calendar_entries').getFullList<StandaloneTaskRecord>({ filter: MACHINE_TASK_FILTER, fields: 'id,group_id,text,notes,day,slot,done', requestKey: null }) : Promise.resolve([]),
       ]);

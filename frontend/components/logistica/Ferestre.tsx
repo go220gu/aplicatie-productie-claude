@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import pb from '@/lib/pocketbase';
+import { lucrareTeren } from '@/lib/montaje';
 import { comercial, mesajEroare } from '@/lib/apel';
 import { formatCantitate, numar, situatieLivrari } from '@/lib/comercial';
 import { adresaComenzii, FEL, felLivrare, numarComanda, opririle, type ArticolLogistica, type ComandaLogistica, type Livrare, type Masina, type Oprire } from '@/lib/logistica';
@@ -44,7 +45,7 @@ export function Programeaza({ comanda: c, d, data: ziua, masina: aleasa, poateLi
 /** O oprire nouă: o comandă din listă sau alt drum. */
 export function AdaugaOprire({ d, data, masina, onInchide, onComanda, onGata }: { d: DateLogistica; data: string; masina: Masina; onInchide: () => void; onComanda: (c: ComandaLogistica) => void; onGata: () => Promise<unknown> | void }) {
   const [fel, setFel] = useState<'comanda' | 'alta'>('comanda'), [q, setQ] = useState(''), [titlu, setTitlu] = useState(''), [adresa, setAdresa] = useState(''), [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(false);
-  const lista = [...d.comenzi.values()].filter(c => c.status !== 'livrat' && potriveste(c, q)).slice(0, 40);
+  const lista = [...d.comenzi.values()].filter(c => c.status !== 'livrat' && !lucrareTeren(c.id) && potriveste(c, q)).slice(0, 40);
   return <Dialog lat titlu="Adaugă o oprire" descriere={`${numeMasina(masina)} · ${dataRo(data)}`} onInchide={onInchide} actiuni={<><Buton onClick={onInchide}>Renunță</Buton>{fel === 'alta' && <Buton fel="principal" ocupat={ocupat} disabled={!titlu.trim()} onClick={() => { if (!adresa.trim()) return setEroare('Scrie adresa.'); setOcupat(true); adaugaOprire(d, masina.id, data, { titlu: titlu.trim(), adresa: adresa.trim() }).then(async () => { await onGata(); onInchide(); }).catch(e => setEroare(mesajEroare(e))).finally(() => setOcupat(false)); }}>Adaugă</Buton>}</>}>
     <Avertizare ton="red">{eroare}</Avertizare><Optiuni eticheta="Felul opririi" valoare={fel} onSchimba={setFel} optiuni={[['comanda', 'O comandă'], ['alta', 'Alt drum']]}/>
     {fel === 'comanda' ? <><label className="relative block"><Search size={16} className="absolute left-3 top-2.5 text-slate-400"/><Intrare autoFocus type="search" aria-label="Caută comanda" placeholder="Client, titlu sau număr" value={q} onChange={e => setQ(e.target.value)} style={{ paddingLeft: 36 }}/></label><ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">{lista.map(c => <li key={c.id}><button type="button" onClick={() => onComanda(c)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-slate-50"><span className="min-w-0"><b className="block truncate text-sm font-semibold text-slate-900">{c.client} · {c.titlu}</b><small className="text-xs text-slate-500">{numarComanda(c)}</small></span>{c.termen_limita && <small className="shrink-0 text-xs text-slate-500">{dataRo(c.termen_limita)}</small>}</button></li>)}{!lista.length && <li className="px-4 py-6 text-center text-sm text-slate-500">Nicio comandă găsită</li>}</ul></>

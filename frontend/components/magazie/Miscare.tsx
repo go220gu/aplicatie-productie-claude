@@ -35,7 +35,7 @@ export default function Miscare({ materialId, initial = 'out', onDate, onSalvat 
   }, [materialId, incearca]);
   useEffect(() => {
     const q = cauta.trim(); if (q.length < 2) return; let viu = true;
-    const t = setTimeout(() => pb.collection('comenzi').getList<Comanda>(1, 12, { filter: pb.filter('status != "anulata" && status != "cerere" && (titlu ?~ {:q} || client ?~ {:q} || ibee_id ?~ {:q} || numar ?~ {:q})', { q }), fields: 'id,ibee_id,numar,client,titlu', sort: '-updated', requestKey: null }).then(r => { if (viu) setGasite(r.items); }).catch(() => { if (viu) setGasite([]); }), 220);
+    const t = setTimeout(() => pb.collection('comenzi').getList<Comanda>(1, 12, { filter: pb.filter('status != "anulata" && status != "cerere" && id !~ "mtj%" && (titlu ?~ {:q} || client ?~ {:q} || ibee_id ?~ {:q} || numar ?~ {:q})', { q }), fields: 'id,ibee_id,numar,client,titlu', sort: '-updated', requestKey: null }).then(r => { if (viu) setGasite(r.items); }).catch(() => { if (viu) setGasite([]); }), 220);
     return () => { viu = false; clearTimeout(t); };
   }, [cauta]);
   if (!date) return eroare ? <Avertizare ton="red">{eroare} <button type="button" className="underline" onClick={() => setIncearca(x => x + 1)}>Reîncearcă</button></Avertizare> : <SeIncarca/>;

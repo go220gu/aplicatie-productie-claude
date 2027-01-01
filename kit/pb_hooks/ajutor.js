@@ -47,9 +47,9 @@ module.exports = {
     if (!record.getString('livrata_la')) return; if (acum !== 'anulata' && nou.ordine > app.findRecordsByFilter('workflow_statuses', 'slug = "livrat" || slug = "livrata"', '', 1, 0).reduce((m, r) => r ? r.getInt('ordine') : m, 1e9)) return;
     record.set('livrata_la', '');
   },
-  /** Singura colorare automată din calendar: când comanda devine livrată, cartonașele ei se fac verzi, orice culoare ar avea. La orice altă schimbare culoarea rămâne cea aleasă de om. Aceeași alegere a verdelui este în frontend/lib/calendarLegenda.ts. */
+  /** Singura colorare automată din calendar: când comanda devine livrată, cartonașele ei se fac verzi, orice culoare ar avea. La orice altă schimbare culoarea rămâne cea aleasă de om. Montajele (`mtj…`) nu se livrează, deci nu se colorează. Aceeași alegere a verdelui este în frontend/lib/calendarLegenda.ts. */
   cartonaseLivrate: (app, id, acum, inainte) => {
-    if (acum === inainte || !stareComanda(app, acum).livrata || stareComanda(app, inainte).livrata) return;
+    if (/^mtj/.test(String(id)) || acum === inainte || !stareComanda(app, acum).livrata || stareComanda(app, inainte).livrata) return;
     let legenda = null; try { legenda = JSON.parse(toString(app.findRecordsByFilter('app_settings', 'id != ""', '', 1, 0)[0].get('calendar_legenda'))); } catch (_) { /* legenda implicită */ }
     const c = Array.isArray(legenda) && legenda.find(x => x && String(x.id).trim().toLowerCase() === 'done'), [r, g, b] = c ? [1, 3, 5].map(i => parseInt(String(c.culoare).slice(i, i + 2), 16)) : [0, 1, 0], verde = g > r && g > b ? 'done' : 'green';
     for (const x of app.findRecordsByFilter('calendar_entries', 'comanda = {:id} && group_id !~ "machine-task:"', '', 0, 0, { id })) { if (x.getString('color') === verde) continue; x.set('color', verde); app.save(x); }

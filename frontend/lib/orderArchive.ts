@@ -8,7 +8,7 @@ const any=(values:string[])=>values.length?'('+values.join(' || ')+')':'';
 /** Statusurile cererilor (`cerere:<stare>`) se citesc din cererea legată de rând. */
 const status=(value:string,not=false)=>value.startsWith('cerere:')?(not?`(status!="cerere" || cerere_ref.stare!=${quote(value.slice(7))})`:`(numar="" && cerere_ref.stare=${quote(value.slice(7))})`):`status${not?'!=':'='}${quote(value)}`;
 /** Aceeași regulă ca `potrivesteTip`, scrisă pentru server. */
-const RAND:Record<TipRand,string>={releveu:'status="releveu"',cerere:'status="cerere"',comanda:'status!="releveu" && status!="cerere" && (status!="anulata" || numar!="" || cerere_ref="")'};
+const RAND:Record<TipRand,string>={releveu:'status="releveu"',cerere:'status="cerere"',montaj:'id ~ "mtj%"',comanda:'status!="releveu" && id !~ "mtj%" && status!="cerere" && (status!="anulata" || numar!="" || cerere_ref="")'};
 function tipologie(rules:OrderViewRules){
   const {tip,status:alese}=tipologiiFiltru(rules.tipologie_is,rules.status_is);if(!tip.length)return any(alese.map(value=>status(value)));
   return any(tip.map(t=>{const s=alese.filter(value=>tipStatus(value)===t);return `(${!s.length?RAND[t]:t==='comanda'?`${any(s.map(value=>status(value)))} && ${RAND.comanda}`:any(s.map(value=>status(value)))})`;}));

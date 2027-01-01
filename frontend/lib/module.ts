@@ -7,6 +7,7 @@ export const MODULE = [
   { id: 'aprovizionare', nume: 'Aprovizionare', descriere: 'Necesar pe comenzi, comenzi la furnizori și recepții parțiale.', zone: ['aprovizionare', 'coloana_aprov'], implicit: true },
   { id: 'magazie', nume: 'Magazie', descriere: 'Materiale, formate, stoc și mișcări.', zone: ['magazie'], implicit: true },
   { id: 'livrari', nume: 'Logistică', descriere: 'Livrări pe cantități, programul mașinilor, hartă și trasee.', zone: ['livrari', 'transport'], implicit: true },
+  { id: 'montaje', nume: 'Montaje', descriere: 'Programarea echipelor, lista de lucrări și scule, poze înainte și după, problemele și semnătura clientului.', zone: ['montaje'], implicit: true },
   { id: 'costuri', nume: 'Consumuri și postcalcul', descriere: 'Materiale ridicate, folosite și returnate; cost real față de estimare.', zone: ['costuri'], implicit: true },
   { id: 'produse', nume: 'Produse standardizate', descriere: 'Catalog cu soluții gata calculate, de pus direct în cereri și estimări, și biblioteca produselor primite de la clienți, cu cote și poze.', zone: ['produse_standard'], implicit: true },
   { id: 'relevee', nume: 'Relevee', descriere: 'Fotografii și cote luate la fața locului.', zone: ['relevee'], implicit: false },

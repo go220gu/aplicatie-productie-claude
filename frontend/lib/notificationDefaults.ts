@@ -67,6 +67,9 @@ const LISTA: Implicita[] = [
   lista('zistoc', 'aprovizionare', 'stoc', 'Materiale sub pragul de stoc', '08:30', ['aprovizionare'], { push: true, esential: true }),
 
   anunt('livrat', 'livrari', 'livrare_efectuata', 'Livrare efectuată', 'Livrat: {numar}', { push: true, esential: true }),
+  anunt('montajnou', 'livrari', 'montaj_atribuit', 'Montaj nou pentru tine', 'Montaj nou', { push: true, esential: true }),
+  anunt('montajmutat', 'livrari', 'montaj_modificat', 'Montaj mutat sau cu altă adresă', 'Montaj modificat', { push: true, esential: true }),
+  anunt('montajterminat', 'livrari', 'montaj_terminat', 'Montaj terminat', 'Montaj terminat', { push: true, esential: true }),
   comanda('logistica', 'livrari', 'logistica_modificata', 'Logistică modificată', 'Logistică: {numar}', '{client} · {titlu}', ['agent'], { delayMinutes: 5, sound: false }),
   lista('zilivrari', 'livrari', 'livrari', 'Livrări de făcut azi', '07:45', ['productie', 'productie_hala'], { push: true, esential: true }),
   lista('zigata', 'livrari', 'gata', 'Comenzi gata, fără livrare planificată', '09:00', ['productie']),

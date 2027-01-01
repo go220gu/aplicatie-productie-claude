@@ -1,6 +1,6 @@
 "use client";
 import CalendarWorkDragHandle from '@/components/CalendarWorkDragHandle';
-import {isSurveyJob} from '@/lib/surveyJobs';
+import {esteMontaj,lucrareTeren,paginaTeren} from '@/lib/montaje';
 import SurveyJobDeleteButton from './SurveyJobDeleteButton';
 import CalendarProgressButton from '@/components/CalendarProgressButton';
 import { WorkflowOverview } from '@/components/WorkflowControls';
@@ -11,7 +11,7 @@ import {useRouter} from 'next/navigation';
 import React, { useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarCheck2, Check, Eye, Pin, SlidersHorizontal, Ruler } from "lucide-react";
+import { CalendarCheck2, Check, Eye, Pin, SlidersHorizontal, HardHat, Ruler } from "lucide-react";
 import { CALENDAR_WINDOW_MIME, calendarTransferId, readTrustedCalendarWindowDrag, registerCalendarWindowDrag, type CalendarWindowDrag } from '@/lib/calendarWindows';
 import { useLegenda } from '@/hooks/useLegendaCalendar';
 import AlegeCuloare from '@/components/calendar/AlegeCuloare';
@@ -171,12 +171,12 @@ export default function CalendarSlotCell({
   const { problemOrderIds = [] } = useMachineAlerts();
   const router=useRouter();
   const hasWorkflowProblem = !!entry?.comanda && problemOrderIds.includes(entry.comanda);
-  const survey=isSurveyJob(entry?.comanda);
+  const survey=lucrareTeren(entry?.comanda),montaj=esteMontaj(entry?.comanda);
   const color = culoareIntrare(useLegenda(), entry);
   const cmd = entry?.expand?.comanda;
   const isDone = !!entry?.done;
   const cellNotes = entry?.notes?.trim() || "";
-  const legendLabel = survey ? 'RELEVEU' : color.nume;
+  const legendLabel = montaj ? (isDone ? 'MONTAJ TERMINAT' : 'MONTAJ') : survey ? 'RELEVEU' : color.nume;
   const style: React.CSSProperties = {
     background: color.fundal, borderColor: isOver || windowOver ? undefined : color.margine, color: color.text, outlineColor: isDone ? color.margine : undefined,
     transform: CSS.Translate.toString(transform),
@@ -207,12 +207,12 @@ export default function CalendarSlotCell({
       tabIndex={0}
       onClick={() => {
         if (isDragging) return;
-        if(survey&&entry?.comanda){router.push(`/relevee?id=${entry.comanda}`);return;}
+        if(survey&&entry?.comanda){router.push(paginaTeren(entry.comanda));return;}
         onOpen();
       }}
       onContextMenu={(e) => {
         const orderId = entry?.comanda || entry?.expand?.comanda?.id;
-        if(survey&&orderId){e.preventDefault();e.stopPropagation();router.push(`/relevee?id=${orderId}`);return;}
+        if(survey&&orderId){e.preventDefault();e.stopPropagation();router.push(paginaTeren(orderId));return;}
         if (!orderId || !onContextMenu) return;
         e.preventDefault();
         e.stopPropagation();
@@ -221,7 +221,7 @@ export default function CalendarSlotCell({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          if(survey&&entry?.comanda)router.push(`/relevee?id=${entry.comanda}`);else onOpen();
+          if(survey&&entry?.comanda)router.push(paginaTeren(entry.comanda));else onOpen();
         }
       }}
       onMouseMove={onMouseMove}
@@ -242,10 +242,10 @@ export default function CalendarSlotCell({
       )}
       {entry && (
         <div className={`absolute z-10 flex items-center gap-0.5 ${S.actions}`}>
-          {survey&&entry.comanda&&<Link href={`/relevee?id=${entry.comanda}`} prefetch={false} aria-label="Deschide releveul" title="Deschide releveul" className={`rounded border border-cyan-200 bg-white/95 text-cyan-700 ${S.btn}`} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}><Ruler size={S.icon}/></Link>}
-          {survey&&entry.comanda&&!isReadOnly&&<SurveyJobDeleteButton id={entry.comanda} className={`rounded border bg-white/95 ${S.btn}`} size={S.icon}/>}
+          {survey&&entry.comanda&&<Link href={paginaTeren(entry.comanda)} prefetch={false} aria-label={montaj?'Deschide montajul':'Deschide releveul'} title={montaj?'Deschide montajul':'Deschide releveul'} className={`rounded border border-cyan-200 bg-white/95 text-cyan-700 ${S.btn}`} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>{montaj?<HardHat size={S.icon}/>:<Ruler size={S.icon}/>}</Link>}
+          {survey&&!montaj&&entry.comanda&&!isReadOnly&&<SurveyJobDeleteButton id={entry.comanda} className={`rounded border bg-white/95 ${S.btn}`} size={S.icon}/>}
           {operationEditingEnabled && !survey && !isReadOnly && onEditProduction ? <button type="button" aria-label="Editează starea operațiilor" title="Progres, Gata / Redeschide, Problemă" className={`rounded-[2px] border border-indigo-200 bg-white/95 text-indigo-700 ${S.btn}`} onPointerDown={event=>event.stopPropagation()} onMouseDown={event=>event.stopPropagation()} onClick={event=>{event.preventDefault();event.stopPropagation();onMouseLeave();onEditProduction(event.currentTarget);}}><SlidersHorizontal size={S.icon}/></button> : !survey && <CalendarProgressButton target={entry.comanda || undefined} className={S.btn} size={S.icon}/>}
-          {!isReadOnly && onToggleDone && (
+          {!isReadOnly && !montaj && onToggleDone && (
             <button
               type="button"
               data-tour={entry.comanda && !survey ? 'order-delivery' : undefined}
@@ -321,7 +321,7 @@ export default function CalendarSlotCell({
       {isDone && (
         <div className={`absolute z-10 pointer-events-none ${S.livratWrap} ${!isReadOnly ? onCuloare ? '!right-12' : '!right-7' : ''}`}>
           <span data-ui-type="calendarStatus" className={`font-black tracking-wide uppercase bg-emerald-600 text-white rounded-[2px] ${S.livrat}`}>
-            Livrat
+            {montaj ? 'Terminat' : 'Livrat'}
           </span>
         </div>
       )}

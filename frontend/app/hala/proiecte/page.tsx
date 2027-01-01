@@ -1,5 +1,5 @@
 "use client";
-import {isSurveyJob} from '@/lib/surveyJobs';
+import {lucrareTeren} from '@/lib/montaje';
 
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
@@ -135,7 +135,7 @@ export default function HalaProiectePage() {
           filter: 'status!="anulata" && status!="anulat" && status!="livrat" && status!="livrata" && status!="livrat_partial" && (' + clauses.join(' || ') + ')',
           requestKey: null, signal: controller.signal,
         }) : [];
-        const mine = (list as ComandaCard[]).filter(order => !isSurveyJob(order.id) && !isLivratComandaStatus(order.status) && halaOrderIncluded(order, catalog, actor, record.assigned_machines));
+        const mine = (list as ComandaCard[]).filter(order => !lucrareTeren(order.id) && !isLivratComandaStatus(order.status) && halaOrderIncluded(order, catalog, actor, record.assigned_machines));
         const fallback = !workflowsEnabled && mine.length ? await mapBatches(mine.map(order => order.id), 50, batch => halaOperationRequest<WorkflowView[]>({ action: 'read', orderIds: batch }, controller.signal), 2) : [];
         if (cancelled || !isCurrent() || pb.authStore.record?.id !== actor) return;
         setTags(catalog); setMachines(owned); setMyTag(people.map(tag => tag.nume).join(' · ') || null);

@@ -470,7 +470,7 @@ test("main-card background preserves the manually selected color for every opera
   common['lucide-react'] = { SlidersHorizontal:()=>null };
   common['@/components/CalendarProgressButton'] = { default: ({target}) => target ? 'quick-editor' : null };
   common['./SurveyJobDeleteButton'] = { default: () => null };
-  common['@/lib/surveyJobs'] = load('lib/surveyJobs.ts');
+  common['@/lib/surveyJobs'] = load('lib/surveyJobs.ts'); common['@/lib/montaje'] = load('lib/montaje.ts', { './surveyJobs': common['@/lib/surveyJobs'] });
   common['@/components/calendar/stil'] = load('components/calendar/stil.ts'); common['@/lib/calendarLegenda'] = load('lib/calendarLegenda.ts');
   let legenda = common['@/lib/calendarLegenda'].LEGENDA_IMPLICITA; common['@/hooks/useLegendaCalendar'] = { useLegenda: () => legenda };
   common['next/link'] = {default:({children,...props})=>React.createElement('a',props,children)};

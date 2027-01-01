@@ -82,7 +82,7 @@ function LoginContent() {
       const userHome = authData?.record?.home_page;
       // Scurtăturile de raportare și codurile QR continuă acolo unde au fost deschise.
       const reportReturn = searchParams.get('returnUrl') || '';
-      const target = /^(?:\/semnaleaza(?:\/[a-z0-9]{15})?|\/relevee|\/magazie\/adauga\?id=[a-z0-9]{15})$/.test(reportReturn) ? reportReturn : (userHome && ALLOWED_HOME_ROUTES.includes(userHome))
+      const target = /^(?:\/semnaleaza(?:\/[a-z0-9]{15})?|\/relevee|\/montaje|\/magazie\/adauga\?id=[a-z0-9]{15})$/.test(reportReturn) ? reportReturn : (userHome && ALLOWED_HOME_ROUTES.includes(userHome))
         ? userHome
         : (searchParams.get('returnUrl') || '/');
       window.location.replace(/^\/(?![\/\\])[^\\\u0000-\u001f]*$/.test(target) ? target : '/');

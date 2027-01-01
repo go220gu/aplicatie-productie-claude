@@ -56,4 +56,4 @@ export default function ViewConfigModal({ editingView, setEditingView, onClose, 
       <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-slate-800"><input type="checkbox" checked={r.only_mine} onChange={e => pune('only_mine', e.target.checked)} className="h-4 w-4"/>Numai comenzile la care sunt agent</label>
     </div></Dialog>;
 }
-const tipulEsteComanda = (slug: string) => slug !== 'releveu' && slug !== 'cerere';
+const tipulEsteComanda = (slug: string) => slug !== 'releveu' && slug !== 'montaj' && slug !== 'cerere';

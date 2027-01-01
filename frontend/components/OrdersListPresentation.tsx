@@ -32,9 +32,9 @@ export function OrdersActiveFilters({ rules, viewName, search, deep, canReset, o
     const values = r[key];
     if (Array.isArray(values) && values.length) labels.push(`${label}: ${values.map(value => resolve(String(value))).join(', ')}`);
   };
-  group('tipologie_is', en ? 'Type' : 'Tipologie', value => (en ? { comanda: 'Orders', cerere: 'Requests', releveu: 'Surveys' } : TIPURI_RAND as Record<string, string>)[value as 'comanda'] || value);
+  group('tipologie_is', en ? 'Type' : 'Tipologie', value => (en ? { comanda: 'Orders', cerere: 'Requests', releveu: 'Surveys', montaj: 'Installations' } : TIPURI_RAND as Record<string, string>)[value as 'comanda'] || value);
   group('status_is', en ? 'Status' : 'Status', value => FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
-  group('status_not', en ? 'Excluded status' : 'Status exclus', value => value==='releveu'?(en?'Surveys':'Relevee'):value==='cerere'?(en?'Requests':'Cereri'):FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
+  group('status_not', en ? 'Excluded status' : 'Status exclus', value => value==='releveu'?(en?'Surveys':'Relevee'):value==='montaj'?(en?'Installations':'Montaje'):value==='cerere'?(en?'Requests':'Cereri'):FILTRE_CERERE.find(x=>x.slug===value)?.nume||named(value, statuses));
   group('priority_is', en ? 'Priority' : 'Prioritate', value => named(value, priorities));
   group('agent_is', en ? 'Agent' : 'Agent', value => named(value, agents));
   group('tags_has', en ? 'Tags' : 'Etichete', value => named(value, tags));

@@ -50,7 +50,7 @@ export function usePermissions() {
   }, [isAdmin, authLoading, owner, hasRoles, current, state.permissions, active]);
 
   // Pagina de start a userului (după login / la acces interzis). Doar rute permise.
-  const ALLOWED_HOME_ROUTES = ['/', '/cereri', '/aprovizionare', '/logistica', '/comenzi', '/calendar', '/productie', '/magazie', '/clienti', '/operator', '/hala', '/pontaj'];
+  const ALLOWED_HOME_ROUTES = ['/', '/cereri', '/aprovizionare', '/logistica', '/montaje', '/comenzi', '/calendar', '/productie', '/magazie', '/clienti', '/operator', '/hala', '/pontaj'];
   const homePage: string = (() => {
     if (!user?.home_page) return '/';
     const v = user.home_page as string;

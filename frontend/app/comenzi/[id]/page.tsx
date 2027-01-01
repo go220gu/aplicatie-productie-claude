@@ -46,7 +46,8 @@ import { isProductionStatus } from '@/lib/orderDelivery';
 import { collectDefaultPersoaneTags, parseComenziDefaults } from '@/lib/comenziDefaults';
 import {surveysRequest} from '@/lib/surveysClient';
 import {isSurveyOrderTitle,surveyOrderHiddenSections,surveyOrderRequirements} from '@/lib/surveyOrderMode';
-import {isSurveyJob} from '@/lib/surveyJobs';
+import {lucrareTeren,paginaTeren} from '@/lib/montaje';
+import MontajeComanda from '@/components/montaje/MontajeComanda';
 import {OrderSurveyLink} from '@/components/SurveyOrderLink';
 
 import jsPDF from '@/lib/limba/jspdf';
@@ -199,9 +200,9 @@ function AddressModalComanda({ type, value, onSave, onClose }: { type: 'livrare'
 }
 
 export default function DetaliiComanda() {
-  const params=useParams(),router=useRouter(),survey=isSurveyJob(params.id);
-  useEffect(()=>{if(survey)router.replace(`/relevee?id=${params.id}`);},[survey,params.id,router]);
-  return survey?<p className="p-5">Se deschide releveul…</p>:<DetaliiComandaForm/>;
+  const params=useParams(),router=useRouter(),survey=lucrareTeren(params.id);
+  useEffect(()=>{if(survey)router.replace(paginaTeren(String(params.id)));},[survey,params.id,router]);
+  return survey?<p className="p-5">Se deschide lucrarea…</p>:<DetaliiComandaForm/>;
 }
 function DetaliiComandaForm() {
   const workflowMachinesEnabled = useAppFeature('operationDependencies');
@@ -1380,7 +1381,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
 {!esteComandaNoua && <TermenComanda comanda={comandaId} onSchimbat={() => window.location.reload()}/>}
 <OrderSheetTabs hiddenSections={isSurveyOrder?[...surveyOrderHiddenSections,'articole','costuri']:esteComandaNoua?['articole','costuri','estimare']:can('costuri')==='none'?['costuri']:[]} active={activeSection} onChange={s => { setActiveSection(s); if (s === 'estimare') setEstimareDeschisa(true); }} locale={locale} fileCount={simulari.length}
   actions={<div className="flex flex-wrap items-center gap-x-1 gap-y-1"><div data-tour="sheet-flux" role="group" aria-label={t('control_flux')} className="flex flex-wrap items-center"><FluxMic nume={t('flux_grafica')} stare={statusFlux['aprobare_grafica']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprobare_grafica', t('flux_grafica'), s)}/><FluxMic nume={t('flux_proiectare')} stare={statusFlux['proiectare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('proiectare', t('flux_proiectare'), s)}/><FluxMic nume={t('flux_dtp')} stare={statusFlux['dtp']} blocat={isReadOnly} onSchimba={s => schimbaFlux('dtp', t('flux_dtp'), s)}/><FluxMic nume={t('flux_aprov')} stare={statusFlux['aprovizionare']} blocat={isReadOnly} onSchimba={s => schimbaFlux('aprovizionare', t('flux_aprov'), s)}/></div></div>}/>
-{isSurveyOrder&&<span className="rounded border border-cyan-300 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">Comandă de releveu · formular simplificat</span>}{!esteComandaNoua&&<OrderSurveyLink order={comandaId}/>}
+{isSurveyOrder&&<span className="rounded border border-cyan-300 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">Comandă de releveu · formular simplificat</span>}{!esteComandaNoua&&<><OrderSurveyLink order={comandaId}/><MontajeComanda comanda={comandaId}/></>}
 </div>
 <div className="min-w-0">
 <OrderSheetPanel section="general" active={activeSection}>

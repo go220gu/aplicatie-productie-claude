@@ -30,7 +30,7 @@ function ImportDialog({ orderId, rows, currency, onImport, onClose }: Props & { 
     setSearching(true);
     const timer = setTimeout(() => {
       void withRequestTimeout(20000, controller.signal, async signal => {
-        const parts = [];
+        const parts = ['id !~ "mtj%"'];
         if (orderId) parts.push(pb.filter('id!={:id}', { id: orderId }));
         if (term) parts.push(pb.filter('(ibee_id ?~ {:term} || client ?~ {:term} || titlu ?~ {:term})', { term }));
         return pb.collection('comenzi').getList(page, 20, { filter: parts.join(' && '), sort: '-created,-id', fields: 'id,ibee_id,numar,client,titlu,created,status', skipTotal: true, requestKey: null, signal });

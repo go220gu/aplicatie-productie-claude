@@ -13,7 +13,7 @@ type Nivel = 'none' | 'view' | 'edit';
 type Drepturi = Record<string, Record<string, Nivel>>;
 const ZONE: [string, string[]][] = [
   ['Vânzări și comenzi', ['dashboard', 'cereri', 'oferte', 'clienti', 'lista_comenzi', 'fise_comanda', 'costuri', 'produse_standard', 'cotatii_rapide', 'meniu_contextual', 'coloana_aprov']],
-  ['Producție și livrare', ['calendar', 'mod_operator', 'mod_hala', 'livrari', 'transport', 'magazie', 'aprovizionare']],
+  ['Producție și livrare', ['calendar', 'mod_operator', 'mod_hala', 'livrari', 'transport', 'montaje', 'magazie', 'aprovizionare']],
   ['Pontaj și administrare', ['pontaj', 'pontaj_admin', 'zona_admin']],
 ], NIVELURI: [Nivel, string, string][] = [['none', 'Fără acces', 'bg-slate-600 text-white'], ['view', 'Vede', 'bg-sky-600 text-white'], ['edit', 'Modifică', 'bg-emerald-600 text-white']];
 /** Un rol pe rând: ce vede și ce modifică. */

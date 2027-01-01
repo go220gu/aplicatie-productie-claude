@@ -22,11 +22,11 @@ export const numeScurtCerere = (s: StareCerere) => STARI_CERERE[s].nume.replace(
 export const stareCerere = (c: RandLista) => { const s = c.expand?.cerere_ref?.stare; return s && Object.hasOwn(STARI_CERERE, s) ? s as StareCerere : c.status === 'anulata' ? 'anulata' as const : 'lansata' as const; };
 /** În filtre, `cerere` înseamnă toate cererile deschise, iar `cerere:<stare>` numai cele cu statusul respectiv. */
 export const statusuriRand = (c: RandLista): string[] => esteCerere(c) ? [...(c.status ? [c.status] : []), `cerere:${stareCerere(c)}`] : c.status ? [c.status] : [];
-/** Tipologia unui rând din lista de comenzi: comandă, cerere sau releveu. */
-export const TIPURI_RAND = { comanda: 'Comenzi', cerere: 'Cereri', releveu: 'Relevee' } as const;
+/** Tipologia unui rând din lista de comenzi: comandă, cerere, releveu sau montaj. */
+export const TIPURI_RAND = { comanda: 'Comenzi', cerere: 'Cereri', releveu: 'Relevee', montaj: 'Montaje' } as const;
 export type TipRand = keyof typeof TIPURI_RAND;
-export const tipRand = (c: { id?: string; status?: string; numar?: string; cerere_ref?: unknown }): TipRand => c.status === 'releveu' || /^rv2[a-f0-9]{12}$/.test(c.id || '') ? 'releveu' : esteCerere(c) ? 'cerere' : 'comanda';
-export const tipStatus = (slug: string): TipRand => slug === 'releveu' ? 'releveu' : slug === 'cerere' || slug.startsWith('cerere:') ? 'cerere' : 'comanda';
+export const tipRand = (c: { id?: string; status?: string; numar?: string; cerere_ref?: unknown }): TipRand => c.status === 'releveu' || /^rv2[a-f0-9]{12}$/.test(c.id || '') ? 'releveu' : /^mtj[a-z0-9]{12}$/.test(c.id || '') ? 'montaj' : esteCerere(c) ? 'cerere' : 'comanda';
+export const tipStatus = (slug: string): TipRand => slug === 'releveu' ? 'releveu' : slug === 'montaj' ? 'montaj' : slug === 'cerere' || slug.startsWith('cerere:') ? 'cerere' : 'comanda';
 /** Taburile vechi țineau „Cereri” și „Relevee” printre statusuri; acum sunt tipologii. Ce afișa tabul rămâne neschimbat. */
 export function tipologiiFiltru(tip?: readonly string[] | null, statusuri?: readonly string[] | null): { tip: TipRand[]; status: string[] } {
   const vechi = (statusuri || []).filter(s => s === 'cerere' || s === 'releveu'), alese = (tip || []).filter((t): t is TipRand => Object.hasOwn(TIPURI_RAND, t)); if (!vechi.length) return { tip: [...alese], status: [...(statusuri || [])] };

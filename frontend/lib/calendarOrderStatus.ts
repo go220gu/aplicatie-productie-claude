@@ -1,9 +1,9 @@
-import {isSurveyJob} from './surveyJobs';
+import {lucrareTeren} from './montaje';
 import pb from '@/lib/pocketbase';
 const key = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[\s-]+/g, '_');
 /** Runs after a successful calendar write: declining changes only the status decision. */
 export async function calendarOrderInProduction(orderId?: string | null): Promise<void> {
-  if (!orderId || isSurveyJob(orderId) || orderId.startsWith('machine-task:')) return;
+  if (!orderId || lucrareTeren(orderId) || orderId.startsWith('machine-task:')) return;
   const statuses = await pb.collection('workflow_statuses').getFullList({ fields: 'slug,nume', requestKey: null });
   const production = statuses.find(row => key(row.nume) === 'in_productie') || statuses.find(row => key(row.slug) === 'in_productie');
   if (!production?.slug) throw new Error('Calendarul a fost salvat, dar statusul „În producție” nu există în configurare.');

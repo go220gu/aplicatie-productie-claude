@@ -612,7 +612,7 @@ export default function Dashboard() {
             pb.collection('workflow_priorities').getFullList<OrderOption>({ sort: 'ordine' }),
             pb.collection('agenti_vanzari').getFullList<SalesAgent>({ sort: 'nume' }),
             pb.collection('comenzi').getFullList<ListOrder>({
-                filter: 'status != "anulata" && status != "cerere"', 
+                filter: 'status != "anulata" && status != "cerere" && id !~ "mtj%"', 
                 sort: '-created',
                 expand: 'agent_vanzari_ref,tags_utilaje,tags_persoane',
                 fields: 'created,status,tags_utilaje,tags_persoane,id,client,titlu,prioritate,termen_limita,ibee_id,numar,status_flux,in_productie,info_montaj,info_livrare,livrare_curier,tip_deadline,transe_livrare,este_ferma,expand.agent_vanzari_ref.nume,expand.agent_vanzari_ref.user_account' 

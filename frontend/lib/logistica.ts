@@ -1,8 +1,9 @@
 import type { Articol, LinieLivrare } from './comercial';
+import { esteMontaj } from './montaje';
 import type { DeliveryEntry, Vehicle } from './transportProgram';
 
 export type Masina = Vehicle;
-export type ComandaLogistica = { id: string; numar: string; ibee_id: string; titlu: string; client: string; status: string; termen_limita: string; info_livrare: string; info_montaj: string; montaj?: boolean; livrare_curier?: boolean };
+export type ComandaLogistica = { id: string; numar: string; ibee_id: string; titlu: string; client: string; status: string; termen_limita: string; info_livrare: string; info_montaj: string; montaj?: boolean; livrare_curier?: boolean; data_start?: string };
 export type Livrare = { id: string; comanda: string; data: string; stare: string; linii: LinieLivrare[]; adresa: string; document: string; destinatar: string; nota: string; livrata_la: string };
 export type ArticolLogistica = Articol & { comanda: string; etapa: string };
 export type Oprire = DeliveryEntry & { vehicle_id: string };
@@ -28,3 +29,6 @@ export function muta(opriri: readonly Oprire[], id: string, masina: string, loc:
   const lista = opririle(opriri, masina, zi(x.data)).filter(o => o.id !== id); lista.splice(Math.max(0, Math.min(loc, lista.length)), 0, x);
   return lista.flatMap((o, ordine) => o.ordine === ordine && o.vehicle_id === masina ? [] : [{ id: o.id, vehicle_id: masina, ordine }]);
 }
+
+/** Montajele zilei care nu au încă mașină. */
+export const montajeFaraMasina = (c: Iterable<ComandaLogistica>, o: readonly Oprire[], z: string) => { const puse = new Set(o.filter(x => zi(x.data) === z).map(x => x.comanda_id)); return [...c].filter(x => esteMontaj(x.id) && x.status !== 'livrat' && zi(x.data_start || x.termen_limita) === z && !puse.has(x.id)); };

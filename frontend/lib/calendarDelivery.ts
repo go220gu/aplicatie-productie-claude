@@ -1,10 +1,10 @@
 import type { CalendarEntry } from './calendarWeek';
 import type PocketBase from 'pocketbase';
 import { isOrderDelivered, isProductionStatus, type DeliveryStatus } from './orderDelivery';
-import { isSurveyJob } from './surveyJobs';
+import { esteMontaj, lucrareTeren } from './montaje';
 
 export function linkedOrder(id?: string | null): id is string {
-  return !!id && !isSurveyJob(id) && !id.startsWith('machine-task:');
+  return !!id && !lucrareTeren(id) && !id.startsWith('machine-task:');
 }
 
 // Reports also read the stored flag, including entries outside the visible week.
@@ -30,6 +30,7 @@ export async function syncCalendarChecks(pb: PocketBase, id: string, status: str
 export function calendarDeliveryRows(rows: CalendarEntry[], definitions: DeliveryStatus[]) {
   return rows.map(row => {
     const order = row.expand?.comanda;
+    if (order && order.id === row.comanda && esteMontaj(order.id)) return { ...row, done: order.status === 'livrat' };
     if (!order?.status || !linkedOrder(row.comanda) || order.id !== row.comanda) return row;
     return { ...row, done: isOrderDelivered(order.status, definitions) };
   });

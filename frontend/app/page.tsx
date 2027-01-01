@@ -50,7 +50,7 @@ export default function Acasa() {
     const [c, r, comenzi, articole, livrari, sarcini, departamente, agenti, definitii, vandute, cereri90, s, fise, istoric, materiale, stoc, postcalcul] = await Promise.all([
       cereri ? pb.collection('cereri').getFullList<DateZi['cereri'][number]>({ filter: 'stare!="acceptata" && stare!="refuzata" && stare!="anulata"', sort: 'created', fields: 'id,numar,titlu,client,stare,agent,colaboratori,urmarire_la,deadline', ...o }) : gol<DateZi['cereri'][number]>(),
       cereri ? pb.collection('cereri_departamente').getFullList<DateZi['randuri'][number]>({ filter: 'stare!="completat"', fields: 'cerere,departament,stare,preluat_de', ...o }) : gol<DateZi['randuri'][number]>(),
-      pb.collection('comenzi').getFullList<ComandaZi>({ filter: 'status!="livrat" && status!="anulata" && status!="cerere"', sort: 'termen_limita', fields: 'id,numar,ibee_id,titlu,client,status,este_ferma,termen_limita,tip_deadline,termen_solicitat,planificare_resurse,agent_vanzari_ref,status_flux', ...o }),
+      pb.collection('comenzi').getFullList<ComandaZi>({ filter: 'status!="livrat" && status!="anulata" && status!="cerere" && id !~ "mtj%"', sort: 'termen_limita', fields: 'id,numar,ibee_id,titlu,client,status,este_ferma,termen_limita,tip_deadline,termen_solicitat,planificare_resurse,agent_vanzari_ref,status_flux', ...o }),
       pb.collection('comenzi_articole').getFullList<DateZi['articole'][number]>({ filter: 'comanda.status!="livrat" && comanda.status!="anulata"', fields: 'id,comanda,nume,cantitate,um,exclus,bt_necesar,bt_stare,etapa', ...o }),
       pb.collection('livrari').getFullList<DateZi['livrari'][number]>({ filter: 'stare!="anulata" && comanda.status!="livrat"', fields: 'id,comanda,data,stare,linii,adresa', ...o }),
       pb.collection('personal_tasks').getFullList<DateZi['sarcini'][number]>({ filter: pb.filter('user={:u} && done=false', { u: user.id }), fields: 'id,titlu,text,done,deadline', ...o }).catch(() => []),
@@ -61,7 +61,7 @@ export default function Acasa() {
       palnie ? pb.collection('cereri').getFullList<{ stare: StareCerere; agent: string }>({ filter: pb.filter('created>={:t}', { t: trecut }), fields: 'stare,agent', ...o }) : gol<{ stare: StareCerere; agent: string }>(),
       pb.collection('app_settings').getList(1, 1, { fields: 'curs_eur', ...o }),
       cuClienti ? pb.collection('clienti').getFullList<{ id: string; nume?: string; agent?: string }>({ fields: 'id,nume,agent', ...o }).catch(() => []) : gol<{ id: string; nume?: string; agent?: string }>(),
-      cuClienti ? pb.collection('comenzi').getFullList<RandClient>({ filter: 'agent_vanzari_ref!="" && status!="cerere" && status!="anulata" && status!="releveu"', fields: 'client,client_ref,agent_vanzari_ref,created', ...o }) : gol<RandClient>(),
+      cuClienti ? pb.collection('comenzi').getFullList<RandClient>({ filter: 'agent_vanzari_ref!="" && status!="cerere" && status!="anulata" && status!="releveu" && id !~ "mtj%"', fields: 'client,client_ref,agent_vanzari_ref,created', ...o }) : gol<RandClient>(),
       cuMateriale ? materialeAsteptate().catch(() => []) : gol<MaterialAsteptat>(), cuStoc ? stocuriMici().catch(() => []) : gol<StocMic>(),
       cuPostcalcul ? pb.collection('comenzi').getFullList<ComandaZi>({ filter: 'postcalcul_cerut=true && status!="anulata"', sort: 'created', fields: 'id,numar,ibee_id,titlu,client,status', ...o }) : gol<ComandaZi>(),
     ]);

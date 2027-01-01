@@ -44,6 +44,9 @@ export const NOTICE_SLUGS = {
   bt_aprobat: { category: 'bt', label: 'BT aprobat de client', placeholders: 'mesaj, numar, titlu, client', natural: 'autorul BT-ului și directorul de producție' },
   bt_respins: { category: 'bt', label: 'BT cu modificări', placeholders: 'mesaj, numar, titlu, client', natural: 'autorul BT-ului și DTP' },
   livrare_efectuata: { category: 'livrari', label: 'Livrare efectuată', placeholders: 'mesaj, numar, titlu, client', natural: 'agentul și colaboratorii' },
+  montaj_atribuit: { category: 'livrari', label: 'Montaj nou pentru tine', placeholders: 'mesaj, titlu, client', natural: 'echipa montajului' },
+  montaj_modificat: { category: 'livrari', label: 'Montaj mutat', placeholders: 'mesaj, titlu, client', natural: 'echipa montajului' },
+  montaj_terminat: { category: 'livrari', label: 'Montaj terminat', placeholders: 'mesaj, titlu, client', natural: 'cine l-a programat și agentul' },
   delegare: { category: 'personal', label: 'Rol delegat', placeholders: 'mesaj', natural: 'colegul care primește rolul' },
 } as const;
 export type NoticeEvent = keyof typeof NOTICE_SLUGS;
