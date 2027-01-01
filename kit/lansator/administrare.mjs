@@ -10,6 +10,7 @@ import { citesteLicenta } from './licenta.mjs';
 import { pregatesteActualizarea } from './actualizare.mjs';
 import { mutaDatele } from './mutare.mjs';
 import { rasfoiesteServer } from './stocare.mjs';
+import { felTeren } from './teren.mjs';
 
 const eroare = (mesaj, cod = 400) => Object.assign(Error(mesaj), { cod });
 const egal = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -34,6 +35,13 @@ export function administrareInstalare(server) {
     const edit = admin || reguli.includes('edit'); if (scrie ? !edit : !edit && !reguli.includes('view')) throw eroare('Rolul tău nu are acces la fișierele comenzii.', 403);
     const { stocare } = server, c = await server.cere('GET', `/api/collections/comenzi/records/${id}`); return { u, c, edit, birou: roluri.some(x => BIROU.includes(x)), dosar: await stocare.dosarComanda(id) };
   }
+  /** Dosarul montajului și al campaniei urmează dreptul rolului la modulul lor. */
+  async function drepturiTeren(req, fel, id, scrie) {
+    const u = await utilizator(req); if (!/^[a-z0-9]{15}$/.test(id || '')) throw eroare('Identificator invalid.'); const roluri = u.roluri || [], admin = roluri.includes('admin'), cheie = fel === 'campanie' ? 'campanii' : 'montaje';
+    const reguli = admin ? [] : (await server.cere('GET', '/api/collections/role_permissions/records?perPage=200')).items.filter(x => roluri.includes(x.role_id) || roluri.includes(x.role_name)).map(x => x.permissions?.[cheie]), edit = admin || reguli.includes('edit'); if (u.dezactivat || (scrie ? !edit : !edit && !reguli.includes('view'))) throw eroare('Rolul tău nu are acces la acest dosar.', 403);
+    const c = await server.cere('GET', `/api/collections/${fel === 'campanie' ? 'campanii' : 'comenzi'}/records/${id}`).catch(() => { throw eroare('Nu mai există.', 404); }); return { u, c, edit, birou: true, dosar: await server.stocare.teren.dosarul(fel, id) };
+  }
+  const bilete = new Map();
   async function administrator(req, local) {
     if (local && egal(req.headers['x-kit-secret'], server.config.secretProgramator)) return { nume: 'linia de comandă', secret: true };
     const record = await utilizator(req);
@@ -57,10 +65,13 @@ export function administrareInstalare(server) {
     return raspuns(res, 200, server.acces.stare());
   }
   async function dosar(req, res, raspuns, cale, metoda, url, local) {
-    const s = server.stocare, id = url.searchParams.get('comanda'), sub = url.searchParams.get('cale') || '', scrie = metoda === 'POST', d = await drepturiComanda(req, id, scrie), loc = d.dosar && s.config.locuri.find(l => l.id === d.dosar.loc);
+    if (cale === 'dosar/descarca' && metoda === 'GET') { const k = url.searchParams.get('bilet') || '', b = bilete.get(k); bilete.delete(k); if (!b || b.pana < Date.now()) throw eroare('Legătura de descărcare a expirat. Apasă din nou pe fișier.', 410); return server.stocare.trimite(b.dosar, b.cale, b.birou, res); }
+    const s = server.stocare, campanie = url.searchParams.get('campanie'), id = campanie || url.searchParams.get('comanda'), fel = campanie ? 'campanie' : felTeren(id), sub = url.searchParams.get('cale') || '', bilet = cale === 'dosar/bilet', scrie = metoda === 'POST' && !bilet, d = fel === 'campanie' || fel === 'montaj' ? await drepturiTeren(req, fel, id, scrie) : await drepturiComanda(req, id, scrie), loc = d.dosar && s.config.locuri.find(l => l.id === d.dosar.loc);
     if (cale === 'dosar' && metoda === 'GET') { if (!loc) return raspuns(res, 200, { disponibil: !!s.locComenzi, creat: false, edit: d.edit }); return raspuns(res, 200, { disponibil: true, creat: true, edit: d.edit, loc: loc.nume, tip: loc.tip, numaiServer: s.numaiServer(loc), peServer: !!local, adresa: s.adresa(loc, [d.dosar.cale, sub].filter(Boolean).join('/')), fisiere: await s.lista(d.dosar, sub, d.birou) }); }
-    if (cale === 'dosar/creeaza' && scrie) { await s.creeaza(d.c); server.jurnal(`Dosar creat pentru ${d.c.numar || d.c.id} (${d.u.login_name || d.u.id})`); return raspuns(res, 200, { ok: true }); }
-    if (!loc) throw eroare('Comanda nu are încă dosar.', 404);
+    if (cale === 'dosar/arhiva' && campanie) { if (scrie) { const x = await corp(req); await s.teren.arhiveaza(campanie, { probleme: x.probleme === true, observatii: x.observatii === true }, d.u.nume_complet || d.u.name || d.u.login_name || ''); server.jurnal(`Arhivă pentru client: ${d.c.titlu} (${d.u.login_name || d.u.id})`); } return raspuns(res, 200, { disponibil: !!s.locComenzi, stare: s.teren.arhive.get(campanie) || null, ultima: d.c.arhiva || null }); }
+    if (cale === 'dosar/creeaza' && scrie) { if (fel) { await s.teren.creeaza(fel, id); s.teren.cere(fel, id); } else await s.creeaza(d.c); server.jurnal(`Dosar creat pentru ${d.c.numar || d.c.titlu || d.c.id} (${d.u.login_name || d.u.id})`); return raspuns(res, 200, { ok: true }); }
+    if (!loc) throw eroare('Dosarul nu este încă creat.', 404);
+    if (bilet) { if (!sub || (!d.birou && s.deBirou(sub))) throw eroare('Fișier indisponibil.', 403); for (const [k, b] of bilete) if (b.pana < Date.now()) bilete.delete(k); const k = crypto.randomBytes(24).toString('hex'); bilete.set(k, { dosar: d.dosar, cale: sub, birou: d.birou, pana: Date.now() + 60e3 }); return raspuns(res, 200, { bilet: k }); }
     if (cale === 'dosar/fisier' && metoda === 'GET') return s.trimite(d.dosar, sub, d.birou, res);
     if (cale === 'dosar/fisier' && scrie) { const f = await primeste(req, '.incarcat'); try { return raspuns(res, 200, { nume: await s.primeste(d.dosar, sub, url.searchParams.get('nume'), d.birou, f) }); } finally { fs.rmSync(f, { force: true }); } }
     if (['dosar/copiaza', 'dosar/sterge'].includes(cale) && scrie) {
@@ -76,7 +87,7 @@ export function administrareInstalare(server) {
     if (cale === 'stocare/sterge') scrie(`Loc de stocare eliminat: ${s.sterge(x.id).nume}`);
     if (cale === 'stocare/proba') { const l = s.loc(x.id); try { await s.proba(l); s.stari[l.id] = { ...s.stari[l.id], la: new Date().toISOString(), eroare: '' }; server.stocareDupa = 0; } catch (e) { s.stari[l.id] = { ...s.stari[l.id], la: new Date().toISOString(), eroare: e.message }; throw e; } }
     if (cale === 'stocare/sablon') { s.config.sablon = verificaSablon(x); s.config.automat = x.automat !== false; if (s.config.automat && !s.config.deCand) s.config.deCand = new Date().toISOString(); s.salveaza(); scrie('Structura dosarelor a fost modificată'); }
-    if (cale === 'stocare/creeaza') return raspuns(res, 200, await s.completeaza({ toate: true }));
+    if (cale === 'stocare/creeaza') { const r = await s.completeaza({ toate: true }); void s.teren.bate({ toate: true }); return raspuns(res, 200, r); }
     if (cale === 'stocare/oglinda') { void s.oglindeste(); await new Promise(r => setTimeout(r, 300)); }
     if (cale === 'stocare/conecteaza') return raspuns(res, 200, await s.conecteaza(x.tip, x));
     if (cale === 'stocare/continua') return raspuns(res, 200, await s.continua(x.cheie, x.adresa));

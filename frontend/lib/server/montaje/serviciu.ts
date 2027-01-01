@@ -19,6 +19,7 @@ export class Montaje {
   private ale?: Promise<Ale>;
   /** Etichetele de persoană și departamentele contului: pe ele se pun lucrările în toată aplicația. */
   private mele() {
+    if (!this.actor.id) return Promise.resolve<Ale>({ persoane: [], departamente: [] }); // serverul, când scrie dosarul montajului
     return this.ale ??= (async () => { const [t, u] = await Promise.all([this.db.collection('global_tags').getFullList<Rand>({ expand: 'linked_operators', ...O }), this.db.collection('users').getOne(this.actor.id, O)]); return { persoane: t.filter(x => x.tip === 'persoana' && lista([x.user_associated].flat()).includes(this.actor.id)).flatMap(x => [x.nume as string, x.id]), departamente: machinesForOperator(t.filter(x => x.tip === 'utilaj') as unknown as MachineTag[], this.actor.id, lista(u.assigned_machines).map(String)) }; })();
   }
   private cereEdit() { if (this.drept !== 'edit') throw eroare('Nu ai dreptul să modifici montajele. Administratorul îl poate da din Administrare → Drepturi pe rol.', 403); }

@@ -7,6 +7,8 @@ migrate((app) => {
   const zona = [{ name: 'acoperire', type: 'text', max: 20 }, { name: 'judete', type: 'json', maxSize: 5000 }, { name: 'zona', type: 'json', maxSize: 200000 }];
   adauga('montaje', [{ name: 'feluri', type: 'json', maxSize: 2000 }, { name: 'releveu', type: 'text', max: 15 }, ...loc('pornit_')]);
   adauga('montaje_poze', [...loc(), { name: 'facuta_la', type: 'date' }, { name: 'fisier', type: 'file', maxSelect: 1, maxSize: 31457280, protected: true }, { name: 'nume', type: 'text', max: 200 }]);
+  // Poza micșorată, întreagă, pentru fișa PDF din dosarul montajului.
+  const pm = app.findCollectionByNameOrId('montaje_poze'); pm.fields.getByName('foto').thumbs = ['1100x1100f']; app.save(pm);
   adauga('campanii_poze', [...loc(), { name: 'facuta_la', type: 'date' }]);
   adauga('campanii', [{ name: 'campuri', type: 'json', maxSize: 20000 }, { name: 'arhiva', type: 'json', maxSize: 5000 }]);
   adauga('campanii_locatii', [{ name: 'extra', type: 'json', maxSize: 60000 }, { name: 'inceput_de', type: 'text', max: 200 }, ...loc('inceput_')]);

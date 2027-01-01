@@ -8,3 +8,4 @@ export function judetLa(lat: number, lon: number): string {
   if (!v) { let min = .045; v = ''; for (const j of L) { if (lon < j.x0 - .1 || lon > j.x1 + .1 || lat < j.y0 - .1 || lat > j.y1 + .1) continue; for (const r of j.inele) for (const p of r) { const d = Math.hypot((p[0] - lon) * .7, p[1] - lat); if (d < min) { min = d; v = j.cod; } } } }
   if (stiute.size > 20000) stiute.clear(); stiute.set(k, v); return v;
 }
+export const numeJudet = (cod: string) => judete.find(j => j.cod === cod)?.nume || cod;

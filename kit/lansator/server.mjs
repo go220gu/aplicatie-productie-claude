@@ -188,7 +188,7 @@ export class Server {
       }
     };
     this.pornitLa = Date.now(); this.ceas = setInterval(() => void bate(), 60e3);
-    this.ceasStocare = setInterval(() => { if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocare.oglindaDupa || 0)) void this.stocare.oglindeste(); if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocareDupa || 0)) void this.stocare.completeaza().then(r => { this.stocareDupa = r.create || !r.ramase ? 0 : Date.now() + 2 * 60e3; }); }, 10e3);
+    this.ceasStocare = setInterval(() => { if (!this.ocupat && this.porturi.baza && this.porturi.aplicatie) void this.stocare.teren.bate(); if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocare.oglindaDupa || 0)) void this.stocare.oglindeste(); if (!this.ocupat && this.porturi.baza && Date.now() > (this.stocareDupa || 0)) void this.stocare.completeaza().then(r => { this.stocareDupa = r.create || !r.ramase ? 0 : Date.now() + 2 * 60e3; }); }, 10e3);
   }
   stare() {
     const copii = listaCopii(this.date); let liber = null; try { const s = fs.statfsSync(this.date); liber = s.bavail * s.bsize; } catch { /* necunoscut */ }

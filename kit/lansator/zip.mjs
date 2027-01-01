@@ -80,3 +80,20 @@ export function noteaza(fisier, obiect) {
   } finally { fs.closeSync(fd); }
 }
 export function metadate(fisier) { try { return JSON.parse(citesteZip(fisier).comentariu); } catch { return {}; } }
+/** Scrie o arhivă fără comprimare (pozele sunt deja comprimate), direct pe disc, și peste 4 GB. */
+export class ScrieZip {
+  constructor(fisier) { this.fd = fs.openSync(fisier, 'w', 0o600); this.poz = 0; this.intrari = []; const d = new Date(); this.ora = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1; this.zi = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate(); }
+  pune(...b) { for (const x of b) { for (let n = 0; n < x.length;) n += fs.writeSync(this.fd, x, n); this.poz += x.length; } }
+  adauga(nume, date) {
+    const n = Buffer.from(nume), crc = zlib.crc32(date), h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x800, 6); h.writeUInt16LE(this.ora, 10); h.writeUInt16LE(this.zi, 12); h.writeUInt32LE(crc, 14); h.writeUInt32LE(date.length, 18); h.writeUInt32LE(date.length, 22); h.writeUInt16LE(n.length, 26);
+    this.intrari.push({ n, crc, marime: date.length, poz: this.poz }); this.pune(h, n, date);
+  }
+  gata() {
+    const de = this.poz, mare = 0xffffffff;
+    for (const { n, crc, marime, poz } of this.intrari) { const peste = poz >= mare, h = Buffer.alloc(46), x = Buffer.alloc(peste ? 12 : 0); if (peste) { x.writeUInt16LE(1); x.writeUInt16LE(8, 2); x.writeBigUInt64LE(BigInt(poz), 4); } h.writeUInt32LE(0x02014b50); h.writeUInt16LE(peste ? 45 : 20, 4); h.writeUInt16LE(peste ? 45 : 20, 6); h.writeUInt16LE(0x800, 8); h.writeUInt16LE(this.ora, 12); h.writeUInt16LE(this.zi, 14); h.writeUInt32LE(crc, 16); h.writeUInt32LE(marime, 20); h.writeUInt32LE(marime, 24); h.writeUInt16LE(n.length, 28); h.writeUInt16LE(x.length, 30); h.writeUInt32LE(peste ? mare : poz, 42); this.pune(h, n, x); }
+    const lung = this.poz - de, nr = this.intrari.length, e = Buffer.alloc(22), zip64 = de >= mare || lung >= mare || nr >= 0xffff;
+    if (zip64) { const la = this.poz, f = Buffer.alloc(56), l = Buffer.alloc(20); f.writeUInt32LE(0x06064b50); f.writeBigUInt64LE(44n, 4); f.writeUInt16LE(45, 12); f.writeUInt16LE(45, 14); f.writeBigUInt64LE(BigInt(nr), 24); f.writeBigUInt64LE(BigInt(nr), 32); f.writeBigUInt64LE(BigInt(lung), 40); f.writeBigUInt64LE(BigInt(de), 48); l.writeUInt32LE(0x07064b50); l.writeBigUInt64LE(BigInt(la), 8); l.writeUInt32LE(1, 16); this.pune(f, l); }
+    e.writeUInt32LE(0x06054b50); e.writeUInt16LE(zip64 ? 0xffff : nr, 8); e.writeUInt16LE(zip64 ? 0xffff : nr, 10); e.writeUInt32LE(zip64 ? mare : lung, 12); e.writeUInt32LE(zip64 ? mare : de, 16); this.pune(e); this.inchide();
+  }
+  inchide() { if (this.fd !== null) fs.closeSync(this.fd); this.fd = null; }
+}

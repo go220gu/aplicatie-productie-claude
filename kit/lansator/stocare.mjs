@@ -8,6 +8,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { WINDOWS, salveazaConfig, scrieAtomic } from './config.mjs';
 import { NUME, depasite } from './copii.mjs';
+import { Teren, felTeren } from './teren.mjs';
 
 const eroare = (mesaj, cod = 400) => Object.assign(Error(mesaj), { cod });
 const curat = (v, max = 300) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -55,7 +56,7 @@ export function adresaPartajata(registru, cale, calculator) {
 }
 
 export class Stocare {
-  constructor(server) { this.server = server; this.conectari = new Map(); this.stari = {}; this.lucru = false; this.config = { locuri: [], sablon: SABLON, automat: true, deCand: '', ...server.config.stocare }; }
+  constructor(server) { this.server = server; this.conectari = new Map(); this.stari = {}; this.lucru = false; this.config = { locuri: [], sablon: SABLON, automat: true, deCand: '', ...server.config.stocare }; this.teren = new Teren(this); }
   get dosar() { return path.join(this.server.date, 'stocare'); }
   get fisier() { return path.join(this.dosar, 'rclone.conf'); }
   executabil() { return process.env.VERTEX_RCLONE || path.join(this.server.dosar, 'unelte', WINDOWS ? 'rclone.exe' : 'rclone'); }
@@ -208,7 +209,7 @@ export class Stocare {
     for (const [rol, camp] of [['productie', 'manual_path'], ['print', 'path_nas_print']]) {
       const d = this.config.sablon.dosare.find(x => x.rol === rol), rel = d ? `${cale}/${d.nume}` : rol === 'productie' ? cale : ''; if (!rel) continue;
       const inainte = veche && this.adresa(l, cale, veche), noua = this.adresa(l, rel), acum = c[camp] || '';
-      if (!acum) { if (noua) completare[camp] = noua; }
+      if (!acum) { if (noua && !felTeren(c.id)) completare[camp] = noua; } // montajele și releveele nu trec prin print și producție
       else if (noua && inainte && (fara(acum) === fara(inainte) || fara(acum).startsWith(fara(inainte) + (inainte.includes('\\') ? '\\' : '/')))) { const x = this.adresa(l, cale) + acum.slice(inainte.length); if (x !== acum) completare[camp] = x; }
     }
     if (Object.keys(completare).length) await this.server.cere('PATCH', `/api/collections/comenzi/records/${c.id}`, completare);
@@ -230,7 +231,7 @@ export class Stocare {
     await this.actualizeazaAdresele();
     const l = this.locComenzi; if (!l || this.lucru || (!toate && !this.config.automat)) return { create: 0, ramase: 0 }; this.lucru = true; let create = 0;
     try {
-      const f = ["este_ferma=true", "status!='anulata'", "status!='livrat'", 'dosare_comenzi_via_comanda.id=null', ...(toate ? [] : [`created>='${this.config.deCand.replace('T', ' ')}'`])].join('&&');
+      const f = ["este_ferma=true", "id!~'rv2%'", "id!~'mtj%'", "status!='anulata'", "status!='livrat'", 'dosare_comenzi_via_comanda.id=null', ...(toate ? [] : [`created>='${this.config.deCand.replace('T', ' ')}'`])].join('&&');
       const r = await this.server.cere('GET', `/api/collections/comenzi/records?perPage=${limita}&sort=created&fields=id,numar,ibee_id,client,titlu,created,manual_path,path_nas_print&filter=${encodeURIComponent(f)}`);
       for (const c of r.items) { await this.creeaza(c); create++; }
       if (create) this.stari[l.id] = { la: new Date().toISOString(), eroare: '' };
@@ -266,9 +267,9 @@ export class Stocare {
     }
     this.oglindaDupa = 0; return nume;
   }
-  /** Dosarele din modelul firmei nu se șterg din fișă; altfel comanda ar rămâne fără structura de lucru. */
+  /** Dosarele din structură nu se șterg din fișă; altfel lucrarea ar rămâne fără structura de lucru. */
   async stergeDin(d, surse, birou) {
-    const l = this.loc(d.loc); surse = this.alese(surse, birou); const fix = surse.find(s => this.config.sablon.dosare.some(x => `${x.nume.toLowerCase()}/`.startsWith(`${s.toLowerCase()}/`))); if (fix) throw eroare(`„${fix}” face parte din structura dosarului și nu se șterge. Poți șterge ce conține.`, 409);
+    const l = this.loc(d.loc); surse = this.alese(surse, birou); const structura = d.comanda && !felTeren(d.comanda) ? this.config.sablon.dosare : d.copiate?.dosare || []; const fix = surse.find(s => structura.some(x => `${x.nume.toLowerCase()}/`.startsWith(`${s.toLowerCase()}/`))); if (fix) throw eroare(`„${fix}” face parte din structura dosarului și nu se șterge. Poți șterge ce conține.`, 409);
     for (const s of surse) { const f = await this.unul(l, d, s); await this.rclone([f.IsDir ? 'purge' : 'deletefile', this.tinta(l, d.cale, s)], { timp: 10 * 60e3 }); }
     return surse;
   }
@@ -282,6 +283,7 @@ export class Stocare {
     try {
       const recent = new Date(Date.now() - 30 * 864e5).toISOString().replace('T', ' '), filtru = encodeURIComponent(`(comanda.status!='livrat'&&comanda.status!='anulata')||comanda.updated>='${recent}'`), dosare = [];
       for (let pagina = 1; ; pagina++) { const r = await this.server.cere('GET', `/api/collections/dosare_comenzi/records?perPage=500&skipTotal=1&sort=id&page=${pagina}&filter=${filtru}`); dosare.push(...r.items); if (r.items.length < 500) break; }
+      for (let pagina = 1; ; pagina++) { const r = await this.server.cere('GET', `/api/collections/dosare_campanii/records?perPage=500&skipTotal=1&sort=id&page=${pagina}&filter=${encodeURIComponent(`campanie.stare!='incheiata'||campanie.updated>='${recent}'`)}`); dosare.push(...r.items); if (r.items.length < 500) break; }
       for (const l of tinte) {
         const spune = x => { this.stari[l.id] = { ...this.stari[l.id], oglinda: { ...this.stari[l.id]?.oglinda, ...x } }; }; let gresit = ''; spune({ inCurs: true });
         for (const sursa of this.config.locuri) {
@@ -308,7 +310,7 @@ export class Stocare {
     }
   }
   stare() { return { ...this.config, locuri: this.config.locuri.map(l => ({ ...l, adresa: this.adresa(l), stare: this.stari[l.id] || null })), google: !!this.server.produs.conectare?.google?.id, windows: WINDOWS }; }
-  inchide() { this.oprit = true; this.copiere?.kill(); for (const c of this.conectari.values()) c.proces.kill(); this.conectari.clear(); }
+  inchide() { this.oprit = true; this.teren.inchide(); this.copiere?.kill(); for (const c of this.conectari.values()) c.proces.kill(); this.conectari.clear(); }
 }
 export function rasfoiesteServer(cale) {
   if (!cale && WINDOWS) return { cale: '', parinte: null, dosare: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x => `${x}:\\`).filter(x => { try { return fs.existsSync(x); } catch { return false; } }) };
