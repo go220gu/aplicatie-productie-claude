@@ -1,4 +1,5 @@
 import type PocketBase from 'pocketbase';
+import { TOTAL_MAX } from '@/lib/asistent/tarife';
 import { moduleActive } from '@/lib/module';
 import { workflowServerAccess } from '../workflowIssuesHttp';
 import { WorkflowIssueError } from '../workflowIssuesService';
@@ -21,11 +22,11 @@ export function creeazaRuteAsistent(acces: Pick<typeof workflowServerAccess, 'au
       if (zona !== 'administrare' && !moduleActive((await db.collection('app_settings').getList(1, 1, { fields: 'module', requestKey: null })).items[0]?.module).has('asistent')) throw eroare('Modulul Asistent AI este oprit.', 403);
       if (request.method === 'GET') {
         if (zona === 'lista') return raspuns(await a.lista()); if (zona === 'lucrare') return raspuns(await a.stare(id, /^[a-z0-9]{8,40}$/.test(id2 || '') ? id2 : '')); if (zona === 'analiza') return raspuns(await a.analiza(id)); if (zona === 'administrare') return raspuns(id === 'proba' ? await probe.stare() : id === 'local' ? await a.stareLocala() : await a.administrare());
-        if (zona === 'fisier') { const f = await a.fisier(id, id2); return new Response(new Uint8Array(f.date), { headers: { 'Content-Type': f.tip, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' } }); }
+        if (zona === 'fisier') { const f = await a.fisier(id, id2, new URL(request.url).searchParams.has('mic')); return new Response(new Uint8Array(f.date), { headers: { 'Content-Type': f.tip, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' } }); }
         throw eroare('Adresă necunoscută.', 404);
       }
       let i: Record<string, unknown> = {}, fisiere: File[] = [];
-      if (Number(request.headers.get('content-length')) > 40 * 1048576) throw eroare('Fișierele sunt prea mari.', 413);
+      if (Number(request.headers.get('content-length')) > TOTAL_MAX + 2 * 1048576) throw eroare('Fișierele alese depășesc 35 MB. Alege-le numai pe cele necesare.', 413);
       if ((request.headers.get('content-type') || '').startsWith('multipart/form-data')) { const f = await request.formData(); try { i = JSON.parse(String(f.get('date') || '{}')); } catch { throw eroare('Cerere invalidă.'); } fisiere = f.getAll('fisiere').filter((x): x is File => x instanceof File && x.size > 0); }
       else { const t = await request.text(); if (t.length > 1e6) throw eroare('Cererea este prea mare.', 413); try { i = t ? JSON.parse(t) : {}; } catch { throw eroare('Cerere invalidă.'); } }
       if (!i || typeof i !== 'object' || Array.isArray(i)) throw eroare('Cerere invalidă.');

@@ -1,10 +1,10 @@
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
-import type { Atasament } from '@/lib/asistent/tarife';
+import { FISIER_MAX, TOTAL_MAX, type Atasament } from '@/lib/asistent/tarife';
 import { eroare } from '../comercial/nucleu';
 import type { FisierAI } from './furnizori';
 
-export const FISIERE_MAX = 12, PAGINI_MAX = 40, MARIME_MAX = 20 * 1048576, TEXT_MAX = 60000;
+export const FISIERE_MAX = 12, PAGINI_MAX = 40, MARIME_MAX = TOTAL_MAX, TEXT_MAX = 60000;
 const IMAGINI: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 export const extensie = (n: string) => n.split('.').pop()?.toLowerCase() || '';
 export const citibil = (n: string) => ['pdf', 'docx', 'xlsx', 'txt', 'csv', ...Object.keys(IMAGINI)].includes(extensie(n));
@@ -17,7 +17,7 @@ const dimensiuni = (b: Buffer, tip: string): [number, number] => {
 };
 /** Pregătește un fișier pentru oricare furnizor: PDF și imagini ca atare, Word, Excel și text ca text. */
 export async function pregateste(nume: string, date: Buffer): Promise<{ fisier: FisierAI; atasament: Atasament }> {
-  const e = extensie(nume), marime = date.length; if (!marime) throw eroare(`„${nume}” este gol.`);
+  const e = extensie(nume), marime = date.length; if (!marime) throw eroare(`„${nume}” este gol.`); if (marime > FISIER_MAX) throw eroare(`„${nume}” depășește 25 MB.`, 413);
   if (e === 'pdf' || IMAGINI[e]) {
     const tip = semn(date); if (!tip || (e === 'pdf') !== (tip === 'application/pdf')) throw eroare(`„${nume}” nu poate fi citit. Verifică dacă se deschide și dacă are extensia corectă.`);
     if (tip === 'application/pdf') { let pagini: number; try { pagini = (await PDFDocument.load(date, { updateMetadata: false })).getPageCount(); } catch { throw eroare(`„${nume}” este deteriorat sau protejat cu parolă.`); } return { fisier: { nume, tip, date: date.toString('base64') }, atasament: { nume, tip, marime, pagini } }; }

@@ -64,6 +64,7 @@ export const inLimba = (text: string, limba: unknown) => limba === 'en' ? text.r
 export const instructiuniLocal = (r: Reguli) => `${COMUN}
 
 SARCINA: ajuți la o estimare de consum pentru un produs. Lucrezi pe pași scurți; la fiecare pas faci numai ce ți se cere. Aplicația calculează colile, prețurile și totalurile, deci nu le calcula și nu le scrie tu.
+Nu ai acces la internet. Nu spune că ai căutat pe site-uri, în magazine online sau la furnizori; dacă ți se cere asta, spui că nu poți.
 
 CUM SCRII RÂNDURILE UNUI ARTICOL, pentru întreg tirajul
 - „ref”: codul primit de la aplicație (m la materiale și ambalaje, p la procese). Nu inventa coduri. Grosimea și finisajul trebuie să fie cele cerute; dacă nu există, lași „ref” gol și scrii denumirea tehnică exactă.

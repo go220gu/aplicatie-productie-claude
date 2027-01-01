@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.20.1-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.20.2-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -27,7 +27,7 @@ După instalare, fiecare coleg găsește în meniul contului **Ghidul aplicație
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.20.1-linux-x64.tar.gz
+tar xzf Craftelis-1.20.2-linux-x64.tar.gz
 ```
 
 ```bash
@@ -105,6 +105,7 @@ Asistentul citește cererea, pozele, schițele și PDF-urile, apoi propune mater
 
 - Costul estimat apare înainte să trimiți, iar cel real lângă răspuns. O analiză care ar depăși limita lunară nu pleacă.
 - **Reguli**: scrie cum lucrați, de exemplu „La casete folosim LED 6500K”. La fiecare răspuns vezi ce reguli au fost aplicate.
+- Un fișier poate avea cel mult 25 MB, iar toate împreună 35 MB și 40 de pagini. Pozele se micșorează singure, se pot lipi cu Ctrl+V și se văd în mic; apeși pe una ca să o vezi mare.
 - **Documentație** face un model 3D simplu, vederi cotate, lista de piese, PDF, STL și DXF. Verifică întotdeauna cotele înainte de tăiere.
 - **Imagini** face simulări de prezentare și are nevoie de cheia ChatGPT sau de generatorul local.
 - Fișierele STEP, STL, 3MF sau DXF făcute în Claude 3D Builds se atașează la cerere ca orice fișier. Serviciul nu poate fi legat direct de aplicație.
@@ -121,6 +122,7 @@ Modelul rulează pe un calculator cu placă video, al firmei. Nu costă nimic la
 
 - Modelul caută singur în Magazie, în procese, în produsele standardizate și în devizele vechi pe care colegul are voie să le vadă. Aplicația calculează colile, ariile și prețurile și îi dă înapoi greșelile pe care le găsește.
 - Un model local greșește mai des decât Claude și nu caută prețuri pe internet. Pornește de la **Probează modelele**: îi dai lucrări cu deviz făcut de oameni și vezi cât de aproape ajunge fiecare model.
+- Dacă modelul se gândește prea mult sau scrie prea lung, aplicația reia singură pasul, cu mai mult loc și fără gândire. Dacă se întâmplă des, alege „Puțin” la **Cât se gândește** sau o placă cu mai multă memorie.
 - Cererile locale se lucrează pe rând, fiindcă placa video este una singură.
 
 ### Imagini locale

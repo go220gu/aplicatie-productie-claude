@@ -92,12 +92,12 @@ export const NUME_REGULI: Record<BuiltinQuoteRule, { nume: string; ajutor: strin
   marginEnabled: { nume: 'Rezervă de consum la materiale', ajutor: 'O adaugă aplicația, o singură dată, înainte de rotunjirea la coli întregi. Procesele nu se schimbă.' },
   noMaterialPrices: { nume: 'Fără prețuri la materiale și ambalaje', ajutor: 'Calculează consumurile și lasă prețurile goale, ca să le ceri sau să le completezi tu.' },
   ignoreWarehouse: { nume: 'Nu căuta în Magazie', ajutor: 'Propune materialele după denumirea tehnică, fără legătură cu Magazia. Tarifele proceselor rămân cele ale firmei.' },
-  webPrices: { nume: 'Caută prețuri pe internet', ajutor: 'Numai pentru ce nu are preț în Magazie. Fiecare preț vine cu legătura către sursă. Mărește costul analizei.' },
+  webPrices: { nume: 'Caută prețuri pe internet', ajutor: 'Numai pentru ce nu are preț în Magazie. Fiecare preț vine cu legătura către sursă. Mărește costul analizei. AI-ul local nu are acces la internet și nu o aplică.' },
   completeQuantities: { nume: 'Completează toate cantitățile', ajutor: 'Când lipsesc date, estimează și spune ce a presupus, în loc să lase cantitatea goală.' },
   laborEnabled: { nume: 'Oameni în echipa de manoperă', ajutor: 'Ține cont de câți oameni lucrează când calculează timpii.' },
 };
 /** Regulile pornite, cu un cod scurt fiecare. Asistentul trebuie să răspundă pentru fiecare cod cum a aplicat-o. */
-export function reguliActive(r: QuickQuoteRules): { cod: string; text: string; instructiune: string }[] {
+export function reguliActive(r: QuickQuoteRules): { cod: string; regula?: BuiltinQuoteRule; text: string; instructiune: string }[] {
   const g: Record<BuiltinQuoteRule, string> = {
     marginEnabled: `Rezerva de ${r.marginPercent}% la materiale și ambalare o adaugă aplicația. Dă cantitățile și piesele NETE, fără rezervă, și nu o adăuga tu.`,
     noMaterialPrices: 'Nu propune și nu discuta prețuri pentru materiale și ambalaje; aplicația le lasă necompletate.',
@@ -106,7 +106,7 @@ export function reguliActive(r: QuickQuoteRules): { cod: string; text: string; i
     completeQuantities: 'Dă o cantitate pozitivă la fiecare rând. Când lipsesc date, folosește o ipoteză rezonabilă și scrie-o la ipoteze.',
     laborEnabled: `Echipa de manoperă are ${r.laborPeople} ${r.laborPeople === 1 ? 'om' : 'oameni'}. La tarifele pe oră și om, consumul este durata × oameni; la cele pe echipă, numai durata.`,
   };
-  return [...BUILTIN_QUOTE_RULES.filter(k => r[k]).map(k => ({ text: k === 'marginEnabled' ? `${NUME_REGULI[k].nume}: ${r.marginPercent}%` : k === 'laborEnabled' ? `${NUME_REGULI[k].nume}: ${r.laborPeople}` : NUME_REGULI[k].nume, instructiune: g[k] })),
+  return [...BUILTIN_QUOTE_RULES.filter(k => r[k]).map(k => ({ regula: k, text: k === 'marginEnabled' ? `${NUME_REGULI[k].nume}: ${r.marginPercent}%` : k === 'laborEnabled' ? `${NUME_REGULI[k].nume}: ${r.laborPeople}` : NUME_REGULI[k].nume, instructiune: g[k] })),
     ...r.custom.filter(x => x.enabled && x.text.trim()).map(x => { const c = r.categories?.find(c => c.id === x.categoryId); return { text: x.text.trim(), instructiune: c ? `[${c.name}] ${x.text.trim()}` : x.text.trim() }; })].map((x, i) => ({ cod: `R${i + 1}`, ...x }));
 }
 export const cereWeb = (intrebare: string, r: QuickQuoteRules) => !r.noMaterialPrices && (r.webPrices || /\b(internet|online|web)\b/i.test(intrebare) && !/\b(nu|fara|fără)\b[^.!?]{0,30}\b(internet|online|web)\b/i.test(intrebare));

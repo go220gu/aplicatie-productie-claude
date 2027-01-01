@@ -26,8 +26,9 @@ export function ollamaFals() {
     if (u.pathname === '/v1/models') return json({ data: [{ id: 'sd-cpp-local' }] }); if (u.pathname.startsWith('/v1/images/')) return json({ created: 1, output_format: 'jpeg', data: [{ b64_json: f.imagine.toString('base64') }] });
     if (u.pathname !== '/api/chat') return json({ error: 'nu' }, 404);
     if (f.astept) await Promise.race([f.astept, new Promise((_, r) => init.signal?.addEventListener('abort', () => r(init.signal.reason)))]);
-    const x = raspunde(c), t = 'content' in x || x.tool_calls ? x : { content: f.stricat-- > 0 ? '{"raspuns": "tă' : JSON.stringify(x) }, k = Math.ceil((t.content || '').length / 2);
-    return flux([{ message: { role: 'assistant', content: '', thinking: 'mă gândesc' }, done: false }, { message: { role: 'assistant', content: t.content.slice(0, k) }, done: false }, { message: { role: 'assistant', content: t.content.slice(k), ...(t.tool_calls ? { tool_calls: t.tool_calls } : {}) }, done: false }, { message: { role: 'assistant', content: '' }, done: true, done_reason: f.taiat ? 'length' : 'stop', prompt_eval_count: 1000, eval_count: 200, eval_duration: 4e9 }]);
+    const taiat = typeof f.taiat === 'function' ? f.taiat(c) : f.taiat;
+    const x = raspunde(c), t = taiat === 'gandit' ? { content: '' } : 'content' in x || x.tool_calls ? x : { content: f.stricat-- > 0 ? '{"raspuns": "tă' : JSON.stringify(x) }, k = Math.ceil((t.content || '').length / 2);
+    return flux([{ message: { role: 'assistant', content: '', thinking: 'mă gândesc' }, done: false }, { message: { role: 'assistant', content: t.content.slice(0, k) }, done: false }, { message: { role: 'assistant', content: t.content.slice(k), ...(t.tool_calls ? { tool_calls: t.tool_calls } : {}) }, done: false }, { message: { role: 'assistant', content: '' }, done: true, done_reason: taiat ? 'length' : 'stop', prompt_eval_count: taiat === 'context' ? c.options.num_ctx : 1000, eval_count: 200, eval_duration: 4e9 }]);
   };
   return f;
 }

@@ -44,13 +44,15 @@ export type Propunere = { raspuns: string; intrebari: string[]; ipoteze: string[
 type Context = { nomenclator: Nomenclator; reguli: QuickQuoteRules; articole: { cod: string; id: string }[]; surse: string[] };
 
 const indice = <T,>(cod: string, litera: string, din: T[]) => { const m = cod.match(/^([a-z])(\d{1,6})$/i); return m && m[1].toLowerCase() === litera ? din[Number(m[2]) - 1] : undefined; };
+/** Modelele mici scriu uneori cantitatea și la unitate; un număr nu e unitate de măsură. */
+export const unitate = (v: unknown) => { const t = scurt(v, 30); return /\p{L}/u.test(t) ? t : ''; };
 const BUCATI = /^(buc|bucăți|bucati|coli|coală|coala|set|rol|rolă)\.?$/i, MP = /^(mp|m²|m2)$/i;
 export const cuRezerva = (q: number, procent: number, um: string) => { const x = q * (1 + procent / 100); return BUCATI.test(um) ? Math.ceil(x - 1e-9) : rotund(x); };
 const curata = (u: string) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? `${x.hostname.replace(/^www\./, '')}${x.pathname.replace(/\/$/, '')}` : ''; } catch { return ''; } };
 
 function rand(v: unknown, lot: number, c: Context): RandPropus | null {
   const d = obiect(v), sectiune = (['materiale', 'procese', 'ambalare'] as const).find(x => x === d.sectiune) || 'materiale', nomen = c.nomenclator, procent = c.reguli.marginEnabled && sectiune !== 'procese' ? c.reguli.marginPercent : 0, atentie: string[] = [];
-  const r: RandPropus = { sectiune, catalog: '', nume: scurt(d.nume), format: '', um: scurt(d.um, 30) || (sectiune === 'procese' ? 'op' : 'buc'), cantitate: poz(d.cantitate) || null, pret: null, moneda: 'EUR', sursaPret: 'lipsa', adresa: '', odata: d.odata === true, calcul: scurt(d.calcul, 1000), sigur: d.sigur === true, plan: null, atentie };
+  const r: RandPropus = { sectiune, catalog: '', nume: scurt(d.nume), format: '', um: unitate(d.um) || (sectiune === 'procese' ? 'op' : 'buc'), cantitate: poz(d.cantitate) || null, pret: null, moneda: 'EUR', sursaPret: 'lipsa', adresa: '', odata: d.odata === true, calcul: scurt(d.calcul, 1000), sigur: d.sigur === true, plan: null, atentie };
   const ref = scurt(d.ref, 20); let material: CatalogMaterial | undefined, format: CatalogFormat | undefined;
   if (sectiune === 'procese') { const p = indice(ref, 'p', nomen.processes); if (p) { Object.assign(r, { catalog: p.id, nume: p.nume, um: p.um || 'op' }); if (p.pret_implicit && p.pret_implicit > 0) Object.assign(r, { pret: p.pret_implicit, moneda: p.moneda || nomen.processCurrency || 'RON', sursaPret: 'magazie' }); } else if (ref) atentie.push('Procesul indicat nu există în lista firmei.'); }
   else if (!c.reguli.ignoreWarehouse) {
@@ -92,7 +94,7 @@ export function citestePropunere(v: unknown, c: Context): Propunere {
   const articole = lista(d.articole).slice(0, 40).map(obiect).flatMap((a): ArticolPropus[] => {
     const cantitate = poz(a.cantitate) || 1, produs = c.nomenclator.produse.length ? indice(scurt(a.produs, 20), 's', c.nomenclator.produse) : undefined, nume = scurt(a.nume, 180) || produs?.nume || '';
     const randuri = produs ? [] : lista(a.randuri).slice(0, 150).flatMap(r => rand(r, cantitate, c) || []);
-    return nume && (produs || randuri.length || scurt(a.descriere)) ? [{ articol: c.articole.find(x => x.cod === scurt(a.articol, 20))?.id || '', produs: produs?.id || '', nume, um: produs?.um || scurt(a.um, 30) || 'buc', cantitate, descriere: scurt(a.descriere, 6000), randuri }] : [];
+    return nume && (produs || randuri.length || scurt(a.descriere)) ? [{ articol: c.articole.find(x => x.cod === scurt(a.articol, 20))?.id || '', produs: produs?.id || '', nume, um: produs?.um || unitate(a.um) || 'buc', cantitate, descriere: scurt(a.descriere, 6000), randuri }] : [];
   });
   return { raspuns: scurt(d.raspuns, 12000), intrebari: lista(d.intrebari).map(x => scurt(x, 600)).filter(Boolean).slice(0, 20), ipoteze: lista(d.ipoteze).map(x => scurt(x, 600)).filter(Boolean).slice(0, 30), articole,
     reguli: active.map(r => { const x = spuse.find(y => scurt(y.cod, 10).toUpperCase() === r.cod); return { text: r.text, aplicata: x ? x.aplicata === true : null, cum: x ? scurt(x.cum, 600) : '' }; }) };

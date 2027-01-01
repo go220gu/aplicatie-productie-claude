@@ -8,6 +8,14 @@ export type Unealta = { type: 'function'; function: { name: string; description:
 export type ModelInstalat = { id: string; gb: number; parametri: string; vede: boolean; unelte: boolean; gandeste: boolean };
 const obiect = (v: unknown): Obiect => v && typeof v === 'object' && !Array.isArray(v) ? v as Obiect : {}, lista = (v: unknown) => Array.isArray(v) ? v : [], numar = (v: unknown) => Number(v) > 0 && Number.isFinite(Number(v)) ? Number(v) : 0;
 const OPRITA = 'Analiza a fost oprită.';
+export type Limita = 'gandit' | 'context' | 'text';
+const LIMITA: Record<Limita, string> = {
+  gandit: 'Modelul local s-a gândit prea mult și nu a mai ajuns să scrie răspunsul, nici după ce aplicația a reluat cererea. În Administrare → Cotații AI alege „Puțin” la „Cât se gândește” și încearcă din nou.',
+  context: 'Cererea nu încape în memoria de lucru a modelului local, nici după ce aplicația a reluat-o pe scurt. Începe o discuție nouă și atașează numai fișierele necesare.',
+  text: 'Modelul local a scris prea mult și nu a terminat, nici după ce aplicația i-a dat mai mult loc. Încearcă din nou, împarte produsul în părți mai mici sau alege alt model.',
+};
+/** S-a umplut locul de răspuns. `fel` spune din ce cauză, ca aplicația să știe cum reia cererea. */
+export class EroareLimita extends EroareAI { constructor(public fel: Limita, consum?: Consum) { super(LIMITA[fel], consum); } }
 export const FARA_LEGATURA = 'Ollama nu răspunde. Verifică dacă programul este pornit pe calculatorul cu placa video și dacă adresa este corectă.';
 
 export class Ollama {
@@ -49,7 +57,7 @@ export class Ollama {
       await this.randuri(await lucru(c.gandeste), x => { const m = obiect(x.message); if (typeof m.content === 'string') text += m.content; if (typeof m.thinking === 'string') gand += m.thinking; apeluri.push(...lista(m.tool_calls)); if (x.done) final = x; }, consum);
     } catch (e) { if (e instanceof EroareAI) throw e; throw new EroareAI(c.semnal.aborted ? OPRITA : 'Răspunsul modelului local s-a întrerupt. Încearcă din nou.', consum()); }
     if (!final.done) throw new EroareAI(c.semnal.aborted ? OPRITA : 'Răspunsul modelului local s-a întrerupt. Încearcă din nou.', consum());
-    if (final.done_reason === 'length' && !apeluri.length) throw new EroareAI('Modelul local nu a terminat răspunsul: a ajuns la limita lui de text. Împarte cererea pe mai puține articole.', consum());
+    if (final.done_reason === 'length' && !apeluri.length) throw new EroareLimita(numar(final.prompt_eval_count) + numar(final.eval_count) >= c.context * .97 ? 'context' : gand.trim() && !text.trim() ? 'gandit' : 'text', consum());
     return { text, unelte: apeluri.map(a => { const f = obiect(obiect(a).function); let d = f.arguments; if (typeof d === 'string') try { d = JSON.parse(d); } catch { d = {}; } return { nume: String(f.name || ''), date: obiect(d) }; }), mesaj: { role: 'assistant', content: text, ...(gand ? { thinking: gand } : {}), ...(apeluri.length ? { tool_calls: apeluri } : {}) }, consum: consum(), viteza: numar(final.eval_duration) ? Math.round(numar(final.eval_count) / (numar(final.eval_duration) / 1e9)) : 0 };
   }
 }

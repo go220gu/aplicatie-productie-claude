@@ -31,6 +31,8 @@ export const tokeniText = (t: string | number) => Math.ceil((typeof t === 'numbe
 export const LATURA_MAX = 1568;
 export const tokeniImagine = (l = LATURA_MAX, h = 1100) => { const k = Math.min(1, LATURA_MAX / Math.max(l, h, 1)); return Math.ceil(l * k / 28) * Math.ceil(h * k / 28); };
 export const TOKENI_PAGINA = 3000;
+/** Cât are voie un fișier trimis asistentului și cât au voie toate împreună. */
+export const FISIER_MAX = 25 * 1048576, TOTAL_MAX = 35 * 1048576;
 export type Atasament = { nume: string; tip: string; marime: number; pagini?: number; latime?: number; inaltime?: number };
 export const tokeniFisier = (f: Atasament) => /^image\//.test(f.tip) ? tokeniImagine(f.latime, f.inaltime) : f.tip === 'application/pdf' ? (f.pagini || Math.max(1, Math.ceil(f.marime / 150000))) * TOKENI_PAGINA : tokeniText(Math.min(f.marime, 60000));
 export type Baza = { fix: number; variabil: number; recent: boolean; iesire: number };
