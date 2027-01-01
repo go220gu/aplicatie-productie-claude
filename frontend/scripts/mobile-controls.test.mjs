@@ -39,6 +39,9 @@ test('dragging and minimizing the mobile toolbar persist its edge and reopen col
   grip().props.onPointerMove({pointerId:1,clientX:169,clientY:470});tree=render();grip().props.onPointerUp({pointerId:1});tree=render();
   assert.equal(JSON.parse(entries.get('toolbar-test')).edge,'right');
   nodes(tree).find(n=>n.props?.['aria-label']==='Minimizează bara mobilă').props.onClick();tree=render();assert.equal(JSON.parse(entries.get('toolbar-test')).collapsed,true);
+  entries.clear();const prima=mount()();assert(nodes(prima).some(n=>n.props?.['aria-label']==='Extinde bara mobilă'),'Fără o alegere salvată bara pornește strânsă, ca să nu acopere pagina');
+  entries.set('toolbar-test',JSON.stringify({x:120,y:450,edge:null,collapsed:false}));assert(nodes(mount()()).some(n=>n.props?.['aria-label']==='Minimizează bara mobilă'),'Cine a lăsat-o deschisă o găsește deschisă');
+  entries.set('toolbar-test',JSON.stringify({x:348,y:470,edge:'right',collapsed:true}));
   const reopened=mount()();assert(nodes(reopened).some(n=>n.props?.hidden===true));assert(nodes(reopened).some(n=>n.props?.['aria-label']==='Extinde bara mobilă'));
 });
 test('changing desktop resolution enforces a fresh fit and then restores pinch zoom bounds', () => {

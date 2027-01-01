@@ -3,9 +3,9 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {GripVertical,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
 import {fitFloatingPosition,nearestFloatingEdge,type FloatingEdge} from '@/lib/mobileDesktop';
 
-/** Physical CSS pixels: keep the user's anchor across keyboard fitting and zoom. */
-export default function FloatingMobilePanel({children,scale,storageKey,initialY=70,label,dockable=false}:{children:ReactNode;scale:number;storageKey:string;initialY?:number;label:string;dockable?:boolean}){
-  const [saved]=useState(()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||sessionStorage.getItem(storageKey)||'null');if(Number.isFinite(value?.x)&&Number.isFinite(value?.y))return {x:Number(value.x),y:Number(value.y),edge:(['left','right','top','bottom'].includes(value.edge)?value.edge:null) as FloatingEdge,collapsed:!!value.collapsed};}catch{/* Optional persistence. */}return {x:8,y:initialY,edge:null as FloatingEdge,collapsed:false};});
+/** Physical CSS pixels: keep the user's anchor across keyboard fitting and zoom. Bara care se poate strânge pornește strânsă, ca să nu acopere pagina; alegerea omului se păstrează. */
+export default function FloatingMobilePanel({children,scale,storageKey,initialX=8,initialY=70,label,dockable=false}:{children:ReactNode;scale:number;storageKey:string;initialX?:number;initialY?:number;label:string;dockable?:boolean}){
+  const [saved]=useState(()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||sessionStorage.getItem(storageKey)||'null');if(Number.isFinite(value?.x)&&Number.isFinite(value?.y))return {x:Number(value.x),y:Number(value.y),edge:(['left','right','top','bottom'].includes(value.edge)?value.edge:null) as FloatingEdge,collapsed:!!value.collapsed};}catch{/* Optional persistence. */}return {x:initialX,y:initialY,edge:null as FloatingEdge,collapsed:dockable};});
   const [position,setPosition]=useState({x:saved.x,y:saved.y}),[collapsed,setCollapsed]=useState(dockable&&saved.collapsed);
   const preferred=useRef({x:saved.x,y:saved.y}),edge=useRef<FloatingEdge>(dockable?saved.edge:null),panel=useRef<HTMLDivElement>(null),drag=useRef<{id:number;x:number;y:number;left:number;top:number}|null>(null);
   const metrics=()=>{const view=window.visualViewport,bounds=panel.current?.getBoundingClientRect();return {view,viewport:{width:(view?.width||innerWidth)*scale,height:(view?.height||innerHeight)*scale},box:{width:(bounds?.width||100)*scale,height:(bounds?.height||40)*scale}};};
