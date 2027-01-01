@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.19.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.20.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -27,7 +27,7 @@ După instalare, fiecare coleg găsește în meniul contului **Ghidul aplicație
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.19.0-linux-x64.tar.gz
+tar xzf Craftelis-1.20.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -41,7 +41,7 @@ Pune fișierul `.harta` lângă arhivă ca să fie instalată și harta. Pentru 
 Tot ce urmează se află în **Administrare, Găzduire și stocare**.
 
 - **Baza de date** stă întotdeauna pe un disc al serverului. O poți muta pe alt disc cu „Mută pe alt disc”. Nu o ține pe un NAS sau într-un dosar sincronizat: se poate deteriora.
-- **Dosarele comenzilor** se creează singure pe server, pe NAS, în Google Drive, OneDrive/SharePoint, Nextcloud sau S3. Alegi numele dosarului și structura din interior. Dacă NAS-ul este oprit, dosarele lipsă se creează când revine.
+- **Dosarele comenzilor** se creează singure pe server, pe NAS, în Google Drive, OneDrive/SharePoint, Nextcloud sau S3. Alegi numele dosarului și structura din interior. Dacă NAS-ul este oprit, dosarele lipsă se creează când revine. Montajele, releveele și campaniile primesc dosare în același loc, în `Montaje`, `Relevee` și `Campanii`: pozele și schițele se copiază singure, iar fișierele terminate în „automat” (fișa montajului, releveul cu schițe, Excelul campaniei) se rescriu când se schimbă ceva. Pentru modificări proprii, salvează-le cu alt nume.
 - **Copia dosarelor de comenzi** trimite aceleași dosare și fișiere și într-un al doilea loc, de exemplu în Google Drive, la aproximativ 10 minute. Copierea merge într-un singur sens și nu șterge nimic; alegi ce subdosare se copiază. Se copiază comenzile în lucru și cele modificate în ultimele 30 de zile.
 - **Copiile datelor din aplicație** nu conțin fișierele din dosarele comenzilor. Ele pot fi trimise automat și într-unul sau mai multe dintre aceste locuri.
 
