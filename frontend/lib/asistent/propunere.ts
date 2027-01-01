@@ -12,14 +12,20 @@ export type ProdusCatalog = { id: string; nume: string; um: string; descriere: s
 export type Nomenclator = QuoteCatalog & { produse: ProdusCatalog[] };
 const pretScris = (p?: number, m?: string) => p && p > 0 ? ` ${p}${m || 'EUR'}` : '';
 /** Listele firmei, scrise scurt: codurile (m1, f1, p1, s1) țin loc de identificatori și costă mult mai puțin la trimitere. */
-export function scrieNomenclator(n: Nomenclator, r: Pick<QuickQuoteRules, 'ignoreWarehouse' | 'noMaterialPrices'>) {
+export function liniiNomenclator(n: Nomenclator, r: Pick<QuickQuoteRules, 'ignoreWarehouse' | 'noMaterialPrices'>) {
   const cuPret = !r.noMaterialPrices, cod = new Map(n.formats.map((f, i) => [f.id, `f${i + 1}`]));
   const f = (x: CatalogFormat) => `${cod.get(x.id)} ${x.nume}${x.factor_conversie ? `=${x.factor_conversie}` : ''}${cuPret ? pretScris(x.pret_unitar, x.moneda) : ''}`;
-  const materiale = r.ignoreWarehouse ? [] : n.materials.map((m, i) => { const formate = formatsFor(m, n.formats); return `m${i + 1} ${m.nume} [${m.unitate_masura || 'buc'}]${cuPret ? pretScris(m.pret_unitar, m.moneda) : ''}${formate.length ? ` | ${formate.map(f).join('; ')}` : ''}`; });
-  return [`MATERIALE ȘI AMBALAJE (cod denumire [unitate] preț | formate: cod denumire=câte unități are un format preț)\n${materiale.join('\n') || 'Lista nu este disponibilă pentru această analiză.'}`,
-    `PROCESE (cod denumire [unitate] tarif)\n${n.processes.map((p, i) => `p${i + 1} ${p.nume} [${p.um || 'op'}]${pretScris(p.pret_implicit, p.moneda)}`).join('\n') || 'Niciunul.'}`,
-    `PRODUSE STANDARDIZATE ALE FIRMEI, cu consumul gata calculat (cod denumire [unitate])\n${n.produse.map((p, i) => `s${i + 1} ${p.nume} [${p.um}]${p.descriere ? ` – ${p.descriere.slice(0, 160)}` : ''}`).join('\n') || 'Niciunul.'}`].join('\n\n');
+  return { materiale: r.ignoreWarehouse ? [] : n.materials.map((m, i) => { const formate = formatsFor(m, n.formats); return `m${i + 1} ${m.nume} [${m.unitate_masura || 'buc'}]${cuPret ? pretScris(m.pret_unitar, m.moneda) : ''}${formate.length ? ` | ${formate.map(f).join('; ')}` : ''}`; }),
+    procese: n.processes.map((p, i) => `p${i + 1} ${p.nume} [${p.um || 'op'}]${pretScris(p.pret_implicit, p.moneda)}`), produse: n.produse.map((p, i) => `s${i + 1} ${p.nume} [${p.um}]${p.descriere ? ` – ${p.descriere.slice(0, 160)}` : ''}`) };
 }
+export function scrieNomenclator(n: Nomenclator, r: Pick<QuickQuoteRules, 'ignoreWarehouse' | 'noMaterialPrices'>) {
+  const l = liniiNomenclator(n, r);
+  return [`MATERIALE ȘI AMBALAJE (cod denumire [unitate] preț | formate: cod denumire=câte unități are un format preț)\n${l.materiale.join('\n') || 'Lista nu este disponibilă pentru această analiză.'}`,
+    `PROCESE (cod denumire [unitate] tarif)\n${l.procese.join('\n') || 'Niciunul.'}`,
+    `PRODUSE STANDARDIZATE ALE FIRMEI, cu consumul gata calculat (cod denumire [unitate])\n${l.produse.join('\n') || 'Niciunul.'}`].join('\n\n');
+}
+/** Codurile sunt numere de ordine: dacă lista s-a schimbat între două mesaje, cele vechi nu mai înseamnă același lucru. */
+export const amprenta = (n: Nomenclator) => { let h = 5381; for (const x of [...n.materials, ...n.formats, ...n.processes, ...n.produse]) for (const c of x.id) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 
 const s = { type: 'string' }, nr = { type: 'number' }, b = { type: 'boolean' };
 export const o = <T extends Record<string, unknown>>(properties: T) => ({ type: 'object' as const, additionalProperties: false as const, required: Object.keys(properties), properties }), l = (items: unknown) => ({ type: 'array', items });

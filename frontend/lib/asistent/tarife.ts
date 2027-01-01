@@ -1,14 +1,19 @@
-export type Furnizor = 'claude' | 'openai';
+import { areLocal, citesteLocal, SETARI_LOCAL, type Regim, type SetariLocal } from './local';
+
+/** Cei doi din cloud se plătesc; „local” este modelul de pe calculatorul firmei. */
+export type Cloud = 'claude' | 'openai';
+export type Furnizor = Cloud | 'local';
 export type Atentie = 'low' | 'medium' | 'high';
 /** Prețuri în USD pentru un milion de tokeni. `cit` este prețul contextului recitit din memoria furnizorului. */
 export type Model = { id: string; nume: string; intrare: number; iesire: number; cit: number };
-export const FURNIZORI: Record<Furnizor, { nume: string; firma: string; cheie: string; pagina: string }> = {
+export const FURNIZORI: Record<Cloud, { nume: string; firma: string; cheie: string; pagina: string }> = {
   claude: { nume: 'Claude', firma: 'Anthropic', cheie: 'sk-ant-', pagina: 'platform.claude.com' },
   openai: { nume: 'ChatGPT', firma: 'OpenAI', cheie: 'sk-', pagina: 'platform.openai.com' },
 };
+export const numeFurnizor = (f: string) => f === 'local' ? 'AI local' : FURNIZORI[f as Cloud]?.nume || 'AI';
 /** Prețuri publice verificate la DATA_PRETURI; administratorul le poate corecta sau poate scrie alt model. */
 export const DATA_PRETURI = '2026-12-29';
-export const MODELE: Record<Furnizor, Model[]> = {
+export const MODELE: Record<Cloud, Model[]> = {
   claude: [{ id: 'claude-opus-5-6', nume: 'Claude Opus 5.6', intrare: 4, iesire: 20, cit: .2 }, { id: 'claude-sonnet-5-6', nume: 'Claude Sonnet 5.6', intrare: 2, iesire: 10, cit: .1 }],
   openai: [{ id: 'gpt-6.1-sol', nume: 'GPT-6.1 Sol', intrare: 2, iesire: 10, cit: .1 }, { id: 'gpt-6.1-terra', nume: 'GPT-6.1 Terra', intrare: 1, iesire: 5, cit: .05 }],
 };
@@ -40,18 +45,21 @@ export const CALITATI: Record<Calitate, { nume: string; tokeni: number }> = { lo
 export const costImagine = (c: Calitate, referinte: number, litere = 1200) => (tokeniText(litere) * MODEL_IMAGINE.text + referinte * 1500 * MODEL_IMAGINE.imagine + CALITATI[c].tokeni * MODEL_IMAGINE.iesire) / 1e6;
 export const usd = (n: number | null | undefined) => n === null || n === undefined || !Number.isFinite(n) ? '—' : n > 0 && n < .005 ? 'sub 0,01 $' : `${n.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 
-export type SetariAI = { implicit: Furnizor; model: Record<Furnizor, string>; alt: Partial<Record<Furnizor, Model>>; atentie: Atentie; limita: number };
-export const SETARI_AI: SetariAI = { implicit: 'claude', model: { claude: MODELE.claude[0].id, openai: MODELE.openai[0].id }, alt: {}, atentie: 'medium', limita: 25 };
+export type SetariAI = { implicit: Cloud; model: Record<Cloud, string>; alt: Partial<Record<Cloud, Model>>; atentie: Atentie; limita: number; regim: Regim; local: SetariLocal };
+export const SETARI_AI: SetariAI = { implicit: 'claude', model: { claude: MODELE.claude[0].id, openai: MODELE.openai[0].id }, alt: {}, atentie: 'medium', limita: 25, regim: 'cloud', local: SETARI_LOCAL };
 const obiect = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const pret = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 1000 ? n : null; };
 export function citesteSetari(v: unknown): SetariAI {
   const d = obiect(v), model = { ...SETARI_AI.model }, alt: SetariAI['alt'] = {};
-  for (const f of Object.keys(FURNIZORI) as Furnizor[]) {
+  for (const f of Object.keys(FURNIZORI) as Cloud[]) {
     const a = obiect(obiect(d.alt)[f]), id = String(a.id || '').trim(), i = pret(a.intrare), o = pret(a.iesire), c = pret(a.cit);
     if (/^[\w.:-]{3,100}$/.test(id) && i && o) alt[f] = { id, nume: id, intrare: i, iesire: o, cit: c ?? i };
     const ales = String(obiect(d.model)[f] || ''); if (MODELE[f].some(m => m.id === ales) || alt[f] && ales === 'alt') model[f] = ales;
   }
-  const limita = pret(d.limita);
-  return { implicit: d.implicit === 'openai' ? 'openai' : 'claude', model, alt, atentie: d.atentie === 'low' || d.atentie === 'high' ? d.atentie : 'medium', limita: limita ?? SETARI_AI.limita };
+  const limita = pret(d.limita), local = citesteLocal(d.local), regim = d.regim === 'local' || d.regim === 'local_intai' ? d.regim : 'cloud';
+  return { implicit: d.implicit === 'openai' ? 'openai' : 'claude', model, alt, atentie: d.atentie === 'low' || d.atentie === 'high' ? d.atentie : 'medium', limita: limita ?? SETARI_AI.limita, regim: areLocal(local) ? regim : 'cloud', local };
 }
-export const modelul = (s: SetariAI, f: Furnizor): Model => s.model[f] === 'alt' && s.alt[f] ? s.alt[f]! : MODELE[f].find(m => m.id === s.model[f]) || MODELE[f][0];
+export const modelul = (s: SetariAI, f: Furnizor): Model => f === 'local' ? { id: s.local.model, nume: s.local.model, intrare: 0, iesire: 0, cit: 0 } : s.model[f] === 'alt' && s.alt[f] ? s.alt[f]! : MODELE[f].find(m => m.id === s.model[f]) || MODELE[f][0];
+/** Cu cine are voie să lucreze firma, după regimul ales de administrator și ce este conectat. */
+export const permisi = (s: SetariAI, chei: Record<Cloud, string>): Furnizor[] => [...(s.regim !== 'cloud' && areLocal(s.local) ? ['local' as const] : []), ...(s.regim === 'local' ? [] : (Object.keys(FURNIZORI) as Cloud[]).filter(f => chei[f]))];
+export const permisiImagini = (s: SetariAI, chei: Record<Cloud, string>): Furnizor[] => [...(s.local.imagini && (s.regim !== 'cloud' || !areLocal(s.local)) ? ['local' as const] : []), ...(chei.openai && s.regim !== 'local' ? ['openai' as const] : [])];

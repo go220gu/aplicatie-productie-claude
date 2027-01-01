@@ -71,7 +71,7 @@ export const pageTours = {
   ]),
   aiQuotes: ghid('aiQuotes', 'Ghidul cotațiilor AI', [
     ['ce', 'main h1', 'Un ajutor la calcul, nu un înlocuitor', 'Asistentul citește cererea și fișierele, apoi propune materiale, procese și încadrări. Nimic nu intră în estimare fără aprobarea ta.'],
-    ['nou', '[data-tour="pagina-actiuni"]', 'Pornește o cotație', 'Se deschide o cerere nouă cu asistentul gata pregătit. La o cerere existentă îl găsești în Estimare și materiale.', ['Scrie dimensiuni, cantități și materiale.', 'Alege ce fișiere poate citi.', 'Vezi costul estimat înainte să trimiți.', 'Bifezi rândurile bune și le adaugi în estimare.']],
+    ['nou', '[data-tour="pagina-actiuni"]', 'Pornește o cotație', 'Se deschide o cerere nouă cu asistentul gata pregătit. La o cerere existentă îl găsești în Estimare și materiale.', ['Scrie dimensiuni, cantități și materiale.', 'Alege ce fișiere poate citi.', 'Alegi AI-ul și vezi costul estimat înainte să trimiți.', 'Bifezi rândurile bune și le adaugi în estimare.']],
     ['lucrari', '[data-tour="ai-lucrari"]', 'Lucrările cu asistentul', 'Revii la orice propunere, chiar dacă nu ai aplicat-o.'],
     ['reguli', '[data-tour="ai-reguli"]', 'Regulile firmei', 'Pierderi la tăiere, adaosuri, materiale preferate. Regulile scrise clar dau propuneri mai bune.', [], 'Verifică întotdeauna cotele înainte de tăiere.'],
     ['cost', '[data-tour="ai-cost"]', 'Cât ai consumat', 'Costul lunii și limita pusă de administrator. Când limita se atinge, asistentul se oprește până luna următoare.'],

@@ -1,15 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { aduna, CAUTARI_MAX, CONSUM_ZERO, FURNIZORI, IESIRE_MAX, type Atentie, type Consum, type Furnizor } from '@/lib/asistent/tarife';
+import { aduna, CAUTARI_MAX, CONSUM_ZERO, FURNIZORI, IESIRE_MAX, type Atentie, type Cloud, type Consum } from '@/lib/asistent/tarife';
 
 export type FisierAI = { nume: string; tip: string; date?: string; text?: string };
 export type MesajAI = { rol: 'user' | 'assistant'; text: string; fisiere?: FisierAI[] };
-export type CerereAI = { furnizor: Furnizor; cheie: string; model: string; atentie: Atentie; stabil: string; mesaje: MesajAI[]; schema?: Record<string, unknown>; web?: boolean };
+export type CerereAI = { furnizor: Cloud; cheie: string; model: string; atentie: Atentie; stabil: string; mesaje: MesajAI[]; schema?: Record<string, unknown>; web?: boolean };
 export type RaspunsAI = { text: string; consum: Consum; surse: { adresa: string; titlu: string }[]; model: string };
 /** Eroarea poartă consumul de până atunci: banii cheltuiți se văd și când răspunsul nu a ieșit bun. */
 export class EroareAI extends Error { constructor(mesaj: string, public consum: Consum = CONSUM_ZERO) { super(mesaj); } }
 const obiect = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {}, lista = (v: unknown) => Array.isArray(v) ? v : [], numar = (v: unknown) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0;
 const TIMP = 10 * 60000;
-const mesajCod = (cod: number | undefined, f: Furnizor, detaliu = '') => {
+const mesajCod = (cod: number | undefined, f: Cloud, detaliu = '') => {
   const x = FURNIZORI[f];
   if (/credit|billing|quota|balance/i.test(detaliu)) return `Contul ${x.firma} nu mai are credit. Alimentează-l pe ${x.pagina}.`;
   if (cod === 401) return `Cheia ${x.nume} nu este acceptată. Administratorul o verifică în Administrare → Cotații AI.`;
@@ -75,17 +75,18 @@ export const intreaba = (c: CerereAI, fetch: typeof globalThis.fetch = globalThi
 export function dinJson(r: RaspunsAI): unknown { try { return JSON.parse(r.text); } catch { throw new EroareAI('Răspunsul AI nu are forma cerută. Încearcă din nou.', r.consum); } }
 
 /** Verifică numai dacă furnizorul acceptă cheia și modelul; nu consumă tokeni. */
-export async function verificaCheia(furnizor: Furnizor, cheie: string, model: string, fetch: typeof globalThis.fetch = globalThis.fetch) {
+export async function verificaCheia(furnizor: Cloud, cheie: string, model: string, fetch: typeof globalThis.fetch = globalThis.fetch) {
   if (furnizor === 'claude') { try { await new Anthropic({ apiKey: cheie, authToken: null, baseURL: 'https://api.anthropic.com', timeout: 15000, maxRetries: 0, fetch }).models.retrieve(model); } catch (e) { throw new EroareAI(e instanceof Anthropic.APIError ? mesajCod(e.status, furnizor) : mesajCod(undefined, furnizor)); } return; }
   let r: Response; try { r = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(model)}`, { headers: { Authorization: `Bearer ${cheie}` }, signal: AbortSignal.timeout(15000) }); } catch { throw new EroareAI(mesajCod(undefined, furnizor)); }
   if (!r.ok) throw new EroareAI(mesajCod(r.status, furnizor));
 }
-export async function imagineAI(cheie: string, p: { model: string; text: string; calitate: string; format: string; referinte: FisierAI[] }, fetch: typeof globalThis.fetch = globalThis.fetch) {
-  const campuri = { model: p.model, prompt: p.text, size: p.format, quality: p.calitate, n: 1, output_format: 'jpeg', output_compression: 88 }, headers: Record<string, string> = { Authorization: `Bearer ${cheie}` }; let body: string | FormData;
+/** Serverul local de imagini (stable-diffusion.cpp) vorbește la fel ca OpenAI, dar stă în firmă și nu cere cheie. */
+export async function imagineAI(cheie: string, p: { model: string; text: string; calitate: string; format: string; referinte: FisierAI[]; local?: { adresa: string; semnal: AbortSignal } }, fetch: typeof globalThis.fetch = globalThis.fetch) {
+  const campuri = { ...(p.local ? {} : { model: p.model, quality: p.calitate }), prompt: p.text, size: p.format, n: 1, output_format: 'jpeg', output_compression: 88 }, headers: Record<string, string> = p.local ? {} : { Authorization: `Bearer ${cheie}` }; let body: string | FormData;
   if (p.referinte.length) { body = new FormData(); for (const [k, v] of Object.entries(campuri)) body.set(k, String(v)); for (const f of p.referinte) body.append('image[]', new Blob([new Uint8Array(Buffer.from(f.date!, 'base64'))], { type: f.tip }), f.nume); }
   else { headers['Content-Type'] = 'application/json'; body = JSON.stringify(campuri); }
-  let r: Response; try { r = await fetch(`https://api.openai.com/v1/images/${p.referinte.length ? 'edits' : 'generations'}`, { method: 'POST', headers, body, signal: AbortSignal.timeout(300000) }); } catch { throw new EroareAI(mesajCod(undefined, 'openai')); }
-  const d = obiect(await r.json().catch(() => null)); if (!r.ok) throw new EroareAI(mesajCod(r.status, 'openai', String(obiect(d.error).message || '')));
+  let r: Response; try { r = await fetch(`${p.local?.adresa || 'https://api.openai.com'}/v1/images/${p.referinte.length ? 'edits' : 'generations'}`, { method: 'POST', headers, body, signal: p.local?.semnal || AbortSignal.timeout(300000), redirect: 'error' }); } catch { throw new EroareAI(p.local ? p.local.semnal.aborted ? 'Imaginea a fost oprită.' : 'Programul de imagini nu răspunde. Verifică dacă este pornit pe calculatorul cu placa video.' : mesajCod(undefined, 'openai')); }
+  const d = obiect(await r.json().catch(() => null)); if (!r.ok) throw new EroareAI(p.local ? `Programul de imagini a refuzat cererea.${d.error ? ` Mesajul lui: ${String(obiect(d.error).message || d.error).slice(0, 200)}` : ''}` : mesajCod(r.status, 'openai', String(obiect(d.error).message || '')));
   const u = obiect(d.usage), det = obiect(u.input_tokens_details), date = obiect(lista(d.data)[0]).b64_json; if (typeof date !== 'string') throw new EroareAI('Imaginea nu a putut fi citită. Încearcă din nou.');
   return { imagine: Buffer.from(date, 'base64'), text: numar(det.text_tokens), imagini: numar(det.image_tokens), iesire: numar(u.output_tokens) };
 }

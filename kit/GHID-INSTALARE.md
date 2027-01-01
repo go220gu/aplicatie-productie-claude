@@ -12,7 +12,7 @@ Craftelis se instalează pe **un singur calculator** din firmă, care devine ser
 ## Instalare pe Windows
 
 1. Pachetul conține un singur program. Harta României și programul pentru butoanele „Explorer” sunt incluse în el.
-2. Pornește `Craftelis-1.18.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
+2. Pornește `Craftelis-1.19.0-Setup.exe` și acceptă drepturile de administrator. Programul nu este încă semnat cu un certificat comercial, de aceea Windows poate afișa „Editor necunoscut”: alege **Mai multe informații**, apoi **Executare**. Poți compara amprenta fișierului cu `SHA256SUMS.txt`.
 3. Instalatorul este în limba engleză. Bifa **Fresh install** pornește de la zero: datele unei instalări mai vechi sunt mutate într-un dosar separat, nu șterse.
 4. La final se deschide inițializarea: limba, unde rulează aplicația, datele firmei, modulele, departamentele, numerele comenzilor și cererilor, tipologiile, contul de administrator, stocarea și accesul din afară.
 5. Pașii cu **Setează mai târziu** se pot sări. Îi reiei oricând din **Administrare, Inițializare**; reluarea nu șterge date.
@@ -27,7 +27,7 @@ După instalare, fiecare coleg găsește în meniul contului **Ghidul aplicație
 ## Instalare pe Linux
 
 ```bash
-tar xzf Craftelis-1.18.0-linux-x64.tar.gz
+tar xzf Craftelis-1.19.0-linux-x64.tar.gz
 ```
 
 ```bash
@@ -97,7 +97,7 @@ Catalogul ține soluțiile pe care le vinzi des, gata calculate: descriere, poze
 
 ## Cotații AI
 
-Asistentul citește cererea, pozele, schițele și PDF-urile, apoi propune materiale, procese, ambalare și încadrări direct în **Estimare și materiale**. Tu alegi ce rânduri intră. Are nevoie de internet și de un cont Claude sau ChatGPT, plătit de firmă după consum.
+Asistentul citește cererea, pozele, schițele și PDF-urile, apoi propune materiale, procese, ambalare și încadrări direct în **Estimare și materiale**. Tu alegi ce rânduri intră. Lucrează cu un cont Claude sau ChatGPT, plătit de firmă după consum, sau gratuit, cu un model care rulează pe un calculator al firmei.
 
 1. Pornește modulul **Asistent AI pentru cotații** din **Administrare → Module**. Cine îl folosește se alege din **Administrare → Drepturi**.
 2. Creează o cheie pe platform.claude.com sau pe platform.openai.com. Abonamentele obișnuite Claude și ChatGPT nu includ acest acces; contul de platformă se încarcă separat cu credit.
@@ -106,9 +106,23 @@ Asistentul citește cererea, pozele, schițele și PDF-urile, apoi propune mater
 - Costul estimat apare înainte să trimiți, iar cel real lângă răspuns. O analiză care ar depăși limita lunară nu pleacă.
 - **Reguli**: scrie cum lucrați, de exemplu „La casete folosim LED 6500K”. La fiecare răspuns vezi ce reguli au fost aplicate.
 - **Documentație** face un model 3D simplu, vederi cotate, lista de piese, PDF, STL și DXF. Verifică întotdeauna cotele înainte de tăiere.
-- **Imagini** face simulări de prezentare și are nevoie de cheia ChatGPT.
+- **Imagini** face simulări de prezentare și are nevoie de cheia ChatGPT sau de generatorul local.
 - Fișierele STEP, STL, 3MF sau DXF făcute în Claude 3D Builds se atașează la cerere ca orice fișier. Serviciul nu poate fi legat direct de aplicație.
 - În afara firmei pleacă numai ce scrie sub butonul **Trimite**. Numele clientului nu se trimite, decât dacă apare în text sau în fișiere.
+
+### AI local
+
+Modelul rulează pe un calculator cu placă video, al firmei. Nu costă nimic la folosire și nu trimite nimic în afară. Poate fi calculatorul pe care stă Craftelis sau altul din rețea. Recomandarea pentru 16 GB de memorie video este Qwen3.5 9B; Gemma 4 12B merită încercat alături.
+
+1. Instalează Ollama de pe ollama.com/download. Pe Windows cere cel puțin Windows 10 22H2 și un driver NVIDIA recent.
+2. Dacă este alt calculator decât serverul, permite accesul din rețea în setările Ollama și acceptă întrebarea firewallului numai pentru rețele private. Ollama nu cere parolă, deci nu îl deschide spre internet.
+3. În **Administrare → Cotații AI → AI local** scrie adresa, alege memoria plăcii, descarcă modelul recomandat și apasă **Folosește**, apoi **Verifică**.
+4. La **Local sau cloud** alegi **Numai local**, **Întâi local** sau **Numai cloud**. La „Întâi local”, o cerere spre Claude sau ChatGPT pleacă numai după ce colegul confirmă costul.
+
+- Modelul caută singur în Magazie, în procese, în produsele standardizate și în devizele vechi pe care colegul are voie să le vadă. Aplicația calculează colile, ariile și prețurile și îi dă înapoi greșelile pe care le găsește.
+- Un model local greșește mai des decât Claude și nu caută prețuri pe internet. Pornește de la **Probează modelele**: îi dai lucrări cu deviz făcut de oameni și vezi cât de aproape ajunge fiecare model.
+- Cererile locale se lucrează pe rând, fiindcă placa video este una singură.
+- **Imagini locale** folosește FLUX.2 klein 4B prin stable-diffusion.cpp. Pașii și fișierul de pornire sunt în aceeași pagină. Varianta 9B are o licență care nu permite folosirea comercială.
 
 ## Notificări
 
