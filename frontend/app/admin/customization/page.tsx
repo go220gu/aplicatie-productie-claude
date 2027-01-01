@@ -7,7 +7,7 @@ import { useSetariFirma } from '@/hooks/useSetariFirma';
 import pb from '@/lib/pocketbase';
 import { useAuth } from '@/context/AuthProvider';
 import { usePermissions } from '@/hooks/usePermissions';
-import { NAV_ITEMS, SHORTCUT_ACTIONS, customizationErrors, keyboardChord, normalizeCustomization, userCustomization, withUserCustomization, type UiCustomization } from '@/lib/uiCustomization';
+import { NAV_ITEMS, SHORTCUT_ACTIONS, customizationErrors, keyboardChord, mutaInOrdine, normalizeCustomization, ordineFirma, userCustomization, withUserCustomization, type UiCustomization } from '@/lib/uiCustomization';
 
 type Person = { id: string; name?: string; nume_complet?: string; email?: string };
 function ShortcutField({ label, value, disabled, onChange }: { label: string; value: string; disabled: boolean; onChange: (value: string) => void }) {
@@ -46,6 +46,7 @@ export default function CustomizationPage() {
   const [selected, setSelected] = useState('');
   const targetId = selected || user?.id || '';
   const [draft, setDraft] = useState<UiCustomization>(normalizeCustomization());
+  const [firma, setFirma] = useState<string[]>(normalizeCustomization().order);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState(''), [saved, setSaved] = useState(false);
@@ -64,7 +65,7 @@ export default function CustomizationPage() {
     let disposed = false;
     setLoading(true); setLoadFailed(false); setError(''); setSaved(false);
     pb.collection('app_settings').getList(1, 1, { fields: 'id,comenzi_defaults', requestKey: null }).then((result) => {
-      if (!disposed) setDraft(userCustomization(result.items[0]?.comenzi_defaults, targetId));
+      if (!disposed) { setDraft(userCustomization(result.items[0]?.comenzi_defaults, targetId)); setFirma(ordineFirma(result.items[0]?.comenzi_defaults)); }
     }).catch(() => { if (!disposed) { setLoadFailed(true); setError('Setările nu au putut fi încărcate. Reîncarcă înainte de salvare.'); } })
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
@@ -72,9 +73,7 @@ export default function CustomizationPage() {
   const errors = customizationErrors(draft);
   const change = (next: UiCustomization) => { setSaved(false); setDraft(next); };
   const move = (id: string, before: string) => {
-    if (id === before) return;
-    const order = draft.order.filter((item) => item !== id); order.splice(order.indexOf(before), 0, id);
-    change({ ...draft, order });
+    if (id !== before) change({ ...draft, order: mutaInOrdine(draft.order, id, before) });
   };
   return <PaginaAdmin titlu="Aspect și meniu" subtitlu="Fonturi, culori, meniu și scurtături. Se salvează pentru fiecare cont în parte."><div className="space-y-6">
     {setariCitite && !aspect && !meniu && <p role="status" className="rounded-lg border bg-white p-4 text-sm text-slate-600">Administratorul nu a deschis personalizarea pentru rolul tău.</p>}
@@ -110,7 +109,7 @@ export default function CustomizationPage() {
             <span aria-hidden="true" className="cursor-grab text-slate-400">⠿</span>
             <label className="flex flex-1 items-center gap-3 text-sm"><input type="checkbox" checked={!draft.hidden.includes(id)} onChange={(event) => change({ ...draft, hidden: event.target.checked ? draft.hidden.filter((key) => key !== id) : [...draft.hidden, id] })} />{item.icon} {item.label}</label>
             <button type="button" aria-label={`Mută ${item.label} în sus`} disabled={index === 0} className="rounded border bg-white px-3 py-1 disabled:opacity-30" onClick={() => move(id, draft.order[index - 1])}>↑</button>
-            <button type="button" aria-label={`Mută ${item.label} în jos`} disabled={index === draft.order.length - 1} className="rounded border bg-white px-3 py-1 disabled:opacity-30" onClick={() => move(draft.order[index + 1], id)}>↓</button>
+            <button type="button" aria-label={`Mută ${item.label} în jos`} disabled={index === draft.order.length - 1} className="rounded border bg-white px-3 py-1 disabled:opacity-30" onClick={() => move(id, draft.order[index + 1])}>↓</button>
           </div>;
         })}</div>
       </section>
@@ -129,7 +128,7 @@ export default function CustomizationPage() {
           } catch { setError('Personalizarea nu a putut fi salvată. Modificările sunt păstrate în formular; încearcă din nou.'); }
           finally { setSaving(false); }
         }}>{saving ? 'Se salvează…' : 'Salvează personalizarea'}</button>
-        <button type="button" className="rounded-lg border px-4 py-2" onClick={() => change(normalizeCustomization())}>Restabilește valorile implicite</button>
+        <button type="button" className="rounded-lg border px-4 py-2" onClick={() => change(normalizeCustomization({ order: firma }))}>Restabilește valorile implicite</button>
       </div>
     </fieldset>
     {saved && <p role="status" className="font-semibold text-green-700">Personalizarea a fost salvată pentru utilizatorul selectat.</p>}

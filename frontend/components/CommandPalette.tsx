@@ -39,10 +39,10 @@ export default function CommandPalette() {
   const term = query.trim(), ready = !!user && !permissionsLoading;
   const searchKey = JSON.stringify([term, orders, clients, materials, user?.id]);
   const requestKey = JSON.stringify([searchKey, retry]);
-  const loading = ready && term.length >= 2 && response?.searchKey !== searchKey;
-  const refreshing = ready && term.length >= 2 && !loading && response?.key !== requestKey;
+  const loading = ready && term.length >= 1 && response?.searchKey !== searchKey;
+  const refreshing = ready && term.length >= 1 && !loading && response?.key !== requestKey;
   const results = useMemo(() => [
-    ...(ready && term.length >= 2 && response?.searchKey === searchKey ? response.results : []),
+    ...(ready && term.length >= 1 && response?.searchKey === searchKey ? response.results : []),
     ...(ready ? matchingPages(pages, term) : []),
   ], [ready, term, response, searchKey, pages]);
   const groups = groupedResults(results), selected = results[selectedIndex];
@@ -71,7 +71,7 @@ export default function CommandPalette() {
     return () => { window.removeEventListener('app-command-palette-toggle', toggle); window.removeEventListener(WORKFLOW_ISSUE_CREATE_EVENT, report); };
   }, [user, activeQuickResult]);
   useEffect(() => {
-    if (!open || !ready || term.length < 2) return;
+    if (!open || !ready || !term) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       void searchRecords(pb, term, { orders, clients, materials }, controller.signal).then(value => {
@@ -130,7 +130,7 @@ export default function CommandPalette() {
       </div>
       <div ref={listRef} className="min-h-0 overflow-y-auto overscroll-contain" aria-busy={loading || refreshing || permissionsLoading}>
         <div role="status" aria-live="polite" className="px-4 py-2 text-xs text-slate-500">
-          {permissionsLoading ? 'Se verifică accesul…' : loading ? <span className="flex items-center gap-2"><LoaderCircle size={14} className="animate-spin" />Se caută…</span> : term.length < 2 ? 'Navighează la o pagină sau scrie minimum 2 caractere pentru a căuta în date.' : refreshing ? 'Se actualizează rezultatele…' : `${results.length} rezultate afișate · maximum 15 comenzi, 10 clienți și 10 materiale.`}
+          {permissionsLoading ? 'Se verifică accesul…' : loading ? <span className="flex items-center gap-2"><LoaderCircle size={14} className="animate-spin" />Se caută…</span> : !term ? 'Navighează la o pagină sau scrie prima literă pentru a căuta în date.' : refreshing ? 'Se actualizează rezultatele…' : `${results.length} rezultate afișate · maximum 15 comenzi, 10 clienți și 10 materiale.`}
         </div>
         {!!errors.length && <div role="alert" className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><span>Unele date nu au putut fi încărcate ({errors.map(type => SEARCH_GROUPS.find(group => group.type === type)?.label).join(', ')}). Lista poate fi incompletă.</span><button type="button" onClick={() => setRetry(value => value + 1)} className="shrink-0 font-semibold underline">Reîncearcă</button></div>}
         <div id="global-search-results" role="listbox" aria-label="Rezultatele căutării" className="pb-2">

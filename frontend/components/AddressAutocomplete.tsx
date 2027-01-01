@@ -1,4 +1,5 @@
 "use client";
+import { ordoneaza, seGaseste } from '@/lib/cautare';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Building2, Crosshair, MapPin, Route, Star } from 'lucide-react';
 import pb from '@/lib/pocketbase';
@@ -13,9 +14,9 @@ export function AddressAutocomplete({ value, onChange, placeholder = 'Stradă, n
   if (value !== ultima) { setUltima(value); setQuery(value); }
   const q = query.trim(), n = normalizeaza(q);
   useEffect(() => { if (!open) return; pb.collection('transport_address_library').getFullList<LibraryAddress>({ sort: 'alias', requestKey: null }).then(setLibrary).catch(() => setLibrary([])); }, [open]);
-  useEffect(() => { if (!open || q.length < 3) return; const c = new AbortController(), t = setTimeout(() => { void stareaHartii().then(s => s.disponibila ? apelHarta<{ rezultate: Rezultat[] }>(`cauta?q=${encodeURIComponent(q)}`, undefined, c.signal).then(x => setGasite({ q, r: x.rezultate })) : undefined).catch(() => { /* sugestiile sunt opționale */ }); }, 180); return () => { clearTimeout(t); c.abort(); }; }, [q, open]);
+  useEffect(() => { if (!open || !q) return; const c = new AbortController(), t = setTimeout(() => { void stareaHartii().then(s => s.disponibila ? apelHarta<{ rezultate: Rezultat[] }>(`cauta?q=${encodeURIComponent(q)}`, undefined, c.signal).then(x => setGasite({ q, r: x.rezultate })) : undefined).catch(() => { /* sugestiile sunt opționale */ }); }, 180); return () => { clearTimeout(t); c.abort(); }; }, [q, open]);
   useEffect(() => { const f = (e: MouseEvent) => { if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, []);
-  const proprii: Optiune[] = n.length >= 2 ? library.filter(a => normalizeaza(`${a.alias} ${a.adresa}`).includes(n)).slice(0, 5).map(a => ({ cheie: a.id, titlu: a.alias || a.adresa, detaliu: a.alias ? a.adresa : '', adresa: a.adresa, tip: 'proprie' })) : [], harta: Optiune[] = q.length >= 3 ? gasite.r.map((r, i) => ({ cheie: `h${i}`, titlu: r.titlu, detaliu: r.tip === 'firma' ? r.adresa.replace(`${r.titlu}, `, '') : '', adresa: r.adresa, tip: r.tip })) : [], optiuni = [...proprii, ...harta], arata = open && optiuni.length > 0;
+  const proprii: Optiune[] = n ? ordoneaza(library.filter(a => seGaseste(`${a.alias} ${a.adresa}`, q)), q, a => a.alias || a.adresa).slice(0, 5).map(a => ({ cheie: a.id, titlu: a.alias || a.adresa, detaliu: a.alias ? a.adresa : '', adresa: a.adresa, tip: 'proprie' })) : [], harta: Optiune[] = q ? gasite.r.map((r, i) => ({ cheie: `h${i}`, titlu: r.titlu, detaliu: r.tip === 'firma' ? r.adresa.replace(`${r.titlu}, `, '') : '', adresa: r.adresa, tip: r.tip })) : [], optiuni = [...proprii, ...harta], arata = open && optiuni.length > 0;
   const alege = (o: Optiune) => { onChange(o.adresa); setQuery(o.adresa); setOpen(false); setActiv(-1); };
   const taste = (e: React.KeyboardEvent) => { if (!arata) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setActiv(a => (a + (e.key === 'ArrowDown' ? 1 : -1) + optiuni.length + (a < 0 && e.key === 'ArrowUp' ? 1 : 0)) % optiuni.length); } else if (e.key === 'Enter' && activ >= 0) { e.preventDefault(); alege(optiuni[activ]); } else if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
   return <div ref={wrapperRef} className="relative">

@@ -10,7 +10,7 @@ function load(file, imports = {}) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: testModule, exports: testModule.exports, require: name => { assert(name in imports, name); return imports[name]; } });
   return testModule.exports;
 }
-const ui = load('lib/uiCustomization.ts'), search = load('lib/globalSearch.ts', { './uiCustomization': ui, './comercial': load('lib/comercial.ts') });
+const ui = load('lib/uiCustomization.ts'), search = load('lib/globalSearch.ts', { './cautare': load('lib/cautare.ts'), './uiCustomization': ui, './comercial': load('lib/comercial.ts') });
 const plain = value => JSON.parse(JSON.stringify(value));
 function fixture(fail = '') {
   const reads = [], rows = {
@@ -53,8 +53,9 @@ test('all groups remain visible at independent limits, with order metadata and r
   assert.equal(value.results[25].subtitle, '0 RON/mp');
   assert(f.reads.every(row => row.options.requestKey === null));
 });
-test('restricted sources and short queries perform no reads', async () => {
-  const f = fixture(); await search.searchRecords(f.pb, 'a', { orders: true, clients: true, materials: true });
+test('restricted sources and empty queries perform no reads; one letter means „starts with”', async () => {
+  const g = fixture(); await search.searchRecords(g.pb, 's', { orders: false, clients: true, materials: false }); assert.match(g.reads[0].options.filter, /nume \?~ 's%'.*nume \?~ 'ș%'.*nume \?~ 'Ș%'/);
+  const f = fixture(); await search.searchRecords(f.pb, '  ', { orders: true, clients: true, materials: true });
   await search.searchRecords(f.pb, 'abcd', { orders: false, clients: false, materials: false }); assert.equal(f.reads.length, 0);
   await search.searchRecords(f.pb, 'abcd', { orders: false, clients: true, materials: false }); assert.deepEqual(f.reads.map(row => row.name), ['clienti']);
 });

@@ -12,6 +12,8 @@ import { curataSerii, SERII_IMPLICITE, type Serii } from '@/lib/serii';
 import AccesExterior from '@/components/instalare/AccesExterior';
 import { AlegeGazduirea, type Gazduire } from '@/components/instalare/AlegeGazduirea';
 import { PASI_AMANATI, PasDateFirma, PasDepartamente, PasLimba, PasModule, PasSerii, PasTipologii, type DateFirma, type Limba, type Valori } from '@/components/instalare/PasiFirma';
+import PasMeniu from '@/components/instalare/PasMeniu';
+import { cuOrdineFirma, ordineFirma } from '@/lib/uiCustomization';
 import { PasNotificari } from '@/components/notificari/SetNotificari';
 import { LINISTE_IMPLICITA, type CenterSettings } from '@/lib/notificationCenter';
 import { aplicaSetul, setulAles, type SetNotificari } from '@/lib/notificationDefaults';
@@ -21,9 +23,9 @@ import PaginaAdmin from '@/components/admin/PaginaAdmin';
 import { Avertizare, Buton, ButonLink, Eticheta, Gol, SeIncarca } from '@/components/ui/Baza';
 
 const kit = <T,>(cale: string, corp?: unknown) => apel<T>(`/__kit/${cale}`, corp);
-const PASI = [['limba', 'Limba'], ['gazduire', 'Găzduire'], ['firma', 'Firma'], ['module', 'Ce folosiți'], ['departamente', 'Departamente'], ['serii', 'Numerotare'], ['tipologii', 'Tipologii'], ['notificari', 'Notificări'], ['stocare', 'Fișierele comenzilor'], ['acces', 'Acces din afară']] as const;
+const PASI = [['limba', 'Limba'], ['gazduire', 'Găzduire'], ['firma', 'Firma'], ['module', 'Ce folosiți'], ['meniu', 'Meniul'], ['departamente', 'Departamente'], ['serii', 'Numerotare'], ['tipologii', 'Tipologii'], ['notificari', 'Notificări'], ['stocare', 'Fișierele comenzilor'], ['acces', 'Acces din afară']] as const;
 type Pas = typeof PASI[number][0];
-type Date_ = { limba: Limba; firma: DateFirma; module: string[]; dep: string[]; fixe: string[]; valori: Valori; serii: Serii; tipologii: string[] };
+type Date_ = { limba: Limba; firma: DateFirma; module: string[]; dep: string[]; fixe: string[]; valori: Valori; serii: Serii; tipologii: string[]; ordine: string[]; pentruToti: boolean };
 const lista = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [], zecimal = (v: unknown) => v ? String(v).replace('.', ',') : '';
 /** Reluarea pașilor de la prima pornire. Nu șterge nimic: fiecare pas salvează numai ce se vede în el. */
 export default function Initializare() {
@@ -31,7 +33,7 @@ export default function Initializare() {
   const incarca = useCallback(async () => {
     try {
       const [r, t] = await Promise.all([pb.collection('app_settings').getList(1, 1, { requestKey: null }), pb.collection('global_tags').getFullList({ filter: 'tip="utilaj" && activ=true', sort: 'nume', requestKey: null })]), x = r.items[0], nume = t.map(y => String(y.nume));
-      setS(x); setD({ limba: x.limba === 'en' ? 'en' : 'ro', firma: { ...x.firma, nume: x.nume_firma || '' }, module: Array.isArray(x.module) ? lista(x.module) : MODULE_IMPLICITE, dep: nume, fixe: nume, valori: { tva: zecimal(x.cota_tva), curs: zecimal(x.curs_eur), moneda: x.moneda_implicita || 'RON' }, serii: curataSerii(x.serii).serii || SERII_IMPLICITE, tipologii: lista(x.tipologii).length ? lista(x.tipologii) : TIPOLOGII });
+      setS(x); setD({ limba: x.limba === 'en' ? 'en' : 'ro', firma: { ...x.firma, nume: x.nume_firma || '' }, module: Array.isArray(x.module) ? lista(x.module) : MODULE_IMPLICITE, dep: nume, fixe: nume, valori: { tva: zecimal(x.cota_tva), curs: zecimal(x.curs_eur), moneda: x.moneda_implicita || 'RON' }, serii: curataSerii(x.serii).serii || SERII_IMPLICITE, tipologii: lista(x.tipologii).length ? lista(x.tipologii) : TIPOLOGII, ordine: ordineFirma(x.comenzi_defaults), pentruToti: false });
     } catch (e) { setEroare(mesajEroare(e)); }
   }, []);
   useEffect(() => { if (isAdmin && pas === 'notificari') void centerRequest('admin').then((r: { revision: number; settings: CenterSettings }) => setCentru({ revision: r.revision, settings: r.settings, set: setulAles(r.settings) })).catch(e => setEroare(mesajEroare(e))); }, [isAdmin, pas]);
@@ -45,6 +47,7 @@ export default function Initializare() {
     if (pas === 'limba') { x.limba = d.limba; setLocale(d.limba, true); }
     if (pas === 'firma') { const { nume, ...rest } = d.firma; if (!nume?.trim()) return setEroare('Scrie numele firmei.'); x.nume_firma = nume.trim(); x.firma = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).filter(([, v]) => v)); if (sigla) { if (sigla.size > 2 * 1048576) return setEroare('Sigla trebuie să aibă cel mult 2 MB.'); x.logo = sigla; } }
     if (pas === 'module') x.module = d.module;
+    if (pas === 'meniu') x.comenzi_defaults = cuOrdineFirma((await pb.collection('app_settings').getOne(s.id, { fields: 'comenzi_defaults', requestKey: null })).comenzi_defaults, d.ordine, d.pentruToti);
     if (pas === 'departamente') { const tva = numar(d.valori.tva), curs = d.valori.curs.trim() ? numar(d.valori.curs) : 0; if (tva === null || tva < 0 || tva > 100) return setEroare('Verifică TVA.'); if (curs === null || curs < 0) return setEroare('Verifică cursul.'); Object.assign(x, { cota_tva: tva, curs_eur: curs, moneda_implicita: d.valori.moneda, firma: { ...s.firma, conditii: d.firma.conditii?.trim() || '' } }); }
     if (pas === 'serii') { const r = curataSerii(d.serii); if (r.eroare) return setEroare(r.eroare); x.serii = r.serii; }
     if (pas === 'tipologii') { if (!d.tipologii.length) return setEroare('Alege cel puțin o tipologie.'); x.tipologii = d.tipologii; }
@@ -53,7 +56,7 @@ export default function Initializare() {
     try {
       if (pas === 'notificari' && centru) await centerRequest('config', { revision: centru.revision, settings: centru.set && centru.set !== setulAles(centru.settings) ? aplicaSetul(centru.settings, centru.set) : centru.settings });
       if (pas === 'departamente') for (const nume of d.dep.filter(y => !d.fixe.includes(y))) await pb.collection('global_tags').create({ nume: nume.replace(/_/g, ' '), tip: 'utilaj', culoare: '#475569', activ: true }, { requestKey: null });
-      if (Object.keys(x).length) await pb.collection('app_settings').update(s.id, x, { requestKey: null });
+      if (Object.keys(x).length) { await pb.collection('app_settings').update(s.id, x, { requestKey: null }); if (pas === 'meniu') window.dispatchEvent(new CustomEvent('ui-customization-updated')); }
       await incarca(); if (i < PASI.length - 1) mergi(i + 1); else setInfo('Gata. Toate setările sunt salvate.');
     } catch (e) { setEroare(mesajEroare(e)); } finally { setOcupat(false); }
   };
@@ -66,6 +69,7 @@ export default function Initializare() {
       {pas === 'limba' && <PasLimba valoare={d.limba} onSchimba={limba => pune({ limba })}/>}
       {pas === 'firma' && <PasDateFirma firma={d.firma} onSchimba={firma => pune({ firma })} sigla={s.logo} onSigla={setSigla}/>}
       {pas === 'module' && <PasModule module={d.module} onSchimba={module => pune({ module })}/>}
+      {pas === 'meniu' && <PasMeniu ordine={d.ordine} module={d.module} onSchimba={ordine => pune({ ordine })} pentruToti={d.pentruToti} onPentruToti={pentruToti => pune({ pentruToti })}/>}
       {pas === 'departamente' && <PasDepartamente dep={d.dep} fixe={d.fixe} onDep={dep => pune({ dep })} valori={d.valori} onValori={valori => pune({ valori })} conditii={d.firma.conditii || ''} onConditii={v => pune({ firma: { ...d.firma, conditii: v } })}/>}
       {pas === 'serii' && <PasSerii serii={d.serii} onSchimba={serii => pune({ serii })} existente/>}
       {pas === 'tipologii' && <PasTipologii alese={d.tipologii} onSchimba={tipologii => pune({ tipologii })}/>}

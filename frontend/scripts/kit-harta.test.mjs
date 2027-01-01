@@ -24,6 +24,7 @@ test('pachetul se instalează, se înlocuiește și se șterge, iar unul greșit
   fs.writeFileSync(path.join(date, 'noua.harta'), 'stricat'); await preiaHartaNoua(date, x => jurnal.push(x)); assert.match(jurnal[1], /nu a putut/); assert.equal(stareHarta(date).versiune, '2026.12'); await new Promise(r => setTimeout(r, 5100)); assert.deepEqual(h.stareHarta(), { disponibila: true, versiune: '2026.12', numere: false });
 });
 test('căutarea acceptă text fără diacritice, prescurtări și numere de casă', () => {
+  assert(h.cauta('b').length && h.cauta('b').every(x => x.tip === 'localitate' && /^b/i.test(x.titlu))); assert.equal(h.cauta('b')[0].titlu, 'București'); assert.deepEqual(h.cauta(' '), []);
   assert.equal(h.cauta('lalel buc')[0].adresa, 'Strada Lalelelor, Sector 2, București'); assert.equal(h.cauta('strada lalelelor 12 bucuresti')[0].adresa, 'Strada Lalelelor nr. 12, Sector 2, București'); assert.equal(h.cauta('lalelelor cluj')[0].adresa, 'Strada Lalelelor, Turda, jud. Cluj'); assert.equal(h.cauta('atelierul test')[0].tip, 'firma'); assert.deepEqual(h.cauta('ab'), []); assert.equal(h.cauta('44.4321, 26.1025')[0].tip, 'punct');
 });
 test('adresa scrisă liber este găsită, iar o stradă din alt oraș nu trece drept răspuns', () => {

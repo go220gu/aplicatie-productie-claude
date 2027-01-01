@@ -13,16 +13,19 @@ import { Avertizare, Buton, Camp, Intrare, SeIncarca } from '@/components/ui/Baz
 import AccesExterior from '@/components/instalare/AccesExterior';
 import { AlegeGazduirea, PasiServerInchiriat, type Gazduire } from '@/components/instalare/AlegeGazduirea';
 import { PasDateFirma, PasDepartamente, PasLimba, PasModule, PasSerii, PasTipologii, Progres, type Limba } from '@/components/instalare/PasiFirma';
+import PasMeniu from '@/components/instalare/PasMeniu';
+import { normalizeCustomization } from '@/lib/uiCustomization';
 import { PasNotificari } from '@/components/notificari/SetNotificari';
 import { LINISTE_IMPLICITA } from '@/lib/notificationCenter';
 import type { SetNotificari } from '@/lib/notificationDefaults';
 import { LocuriStocare } from '@/components/instalare/Stocare';
 
-const ORDINE = ['limba', 'gazduire', 'firma', 'module', 'departamente', 'serii', 'tipologii', 'notificari', 'admin'] as const, NUME = ['Limba', 'Găzduire', 'Firma', 'Ce folosiți', 'Departamente', 'Numerotare', 'Tipologii', 'Notificări', 'Administrator', 'Fișierele comenzilor', 'Acces din afara firmei'];
+const ORDINE = ['limba', 'gazduire', 'firma', 'module', 'meniu', 'departamente', 'serii', 'tipologii', 'notificari', 'admin'] as const, NUME = ['Limba', 'Găzduire', 'Firma', 'Ce folosiți', 'Meniul', 'Departamente', 'Numerotare', 'Tipologii', 'Notificări', 'Administrator', 'Fișierele comenzilor', 'Acces din afara firmei'];
 type Final = { utilizator: string; adresa: string; demo: { parola?: string; conturi?: { nume: string; utilizator: string; rol: string }[]; eroare?: string } | null };
 export default function Instalare() {
   const [stare, setStare] = useState<{ local: boolean } | null>(null), [pas, setPas] = useState(0), [eroare, setEroare] = useState(''), [ocupat, setOcupat] = useState(''), [gata, setGata] = useState<Final | null>(null), [restaurare, setRestaurare] = useState(false), [gazduire, setGazduire] = useState<Gazduire>('local'), [aici, setAici] = useState<boolean | null>(null), [adresaNoua, setAdresaNoua] = useState(''), [etapa, setEtapa] = useState<'fisiere' | 'acces' | 'gata'>('fisiere');
   const [firma, setFirma] = useState<Record<string, string>>({}), [sigla, setSigla] = useState<File | null>(null), [module, setModule] = useState<string[]>(MODULE_IMPLICITE), [dep, setDep] = useState(['Print', 'Cutter', 'CNC', 'Laser', 'Asamblare', 'Montaj']), [limba, setLimba] = useState<Limba>('ro'), [serii, setSerii] = useState(SERII_IMPLICITE), [tipologii, setTipologii] = useState<string[]>(TIPOLOGII), [ramase, setRamase] = useState<string[]>([]), { setLocale } = useLanguage(), [notificari, setNotificari] = useState<{ set: SetNotificari; liniste: typeof LINISTE_IMPLICITA }>({ set: 'recomandat', liniste: LINISTE_IMPLICITA });
+  const [ordine, setOrdine] = useState<string[]>(normalizeCustomization().order);
   const [valori, setValori] = useState({ tva: '21', curs: '', moneda: 'RON' }), [admin, setAdmin] = useState({ nume: '', utilizator: '', parola: '', repeta: '' }), [demo, setDemo] = useState(false), [cod, setCod] = useState(''), [copie, setCopie] = useState<File | null>(null);
   useEffect(() => { let viu = true; const citeste = () => fetch('/api/instalare', { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(async r => { const d = await r.json(); if (!viu) return; if (!r.ok) throw Error(); if (d.configurat) window.location.replace('/login'); else setStare(d); }).catch(() => { if (viu) setTimeout(citeste, 1500); }); void citeste(); return () => { viu = false; }; }, []);
   const kit = <T,>(cale: string, corp?: unknown) => apel<T>(`/__kit/${cale}`, corp), kitInstalare = async <T,>(cale: string, corp?: unknown): Promise<T> => { const r = await fetch(`/__kit/${cale}`, { method: corp === undefined ? 'GET' : 'POST', cache: 'no-store', headers: cod ? { 'x-cod-instalare': cod.trim() } : {}, body: corp === undefined ? undefined : JSON.stringify(corp) }), d = await r.json().catch(() => null); if (!r.ok) throw new Error(d?.error || 'Operația nu a reușit.'); return d as T; };
@@ -32,7 +35,7 @@ export default function Instalare() {
   const alegeGazduirea = async (g: 'local' | 'propriu') => { setOcupat('gazduire'); try { await kitInstalare('acces/gazduire', { gazduire: g }); pasNou(pas + 1); } catch (x) { setEroare(mesajEroare(x)); } finally { setOcupat(''); } };
   const amana = () => {
     if (p === 'gazduire' && !codBun) return setEroare('Scrie codul de instalare.');
-    setRamase(r => [...new Set([...r, p])]); if (p === 'serii') setSerii(SERII_IMPLICITE); if (p === 'tipologii') setTipologii(TIPOLOGII); if (p === 'notificari') setNotificari({ set: 'recomandat', liniste: LINISTE_IMPLICITA });
+    setRamase(r => [...new Set([...r, p])]); if (p === 'meniu') setOrdine(normalizeCustomization().order); if (p === 'serii') setSerii(SERII_IMPLICITE); if (p === 'tipologii') setTipologii(TIPOLOGII); if (p === 'notificari') setNotificari({ set: 'recomandat', liniste: LINISTE_IMPLICITA });
     if (p === 'gazduire') { setGazduire('local'); void alegeGazduirea('local'); } else pasNou(pas + 1);
   };
   /** Pașii de după crearea contului se notează direct în setări, ca Administrarea să îi amintească. */
@@ -43,7 +46,7 @@ export default function Instalare() {
     if (!ultimul) return pasNou(pas + 1);
     setOcupat('instalare');
     try {
-      const f = new FormData(); f.set('date', JSON.stringify({ firma, module, departamente: dep, limba, serii, tipologii, notificari, ramase, tva: numar(valori.tva), curs: numar(valori.curs) || undefined, moneda: valori.moneda, admin: { nume: admin.nume, utilizator: admin.utilizator, parola: admin.parola }, demo })); if (sigla) f.set('sigla', sigla);
+      const f = new FormData(); f.set('date', JSON.stringify({ firma, module, ordine, departamente: dep, limba, serii, tipologii, notificari, ramase, tva: numar(valori.tva), curs: numar(valori.curs) || undefined, moneda: valori.moneda, admin: { nume: admin.nume, utilizator: admin.utilizator, parola: admin.parola }, demo })); if (sigla) f.set('sigla', sigla);
       const r = await fetch('/api/instalare', { method: 'POST', body: f, headers: cod ? { 'x-cod-instalare': cod.trim() } : {} }), d = await r.json(); if (!r.ok) throw new Error(d.error);
       await pb.collection('users').authWithPassword(admin.utilizator, admin.parola); setGata(d);
     } catch (x) { setEroare(mesajEroare(x)); } finally { setOcupat(''); }
@@ -55,8 +58,8 @@ export default function Instalare() {
   };
   const cadru = (continut: React.ReactNode) => <main className="ui-login-canvas !m-0 min-h-dvh px-4 py-10"><div className="mx-auto max-w-3xl"><p className="mb-6 text-center text-lg font-bold text-slate-900">Craftelis</p><div className="ui-login-card overflow-hidden rounded-2xl border border-slate-200 bg-white">{continut}</div></div></main>;
   if (!stare) return cadru(<SeIncarca text="Se pregătește instalarea…"/>);
-  if (gata && etapa === 'fisiere') return cadru(<><Progres pas={9} nume={NUME}/><div className="p-6 sm:p-8"><h1 className="text-2xl font-bold">Unde țineți fișierele comenzilor?</h1><p className="mb-6 mt-2 text-sm text-slate-600">Contul tău este gata. Craftelis poate crea singur dosarele fiecărei comenzi pe server, pe NAS sau în cloud. Dacă nu ai datele la îndemână, revii oricând din Administrare.</p><LocuriStocare apel={kit} ingust/><div className="mt-8 flex justify-end gap-2"><Buton fel="discret" onClick={() => void etapaNoua(gazduire === 'local' ? 'acces' : 'gata', 'stocare')}>Setează mai târziu</Buton><Buton fel="principal" onClick={() => void etapaNoua(gazduire === 'local' ? 'acces' : 'gata')}>Continuă<ArrowRight size={16}/></Buton></div></div></>);
-  if (gata && etapa === 'acces') return cadru(<><Progres pas={10} nume={NUME}/><div className="p-6 sm:p-8"><h1 className="text-2xl font-bold">Lucrați și din afara firmei?</h1><p className="mb-6 mt-2 text-sm text-slate-600">De exemplu agenți pe teren sau echipe de montaj. Dacă nu, lasă prima variantă și continuă.</p><AccesExterior apel={kit}/><div className="mt-8 flex justify-between"><Buton icon={ArrowLeft} onClick={() => void etapaNoua('fisiere')}>Înapoi</Buton><span className="flex gap-2"><Buton fel="discret" onClick={() => void etapaNoua('gata', 'acces')}>Setează mai târziu</Buton><Buton fel="principal" onClick={() => void etapaNoua('gata')}>Continuă<ArrowRight size={16}/></Buton></span></div></div></>);
+  if (gata && etapa === 'fisiere') return cadru(<><Progres pas={10} nume={NUME}/><div className="p-6 sm:p-8"><h1 className="text-2xl font-bold">Unde țineți fișierele comenzilor?</h1><p className="mb-6 mt-2 text-sm text-slate-600">Contul tău este gata. Craftelis poate crea singur dosarele fiecărei comenzi pe server, pe NAS sau în cloud. Dacă nu ai datele la îndemână, revii oricând din Administrare.</p><LocuriStocare apel={kit} ingust/><div className="mt-8 flex justify-end gap-2"><Buton fel="discret" onClick={() => void etapaNoua(gazduire === 'local' ? 'acces' : 'gata', 'stocare')}>Setează mai târziu</Buton><Buton fel="principal" onClick={() => void etapaNoua(gazduire === 'local' ? 'acces' : 'gata')}>Continuă<ArrowRight size={16}/></Buton></div></div></>);
+  if (gata && etapa === 'acces') return cadru(<><Progres pas={11} nume={NUME}/><div className="p-6 sm:p-8"><h1 className="text-2xl font-bold">Lucrați și din afara firmei?</h1><p className="mb-6 mt-2 text-sm text-slate-600">De exemplu agenți pe teren sau echipe de montaj. Dacă nu, lasă prima variantă și continuă.</p><AccesExterior apel={kit}/><div className="mt-8 flex justify-between"><Buton icon={ArrowLeft} onClick={() => void etapaNoua('fisiere')}>Înapoi</Buton><span className="flex gap-2"><Buton fel="discret" onClick={() => void etapaNoua('gata', 'acces')}>Setează mai târziu</Buton><Buton fel="principal" onClick={() => void etapaNoua('gata')}>Continuă<ArrowRight size={16}/></Buton></span></div></div></>);
   if (gata) return cadru(<div className="p-6 sm:p-10"><span className="mb-4 inline-flex rounded-full bg-emerald-100 p-3 text-emerald-700"><Check size={24}/></span><h1 className="text-2xl font-bold">Aplicația este pregătită</h1><p className="mt-2 text-slate-600">Ești autentificat ca administrator. Următorul pas este să adaugi colegii și rolurile lor.</p>
     {gata.adresa && <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="flex items-center gap-2 text-sm font-semibold"><Wifi size={16}/>Adresa pentru celelalte calculatoare și telefoane</p><p className="mt-1 select-all break-all font-mono text-lg font-bold text-indigo-700">{gata.adresa}</p><p className="mt-1 text-xs text-slate-500">Funcționează din rețeaua firmei, fără internet. O găsești oricând în Administrare, Instalare și copii.</p></div>}
     {gata.demo?.eroare && <div className="mt-5"><Avertizare>{gata.demo.eroare}</Avertizare></div>}
@@ -74,6 +77,7 @@ export default function Instalare() {
           {aici === false && <PasiServerInchiriat/>}</div>}</>}
       {p === 'firma' && <PasDateFirma firma={firma} onSchimba={setFirma} onSigla={setSigla}/>}
       {p === 'module' && <PasModule module={module} onSchimba={setModule}/>}
+      {p === 'meniu' && <PasMeniu ordine={ordine} module={module} onSchimba={setOrdine}/>}
       {p === 'departamente' && <PasDepartamente dep={dep} onDep={setDep} valori={valori} onValori={setValori} conditii={firma.conditii || ''} onConditii={v => setFirma({ ...firma, conditii: v })}/>}
       {p === 'serii' && <PasSerii serii={serii} onSchimba={setSerii}/>}
       {p === 'tipologii' && <PasTipologii alese={tipologii} onSchimba={setTipologii}/>}

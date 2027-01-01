@@ -9778,7 +9778,7 @@
 "{0} locații adăugate.":"{0} locations added.",
 "Un rând exista deja și a fost sărit.":"1 row already existed and was skipped.",
 "{0} rânduri existau deja și au fost sărite.":"{0} rows already existed and were skipped.",
-"La filtrul „Negăsite” corectezi adresa sau pui punctul cu mâna.":"Use the “Not found” filter to correct the address or place the point by hand.",
+"Le vezi la filtrul „Negăsite”, unde le corectezi sau pui punctul cu mâna.":"You will find them under the “Not found” filter, where you can correct them or place the point by hand.",
 "Rânduri neimportate":"Rows not imported",
 "Rând fără denumire":"Row without a name",
 "Import din Excel":"Import from Excel",
@@ -10455,4 +10455,10 @@
 "Scrie adresa programului de imagini, de exemplu http://127.0.0.1:8368.":"Enter the image program's address, for example http://127.0.0.1:8368.",
 "cel mult {0}":"at most {0}",
 "A calculat":"Calculated",
-"în medie pe lucrare":"on average per job"}
+"în medie pe lucrare":"on average per job",
+"Navighează la o pagină sau scrie prima literă pentru a căuta în date.":"Go to a page, or type the first letter to search your data.",
+"Meniul":"Menu",
+"Ordinea din meniu":"Menu order",
+"Trage butoanele în ordinea în care vrei să apară în bara laterală sau folosește săgețile. Fiecare coleg vede numai paginile la care are drept și își poate face propria ordine din Personalizare.":"Drag the buttons into the order you want in the sidebar, or use the arrows. Each colleague only sees the pages they have access to and can set their own order under Personalization.",
+"Ordinea inițială":"Original order",
+"Aplică și colegilor care și-au făcut deja propria ordine":"Also apply to colleagues who already set their own order"}

@@ -20,6 +20,8 @@ export default function SidebarRail({ firma, sigla, items, pathname, label, admi
 }) {
   const { scrollRef, contentRef } = useSidebarScroll(`sidebar-rail-scroll:${scope}`, !hidden);
   const active = items.filter(item => item.path === '/' ? pathname === '/' : pathname === item.path || pathname.startsWith(item.path + '/')).sort((a,b) => b.path.length - a.path.length)[0]?.id;
+  // Cu o ordine proprie, titlurile de grup s-ar repeta printre butoane; atunci rămâne o singură listă.
+  const grupat = items.every((x, i) => !i || x.group === items[i - 1].group || !items.slice(0, i).some(y => y.group === x.group));
   const lat = useSyncExternalStore(ascultaMeniu, meniuLat, () => false);
   useLayoutEffect(() => { document.documentElement.toggleAttribute('data-rail-wide', lat); }, [lat]);
   return <div className="ui-rail" aria-hidden={hidden || undefined} inert={hidden}>
@@ -27,7 +29,7 @@ export default function SidebarRail({ firma, sigla, items, pathname, label, admi
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <div className="ui-rail-brand">{sigla ? <img src={sigla} alt=""/> : <span aria-hidden="true">{(firma || 'C').slice(0, 1)}</span>}<strong>{firma || 'Craftelis'}</strong></div><nav aria-label="Navigație principală" className="ui-rail-list">
       {items.map((item, index) => {
-        const Icon = icons[item.id], name = label(item), grup = item.group && item.group !== items[index - 1]?.group ? item.group : '';
+        const Icon = icons[item.id], name = label(item), grup = grupat && item.group && item.group !== items[index - 1]?.group ? item.group : '';
         return <Fragment key={item.id}>{grup && <span className="ui-rail-group">{grup}</span>}<Link href={item.path} prefetch={false} aria-label={name} aria-current={active === item.id ? 'page' : undefined} onClick={onNavigate} className="ui-rail-tab" data-sidebar-item={item.id} title={lat ? undefined : name}>
           <span className="ui-rail-icon"><Icon size={17} aria-hidden="true"/>{item.id === 'operator' && unread > 0 && <span className="ui-rail-dot" aria-label={`${unread} departamente cu mesaje necitite`}/>}</span>
           <span className="ui-rail-label">{name}</span>

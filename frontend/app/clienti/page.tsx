@@ -1,4 +1,5 @@
 "use client";
+import { filtruCautare } from '@/lib/cautare';
 import GhidPagina from '@/components/GhidPagina';
 import { Pencil, Trash2 } from 'lucide-react';
 import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
@@ -50,7 +51,7 @@ function ClientiContent() {
     const version = ++loadVersion.current;
     setLoading(true); setLoadError(false);
     try {
-      const res = await pb.collection('clienti').getList<ClientRecord>(1, 100, { sort: 'nume', expand: 'agent', signal, requestKey: null, ...(selectedClient ? { filter: pb.filter('id = {:id}', { id: selectedClient }) } : cautat ? { filter: pb.filter('nume ~ {:q} || cui ~ {:q} || persoana_contact ~ {:q} || agent.nume ~ {:q}', { q: cautat }) } : {}) });
+      const res = await pb.collection('clienti').getList<ClientRecord>(1, 100, { sort: 'nume', expand: 'agent', signal, requestKey: null, ...(selectedClient ? { filter: pb.filter('id = {:id}', { id: selectedClient }) } : cautat ? { filter: [...cautat].length < 2 ? filtruCautare(pb, cautat, ['nume']) : filtruCautare(pb, cautat, ['nume', 'cui', 'persoana_contact', 'agent.nume']) } : {}) });
       if (!signal?.aborted && version === loadVersion.current) { setClients(res.items); setTotal(res.totalItems); }
     } catch (e) { if (!signal?.aborted && version === loadVersion.current) { console.error(e); setClients([]); setLoadError(true); } }
     finally { if (!signal?.aborted && version === loadVersion.current) setLoading(false); }

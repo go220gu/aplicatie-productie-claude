@@ -1,5 +1,6 @@
 "use client";
 
+import { filtruCautare } from '@/lib/cautare';
 import GhidPagina from '@/components/GhidPagina';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -220,9 +221,8 @@ function LinkCommandModal({
     setLoading(true);
     setErr(null);
     try {
-      const escaped = sanitizeFilterTerm(t);
       const res = await pb.collection("comenzi").getList<OrderPreview>(1, 12, {
-        filter: `status != "anulata" && status != "cerere" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
+        filter: `status != "anulata" && status != "cerere" && ${filtruCautare(pb, t, ['client', 'titlu', 'ibee_id', 'numar'], '?~')}`,
         sort: "-updated",
         fields: "id,titlu,client,ibee_id,numar",
         requestKey: null,
@@ -237,7 +237,7 @@ function LinkCommandModal({
   };
 
   useEffect(() => {
-    const t = setTimeout(() => search(q), q.length >= 2 ? 0 : 1);
+    const t = setTimeout(() => search(q), 180);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -280,7 +280,7 @@ function LinkCommandModal({
           </div>
           {err && <div className="text-sm text-red-600">{err}</div>}
           {loading && <div className="text-sm text-slate-500">Se caută...</div>}
-          {results.length === 0 && !loading && q.trim().length >= 2 && (
+          {results.length === 0 && !loading && !!q.trim() && (
             <div className="text-sm text-slate-500 italic">Nu am găsit rezultate.</div>
           )}
 

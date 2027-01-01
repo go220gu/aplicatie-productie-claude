@@ -40,12 +40,23 @@ export function normalizeCustomization(value?: unknown): UiCustomization {
   return { shortcuts: Object.fromEntries(SHORTCUT_ACTIONS.map((action) => { const value = action.id === 'nav:deliveries' ? keys[action.id] || keys['nav:transport'] : keys[action.id]; return [action.id, typeof value === 'string' ? value : action.defaultKey]; })),
     order, hidden: [...new Set(strings(raw.hidden))], sidebarScale: normalizeSidebarScale(raw.sidebarScale) };
 }
+const IDURI = NAV_ITEMS.map(n => n.id as string), iduri = (v: unknown) => Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && IDURI.includes(x)))] : [];
+/** Așază butonul pe locul altuia: după el când coboară, înaintea lui când urcă. */
+export function mutaInOrdine(ordine: string[], id: string, tinta: string) { const de = ordine.indexOf(id), la = ordine.indexOf(tinta); if (de < 0 || la < 0 || de === la) return ordine; const r = ordine.filter(x => x !== id); r.splice(la, 0, id); return r; }
+/** Ordinea aleasă pentru toată firma la inițializare. */
+export const ordineFirma = (defaults: unknown): string[] => normalizeCustomization({ order: object(object(defaults).ui_preferences).ordine_meniu }).order;
+export function cuOrdineFirma(defaults: unknown, ordine: string[], pentruToti = false) {
+  const root = object(defaults), ui = object(root.ui_preferences), useri = object(ui.customization_users);
+  return { ...root, ui_preferences: { ...ui, ordine_meniu: normalizeCustomization({ order: ordine }).order, ...(pentruToti ? { customization_users: Object.fromEntries(Object.entries(useri).map(([id, v]) => [id, Object.fromEntries(Object.entries(object(v)).filter(([k]) => !['order', 'ordineProprie'].includes(k)))])) } : {}) } };
+}
+/** Până la 1.19 se salva ordinea întreagă și când omul schimba altceva; cea rămasă în ordinea inițială nu este o alegere. */
+function areOrdineProprie(v: Record<string, unknown>) { const o = iduri(v.order); return !!o.length && (v.ordineProprie === true || IDURI.filter(x => o.includes(x)).join() !== o.join()); }
 export function userCustomization(defaults: unknown, userId: string) {
-  return normalizeCustomization(object(object(object(defaults).ui_preferences).customization_users)[userId]);
+  const v = object(object(object(defaults).ui_preferences).customization_users)[userId], propriu = object(v); return normalizeCustomization({ ...propriu, order: areOrdineProprie(propriu) ? propriu.order : ordineFirma(defaults) });
 }
 export function withUserCustomization(defaults: unknown, userId: string, value: UiCustomization) {
-  const root = object(defaults), ui = object(root.ui_preferences);
-  return { ...root, ui_preferences: { ...ui, customization_users: { ...object(ui.customization_users), [userId]: normalizeCustomization(value) } } };
+  const root = object(defaults), ui = object(root.ui_preferences), { order, ...rest } = normalizeCustomization(value);
+  return { ...root, ui_preferences: { ...ui, customization_users: { ...object(ui.customization_users), [userId]: { ...rest, ...(order.join() === ordineFirma(defaults).join() ? {} : { order, ordineProprie: true }) } } } };
 }
 export function normalizeChord(value: string): string {
   const parts = value.split('+').map((part) => part.trim());

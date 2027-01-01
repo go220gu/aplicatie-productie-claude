@@ -1,4 +1,5 @@
 "use client";
+import { filtruCautare } from '@/lib/cautare';
 import AdreseFisiere from "@/components/AdreseFisiere";
 import CalendarProgressEditor, { type ProgressEditorState } from "@/components/CalendarProgressEditor";
 import { useAppFeature } from '@/context/AppFeaturesProvider';
@@ -9,7 +10,7 @@ import { Search, X, Trash2, ExternalLink } from "lucide-react";
 import pb from "@/lib/pocketbase";
 import { useLegenda } from '@/hooks/useLegendaCalendar';
 import { FARA_CULOARE, nuante } from '@/lib/calendarLegenda';
-import { escapePbFilter, type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
+import { type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
 
 type OrderHit = Pick<OrderPreview, "id" | "ibee_id" | "numar" | "client" | "titlu">;
 
@@ -162,7 +163,7 @@ export default function CalendarCellEditor({
     if (!open) return;
     const term = query.trim();
     hideOrderTip();
-    if (term.length < 2) {
+    if (!term) {
       setLoading(false);
       setResults([]);
       return;
@@ -171,9 +172,8 @@ export default function CalendarCellEditor({
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
-        const esc = escapePbFilter(term);
         const res = await pb.collection("comenzi").getList<OrderHit>(1, 12, {
-          filter: `status != "anulata" && status != "cerere" && (client ?~ "${esc}" || titlu ?~ "${esc}" || ibee_id ?~ "${esc}" || numar ?~ "${esc}")`,
+          filter: `status != "anulata" && status != "cerere" && ${filtruCautare(pb, term, ['client', 'titlu', 'ibee_id', 'numar'], '?~')}`,
           sort: "-updated",
           fields: "id,client,titlu,ibee_id,numar",
           requestKey: null,

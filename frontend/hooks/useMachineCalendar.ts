@@ -1,4 +1,5 @@
 "use client";
+import { filtruCautare } from '@/lib/cautare';
 import { reportCalendarProductionStatus } from '@/lib/calendarOrderStatus';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 import { workflowRequest, signalWorkflow } from '@/lib/workflowClient';
@@ -208,9 +209,9 @@ export function useMachineCalendar(enabled: boolean, userId?: string, canEdit = 
   };
 
   const searchOrders = useCallback(async (query: string): Promise<MachineOrder[]> => {
-    if (query.trim().length < 2) return [];
+    if (!query.trim()) return [];
     const result = await pb.collection("comenzi").getList(1, 30, {
-      filter: pb.filter('status != "anulata" && status != "cerere" && (titlu ?~ {:query} || client ?~ {:query} || ibee_id ?~ {:query})', { query: query.trim() }),
+      filter: `status != "anulata" && status != "cerere" && ${filtruCautare(pb, query, ['titlu', 'client', 'ibee_id', 'numar'], '?~')}`,
       fields: "id,titlu,client,ibee_id,status", sort: "-updated", requestKey: null,
     });
     return result.items as unknown as MachineOrder[];

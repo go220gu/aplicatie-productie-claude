@@ -63,7 +63,7 @@ export function PasSerii({ serii, onSchimba, existente = false }: { serii: Serii
 export function PasTipologii({ alese, onSchimba }: { alese: string[]; onSchimba: (v: string[]) => void }) {
   return <><Titlu titlu="Ce fel de lucrări vă cer clienții" text="Din lista aceasta se alege tipologia unei cereri. Bifează exemplele potrivite și adaugă câte ai nevoie; lista se poate schimba și direct din cerere."/><Etichete propuse={TIPOLOGII} alese={alese} onSchimba={onSchimba} nou="Altă tipologie"/><p className="mt-3 text-xs text-slate-500">{alese.length === 1 ? 'O tipologie aleasă' : `${alese.length} tipologii alese`}</p></>;
 }
-export const PASI_AMANATI: Record<string, string> = { gazduire: 'Unde rulează aplicația', serii: 'Numerotarea documentelor', tipologii: 'Tipologiile cererilor', notificari: 'Ce anunță aplicația', stocare: 'Unde stau fișierele', acces: 'Accesul din afara firmei' };
+export const PASI_AMANATI: Record<string, string> = { gazduire: 'Unde rulează aplicația', meniu: 'Ordinea din meniu', serii: 'Numerotarea documentelor', tipologii: 'Tipologiile cererilor', notificari: 'Ce anunță aplicația', stocare: 'Unde stau fișierele', acces: 'Accesul din afara firmei' };
 export function Progres({ pas, nume }: { pas: number; nume: string[] }) {
   return <div className="border-b border-slate-200 bg-slate-50 px-6 py-4 sm:px-8"><div className="flex items-baseline justify-between gap-3"><p aria-current="step" className="text-sm font-semibold text-indigo-700">{nume[pas]}</p><p className="text-xs text-slate-500">Pasul {pas + 1} din {nume.length}</p></div><div className="mt-2.5 flex gap-1" aria-hidden="true">{nume.map((n, i) => <span key={n} title={n} className={`h-1.5 flex-1 rounded-full ${i <= pas ? 'bg-indigo-600' : 'bg-slate-200'}`}/>)}</div></div>;
 }

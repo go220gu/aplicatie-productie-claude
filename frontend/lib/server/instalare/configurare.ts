@@ -2,6 +2,7 @@ import { conturiFirma } from '../../firma';
 import { timingSafeEqual } from 'node:crypto';
 import type PocketBase from 'pocketbase';
 import { LOGIN_PATTERN } from '@/lib/loginIdentity';
+import { cuOrdineFirma } from '@/lib/uiCustomization';
 import { MODULE, MODULE_IMPLICITE } from '@/lib/module';
 import { curataSerii } from '@/lib/serii';
 import { validateCenterSettings } from '@/lib/notificationCenter';
@@ -36,7 +37,7 @@ export async function configureaza(db: PocketBase, d: Record<string, unknown>, s
     const t = d.limba === 'en' ? await traducereEngleza() : (x: string) => x;
     const departamente = lista(d.departamente).map(x => t(text(x, 60).replace(/_/g, ' '))).filter((x, i, l) => x && l.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 40);
     const s = curataSerii(d.serii); if (s.eroare) throw eroare(s.eroare);
-    const tipologii = [...new Set(lista(d.tipologii).map(x => t(text(x, 60))).filter(Boolean))].slice(0, 200), ramase = lista(d.ramase).filter(x => ['gazduire', 'serii', 'tipologii', 'notificari'].includes(String(x)));
+    const tipologii = [...new Set(lista(d.tipologii).map(x => t(text(x, 60))).filter(Boolean))].slice(0, 200), ramase = lista(d.ramase).filter(x => ['gazduire', 'meniu', 'serii', 'tipologii', 'notificari'].includes(String(x)));
     const n = (d.notificari || {}) as { set?: string; liniste?: unknown }, notificari = setariImplicite((['recomandat', 'esential', 'toate'].includes(String(n.set)) ? n.set : 'recomandat') as SetNotificari, new Date().toISOString()); if (n.liniste) { try { notificari.quiet = validateCenterSettings({ ...notificari, rules: [], quiet: n.liniste }).quiet; } catch { throw eroare('Verifică orele de liniște.'); } }
     const b = db.createBatch();
     if (d.limba === 'en') for (const c of ['workflow_statuses', 'workflow_priorities']) for (const r of await db.collection(c).getFullList({ fields: 'id,nume', requestKey: null })) if (t(r.nume) !== r.nume) b.collection(c).update(r.id, { nume: t(r.nume) });
@@ -44,7 +45,7 @@ export async function configureaza(db: PocketBase, d: Record<string, unknown>, s
     b.collection('users').create({ login_name: utilizator, name: numeAdmin, nume_complet: numeAdmin, roluri: ['admin'], password: parola, passwordConfirm: parola, emailVisibility: false });
     departamente.forEach((x, i) => b.collection('global_tags').create({ nume: x, tip: 'utilaj', culoare: CULORI[i % CULORI.length], activ: true }));
     b.collection('app_settings').update(setari.id, {
-      nume_firma: nume, module: alese, configurat: true, limba: d.limba === 'en' ? 'en' : 'ro', serii: s.serii, ...(tipologii.length ? { tipologii } : {}), ramase, cota_tva: cat(d.tva ?? 21, 'Cota TVA', { max: 100 }), curs_eur: d.curs ? cat(d.curs, 'Cursul', { min: 0.0001, max: 1000 }) : 0, moneda_implicita: d.moneda === 'EUR' ? 'EUR' : 'RON',
+      nume_firma: nume, module: alese, configurat: true, limba: d.limba === 'en' ? 'en' : 'ro', serii: s.serii, ...(lista(d.ordine).length ? { comenzi_defaults: cuOrdineFirma(setari.comenzi_defaults, lista(d.ordine) as string[]) } : {}), ...(tipologii.length ? { tipologii } : {}), ramase, cota_tva: cat(d.tva ?? 21, 'Cota TVA', { max: 100 }), curs_eur: d.curs ? cat(d.curs, 'Cursul', { min: 0.0001, max: 1000 }) : 0, moneda_implicita: d.moneda === 'EUR' ? 'EUR' : 'RON',
       firma: { ...Object.fromEntries(['cui', 'reg_com', 'adresa', 'telefon', 'email', 'conditii'].map(k => [k, text(f[k], k === 'conditii' ? 5000 : 300)]).filter(([, v]) => v)), conturi: conturiFirma(f) }, ...(sigla ? { logo: sigla } : {}),
     });
     b.collection('jurnal').create({ entitate: 'instalare', entitate_id: setari.id, actiune: 'configurata', descriere: `Configurare inițială pentru ${nume}`, actor_nume: numeAdmin });

@@ -68,7 +68,9 @@ const eticheta = (i: Intrare, numar = '') => {
 const RANG: Record<string, number> = { L: 40, S: 30, C: 20, P: 10 };
 export function cauta(q: string, limita = 7): Rezultat[] {
   const c = dinCoordonate(q); if (c) return [{ tip: 'punct', titlu: 'Punct pe hartă', adresa: q.trim(), ...c }];
-  const toate = normalizeaza(q).split(' ').filter(Boolean); if (toate.join('').length < 3) return [];
+  const toate = normalizeaza(q).split(' ').filter(Boolean); if (!toate.length) return [];
+  // Una sau două litere: localitățile care încep așa, cele mari întâi. Străzile intră în căutare de la a treia literă.
+  if (toate.join('').length < 3) { const t = toate.join(' '), vazut = new Set<string>(); return citesteIntrari().filter(i => i.tip === 'L' && normalizeaza(i.nume).startsWith(t)).sort((a, b) => (MARI[normalizeaza(b.nume)] || 0) - (MARI[normalizeaza(a.nume)] || 0) || b.g - a.g || a.nume.localeCompare(b.nume, 'ro')).map((i): Rezultat => ({ tip: 'localitate', titlu: eticheta(i), adresa: eticheta(i), lat: i.lat, lon: i.lon })).filter(x => !vazut.has(x.adresa) && !!vazut.add(x.adresa)).slice(0, limita); }
   const lista = citesteIntrari(), orase = (n: string) => MARI[normalizeaza(n)] || 0;
   const pentru = (cuv: string[], numar = '') => {
     const util = cuv.filter(x => !COMUNE.has(x)), cer = (util.length ? util : cuv).map(x => ` ${x}`), fraza = ` ${(util.length ? util : cuv).join(' ')}`, r: [number, Intrare][] = [];

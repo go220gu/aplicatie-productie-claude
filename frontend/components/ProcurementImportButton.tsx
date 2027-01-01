@@ -1,4 +1,5 @@
 "use client";
+import { filtruCautare } from '@/lib/cautare';
 import { useEffect, useRef, useState } from 'react';
 import { CopyPlus, Search, X } from 'lucide-react';
 import pb from '@/lib/pocketbase';
@@ -26,13 +27,12 @@ function ImportDialog({ orderId, rows, currency, onImport, onClose }: Props & { 
   useEffect(() => {
     const controller = new AbortController(); let alive = true;
     const term = query.trim();
-    if (term.length === 1) { setResults([]); setMore(false); setSearching(false); return; }
     setSearching(true);
     const timer = setTimeout(() => {
       void withRequestTimeout(20000, controller.signal, async signal => {
         const parts = ['id !~ "mtj%"'];
         if (orderId) parts.push(pb.filter('id!={:id}', { id: orderId }));
-        if (term) parts.push(pb.filter('(ibee_id ?~ {:term} || client ?~ {:term} || titlu ?~ {:term})', { term }));
+        if (term) parts.push(filtruCautare(pb, term, ['ibee_id', 'numar', 'client', 'titlu'], '?~'));
         return pb.collection('comenzi').getList(page, 20, { filter: parts.join(' && '), sort: '-created,-id', fields: 'id,ibee_id,numar,client,titlu,created,status', skipTotal: true, requestKey: null, signal });
       }).then(response => { if (alive) { setResults(previous => page === 1 ? response.items : [...previous, ...response.items.filter(item => !previous.some(old => old.id === item.id))]); setMore(response.items.length === 20); } })
         .catch(failure => { if (alive && !controller.signal.aborted) setError((failure as Error).message || 'Căutarea nu a reușit.'); })
@@ -59,12 +59,11 @@ function ImportDialog({ orderId, rows, currency, onImport, onClose }: Props & { 
       <div className="min-h-0 overflow-y-auto p-4">
         <label className="relative block"><span className="sr-only">Caută comanda sursă</span><Search size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400" /><input ref={input} autoFocus type="search" value={query} placeholder="Caută după IBEE, client sau denumirea comenzii…" onChange={event => { selection.current?.abort(); setLoadingSource(''); setSource(null); setQuery(event.target.value); setPage(1); setResults([]); setError(''); }} onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); dialog.current?.querySelector<HTMLButtonElement>('[data-import-result]')?.focus(); } else if (event.key === 'Enter') { event.preventDefault(); if (results.length && !searching) void choose(results[0]); } }} className="w-full rounded-md border border-slate-300 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-indigo-500" /></label>
         <p className="mt-1 text-[11px] text-slate-500">{query.trim() ? 'Căutăm inclusiv în comenzile vechi și livrate.' : 'Comenzi recente · caută pentru a găsi o comandă mai veche.'}</p>
-        {query.trim().length === 1 && <p className="mt-2 text-xs text-slate-500">Introdu cel puțin două caractere.</p>}
         <div className="mt-3 max-h-52 space-y-1 overflow-y-auto overscroll-contain" aria-label="Comenzi găsite">
           {results.map((order, index) => <button key={order.id} type="button" data-import-result aria-pressed={source?.order.id === order.id} onClick={() => void choose(order)} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); const buttons = dialog.current?.querySelectorAll<HTMLButtonElement>('[data-import-result]'); if (event.key === 'ArrowUp' && index === 0) input.current?.focus(); else buttons?.[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus(); } }} className={`block w-full rounded-md border px-3 py-2 text-left text-xs hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${source?.order.id === order.id ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200'}`}><span className="block font-semibold">{label(order)}</span><span className="mt-0.5 block text-[11px] text-slate-500">{order.created ? new Date(order.created.replace(' ', 'T')).toLocaleDateString('ro-RO') : ''}{order.status ? ` · ${order.status}` : ''}{loadingSource === order.id ? ' · Se încarcă materialele…' : ''}</span></button>)}
         </div>
         {searching && <p role="status" className="mt-2 text-xs text-slate-500">Se caută…</p>}
-        {!searching && !results.length && query.trim().length !== 1 && <p className="mt-2 text-xs text-slate-500">Nicio comandă găsită.</p>}
+        {!searching && !results.length && <p className="mt-2 text-xs text-slate-500">Nicio comandă găsită.</p>}
         {more && <button type="button" disabled={searching} onClick={() => { setError(''); setPage(old => old + 1); }} className="mt-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">Mai multe comenzi</button>}
         {source && <section className="mt-4 border-t pt-3" aria-label="Previzualizare necesar"><h3 className="text-xs font-bold">{label(source.order)}</h3><p className="mt-1 text-xs text-slate-600">{source.rows.length} materiale · {source.currency}</p>
           {!source.rows.length ? <p className="mt-2 text-xs text-amber-700">Această comandă nu are necesar de aprovizionare. Alege altă comandă.</p> : <>

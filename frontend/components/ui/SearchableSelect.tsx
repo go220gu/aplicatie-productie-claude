@@ -1,4 +1,5 @@
 "use client";
+import { ordoneaza, seGaseste } from '@/lib/cautare';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
@@ -33,7 +34,7 @@ export default function SearchableSelect<T extends { hasPretInDb?: boolean; pret
 
     useEffect(() => { setSearch(value); }, [value]);
 
-    const filtered = options.filter(o => o.label.toLowerCase().includes(search.toLowerCase()));
+    const filtered = ordoneaza(options.filter(o => seGaseste(o.label, search)), search, o => o.label);
     const selectedHasPret = highlightPricedOptions && options.some(
         (o) => o.label === value && o.extra?.hasPretInDb === true
     );

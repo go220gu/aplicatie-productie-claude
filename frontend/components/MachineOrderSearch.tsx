@@ -31,7 +31,7 @@ export default function MachineOrderSearch({ day, busy, onSearch, onSchedule, on
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (query.trim().length < 2) return;
+    if (!query.trim()) return;
     let canceled = false;
     const timer = window.setTimeout(() => {
       onSearch(query.trim()).then((items) => { if (!canceled) setResults(items); })
@@ -43,11 +43,11 @@ export default function MachineOrderSearch({ day, busy, onSearch, onSchedule, on
   return <div className="calendar-task-form text-xs">
     <label className="block">Caută comandă în baza de date
       <input type="search" value={query} placeholder="IBEE, client sau denumire…" className="mt-1 w-full border bg-white p-2 text-xs font-normal"
-        onChange={(event) => { setQuery(event.target.value); setResults([]); setError(""); setSearching(event.target.value.trim().length >= 2); }} />
+        onChange={(event) => { setQuery(event.target.value); setResults([]); setError(""); setSearching(!!event.target.value.trim()); }} />
     </label>
     {searching && <p className="mt-1 text-slate-500">Se caută…</p>}
     {error && <p role="alert" className="mt-1 text-red-700">{error}</p>}
-    {query.trim().length >= 2 && !searching && !results.length && !error && <p className="mt-1 text-slate-500">Nicio comandă găsită.</p>}
+    {!!query.trim() && !searching && !results.length && !error && <p className="mt-1 text-slate-500">Nicio comandă găsită.</p>}
     <div data-calendar-scrollable className="max-h-44 overflow-auto overscroll-contain">
       {results.map((order) => <SearchResult key={order.id} order={order} busy={busy} day={day} selectOnly={!!onChoose} onAdd={async () => {
           try { setError(""); if (onChoose) onChoose(order); else await onSchedule(order.id); setQuery(""); setResults([]); }

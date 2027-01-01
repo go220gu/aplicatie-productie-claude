@@ -56,7 +56,7 @@ test('machine and people tag searches select the canonical database name instead
   for(const category of ['utilaj','persoana']){
     let si=0,selection;
     const tag={id:'tag1',nume:category==='utilaj'?'CNC':'Denis Popescu',tip:category};
-    const states=['n',[tag]],react={useState:initial=>{const i=si++;return [states[i]??initial,v=>states[i]=v];},useEffect:()=>{}};
+    const states=[category==='utilaj'?'c':'p',[tag]],react={useState:initial=>{const i=si++;return [states[i]??initial,v=>states[i]=v];},useEffect:()=>{}};
     const Search=()=>null;
     const {default:Tags}=load('../components/SmartTagInput.tsx',{react,'react/jsx-runtime':jsx,'@/lib/pocketbase':{},'./SearchSuggestionInput':{default:Search,__esModule:true}});
     si=0;const tree=Tags({category,value:[],onChange:v=>selection=v,tagsPosition:'below'});

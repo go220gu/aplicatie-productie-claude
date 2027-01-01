@@ -1,5 +1,6 @@
 "use client";
 
+import { filtruCautare } from '@/lib/cautare';
 import React, { useEffect, useMemo, useState } from "react";
 import type { OrderPreview } from "@/lib/calendarWeek";
 import pb from "@/lib/pocketbase";
@@ -7,7 +8,6 @@ import { useAuth } from "@/context/AuthProvider";
 import { fetchPersonalTaskTypologies, PersonalTaskTypology } from "@/lib/personalTaskTypologies";
 import { Plus, Search, Info } from "lucide-react";
 
-const sanitizeFilterTerm = (term: string) => term.replaceAll('"', '\\"').trim();
 
 const inputToIso = (input?: string | null) => {
   if (!input) return null;
@@ -134,16 +134,15 @@ export default function PersonalTaskQuickCreateModal() {
 
   const searchComenzi = async (term: string, signal: AbortSignal) => {
     const t = term.trim();
-    if (!t || t.length < 2) {
+    if (!t) {
       setLinkResults([]);
       return;
     }
     setLinkLoading(true);
     setLinkErr(null);
     try {
-      const escaped = sanitizeFilterTerm(t);
       const res = await pb.collection("comenzi").getList<OrderPreview>(1, 10, {
-        filter: `status != "anulata" && status != "cerere" && (client ?~ "${escaped}" || titlu ?~ "${escaped}" || ibee_id ?~ "${escaped}")`,
+        filter: `status != "anulata" && status != "cerere" && ${filtruCautare(pb, t, ['client', 'titlu', 'ibee_id', 'numar'], '?~')}`,
         sort: "-updated",
         fields: "id,titlu,client,ibee_id,numar",
         requestKey: null,

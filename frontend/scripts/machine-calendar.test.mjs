@@ -19,6 +19,7 @@ const compile = (source) => ts.transpileModule(source, { compilerOptions: { modu
 
 function load(file, imports = {}, globals = {}) {
   imports={
+    get '@/lib/cautare'(){return load('lib/cautare.ts')},
     '@/components/CalendarWorkDragHandle':{default:()=>null},
     "@/components/OperationMilestoneSlider":{default:()=>null},
     '@/lib/calendarOrderStatus':{reportCalendarProductionStatus:async()=>{}},
@@ -99,7 +100,7 @@ function calendar(records, options = {}) {
   let stateIndex = 0;
   const api = {
     authStore: { record: { id: "operator" } },
-    filter: (filter, params) => { assert.equal(typeof params.query, "string"); return filter; },
+    filter: (filter, params) => { assert.equal(typeof params.q, "string"); return filter; },
     collection: (name) => ({
       getList: async (page, perPage, query) => { assert.equal(name, "comenzi"); assert.equal(query.requestKey, null); assert(query.filter.includes("?~")); return { items: structuredClone([...database.values()]) }; },
       getOne: async (id) => { assert(["comenzi", "calendar_entries"].includes(name)); return structuredClone((name === "comenzi" ? database : standaloneDatabase).get(id)); },
