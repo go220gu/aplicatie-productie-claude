@@ -2,6 +2,7 @@
 import { cautaClienti, filtruCautare, seGaseste } from '@/lib/cautare';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ClipboardList, Link2, MapPin, Plus, Save, Trash2, X } from 'lucide-react';
+import useUnsavedChanges from '@/hooks/useUnsavedChanges';
 import pb from '@/lib/pocketbase';
 import { apel, mesajEroare } from '@/lib/apel';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
@@ -43,7 +44,7 @@ export default function FormularMontaj({ montaj, comanda, onGata, onRenunta }: {
   const prima = useRef(false); useEffect(() => { if (comanda && !prima.current) { prima.current = true; void Promise.resolve().then(() => leaga(comanda)); } });
   useEffect(() => { const q = f.client.trim(); if (f.client_ref || !q) return; let viu = true; const t = setTimeout(() => { cautaClienti<Client>(pb, q).then(r => { if (viu) setClienti(r); }).catch(() => {}); }, 220); return () => { viu = false; clearTimeout(t); }; }, [f.client, f.client_ref]);
   useEffect(() => { const q = cauta.trim(); if (!q) return; let viu = true; const t = setTimeout(() => { pb.collection('comenzi').getList<Comanda>(1, 12, { filter: `status!="anulata" && status!="cerere" && status!="releveu" && id !~ "mtj%" && ${filtruCautare(pb, q, ['titlu', 'client', 'ibee_id', 'numar'], '?~')}`, fields: 'id,ibee_id,numar,titlu,client', sort: '-updated', requestKey: null }).then(r => { if (viu) setComenzi(r.items); }).catch(() => {}); }, 220); return () => { viu = false; clearTimeout(t); }; }, [cauta]);
-  useEffect(() => { if (!schimbat) return; const h = (e: BeforeUnloadEvent) => e.preventDefault(); window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h); }, [schimbat]);
+  useUnsavedChanges(schimbat);
   const arata = (e: unknown) => { setEroare(mesajEroare(e)); sus.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   const salveaza = async () => { let d: MontajForm; try { d = verificaMontaj(f); } catch (e) { arata(e); return; } setOcupat(true); setEroare(''); try { const id = creat.current || (await apel<{ id: string }>(`/api/montaje${montaj ? `/${montaj.id}` : ''}`, { ...d, ...(montaj ? { revizie: montaj.revizie } : { cheie }) })).id; creat.current = id; let rele = 0, motiv = '';
     for (const x of sterse) try { await apel(`/api/montaje/${id}/poza-sterge`, { poza: x }); setSterse(v => v.filter(y => y !== x)); } catch (e) { rele++; motiv = mesajEroare(e); }

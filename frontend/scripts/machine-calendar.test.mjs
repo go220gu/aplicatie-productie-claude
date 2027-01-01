@@ -585,7 +585,8 @@ test("toolbar wheel scrolls only the calendar and leaves dialogs and folder draw
 
 test("machine search queries the database and can schedule an order outside the loaded calendar", async () => {
   const { hook, database, writes } = calendar([order()], { loaded: [] });
-  assert.deepEqual(plain(await hook.searchOrders("x")), []);
+  assert.deepEqual(plain(await hook.searchOrders(" ")), []);
+  assert.equal((await hook.searchOrders("C"))[0].id, "order");
   const results = await hook.searchOrders('Client "external"');
   assert.equal(results[0].id, "order");
   assert.equal(writes.length, 0);
