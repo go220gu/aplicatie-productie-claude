@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { workflowServerAccess } from '@/lib/server/workflowIssuesHttp';
-import { cauta, fisierHarta, gaseste, placa, stareHarta, traseu } from '@/lib/server/harta';
+import { adresaPunctului, cauta, fisierHarta, gaseste, placa, stareHarta, traseu } from '@/lib/server/harta';
 export const runtime = 'nodejs';
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 type Ctx = { params: Promise<{ cale: string[] }> };
@@ -12,6 +12,7 @@ export async function GET(request: Request, { params }: Ctx) {
   if (fel === 'placa' && (rest[0] === 'fond' || rest[0] === 'drumuri' || rest[0] === 'numere') && rest.length === 4 && rest.slice(1).every(x => /^\d{1,6}$/.test(x))) { const d = await placa(rest[0], +rest[1], +rest[2], +rest[3]).catch(() => null); return d ? fix(new Uint8Array(d), 'application/x-protobuf') : new Response(null, { status: 204, headers: { 'Cache-Control': 'public, max-age=86400' } }); }
   if (fel === 'locuri.json' || fel === 'limite.json') return fix(fisierHarta(fel), 'application/geo+json');
   if (fel === 'cauta') { if (!await autentificat(request)) return reply({ error: 'Autentificarea este necesară.' }, 401); return reply({ rezultate: cauta((new URL(request.url).searchParams.get('q') || '').slice(0, 200)) }); }
+  if (fel === 'adresa') { if (!await autentificat(request)) return reply({ error: 'Autentificarea este necesară.' }, 401); return reply({ adresa: await adresaPunctului(request.url) }); }
   return reply({ error: 'Necunoscut.' }, 404);
 }
 export async function POST(request: Request, { params }: Ctx) {

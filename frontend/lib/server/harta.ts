@@ -1,5 +1,6 @@
 // Harta României de pe calculatorul-server: plăci, căutare de adrese și trasee, fără internet.
 import fs from 'node:fs'; import path from 'node:path'; import { PMTiles, type Source } from 'pmtiles';
+import { VectorTile } from '@mapbox/vector-tile'; import { PbfReader } from 'pbf';
 import { dinCoordonate, normalizeaza, type Punct, type Rezultat, type Traseu } from '../hartaText';
 
 // Fiecare pachet stă în dosarul lui, ca harta să se poată schimba cât timp aplicația merge.
@@ -189,4 +190,27 @@ export function distante(de: { lat: number; lon: number }, spre: { lat: number; 
 /** Localitatea de sub un punct pus cu mâna pe hartă. */
 export function localitatea(p: { lat: number; lon: number }): string {
   let bun: Intrare | null = null, d = Infinity; const k = Math.cos(p.lat * Math.PI / 180); for (const i of citesteIntrari()) { if (i.tip !== 'L') continue; const x = Math.hypot((i.lon - p.lon) * k, i.lat - p.lat) - i.g * .012; if (x < d) { d = x; bun = i; } } return bun ? eticheta(bun) : '';
+}
+// ---- Adresa unui loc: numărul de casă de lângă el sau, unde harta nu are numere, strada pe care cade ----
+const metri = (k: number, a: { lat: number; lon: number }, lat: number, lon: number) => Math.hypot((lon - a.lon) * k, lat - a.lat) * 111320;
+/** Cea mai apropiată stradă cu nume, din plăcile hărții. */
+async function stradaLanga(p: { lat: number; lon: number }, max: number) {
+  const z = 14, n = 2 ** z, fx = (p.lon + 180) / 360 * n, fy = (1 - Math.asinh(Math.tan(p.lat * Math.PI / 180)) / Math.PI) / 2 * n, pas = 40075016 * Math.cos(p.lat * Math.PI / 180) / n; let bun = '', d = max;
+  for (let tx = Math.floor(fx - max / pas); tx <= Math.floor(fx + max / pas); tx++) for (let ty = Math.floor(fy - max / pas); ty <= Math.floor(fy + max / pas); ty++) {
+    const t = await placa('drumuri', z, tx, ty).catch(() => null), l = t && new VectorTile(new PbfReader(new Uint8Array(t))).layers.drum; if (!l) continue; const s = pas / l.extent, X = (fx - tx) * l.extent, Y = (fy - ty) * l.extent;
+    for (let i = 0; i < l.length; i++) { const f = l.feature(i), nume = String(f.properties.n || ''); if (!nume) continue; for (const g of f.loadGeometry()) for (let q = 1; q < g.length; q++) { const a = g[q - 1], b = g[q], ux = b.x - a.x, uy = b.y - a.y, u2 = ux * ux + uy * uy, r = u2 ? Math.max(0, Math.min(1, ((X - a.x) * ux + (Y - a.y) * uy) / u2)) : 0, m = Math.hypot(X - a.x - r * ux, Y - a.y - r * uy) * s; if (m < d) { d = m; bun = nume; } } }
+  }
+  return bun ? { nume: bun, d } : null;
+}
+export async function adresaLa(p: { lat: number; lon: number }): Promise<string> {
+  const k = Math.cos(p.lat * Math.PI / 180), lista = citesteIntrari(); let oras: Intrare | null = null, dO = Infinity, casaB: { i: Intrare; n: string } | null = null, dC = 60; const strazi: Intrare[] = [];
+  for (const i of lista) { const m = metri(k, p, i.lat, i.lon); if (i.tip === 'L') { const x = m - i.g * 1336; if (x < dO) { dO = x; oras = i; } } else if (i.tip === 'S' && m < 6000) strazi.push(i); }
+  for (const i of strazi) for (const [n, lat, lon] of numereleStrazii(i)) { const m = metri(k, p, lat, lon); if (m < dC) { dC = m; casaB = { i, n }; } }
+  const s = await stradaLanga(p, 150); if (casaB && (dC <= 35 || !s || forma(miez(s.nume).join(' ')) === casaB.i.forma)) return eticheta(casaB.i, casaB.n); if (!s) return oras && dO < 15000 ? eticheta(oras) : '';
+  // Strada din plăci are numai numele; localitatea ei este a străzii cu același nume din apropiere.
+  const f = forma(miez(s.nume).join(' ')), a = strazi.filter(i => i.forma === f).sort((x, y) => metri(k, p, x.lat, x.lon) - metri(k, p, y.lat, y.lon))[0]; return a ? eticheta(a) : [s.nume, oras ? eticheta(oras) : ''].filter(Boolean).join(', ');
+}
+/** Adresa cerută din telefon, cu `lat` și `lon` în adresa cererii; gol dacă harta nu este instalată sau locul nu este în România. */
+export async function adresaPunctului(url: string): Promise<string> {
+  const q = new URL(url).searchParams, lat = Number(q.get('lat')), lon = Number(q.get('lon')); if (!q.get('lat') || !(lat > 43.5 && lat < 48.4 && lon > 20 && lon < 30) || !stareHarta().disponibila) return ''; return adresaLa({ lat, lon }).catch(() => '');
 }

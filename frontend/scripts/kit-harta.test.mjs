@@ -50,3 +50,6 @@ test('pachetul cu numere de casă duce la casa cerută; fără număr rămâne s
   assert.deepEqual(h.gaseste('Strada Irisului 7, București'), { lat: 44.415, lon: 26.085, precizie: 'punct' }); assert.equal(h.gaseste('Strada Irisului nr. 7, Sector 4, București').lat, 44.40); assert.equal(h.gaseste('Strada Irisului, Sector 5, București').lat, 44.41); assert.equal(h.gaseste('Strada Irisului 5, Sector 4, București').lat, 44.40);
   const r = h.cauta('lalelelor 12a bucuresti')[0]; assert.deepEqual([r.adresa, r.lat], ['Strada Lalelelor nr. 12A, Sector 2, București', 44.436]);
 });
+test('coordonatele devin adresă: strada din apropiere sau localitatea; în afara țării, nimic', async () => {
+  assert.match(await h.adresaLa({ lat: 44.44, lon: 26.11 }), /București/); assert.match(await h.adresaPunctului('http://x/?lat=45.65&lon=25.61'), /Brașov/); for (const q of ['', '?lat=10&lon=10', '?lat=x&lon=26', '?lat=44.44']) assert.equal(await h.adresaPunctului(`http://x/${q}`), '');
+});

@@ -22,10 +22,10 @@ export function creeazaRuteMontaje(acces: Pick<typeof workflowServerAccess, 'aut
       const actor: Actor = { id: u.id, nume: String(u.nume_complet || u.name || u.login_name || 'Coleg'), roluri: [...new Set([...lista(u.roluri).map(String), ...delegari.map(d => String(d.rol))])], pb: sesiune.client }, m = new Montaje(db, actor, await dreptul(db, actor.roluri)), [id, a] = cale, q = url.searchParams;
       if (request.method === 'GET') {
         if (!id) return raspuns(await m.lista({ comanda: q.get('comanda') || undefined, mele: q.get('mele') === '1', terminate: q.get('terminate') === '1', cauta: q.get('cauta') || undefined })); if (id === 'nou') return raspuns(await m.dinComanda(a)); if (!a) return raspuns(await m.citeste(id));
-        const f = await m.fisier(id, a); return new Response(f.date, { headers: { 'Content-Type': f.tip, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+        const f = await m.fisier(id, a); return new Response(f.date, { headers: { 'Content-Type': f.tip, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', ...(f.nume ? { 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.nume)}` } : {}) } });
       }
       let i: Record<string, unknown> = {}, fisiere: File[] = [];
-      if (Number(request.headers.get('content-length')) > 8 * 1048576) throw eroare('Poza este prea mare.', 413);
+      if (Number(request.headers.get('content-length')) > (a === 'poza' ? 32 : 8) * 1048576) throw eroare('Fișierul este prea mare.', 413);
       if ((request.headers.get('content-type') || '').startsWith('multipart/form-data')) { const f = await request.formData(); try { i = JSON.parse(String(f.get('date') || '{}')); } catch { throw eroare('Cerere invalidă.'); } fisiere = f.getAll('fisiere').filter((x): x is File => x instanceof File && x.size > 0); }
       else { const t = await request.text(); if (t.length > 1e6) throw eroare('Cererea este prea mare.', 413); try { i = t ? JSON.parse(t) : {}; } catch { throw eroare('Cerere invalidă.'); } }
       if (!i || typeof i !== 'object' || Array.isArray(i)) throw eroare('Cerere invalidă.');

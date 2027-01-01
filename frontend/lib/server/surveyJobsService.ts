@@ -6,7 +6,7 @@ import { quickProgressAccess } from './quickProgressAccess';
 import { SurveysService } from './surveysService';
 import { validateSurveyPhotos, readSurveyPhoto } from './surveyPhotoStorage';
 import { operatorOwnsProductionOrder } from '../operatorProductionAccess';
-import { isSurveyJob, validateSurveyJob, validatePhotoDimensions, validatePhotoTitle, type SurveyJob, type SurveyJobPhoto } from '../surveyJobs';
+import { isSurveyJob, validateSurveyJob, validatePhotoDimensions, validatePhotoTitle, type SurveyJob, type SurveyJobDraft, type SurveyJobPhoto } from '../surveyJobs';
 import type { SurveyItem } from '../surveys';
 import {validatePhotoCallouts} from '../surveyPhotoCallouts';
 import {validatePhotoDetails} from '../surveyPhotoDetails';
@@ -16,6 +16,15 @@ type Actor={id:string;client:PocketBase};
 const hash=(key:string)=>createHash('sha256').update('survey-jobs:'+key).digest('hex').slice(0,15);
 const marker=(id:string)=>hash('job:'+id);
 const optional=async<T>(p:Promise<T>)=>{try{return await p;}catch(e){if(Number((e as {status?:number}).status)===404)return null;throw e;}};
+/** Releveul pornit dintr-un montaj, scris împreună cu el. Clientul scris de mână și agentul lipsă nu îl opresc: se completează la prima modificare a releveului. */
+export function releveuLegat(b:ReturnType<PocketBase['createBatch']>,montaj:string,owner:string,data:SurveyJobDraft,client:string){
+  const id='rv2'+hash(`montaj:${montaj}`).slice(0,12),at=new Date().toISOString(),zi=(v:string)=>v?`${v} 12:00:00.000Z`:'',interval=data.deadlineType==='interval';
+  b.collection('workflow_issue_commits').create({id:hash(`guard:${id}:1`),kind:'revision',issue_key:id,revision:1,fingerprint:'surveys:job-guard'});
+  b.collection('comenzi').create({id,titlu:`[Releveu] ${data.title}`,client,client_ref:data.clientId||null,agent_vanzari_ref:data.agentId||null,prioritate:data.priority,descriere:data.details,tags_utilaje:data.machines,tags_persoane:data.people,status:'releveu',in_productie:false,este_ferma:true,tip_deadline:interval?'flexibil':data.deadlineType,termen_limita:zi(interval?data.deadlineEnd:data.deadline),data_start:interval?zi(data.deadline):at,elemente_oferta:[],status_flux:{},planificare_resurse:{}});
+  b.collection('site_surveys').create({id,owner,title:data.title,client,order:id,at});
+  b.collection('workflow_issue_commits').create({id:marker(id),kind:'revision',issue_key:id,revision:1,fingerprint:'surveys:job',cursor:{...data,montaj,version:2,signature:hash(JSON.stringify(data)),owner,at}});
+  return id;
+}
 export class SurveyJobsService {
   constructor(private admin:PocketBase,private fetcher:typeof fetch=fetch){}
   private accessCache=new Map<string,ReturnType<SurveyJobsService['loadAccess']>>();
@@ -134,7 +143,7 @@ export class SurveyJobsService {
     const batch=this.admin.createBatch();
     batch.collection('workflow_issue_commits').create({id:hash(`guard:${id}:${revision}`),kind:'revision',issue_key:id,revision,fingerprint:'surveys:job-guard'});
     if(updating){batch.collection('comenzi').update(id,order);batch.collection('site_surveys').update(id,{title:data.title,client:order.client});}else{batch.collection('comenzi').create({id,...order});batch.collection('site_surveys').create({id,owner:actor.id,title:data.title,client:order.client,order:id,at});}
-    batch.collection('workflow_issue_commits').upsert({id:marker(id),kind:'revision',issue_key:id,revision,fingerprint:'surveys:job',cursor:{...data,version:2,signature:hash(JSON.stringify(data)),owner:previous?.cursor?.owner||actor.id,at}});
+    batch.collection('workflow_issue_commits').upsert({id:marker(id),kind:'revision',issue_key:id,revision,fingerprint:'surveys:job',cursor:{...data,...(previous?.cursor?.montaj?{montaj:previous.cursor.montaj}:{}),version:2,signature:hash(JSON.stringify(data)),owner:previous?.cursor?.owner||actor.id,at}});
     try{await batch.send();}catch(e){const current=await optional(this.admin.collection('workflow_issue_commits').getOne(marker(id)));if(!updating&&current?.cursor?.owner===actor.id)return this.get(actor,id);if(current&&current.revision!==previous?.revision)throw new WorkflowIssueError('Releveul a fost modificat de un coleg. Valorile tale sunt păstrate.',409);throw e;}
     return this.get(actor,id);
   }

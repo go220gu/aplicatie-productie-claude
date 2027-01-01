@@ -1,7 +1,7 @@
 export const SURVEY_JOB_PREFIX = 'rv2';
 export const isSurveyJob = (id: unknown) => typeof id === 'string' && /^rv2[a-f0-9]{12}$/.test(id);
 export type SurveyJobDraft = { clientId: string; title: string; agentId: string; priority: string; deadlineType: 'fix'|'tbd'|'interval'; deadline: string; deadlineEnd: string; machines: string[]; people: string[]; details: string; parentOrder: string; address?: string };
-export type SurveyJob = SurveyJobDraft & { id: string; client: string; owner: string; revision: number; at: string; agentName?: string; parentTitle?: string };
+export type SurveyJob = { montaj?: string } & SurveyJobDraft & { id: string; client: string; owner: string; revision: number; at: string; agentName?: string; parentTitle?: string };
 export type PhotoDimensionPlacement = {rail?:{x:number;y:number};label?:{x:number;y:number}};
 export type PhotoDimension = { id: string; letter: string; name: string; value: number; /** Trasă în modul ruletă: poate rămâne fără denumire, iar valoarea 0 înseamnă nemăsurată. */ quick?:true; notes?:string; placement?:PhotoDimensionPlacement; a: { x: number; y: number }; b: { x: number; y: number } };
 export type SurveyJobPhoto = { id: string; project: string; revision: number; photo: string; at: string; data: { version: 2; dimensions: PhotoDimension[]; surfaces?: import('./surveyPhotoSurfaces').PhotoSurface[]; callouts?: import('./surveyPhotoCallouts').PhotoCallout[]; details?: import('./surveyPhotoDetails').SurveyPhotoDetail[]; view?:import('./surveyPhotoGestures').PhotoView;detailParent?:string; title?: string; signature?: string; kind?: 'photo' } };
