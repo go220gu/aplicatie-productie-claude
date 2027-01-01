@@ -76,6 +76,15 @@ export const pageTours = {
     ['reguli', '[data-tour="ai-reguli"]', 'Regulile firmei', 'Pierderi la tăiere, adaosuri, materiale preferate. Regulile scrise clar dau propuneri mai bune.', [], 'Verifică întotdeauna cotele înainte de tăiere.'],
     ['cost', '[data-tour="ai-cost"]', 'Cât ai consumat', 'Costul lunii și limita pusă de administrator. Când limita se atinge, asistentul se oprește până luna următoare.'],
   ]),
+  campanii: ghid('campanii', 'Ghidul campaniilor', [
+    ['lista', '[data-tour="campanii-lista"]', 'Campaniile', 'Fiecare campanie adună locațiile unui client, echipele și traseele lor.'],
+    ['pasi', '[data-tour="campanie-pasi"]', 'Trei pași', 'Întâi locațiile, apoi echipele pe hartă, la urmă traseele. Poți reveni oricând la un pas.'],
+    ['adauga', '[data-tour="campanie-adauga"]', 'Adaugă locațiile', 'Una câte una sau toate dintr-un fișier Excel. La import vezi câteva rânduri din fiecare coloană și spui ce conține.'],
+    ['harta', '[data-tour="campanie-harta"]', 'Harta', 'Locațiile apropiate stau într-un singur punct, cu numărul lor. Trage de marginea cercului unei echipe ca să îi schimbi raza; kilometrii se văd în colț.'],
+    ['echipe', '[data-tour="campanie-echipe"]', 'Echipele', 'Trage litera echipei pe orașul din care pleacă. Lângă ea vezi câte locații îi revin.'],
+    ['cifre', '[data-tour="campanie-cifre"]', 'Rezultatul pe echipă', 'Zile, kilometri, nopți de cazare, media pe zi și costul de deplasare.'],
+    ['zile', '[data-tour="campanie-zile"]', 'Programul zilelor', 'Trage o oprire în altă zi sau apasă săgeata ca să o muți la altă echipă. Orele și kilometrii se recalculează.'],
+  ]),
   montaje: ghid('montaje', 'Ghidul montajelor', [
     ['nou', '[data-tour="pagina-actiuni"]', 'Programează un montaj', '„Montaj nou” se găsește aici, pe Acasă și în fișa comenzii. Dacă îl legi de o comandă, clientul, adresa și lista de lucrări vin de acolo.'],
     ['filtre', '[data-tour="montaje-filtre"]', 'Ce montaje vezi', '„Ale mele” arată montajele la care ești în echipă. Căutarea găsește și montajele vechi.'],

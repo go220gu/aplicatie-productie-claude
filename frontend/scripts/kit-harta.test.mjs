@@ -28,6 +28,8 @@ test('căutarea acceptă text fără diacritice, prescurtări și numere de cas�
 });
 test('adresa scrisă liber este găsită, iar o stradă din alt oraș nu trece drept răspuns', () => {
   assert.deepEqual(h.gaseste('Str. Lalelelor nr. 4, bl. 2, București'), { lat: 44.43, lon: 26.11, precizie: 'strada' }); assert.equal(h.gaseste('B-dul 1 Decembrie 1918 nr. 7, Bucuresti').precizie, 'strada'); assert.deepEqual(h.gaseste('Brașov'), { lat: 45.65, lon: 25.61, precizie: 'localitate' }); assert.equal(h.gaseste('Str. Lalelelor 3, Brașov').precizie, 'localitate'); assert.equal(h.gaseste('qwerty'), null);
+  // Localitatea necunoscută nu se ghicește; orașul scris bate satul cu numele străzii.
+  assert.equal(h.gaseste('Strada Lalelelor 4, Xqwkz'), null); assert.equal(h.gaseste('Strada Zzyzx 5'), null); assert.equal(h.gaseste('Strada Brașov 2, București').lon, 26.03); assert.equal(h.gaseste('Strada Lalelelor 4, Turda, jud. Cluj').lat, 46.57);
   const a = text.cuCoordonate('Strada Lalelelor 4, București', { lat: 44.123456, lon: 26.5 }); assert.equal(a, 'Strada Lalelelor 4, București (44.12346, 26.50000)'); assert.deepEqual(h.gaseste(a), { lat: 44.12346, lon: 26.5, precizie: 'punct' }); assert.equal(text.cuCoordonate(a, { lat: 44, lon: 26 }), 'Strada Lalelelor 4, București (44.00000, 26.00000)'); assert.match(text.linkNavigare(a), /query=44\.12346%2C26\.5$/);
 });
 test('traseul respectă sensul unic și măsoară și bucăți de stradă', () => {

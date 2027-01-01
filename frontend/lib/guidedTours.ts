@@ -1,7 +1,7 @@
 /** Versiunea crește când se schimbă conținutul; cine a închis ghidul vechi este invitat din nou. */
 export const TUTORIAL_VERSIONS = {calendar:2,orders:2,orderSheet:2,procurement:2,orderedMaterials:2,warehouse:2,operator:2,
   hall:2,hallProjects:2,hallOrder:2,hallClock:2,surveys:2,surveyJob:2,surveyForm:2,surveyPhoto:2,surveyArchive:2,
-  home:1,requests:1,requestForm:1,request:1,estimate:1,offer:1,clients:1,products:1,aiQuotes:1,logistics:1,montaje:1,issues:1,tasks:1,delegations:1,admin:1,
+  home:1,requests:1,requestForm:1,request:1,estimate:1,offer:1,clients:1,products:1,aiQuotes:1,logistics:1,montaje:1,campanii:1,issues:1,tasks:1,delegations:1,admin:1,
 } as const;
 export type TutorialId = keyof typeof TUTORIAL_VERSIONS;
 export type TutorialProgress = {dismissed:boolean;completed:boolean};

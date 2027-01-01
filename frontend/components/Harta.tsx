@@ -6,7 +6,7 @@ import { tr } from '@/lib/limba/motor';
 import { LocateFixed, MapPin } from 'lucide-react';
 import { apelHarta, cuCoordonate, stareaHartii, textDistanta, textDurata, type Punct, type Traseu } from '@/lib/harta';
 
-const ROMANIA: [[number, number], [number, number]] = [[20.2, 43.6], [29.8, 48.3]];
+export const ROMANIA: [[number, number], [number, number]] = [[20.2, 43.6], [29.8, 48.3]];
 /** Desenul hărții: culori calme, ca traseul și punctele să iasă în evidență. */
 function stil(versiune: string, numere = false): StyleSpecification {
   const o = window.location.origin, v = `?v=${versiune}`, lat = (a: number, b: number, c: number): never => ['interpolate', ['exponential', 1.5], ['zoom'], 6, a, 12, b, 18, c] as never, drum = (id: string, k: number[], culoare: string, latime: never, extra: object = {}) => ({ id, type: 'line' as const, source: 'drumuri', 'source-layer': 'drum', filter: ['in', ['get', 'k'], ['literal', k]] as never, layout: { 'line-cap': 'round' as const, 'line-join': 'round' as const }, paint: { 'line-color': culoare, 'line-width': latime, ...extra } });
@@ -33,7 +33,7 @@ function stil(versiune: string, numere = false): StyleSpecification {
     ] };
 }
 /** Pornește harta și o închide odată cu componenta. */
-function useHartaGL(ref: React.RefObject<HTMLDivElement | null>) {
+export function useHartaGL(ref: React.RefObject<HTMLDivElement | null>) {
   const [harta, setHarta] = useState<HartaGL | null>(null), [mesaj, setMesaj] = useState('Se încarcă harta…'), gl = useRef<typeof import('maplibre-gl') | null>(null);
   useEffect(() => {
     let activ = true, h: HartaGL | null = null, privire: ResizeObserver | null = null;
@@ -49,7 +49,7 @@ function useHartaGL(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref]);
   return { harta, mesaj, gl };
 }
-const Mesaj = ({ text }: { text: string }) => <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-100 p-4 text-center text-sm text-slate-600"><p>{text === 'lipsa' ? <>Harta României nu este instalată. Administratorul o adaugă din <b>Administrare, Instalare și copii</b>.</> : text}</p></div>;
+export const Mesaj = ({ text }: { text: string }) => <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-100 p-4 text-center text-sm text-slate-600"><p>{text === 'lipsa' ? <>Harta României nu este instalată. Administratorul o adaugă din <b>Administrare, Instalare și copii</b>.</> : text}</p></div>;
 const reper = (text: string, culoare = '#4338ca') => { const e = document.createElement('div'); e.innerHTML = `<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25 15 37 15 37s14-12 14-22.1C29 7.2 22.7 1 15 1z" fill="${culoare}" stroke="#fff" stroke-width="2"/></svg><span style="position:absolute;top:6px;left:0;width:30px;text-align:center;color:#fff;font:600 13px Inter,Arial,sans-serif"></span>`; e.querySelector('span')!.textContent = text; e.style.cssText = 'width:30px;height:38px'; return e; };
 
 /** O adresă pe hartă. Cu `onPunct`, locul exact se poate fixa cu un clic și rămâne scris în adresă. */
