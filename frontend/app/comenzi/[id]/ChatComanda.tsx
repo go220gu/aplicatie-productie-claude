@@ -3,7 +3,7 @@ import { cautareMentiune, puneMentiunea } from '@/lib/mentiuni';
 import { laVedere, useListaMentiuni } from '@/hooks/useListaMentiuni';
 import Image from "next/image";
 import { useState, useEffect, useRef, useEffectEvent } from "react";
-import { Trash2, Mic, MicOff } from "lucide-react";
+import { Trash2, Mic, MicOff, Paperclip, Camera, Smile } from "lucide-react";
 import pb from "@/lib/pocketbase";
 import { sendFromRule, sendSmartNotification } from "@/lib/notifications";
 import {
@@ -505,7 +505,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
     }
   };
 
-  const renderMessageWithMentions = (text: string) => { if (!text) return null; const parts = text.split(/(@\w+(?: \w+)?)/g); return parts.map((part, idx) => { if (part.startsWith('@')) { return <span key={idx} className="text-blue-600 font-bold bg-blue-50 px-1 rounded">{part}</span>; } return part; }); };
+  const renderMessageWithMentions = (text: string) => { if (!text) return null; const parts = text.split(/(@\w+(?: \w+)?)/g); return parts.map((part, idx) => { if (part.startsWith('@')) { return <span key={idx} className="text-indigo-600 font-bold bg-indigo-50 px-1 rounded">{part}</span>; } return part; }); };
 
   /** Preferă tag-uri persoană (pentru whisper), apoi useri după nume */
   const mentionOptions = (() => {
@@ -547,7 +547,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
             Nu există discuții. Începe tu!
             <br />
             <span className="opacity-75 text-sm">
-              Folosește @ pentru mențiuni{isHala ? ', 📷 pentru poze' : ' și Ctrl+V pentru poze'}
+              Folosește @ pentru mențiuni{isHala ? ', camera pentru poze' : ' și Ctrl+V pentru poze'}
             </span>
           </div>
         )}
@@ -574,7 +574,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
 
           return (
             <div key={com.id} className={`group flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-              <div className={`relative max-w-[90%] rounded-xl p-3 shadow-sm ${isMe ? "bg-blue-100 text-slate-800" : "bg-white border border-slate-200"}`}>
+              <div className={`relative max-w-[90%] rounded-xl p-3 shadow-sm ${isMe ? "bg-indigo-100 text-slate-800" : "bg-white border border-slate-200"}`}>
                 {canDelete && (
                   <button
                     type="button"
@@ -609,9 +609,9 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
                       <a
                         href={pb.files.getUrl(com, com.atasament)}
                         target="_blank"
-                        className="flex items-center gap-2 text-blue-600 hover:underline bg-blue-50 p-2 rounded border border-blue-100"
+                        className="flex items-center gap-2 text-indigo-600 hover:underline bg-indigo-50 p-2 rounded border border-indigo-100"
                       >
-                        📎 Descarcă fișier
+                        <Paperclip size={14}/>Descarcă fișier
                       </a>
                     )}
                   </div>
@@ -630,10 +630,10 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
           {mentionOptions.map((opt, i) => (
             <div
               key={opt.key} ref={laVedere(i === listaMentiuni.activ)} role="option" aria-selected={i === listaMentiuni.activ}
-              className={`${i === listaMentiuni.activ ? 'bg-blue-50 ' : ''}hover:bg-blue-50 cursor-pointer flex items-center gap-2 text-slate-700 ${isHala ? 'p-3 text-base' : 'p-2 text-sm'}`}
+              className={`${i === listaMentiuni.activ ? 'bg-indigo-50 ' : ''}hover:bg-indigo-50 cursor-pointer flex items-center gap-2 text-slate-700 ${isHala ? 'p-3 text-base' : 'p-2 text-sm'}`}
               onClick={() => insertMention(opt.label)}
             >
-              <div className={`rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold ${isHala ? 'w-9 h-9 text-sm' : 'w-6 h-6 text-xs'}`}>
+              <div className={`rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold ${isHala ? 'w-9 h-9 text-sm' : 'w-6 h-6 text-xs'}`}>
                 {(opt.label?.[0] || 'U').toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -661,9 +661,9 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
         className={`bg-white border-t border-slate-200 rounded-b-lg relative ${isHala ? "p-3" : "p-3"}`}
       >
         {files.length > 0 && (
-          <div className="flex flex-col gap-1 mb-2 bg-blue-50 p-2 rounded border border-blue-100 animate-in slide-in-from-bottom-2">
+          <div className="flex flex-col gap-1 mb-2 bg-indigo-50 p-2 rounded border border-indigo-100 animate-in slide-in-from-bottom-2">
             <div className="flex justify-between items-center">
-              <span className={`font-bold text-blue-700 ${isHala ? "text-sm" : "text-xs"}`}>
+              <span className={`font-bold text-indigo-700 ${isHala ? "text-sm" : "text-xs"}`}>
                 Atașamente ({files.length}):
               </span>
               <button onClick={() => setFiles([])} className="text-red-500 hover:text-red-700 text-xs font-bold px-2">
@@ -672,7 +672,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
             </div>
             <div className="flex flex-wrap gap-2 max-h-20 overflow-y-auto">
               {files.map((f, i) => (
-                <span key={i} className="text-[10px] bg-white px-2 py-1 rounded border truncate max-w-[150px]">
+                <span key={i} className="text-[11px] bg-white px-2 py-1 rounded border truncate max-w-[150px]">
                   {f.name}
                 </span>
               ))}
@@ -695,19 +695,19 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className={`text-slate-500 hover:text-blue-600 transition ${isHala ? "p-2.5 text-xl" : "p-2"}`}
+              className={`text-slate-500 hover:text-indigo-600 transition ${isHala ? "p-2.5 text-xl" : "p-2"}`}
               title="Atașează fișier / poză"
             >
-              📎
+              <Paperclip size={isHala ? 22 : 18}/>
             </button>
             {isHala && (
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="text-slate-500 hover:text-blue-600 p-2.5 text-xl transition"
+                className="text-slate-500 hover:text-indigo-600 p-2.5 text-xl transition"
                 title="Fă o poză"
               >
-                📷
+                <Camera size={22}/>
               </button>
             )}
             {isHala && speechSupported && (
@@ -731,7 +731,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
               className={`text-slate-500 hover:text-yellow-500 transition ${isHala ? "p-2.5 text-xl" : "p-2"} ${showEmojis ? "text-yellow-500" : ""}`}
               title="Adaugă emoji"
             >
-              😊
+              <Smile size={isHala ? 22 : 18}/>
             </button>
           </div>
 
@@ -743,13 +743,13 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
                   : "bg-red-50 text-red-700 border border-red-200"
               }`}
             >
-              {speechError || "🎙️ Ascult... Vorbește clar. Apasă STOP când termini, verifică textul, apoi Trimite."}
+              {speechError || "Ascult... Vorbește clar. Apasă STOP când termini, verifică textul, apoi Trimite."}
             </div>
           )}
 
           <textarea
             ref={inputRef}
-            className={`flex-1 w-full border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none ${
+            className={`flex-1 w-full border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none ${
               isHala
                 ? "shape-square p-2.5 text-base min-h-[72px] max-h-[36vh] resize-y overflow-y-auto"
                 : "rounded-xl p-2 text-sm min-h-[40px] min-w-[150px] resize-none overflow-hidden max-h-[150px]"
@@ -784,7 +784,7 @@ function OrderConversation({ comandaId, variant = "default" }: ChatComandaProps)
           <button
             type="submit"
             disabled={loading}
-            className={`bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition font-bold disabled:opacity-50 w-full ${
+            className={`bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition font-bold disabled:opacity-50 w-full ${
               isHala ? "px-4 py-3 text-base" : "px-4 py-2 text-sm md:w-auto mb-[1px]"
             }`}
           >

@@ -51,7 +51,7 @@ export default function CalendarPdfExportButton({ choice, busy, disabled, onWeek
       title={choice.kind === 'range' ? 'Deschide configurarea exportului pe interval' : `Exportă săptămâna de referință în PDF ${choice.format.toUpperCase()}, cu sertarul În așteptare`}
       aria-label={choice.kind === 'range' ? 'Configurează exportul PDF pe interval' : `Exportă PDF ${choice.format.toUpperCase()}`}>
       {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Download size={16} />}<span>{busy ? 'Se exportă…' : 'Exportă PDF'}</span>
-      {!busy && <span className="rounded bg-slate-100 text-slate-600 px-1 text-[10px] font-semibold">{choice.kind === 'range' ? 'interval' : choice.format.toUpperCase()}</span>}
+      {!busy && <span className="rounded bg-slate-100 text-slate-600 px-1 text-[11px] font-semibold">{choice.kind === 'range' ? 'interval' : choice.format.toUpperCase()}</span>}
     </button>
     <button ref={trigger} type="button" disabled={unavailable} aria-label="Opțiuni export PDF" aria-haspopup="menu" aria-expanded={open && !unavailable} aria-controls={open ? menuId : undefined}
       title="Alege A4, A3 sau un interval" onClick={() => setOpen(current => !current)} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}
@@ -67,7 +67,7 @@ export default function CalendarPdfExportButton({ choice, busy, disabled, onWeek
       }}>
       {options.map(option => <button key={option.label} type="button" role="menuitem" onClick={() => { close(true); option.run(); }}
         className="flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left hover:bg-slate-100 focus:bg-indigo-50 focus:outline-none">
-        <span className="mt-0.5 w-4 shrink-0 text-indigo-600">{option.selected && <Check size={14} />}</span><span><span className="block text-xs font-semibold">{option.label}</span><span className="mt-0.5 block text-[10px] leading-relaxed text-slate-500">{option.help}</span></span>
+        <span className="mt-0.5 w-4 shrink-0 text-indigo-600">{option.selected && <Check size={14} />}</span><span><span className="block text-xs font-semibold">{option.label}</span><span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500">{option.help}</span></span>
       </button>)}
     </div>, document.body)}
   </div>;

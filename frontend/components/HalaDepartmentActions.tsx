@@ -48,8 +48,8 @@ export default function HalaDepartmentActions({ order, machines, tags, canEdit, 
   };
   if (!rows.length) return <p className="mt-3 text-xs text-slate-500">Ești inclus direct în comandă, fără un departament asociat ție în această lucrare.</p>;
   return <section data-tour="responsibilities" aria-label="Responsabilitățile mele" className="mt-4 space-y-2 border-t border-slate-200 pt-3">
-    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Responsabilitățile mele</h3>
-    {rows.map(row => <div key={row.id} className={`rounded-lg border-l-4 p-3 ${row.problem ? 'border-red-500 bg-red-50' : row.status === 'finished' ? 'border-blue-500 bg-blue-50' : row.status === 'running' ? 'border-emerald-500 bg-emerald-50' : 'bg-slate-50'}`} style={!row.problem && !['finished', 'running'].includes(row.status) ? { borderLeftColor: row.machine.culoare || '#64748b' } : undefined}>
+    <h3 className="text-xs font-semibold text-slate-500">Responsabilitățile mele</h3>
+    {rows.map(row => <div key={row.id} className={`rounded-lg border-l-4 p-3 ${row.problem ? 'border-red-500 bg-red-50' : row.status === 'finished' ? 'border-indigo-500 bg-indigo-50' : row.status === 'running' ? 'border-emerald-500 bg-emerald-50' : 'bg-slate-50'}`} style={!row.problem && !['finished', 'running'].includes(row.status) ? { borderLeftColor: row.machine.culoare || '#64748b' } : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-1"><span className="text-sm font-bold text-slate-900">{row.machine.nume}</span><span className={`text-xs font-semibold ${row.problem ? 'text-red-700' : 'text-slate-600'}`}>{row.problem ? 'Problemă' : labels[row.status] || row.status} · {row.progress}%</span></div>
       {row.label !== row.machine.nume && <p className="mt-1 text-xs text-slate-600">{row.label}</p>}
       {row.instructions && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-700">{row.instructions}</p>}
@@ -57,13 +57,13 @@ export default function HalaDepartmentActions({ order, machines, tags, canEdit, 
       <div className="mt-2 grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-4">
         <button type="button" disabled={!canEdit || !!busy || row.status === 'running'} data-tour={canEdit ? "start" : undefined} onClick={() => void act(row, 'start')} className="flex min-h-9 items-center justify-center gap-1 rounded-md bg-emerald-600 px-2 text-xs font-semibold text-white disabled:opacity-40"><Play size={13} />{row.status === 'finished' ? 'Repornește' : 'Pornește'}</button>
         <button type="button" disabled={!canEdit || !!busy || row.status !== 'running'} onClick={() => void act(row, 'pause')} className="flex min-h-9 items-center justify-center gap-1 rounded-md bg-amber-400 px-2 text-xs font-semibold text-amber-950 disabled:opacity-40"><Pause size={13} />Pauză</button>
-        <button type="button" disabled={!canEdit || !!busy || row.status === 'finished'} data-tour={canEdit ? "finish" : undefined} onClick={() => void act(row, 'finish')} className="flex min-h-9 items-center justify-center gap-1 rounded-md bg-blue-600 px-2 text-xs font-semibold text-white disabled:opacity-40"><Check size={13} />Terminat</button>
+        <button type="button" disabled={!canEdit || !!busy || row.status === 'finished'} data-tour={canEdit ? "finish" : undefined} onClick={() => void act(row, 'finish')} className="flex min-h-9 items-center justify-center gap-1 rounded-md bg-indigo-600 px-2 text-xs font-semibold text-white disabled:opacity-40"><Check size={13} />Terminat</button>
         <button type="button" aria-pressed={row.problem} disabled={!canEdit || !!busy || row.status === 'finished' && !row.problem} data-tour={canEdit ? "problem" : undefined} onClick={() => { if (row.problem) { if (window.confirm('Marchezi problema departamentului ca rezolvată?')) void act(row, 'resolve'); } else { setProblem(row); setDescription(''); dialog.current?.showModal(); } }} className={`flex min-h-9 items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold disabled:opacity-40 ${row.problem ? 'bg-red-600 text-white' : 'bg-red-100 text-red-800'}`}><AlertTriangle size={13} />Problemă</button>
       </div>
     </div>)}
     {!canEdit && <p className="text-xs text-slate-500">Acțiunile necesită drept de editare în Mod hală sau Mod operator.</p>}
     {busy && <p role="status" className="text-xs text-slate-500">Se salvează…</p>}
-    {notice && <p role="status" className="text-xs text-blue-700">{notice}</p>}
+    {notice && <p role="status" className="text-xs text-indigo-700">{notice}</p>}
     {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
     <dialog ref={dialog} onCancel={event => { if (busy) event.preventDefault(); else setProblem(null); }} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl backdrop:bg-slate-950/50">
       <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-bold">Problemă · {problem?.machine.nume}</h3><button type="button" disabled={!!busy} aria-label="Închide" onClick={() => { dialog.current?.close(); setProblem(null); }}><X size={18} /></button></div>

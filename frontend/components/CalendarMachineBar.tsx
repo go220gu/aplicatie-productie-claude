@@ -41,11 +41,11 @@ export type OrderMachineProgress = { machine: string; key: string; plan: Machine
 
 export function MachineProgressBars({ items, orderId }: { items: OrderMachineProgress[]; orderId?: string }) {
   const workflow = useWorkflowContext(), quick = useQuickProgress();
-  return <div className="mt-1 flex flex-wrap items-center gap-1" data-machine-progress-list>
+  return <div className="mt-1 bare-mici" data-machine-progress-list>
     {items.map((item) => {
       const appearance = machineStatus(machineHasProblem(item.plan) ? "problem" : item.plan.status);
       const progress = machineProgress(item.plan);
-      return <MachineProgressDial key={item.key} milestoneTarget={orderId} milestoneKey={item.key} name={item.machine} busy={quick.busy} onCtrlClick={quick.allowed && orderId ? () => quick.cycle({ target: orderId, key: item.key, expected: { progress, status: item.plan.status || 'idle' } }) : undefined} progress={progress} status={item.plan.status} problem={machineHasProblem(item.plan)} color={item.plan.status === 'running' ? '#16a34a' : item.plan.status === 'paused' ? '#ca8a04' : '#6366f1'} details={item.plan.problem_desc || appearance.label} onOpen={workflow && orderId ? () => workflow.open(orderId) : undefined}/>;
+      return <MachineProgressDial key={item.key} milestoneTarget={orderId} milestoneKey={item.key} name={item.machine} busy={quick.busy} onCtrlClick={quick.allowed && orderId ? () => quick.cycle({ target: orderId, key: item.key, expected: { progress, status: item.plan.status || 'idle' } }) : undefined} progress={progress} status={item.plan.status} problem={machineHasProblem(item.plan)} color={item.plan.status === 'running' ? '#16a34a' : item.plan.status === 'paused' ? '#ca8a04' : '#0d5f66'} details={item.plan.problem_desc || appearance.label} onOpen={workflow && orderId ? () => workflow.open(orderId) : undefined}/>;
     })}
   </div>;
 }
@@ -53,16 +53,16 @@ export function MachineProgressBars({ items, orderId }: { items: OrderMachinePro
 export function MachineTaskContent({ task, day = toLocalDateStr(new Date()), today }: { task: MachineCalendarTask; day?: string; today?: string }) {
   const carryover = machineCarryoverInfo(task, day, today);
   return <>
-    {carryover && <p data-machine-carryover title={`Ultima zi planificată: ${carryover.plannedEnd}`} className="mb-1 rounded border border-orange-300 bg-orange-100 px-1.5 py-1 text-[10px] font-bold text-orange-900">{carryover.finished ? "Terminat cu întârziere" : "Reportată automat"} · {carryover.days} {carryover.days === 1 ? "zi" : "zile"} întârziere</p>}
+    {carryover && <p data-machine-carryover title={`Ultima zi planificată: ${carryover.plannedEnd}`} className="mb-1 rounded border border-orange-300 bg-orange-100 px-1.5 py-1 text-[11px] font-bold text-orange-900">{carryover.finished ? "Terminat cu întârziere" : "Reportată automat"} · {carryover.days} {carryover.days === 1 ? "zi" : "zile"} întârziere</p>}
     <WorkflowJobHeading target={task.order.id} title={task.order.titlu} client={task.order.client} number={task.order.ibee_id || task.order.numar} standalone={!!task.order._standaloneTaskId}/>
-    {task.plan.source_task && <div data-ui-type="calendarJobDetails" className="mt-1 whitespace-pre-wrap break-words text-[11px]"><b>{task.plan.source_task.title}</b>{task.plan.source_task.details && <p>{task.plan.source_task.details}</p>}</div>}
+    {task.plan.source_task && <div data-ui-type="calendarJobDetails" className="mt-1 whitespace-pre-wrap break-words text-[12px]"><b>{task.plan.source_task.title}</b>{task.plan.source_task.details && <p>{task.plan.source_task.details}</p>}</div>}
     {task.order._standaloneTaskId && <>
-      {task.order.detalii && <p data-ui-type="calendarJobDetails" className="mt-1 text-[11px] whitespace-pre-wrap break-words">{task.order.detalii}</p>}
+      {task.order.detalii && <p data-ui-type="calendarJobDetails" className="mt-1 text-[12px] whitespace-pre-wrap break-words">{task.order.detalii}</p>}
     </>}
     <WorkflowInstructions target={task.order.id} operationKey={task.key} fallback={task.order._standaloneTaskId ? task.order.detalii || '' : task.plan.source_task?.details || ''} compact/>
     <WorkflowOverview target={task.order.id} fallback={<MachineProgressBars items={[{ machine: task.machine.nume, key: task.key, plan: task.plan }]} orderId={task.order.id}/>} />
     <DependencyBadge orderId={task.order.id} operationKey={task.key}/>
-    {machineHasProblem(task.plan) && task.plan.problem_desc && <p className="mt-1 text-[10px] break-words">{task.plan.problem_desc}</p>}
+    {machineHasProblem(task.plan) && task.plan.problem_desc && <p className="mt-1 text-[11px] break-words">{task.plan.problem_desc}</p>}
   </>;
 }
 
@@ -85,10 +85,10 @@ function MachineTaskCard({ task, surface, day, today, readOnly, busy, onEdit, on
   } : undefined} style={{ opacity: isDragging ? 0.4 : 1, pointerEvents: isDragging ? "none" : undefined }} className={`relative rounded border p-2 shadow-sm ${machineStatus(machineHasProblem(task.plan) ? "problem" : task.plan.status).card}`}>
     {operationEditingEnabled && !readOnly && onEditOperation && <button type="button" aria-label="Editează starea lucrării" title="Progres, Gata / Redeschide, Problemă" disabled={busy} onPointerDown={event=>event.stopPropagation()} onMouseDown={event=>event.stopPropagation()} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}} onClick={event=>{event.stopPropagation();onEditOperation(task,event.currentTarget);}} className="absolute right-1 top-1 z-10 rounded border border-indigo-200 bg-white/95 p-0.5 text-indigo-700 disabled:opacity-40"><SlidersHorizontal size={12}/></button>}
     <div {...attributes} {...listeners} className={readOnly ? "" : "cursor-grab touch-pan-y md:touch-none"}>
-      <div className="mb-1 flex items-center gap-1 pr-6 text-[10px] font-bold text-indigo-700">Ordine #{position + 1}<CalendarProductionIndicator orderId={task.order.id}/>{machineProductionTarget(task.order,task.key)!==task.order.id&&<CalendarProductionIndicator orderId={machineProductionTarget(task.order,task.key)} scopeLabel="Task inițial"/>}</div>
+      <div className="mb-1 flex items-center gap-1 pr-6 text-[11px] font-bold text-indigo-700">Ordine #{position + 1}<CalendarProductionIndicator orderId={task.order.id}/>{machineProductionTarget(task.order,task.key)!==task.order.id&&<CalendarProductionIndicator orderId={machineProductionTarget(task.order,task.key)} scopeLabel="Task inițial"/>}</div>
       <MachineTaskContent task={task} day={day} today={today} />
     </div>
-    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
       <button type="button" onClick={() => onDetails(task)} disabled={busy} className={`rounded border px-2 py-1 font-bold ${task.plan.operator_details ? "border-indigo-300 bg-indigo-50 text-indigo-700" : "bg-white/80"}`}>Detalii</button>
       {!readOnly&&<DependencySettingsButton orderId={task.order.id} operationKey={task.key} disabled={busy}/>} 
       {!readOnly && onReorder && task.plan.status !== 'finished' && <span className="inline-flex gap-1">
@@ -128,8 +128,8 @@ function MachineDay({ machine, orders, day, today, names, surface, visible = tru
   return <div ref={setNodeRef} data-machine-day={day} className={`min-h-32 p-2 space-y-2 rounded-b border-2 ${isOver ? "border-indigo-500 bg-indigo-50" : "border-transparent bg-white"}`}>
     {surface === 'drawer' ? <>
       {active.map(renderTask)}
-      {!!completed.length && <details data-machine-completed onToggle={event => setCompletedOpen(event.currentTarget.open)} className="rounded border border-blue-100 bg-blue-50/50">
-        <summary className="cursor-pointer select-none px-2 py-1.5 text-xs font-semibold text-blue-800">Completate <span className="ml-1 rounded-full bg-blue-100 px-1.5 text-[10px]">{completed.length}</span></summary>
+      {!!completed.length && <details data-machine-completed onToggle={event => setCompletedOpen(event.currentTarget.open)} className="rounded border border-indigo-100 bg-indigo-50/50">
+        <summary className="cursor-pointer select-none px-2 py-1.5 text-xs font-semibold text-indigo-800">Completate <span className="ml-1 rounded bg-indigo-100 px-1.5 text-[11px]">{completed.length}</span></summary>
         {completedOpen && <div className="space-y-2 px-1.5 pb-1.5">{completed.map((task, index) => renderTask(task, activeCount + index))}</div>}
       </details>}
     </> : tasks.map(renderTask)}
@@ -296,17 +296,17 @@ function CalendarMachineBarContent({ machines, orders, selectedIds, onSelect, re
     }
   } : undefined;
   return <section aria-label="Planificare departamente" className="min-w-0 w-full shrink-0">
-    <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5" data-machine-bar-density={compact ? 'compact' : 'standard'}>
-      <div className="min-w-0 flex-1 space-y-1">{Array.from({ length: cate }, (_, i) => i + 1).map(row => <div key={row} data-machine-bar-row={row} className="flex min-w-0 items-center gap-1.5">
+    <div className="flex items-start gap-2 border-t border-slate-300 py-1.5" data-machine-bar-density={compact ? 'compact' : 'standard'}>
+      <div className="min-w-0 flex-1 space-y-1">{Array.from({ length: cate }, (_, i) => i + 1).filter(row => row === 1 || selected.some(m => rowFor(m.id) === row)).map(row => <div key={row} data-machine-bar-row={row} className="flex min-w-0 items-center gap-1.5">
       <div className={`${compact ? 'w-20' : 'w-28'} shrink-0`}><MachineBarTitle key={`${folderStorageKey}:${row}`} storageKey={cheieTitlu(row)}/></div>
       <div data-machine-bar-items className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1">
       {selected.filter(machine => rowFor(machine.id) === row).map((machine) => <MachineBarChip compact={compact} key={machine.id} id={machine.id} name={machine.nume} disabled={busy} dropDay={readOnly ? undefined : dayFor(machine.id)} storageKey={`calendar-machine-chip-width:${folderStorageKey}:${machine.id}`} onResizeStart={() => { keepDrawerOpen(); setExpanded(null); }} onResizeError={() => setActionError('Lățimea departamentului nu a putut fi memorată în browser.')} onEnter={(anchor) => showDrawer(machine.id, anchor)} onLeave={closeDrawerLater}>
-        <button type="button" title={readOnly ? machine.nume : `${machine.nume} · Lasă lucrarea aici pentru ${dayFor(machine.id)}`} onFocus={(event) => showDrawer(machine.id, event.currentTarget)} onClick={(event) => { if (matchMedia('(hover: none)').matches) { touchOpened.current = true; drawerPinned.current = true; } showDrawer(machine.id, event.currentTarget); }} onKeyDown={(event) => { if (event.key === "Escape") setExpanded(null); }} aria-expanded={expanded === machine.id} className={`inline-flex min-w-0 flex-1 items-center gap-1 rounded border bg-white ${compact ? 'px-1.5 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'} font-bold text-slate-800`}>
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: machine.culoare || "#6366f1" }} /><span data-ui-type="calendarMachine" className="truncate">{machine.nume}</span>
+        <button type="button" title={readOnly ? machine.nume : `${machine.nume} · Lasă lucrarea aici pentru ${dayFor(machine.id)}`} onFocus={(event) => showDrawer(machine.id, event.currentTarget)} onClick={(event) => { if (matchMedia('(hover: none)').matches) { touchOpened.current = true; drawerPinned.current = true; } showDrawer(machine.id, event.currentTarget); }} onKeyDown={(event) => { if (event.key === "Escape") setExpanded(null); }} aria-expanded={expanded === machine.id} className={`inline-flex min-w-0 flex-1 items-center gap-1.5 rounded ${compact ? 'px-1 py-1 text-[13px]' : 'px-1.5 py-1.5 text-sm'} font-semibold text-slate-900 hover:bg-white aria-expanded:bg-white`}>
+          <span className="h-3.5 w-1 shrink-0 rounded-sm" style={{ backgroundColor: machine.culoare || "#0d5f66" }} /><span data-ui-type="calendarMachine" className="truncate">{machine.nume}</span><span className="ml-auto shrink-0 text-xs font-normal tabular-nums text-slate-500" title="Lucrări neterminate în ziua aleasă">{machineTasksForDay(orders, machine, dayFor(machine.id), names, today).filter(t => t.plan.status !== "finished").length || ""}</span>
         </button>
         {onNotifyOperator && !readOnly && <button type="button" aria-label={`Anunță operatorii: ${machine.nume}`} disabled={busy || !!sendingAlertMachine}
           title={pendingAlerts[machine.id] ? `Așteaptă confirmarea: ${pendingAlerts[machine.id]} operator(i)` : "Anunță operatorii că ai modificat programul"}
-          className={`shrink-0 rounded border ${compact ? 'p-1' : 'p-1.5'} ${pendingAlerts[machine.id] ? "border-red-300 bg-red-100 text-red-600" : "border-slate-200 bg-white text-slate-500 hover:text-indigo-700"}`}
+          className={`shrink-0 rounded p-1 ${pendingAlerts[machine.id] ? "bg-red-100 text-red-700" : "doar-hover text-slate-500 hover:bg-white hover:text-slate-900"}`}
           onClick={async (event) => { event.stopPropagation(); setActionError(""); try { await onNotifyOperator(machine); } catch (err) { setActionError(err instanceof Error ? err.message : "Alerta nu a putut fi trimisă."); } }}>
           <Bell size={compact ? 11 : 14} className={sendingAlertMachine === machine.id ? "animate-pulse" : ""} />
         </button>}

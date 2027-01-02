@@ -231,7 +231,7 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
       <section ref={menuPanel} id="app-account-menu" role={isOpen ? 'dialog' : undefined} aria-label="Cont și preferințe" hidden={!isOpen} className="ui-account-menu">
         <header className="flex items-start gap-2 border-b border-slate-100 p-3">
           <span className="rounded-lg bg-indigo-50 p-2 text-indigo-600"><UserRound size={18}/></span>
-          <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-800">Cont și preferințe</p><p className="mt-1 break-all text-xs text-slate-500">{userModel?.nume_complet || userModel?.name || userModel?.email || t('guest')}</p>{(userModel?.nume_complet || userModel?.name) && <p className="mt-0.5 break-all text-[11px] text-slate-400">{userModel?.email}</p>}</div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-800">Cont și preferințe</p><p className="mt-1 break-all text-xs text-slate-500">{userModel?.nume_complet || userModel?.name || userModel?.email || t('guest')}</p>{(userModel?.nume_complet || userModel?.name) && <p className="mt-0.5 break-all text-[12px] text-slate-400">{userModel?.email}</p>}</div>
           <button data-sidebar-close type="button" aria-label="Închide meniul" className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => { setIsOpen(false); menuButton.current?.focus(); }}><X size={16}/></button>
         </header>
         <div className="space-y-2 p-2">
@@ -260,18 +260,18 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                 <div className="bg-slate-100/90 p-3 border-b border-slate-200 flex flex-col gap-2 shrink-0">
                     <div className="flex justify-between items-center">
                         <div className="flex gap-2">
-                            <button onClick={() => {setShowHistory(false);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${!showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('active')}</button>
-                            <button onClick={() => {setShowHistory(true);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${showHistory ? 'bg-white shadow-md text-blue-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('history')}</button>
+                            <button onClick={() => {setShowHistory(false);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${!showHistory ? 'bg-white shadow-md text-indigo-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('active')}</button>
+                            <button onClick={() => {setShowHistory(true);}} className={`text-xs font-bold px-3 py-2 rounded-xl transition-all duration-200 ${showHistory ? 'bg-white shadow-md text-indigo-600' : 'text-slate-500 hover:bg-slate-200'}`}>{t('history')}</button>
                         </div>
                         <div className="flex gap-1 ml-auto mr-2">
-                            <button onClick={expandAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('expand_all')}><ArrowDown size={16} aria-hidden="true"/></button>
-                            <button onClick={collapseAll} className="text-[10px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-600 transition-all duration-200" title={t('collapse_all')}><ArrowUp size={16} aria-hidden="true"/></button>
+                            <button onClick={expandAll} className="text-[11px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-indigo-50 text-slate-600 transition-all duration-200" title={t('expand_all')}><ArrowDown size={16} aria-hidden="true"/></button>
+                            <button onClick={collapseAll} className="text-[11px] bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-indigo-50 text-slate-600 transition-all duration-200" title={t('collapse_all')}><ArrowUp size={16} aria-hidden="true"/></button>
                         </div>
                         <button onClick={() => setShowNotifications(false)} className="text-slate-500 p-1 text-lg font-bold">✕</button>
                     </div>
                     <div className="flex gap-2 pt-2 border-t border-slate-200">
-                        <button onClick={handleRequestPermission} className={`flex-1 text-[9px] font-bold py-2 rounded-xl border flex items-center justify-center gap-1 transition-all duration-200 ${permStatus==='granted' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100'}`}>{permStatus==='granted' ? '' + t('notifications_active') : '' + t('activate_notifications')}</button>
-                        <button onClick={deleteAllHistory} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-red-50 text-red-600 border-red-200 hover:bg-red-100 flex items-center justify-center gap-1 transition-all duration-200">{t('delete_all_history')}</button>
+                        <button onClick={handleRequestPermission} className={`flex-1 text-[11px] font-bold py-2 rounded-xl border flex items-center justify-center gap-1 transition-all duration-200 ${permStatus==='granted' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-indigo-50 text-indigo-600 border-indigo-200 hover:bg-indigo-100'}`}>{permStatus==='granted' ? '' + t('notifications_active') : '' + t('activate_notifications')}</button>
+                        <button onClick={deleteAllHistory} className="flex-1 text-[11px] font-bold py-2 rounded-xl border bg-red-50 text-red-600 border-red-200 hover:bg-red-100 flex items-center justify-center gap-1 transition-all duration-200">{t('delete_all_history')}</button>
                         <button disabled={pushTestLoading || !userModel?.id} onClick={async () => {
                           setPushTestLoading(true);
                           try {
@@ -283,8 +283,8 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                             else alert(`0 push-uri trimise. Abonamente găsite: ${data.subscriptionsFound ?? '?'}. Deschide app-ul pe telefon, acordă permisiunea la notificări, reîncarcă pagina, apoi încearcă din nou.`);
                           } catch (e) { alert('Eroare: ' + (e instanceof Error ? e.message : String(e))); }
                           setPushTestLoading(false);
-                        }} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-1 transition-all duration-200 disabled:opacity-50" title={t('push_test_tooltip')}>{t('push_test')}</button>
-                        {!showHistory && notificari.length > 0 && (<button onClick={markAllRead} className="flex-1 text-[9px] font-bold py-2 rounded-xl border bg-white text-blue-600 border-blue-200 hover:bg-blue-50 flex items-center justify-center gap-1 transition-all duration-200">✓✓ {t('mark_all_read')}</button>)}
+                        }} className="flex-1 text-[11px] font-bold py-2 rounded-xl border bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-1 transition-all duration-200 disabled:opacity-50" title={t('push_test_tooltip')}>{t('push_test')}</button>
+                        {!showHistory && notificari.length > 0 && (<button onClick={markAllRead} className="flex-1 text-[11px] font-bold py-2 rounded-xl border bg-white text-indigo-600 border-indigo-200 hover:bg-indigo-50 flex items-center justify-center gap-1 transition-all duration-200">✓✓ {t('mark_all_read')}</button>)}
                     </div>
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto max-h-[60vh] p-2 space-y-2 bg-slate-50/50">
@@ -295,9 +295,9 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                             const isExpanded = expandedGroups[k] !== false; 
                             return (
                                 <div key={k} className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden mb-2 transition-all duration-200 hover:shadow-md">
-                                    <div onClick={() => toggleGroup(k)} className="p-2.5 flex justify-between items-center cursor-pointer hover:bg-blue-50/80 transition-colors duration-200 bg-slate-50/50">
+                                    <div onClick={() => toggleGroup(k)} className="p-2.5 flex justify-between items-center cursor-pointer hover:bg-indigo-50/80 transition-colors duration-200 bg-slate-50/50">
                                         <span className="text-xs font-bold text-slate-700 truncate flex-1">{groupTitle}</span>
-                                        <span className="text-slate-400 text-[10px] ml-2 font-mono bg-white px-1 rounded border">{items.length}</span>
+                                        <span className="text-slate-400 text-[11px] ml-2 font-mono bg-white px-1 rounded border">{items.length}</span>
                                     </div>
                                     {isExpanded && (
                                         <div className="divide-y divide-slate-100">
@@ -305,9 +305,9 @@ export default function Sidebar({ onToggle }: { onToggle?: (isOpen: boolean) => 
                                                 <div key={n.id} className="p-3 hover:bg-slate-50 flex gap-2 group relative">
                                                     <div className="flex-1 cursor-pointer" onClick={() => handleLinkClick(n.link, n.id)}>
                                                         <p className={`text-xs leading-relaxed ${n.citit ? 'text-slate-500' : 'text-slate-800 font-medium'}`}>{n.text}</p>
-                                                        <span className="text-[9px] text-slate-400 mt-1 block">{new Date(n.created).toLocaleString('ro-RO', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' })}</span>
+                                                        <span className="text-[11px] text-slate-400 mt-1 block">{new Date(n.created).toLocaleString('ro-RO', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' })}</span>
                                                     </div>
-                                                    {!n.citit && (<button onClick={(e) => markAsRead(n.id, e)} className="self-center p-2 text-slate-300 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-all" title={t('mark_read')}>✓</button>)}
+                                                    {!n.citit && (<button onClick={(e) => markAsRead(n.id, e)} className="self-center p-2 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-full transition-all" title={t('mark_read')}>✓</button>)}
                                                 </div>
                                             ))}
                                         </div>

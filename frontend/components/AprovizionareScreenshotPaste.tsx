@@ -113,7 +113,7 @@ export default function AprovizionareScreenshotPaste({
                 <button
                   type="button"
                   onClick={() => onScreenshotsChange([])}
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 hover:text-red-700"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Șterge toate
                 </button>
@@ -142,7 +142,7 @@ export default function AprovizionareScreenshotPaste({
                     <X className="w-3 h-3" />
                   </button>
                 )}
-                <span className="absolute bottom-0.5 left-0.5 text-[9px] font-bold bg-black/50 text-white px-1 rounded">
+                <span className="absolute bottom-0.5 left-0.5 text-[11px] font-bold bg-black/50 text-white px-1 rounded">
                   {i + 1}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export default function AprovizionareScreenshotPaste({
                   ? "Adaugă încă o imagine"
                   : "Lipește screenshot produs"}
             </p>
-            <p className="text-[10px] text-slate-400 mt-0.5 max-w-sm">
+            <p className="text-[11px] text-slate-400 mt-0.5 max-w-sm">
               Click aici, apoi <kbd className="px-1 bg-slate-200 rounded">Ctrl+V</kbd> sau trage imagini
               {hasImages ? " (se adaugă, nu înlocuiește)" : ""}
             </p>

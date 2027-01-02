@@ -19,10 +19,10 @@ export function CalendarOrderHandle({ order, disabled = false, surface = 'table'
     style={{ opacity: isDragging ? 0.35 : undefined }}><GripVertical size={14}/></button>;
 }
 
-export function CalendarOrderRow({ order, index, highlightColor, children, dragDisabled, ...props }: ComponentProps<'tr'> & {
-  order: MachineOrder; index: number; highlightColor?: string; children: ReactNode; dragDisabled?: boolean;
+export function CalendarOrderRow({ order, highlightColor, children, dragDisabled, ...props }: ComponentProps<'tr'> & {
+  order: MachineOrder; highlightColor?: string; children: ReactNode; dragDisabled?: boolean;
 }) {
-  return <tr {...props} data-order-id={order.id} className={`${props.className || ''} ${index % 2 ? 'bg-slate-50' : 'bg-white'}`}
+  return <tr {...props} data-order-id={order.id} className={`${props.className || ''} bg-white`}
     style={{ ...props.style, ...(highlightColor && highlightColor !== 'transparent' ? { backgroundColor: highlightColor } : {}) }}>
     <td className="w-8 border-r border-slate-100 p-0.5 text-center"><CalendarOrderHandle order={order} disabled={dragDisabled}/></td>{Children.toArray(children)}
   </tr>;

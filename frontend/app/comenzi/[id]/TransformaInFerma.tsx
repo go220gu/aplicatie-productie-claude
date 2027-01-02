@@ -56,7 +56,7 @@ export default function TransformaInFerma({ comandaId, numar, numeVechi, client,
                 <p className="mb-4 text-sm text-slate-600">Cotația {numar} devine comandă fermă, cu același număr.</p>
                 <div className="flex justify-end gap-2">
                     <button onClick={() => setShowModal(false)} className="px-4 py-2 text-slate-500">Anulează</button>
-                    <button onClick={handleTransform} disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded">{loading ? '...' : 'Transformă'}</button>
+                    <button onClick={handleTransform} disabled={loading} className="bg-indigo-600 text-white px-4 py-2 rounded">{loading ? '...' : 'Transformă'}</button>
                 </div>
             </div>
         </div>

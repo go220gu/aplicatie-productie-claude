@@ -25,6 +25,7 @@ function load(file, imports) {
   const defaults = {
     react: React, 'react/jsx-runtime': jsx, 'react-dom': { createPortal: content => content },
     'lucide-react': { X: icon, Check: icon, RotateCcw: icon, TriangleAlert: icon },
+    '@/components/ui/Anulare': { anunta: () => {} },
     '@/context/QuickProgressProvider': { useQuickProgress: () => ({ allowed: true }) },
     '@/context/AppFeaturesProvider': { useAppFeature: () => true, FeatureGate: ({ children }) => children },
   };

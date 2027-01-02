@@ -44,8 +44,8 @@ export const TableSection = ({
     const [addToMagazieRow, setAddToMagazieRow] = useState<{ rowIndex: number; nume: string } | null>(null);
     const [linkModalRow, setLinkModalRow] = useState<{ rowIndex: number; type: EstimateSection } | null>(null);
 
-    const headerBg = color === 'blue' ? 'bg-blue-50 text-blue-800' : (color === 'orange' ? 'bg-orange-50 text-orange-800' : 'bg-slate-100 text-slate-700');
-    const borderColor = color === 'blue' ? 'border-blue-200' : (color === 'orange' ? 'border-orange-200' : 'border-slate-200');
+    const headerBg = color === 'blue' ? 'bg-indigo-50 text-indigo-800' : (color === 'orange' ? 'bg-orange-50 text-orange-800' : 'bg-slate-100 text-slate-700');
+    const borderColor = color === 'blue' ? 'border-indigo-200' : (color === 'orange' ? 'border-orange-200' : 'border-slate-200');
 
     const existsInMagazie = (rowNume: string) =>
         stocMateriale?.some(m => (m.nume || '').trim().toLowerCase() === (rowNume || '').trim().toLowerCase()) ?? false;
@@ -58,7 +58,7 @@ export const TableSection = ({
             </div>
             <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[46rem] text-sm">
-                    <thead className="bg-slate-50 text-slate-500 uppercase border-b">
+                    <thead className="bg-slate-50 text-slate-500 border-b">
                         <tr>
                             {showAddToMagazie && <th className="p-2 w-7 text-center" title="Adaugă în magazie dacă nu există"/>}
                             <th className="p-2 w-8 text-center">Nr</th>
@@ -104,7 +104,7 @@ export const TableSection = ({
                                     {isProcess ? (
                                         <input 
                                             id={`${type}-row-${i}-um`}
-                                            className="w-full bg-transparent border-b border-transparent focus:border-blue-400 outline-none text-center" 
+                                            className="w-full bg-transparent border-b border-transparent focus:border-indigo-400 outline-none text-center" 
                                             value={row.um} 
                                             onChange={e => onUpdateRow(i, type, 'um', e.target.value)}
                                             onKeyDown={(e) => onNavigate(i, 'um', 'key', type, rows.length, true, e)}
@@ -124,7 +124,7 @@ export const TableSection = ({
                                     <input 
                                         id={`${type}-row-${i}-cantitate_necesara`}
                                         type="number" 
-                                        className="w-full text-center bg-transparent border-b border-transparent focus:border-blue-400 outline-none font-bold" 
+                                        className="w-full text-center bg-transparent border-b border-transparent focus:border-indigo-400 outline-none font-bold" 
                                         value={row.cantitate_necesara ?? ''} 
                                         onChange={e => onUpdateRow(i, type, 'cantitate_necesara', e.target.value === '' ? null : Number(e.target.value))} 
                                         onKeyDown={(e) => onNavigate(i, 'cantitate_necesara', 'key', type, rows.length, true, e)}
@@ -134,12 +134,12 @@ export const TableSection = ({
                                     <input 
                                         id={`${type}-row-${i}-pret_unitar`}
                                         type="number" 
-                                        className="w-20 text-right bg-transparent border-b border-transparent focus:border-blue-400 outline-none" 
+                                        className="w-20 text-right bg-transparent border-b border-transparent focus:border-indigo-400 outline-none" 
                                         value={row.pret_unitar ?? ''} 
                                         onChange={e => onUpdateRow(i, type, 'pret_unitar', e.target.value === '' ? null : Number(e.target.value))} 
                                         onKeyDown={(e) => onNavigate(i, 'pret_unitar', 'key', type, rows.length, true, e)}
                                     />
-                                    <button type="button" onClick={() => onUpdateRow(i, type, 'moneda', row.moneda === 'RON' ? 'EUR' : 'RON')} className="text-[9px] text-slate-400 w-6 hover:text-blue-600 font-bold">{row.moneda}</button>
+                                    <button type="button" onClick={() => onUpdateRow(i, type, 'moneda', row.moneda === 'RON' ? 'EUR' : 'RON')} className="text-[11px] text-slate-400 w-6 hover:text-indigo-600 font-bold">{row.moneda}</button>
                                     {!isProcess && (
                                         <button type="button" onClick={() => onPretVerde(i, type)} className="absolute right-full mr-1 bg-green-500 text-white w-5 h-5 rounded flex items-center justify-center opacity-0 group-hover/price:opacity-100 transition hover:scale-110 shadow-sm z-10" title="Preț Magazie x Factor Format" tabIndex={-1}><DollarSign size={12}/></button>
                                     )}</div>
@@ -152,7 +152,7 @@ export const TableSection = ({
                                             type="button"
                                             onClick={() => setLinkModalRow({ rowIndex: i, type })}
                                             title={row.link_achizitie?.length ? `${row.link_achizitie.length} link(uri)` : 'Linkuri unde se poate achiziționa'}
-                                            className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition ${(row.link_achizitie?.length ?? 0) > 0 ? 'bg-blue-100 text-blue-600 hover:bg-blue-200 hover:text-blue-700' : 'bg-slate-200 text-slate-600 hover:bg-slate-300 hover:text-slate-800'}`}
+                                            className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition ${(row.link_achizitie?.length ?? 0) > 0 ? 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200 hover:text-indigo-700' : 'bg-slate-200 text-slate-600 hover:bg-slate-300 hover:text-slate-800'}`}
                                         >
                                             <Link2 size={14} />
                                         </button>

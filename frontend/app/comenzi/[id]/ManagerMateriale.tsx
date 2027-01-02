@@ -139,7 +139,7 @@ function OrderMaterials({ comandaId }: { comandaId: string }) {
 
         {/* Formular Adaugare Necesar */}
         <div className="bg-slate-100 p-3 rounded">
-          <p className="text-xs font-bold text-slate-500 mb-2 uppercase">Adaugă Necesar</p>
+          <p className="text-xs font-bold text-slate-500 mb-2">Adaugă Necesar</p>
           <div className="flex flex-col gap-2">
             <select 
               className="w-full p-1 border rounded text-sm"
@@ -161,7 +161,7 @@ function OrderMaterials({ comandaId }: { comandaId: string }) {
               />
               <button 
                 onClick={adaugaNecesar}
-                className="bg-blue-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-blue-700"
+                className="bg-indigo-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-indigo-700"
               >
                 +
               </button>
@@ -197,7 +197,7 @@ function OrderMaterials({ comandaId }: { comandaId: string }) {
 
         {/* Formular Adaugare Consum */}
         <div className="bg-slate-100 p-3 rounded">
-          <p className="text-xs font-bold text-slate-500 mb-2 uppercase">Înregistrează Consum</p>
+          <p className="text-xs font-bold text-slate-500 mb-2">Înregistrează Consum</p>
           <div className="flex flex-col gap-2">
             <select 
               className="w-full p-1 border rounded text-sm"

@@ -187,7 +187,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
               large ? "text-3xl" : "text-2xl"
             }`}
           >
-            <Clock className="text-blue-600 shrink-0" size={large ? 32 : 24} />
+            <Clock className="text-indigo-600 shrink-0" size={large ? 32 : 24} />
             {t("pontaj_title")}
           </h1>
           <p className={`text-slate-500 ${large ? "text-base" : "text-sm"}`}>{t("pontaj_subtitle")}</p>
@@ -203,7 +203,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
           <label className={labelCls}>{t("pontaj_exception_label")}</label>
           <input
             type="text"
-            className={`w-full border border-slate-200 rounded-xl px-4 focus:ring-2 focus:ring-blue-500 outline-none ${inputPy}`}
+            className={`w-full border border-slate-200 rounded-xl px-4 focus:ring-2 focus:ring-indigo-500 outline-none ${inputPy}`}
             data-tour="exception" placeholder={t("pontaj_exception_placeholder")}
             value={exception}
             onChange={(e) => setException(e.target.value)}
@@ -215,12 +215,12 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
             large ? "p-4 text-base" : "p-3 text-sm"
           }`}
         >
-          <MapPin size={large ? 22 : 18} className="text-blue-500 shrink-0 mt-0.5" />
+          <MapPin size={large ? 22 : 18} className="text-indigo-500 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
             <p className="font-medium text-slate-700">{t("pontaj_geo_block_title")}</p>
             <p className={`text-slate-500 mt-1 ${large ? "text-sm" : "text-xs"}`}>{geoStatus || "—"}</p>
             {lat != null && lng != null && (
-              <p className="text-[11px] font-mono text-slate-500 mt-1 break-all">
+              <p className="text-[12px] font-mono text-slate-500 mt-1 break-all">
                 {lat.toFixed(5)}, {lng.toFixed(5)}
                 {accuracy != null && ` (±${Math.round(accuracy)}m)`}
               </p>
@@ -228,7 +228,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
             <button
               type="button"
               data-tour="location" onClick={captureGeo}
-              className={`mt-2 font-semibold text-blue-600 hover:text-blue-800 ${large ? "text-base" : "text-xs"}`}
+              className={`mt-2 font-semibold text-indigo-600 hover:text-indigo-800 ${large ? "text-base" : "text-xs"}`}
             >
               {t("pontaj_geo_refresh")}
             </button>
@@ -236,7 +236,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
         </div>
 
         {!large && (
-          <div className="text-[10px] text-slate-400 font-mono break-all">
+          <div className="text-[11px] text-slate-400 font-mono break-all">
             <span className="text-slate-500 font-sans font-semibold mr-1">{t("pontaj_device_id")}:</span>
             {deviceId || "—"}
           </div>
@@ -244,7 +244,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
 
         {currentStatus && (
           <div data-tour="state"
-            className={`rounded-xl border border-blue-100 bg-blue-50 text-blue-900 px-3 py-2 ${
+            className={`rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-900 px-3 py-2 ${
               large ? "text-base font-medium" : "text-sm"
             }`}
           >

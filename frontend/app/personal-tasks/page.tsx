@@ -83,7 +83,7 @@ function saveCollapsedTypologySections(set: Set<string>) {
 
 const PRIORITY_OPTIONS = [
   { value: "mica", label: "Mică", styles: "bg-slate-50 text-slate-700 border-slate-200" },
-  { value: "medie", label: "Medie", styles: "bg-blue-50 text-blue-700 border-blue-100" },
+  { value: "medie", label: "Medie", styles: "bg-indigo-50 text-indigo-700 border-indigo-100" },
   { value: "mare", label: "Mare", styles: "bg-rose-50 text-rose-700 border-rose-100" },
 ];
 
@@ -329,31 +329,31 @@ function LinkCommandModal({
             >
               <div className="font-bold text-slate-800 text-sm truncate">{hoverTip.tip.titlu || "Comandă"}</div>
               <div className="mt-2">
-                <div className="text-[11px] font-bold text-slate-500 uppercase">Articole</div>
+                <div className="text-[12px] font-bold text-slate-500">Articole</div>
                 <div className="max-h-28 overflow-y-auto mt-1 space-y-1">
                   {(hoverTip.tip.elemente_oferta || []).slice(0, 12).map((l, idx: number) => (
-                    <div key={idx} className="text-[11px] text-slate-700">
+                    <div key={idx} className="text-[12px] text-slate-700">
                       <span className="font-bold">{l?.denumire || l?.articol || "—"}</span>{" "}
                       <span className="text-slate-500">
                         ({l?.cantitate ?? ""} {l?.um || ""})
                       </span>
-                      {l?.descriere ? <div className="text-[10px] text-slate-500 mt-0.5">{l.descriere}</div> : null}
+                      {l?.descriere ? <div className="text-[11px] text-slate-500 mt-0.5">{l.descriere}</div> : null}
                     </div>
                   ))}
                   {(hoverTip.tip.elemente_oferta || []).length > 12 && (
-                    <div className="text-[10px] text-slate-400 italic">... (afișate primele 12)</div>
+                    <div className="text-[11px] text-slate-400 italic">... (afișate primele 12)</div>
                   )}
                 </div>
               </div>
               <div className="mt-3">
-                <div className="text-[11px] font-bold text-slate-500 uppercase">Detalii</div>
-                <div className="mt-1 text-[11px] text-slate-700 whitespace-pre-wrap max-h-24 overflow-y-auto">
+                <div className="text-[12px] font-bold text-slate-500">Detalii</div>
+                <div className="mt-1 text-[12px] text-slate-700 whitespace-pre-wrap max-h-24 overflow-y-auto">
                   {hoverTip.tip.descriere || "—"}
                 </div>
               </div>
             </div>
           )}
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[12px] text-slate-400">
             La legare facem și sync fișiere task → referințe comanda (comenzi_simulari).
           </div>
         </div>
@@ -1025,7 +1025,7 @@ export default function PersonalTasksPage() {
               >
                 <ChevronsUpDown size={16} /> Extinde tot
               </button>
-              <div data-tour="sarcini-nou" className="text-[11px] text-slate-400 font-bold bg-white border border-slate-200 rounded-lg px-3 py-2">
+              <div data-tour="sarcini-nou" className="text-[12px] text-slate-400 font-bold bg-white border border-slate-200 rounded-lg px-3 py-2">
                 {preferences.shortcuts.newTask && <span><span className="font-mono">{shortcutLabel(preferences.shortcuts.newTask)}</span> task nou </span>}
                 {preferences.shortcuts.quickTasks && <span> · <span className="font-mono">{shortcutLabel(preferences.shortcuts.quickTasks)}</span> quick view</span>}
               </div>
@@ -1058,7 +1058,7 @@ export default function PersonalTasksPage() {
                 if (row.kind === "active_section") {
                   return (
                     <div key="active-section" className="pt-1 text-left flex items-center justify-between gap-2 px-1 mb-2">
-                      <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wide">
+                      <div className="text-[12px] text-slate-500 font-bold">
                         În lucru ({row.count})
                       </div>
                     </div>
@@ -1119,13 +1119,13 @@ export default function PersonalTasksPage() {
                           className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{ backgroundColor: dotColor }}
                         />
-                        <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wide flex-1 truncate">
+                        <span className="text-[12px] text-slate-600 font-bold flex-1 truncate">
                           {row.label}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-bold shrink-0">{row.count}</span>
+                        <span className="text-[11px] text-slate-400 font-bold shrink-0">{row.count}</span>
                       </button>
                       {isCollapsed && (
-                        <p className="text-[10px] text-slate-400 px-2 pt-1 italic">
+                        <p className="text-[11px] text-slate-400 px-2 pt-1 italic">
                           Restrâns — trage un task aici sau click pentru a deschide
                         </p>
                       )}
@@ -1147,10 +1147,10 @@ export default function PersonalTasksPage() {
                         ) : (
                           <ChevronDown size={14} className="text-slate-400 shrink-0" />
                         )}
-                        <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wide flex-1">
+                        <span className="text-[12px] text-slate-500 font-bold flex-1">
                           {row.label}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-bold shrink-0">({row.count})</span>
+                        <span className="text-[11px] text-slate-400 font-bold shrink-0">({row.count})</span>
                       </button>
                     </div>
                   );
@@ -1158,7 +1158,7 @@ export default function PersonalTasksPage() {
                 if (row.kind === "done_group_section") {
                   return (
                     <div key={`done-${row.label}-${rowIdx}`} className="pt-2 text-left">
-                      <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wide px-3 mb-2 text-left">
+                      <div className="text-[12px] text-slate-500 font-bold px-3 mb-2 text-left">
                         Completate ({row.label}) ({row.count})
                       </div>
                     </div>
@@ -1251,7 +1251,7 @@ export default function PersonalTasksPage() {
                               {title}
                             </div>
                             {deadlineIso && (
-                              <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+                              <span className="text-[11px] font-bold px-2 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
                                 {new Date(deadlineIso).toLocaleDateString("ro-RO", { day: "2-digit", month: "short" })}
                               </span>
                             )}
@@ -1259,7 +1259,7 @@ export default function PersonalTasksPage() {
                               const meta = getPriorityMeta(t.prioritate);
                               return (
                                 <span
-                                  className={`text-[10px] font-bold px-2 py-1 rounded-full border ${meta.styles}`}
+                                  className={`text-[11px] font-bold px-2 py-1 rounded border ${meta.styles}`}
                                   title="Prioritate"
                                 >
                                   {meta.label}
@@ -1268,11 +1268,11 @@ export default function PersonalTasksPage() {
                             })()}
                             {typologyMeta && (
                               <span
-                                className="text-[10px] font-bold px-2 py-1 rounded-full border"
+                                className="text-[11px] font-bold px-2 py-1 rounded border"
                                 style={{
-                                  backgroundColor: `${typologyMeta.color || "#6366f1"}18`,
-                                  borderColor: `${typologyMeta.color || "#6366f1"}55`,
-                                  color: typologyMeta.color || "#4f46e5",
+                                  backgroundColor: `${typologyMeta.color || "#0d5f66"}18`,
+                                  borderColor: `${typologyMeta.color || "#0d5f66"}55`,
+                                  color: typologyMeta.color || "#0d5f66",
                                 }}
                                 title="Tipologie"
                               >
@@ -1307,7 +1307,7 @@ export default function PersonalTasksPage() {
                                 style={{ width: `${normalizeTaskProgress(t.progress)}%` }}
                               />
                             </div>
-                            <div className="text-[10px] text-slate-500 mt-1">
+                            <div className="text-[11px] text-slate-500 mt-1">
                               Progres: {normalizeTaskProgress(t.progress)}%
                             </div>
                           </div>
@@ -1351,7 +1351,7 @@ export default function PersonalTasksPage() {
                             e.stopPropagation();
                             toggleTaskDone(t.id, !!t.done);
                           }}
-                          className={`p-2 rounded-lg ${t.done ? "text-green-600 hover:bg-green-50" : "text-slate-400 hover:bg-slate-50 hover:text-blue-700"}`}
+                          className={`p-2 rounded-lg ${t.done ? "text-green-600 hover:bg-green-50" : "text-slate-400 hover:bg-slate-50 hover:text-indigo-700"}`}
                           title={t.done ? "Marchează ca neterminat" : "Marchează ca terminat"}
                         >
                           {t.done ? <CheckSquare size={16} /> : <Square size={16} />}
@@ -1388,7 +1388,7 @@ export default function PersonalTasksPage() {
                             <div className="flex items-start gap-3">
                               <div className="flex-1 min-w-0">
                                 <div className="mb-2">
-                                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                  <label className="text-[12px] font-bold text-slate-500 block mb-1">
                                     Titlu task
                                   </label>
                                   <input
@@ -1398,11 +1398,11 @@ export default function PersonalTasksPage() {
                                     placeholder="Ex: Urgent: ..."
                                   />
                                 </div>
-                                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">
+                                <div className="text-xs font-bold text-slate-500 mb-2">
                                   Detalii
                                 </div>
                                 <div className="mb-2">
-                                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                  <label className="text-[12px] font-bold text-slate-500 block mb-1">
                                     Deadline (opțional)
                                   </label>
                                   <input
@@ -1413,7 +1413,7 @@ export default function PersonalTasksPage() {
                                   />
                                 </div>
                                 <div className="mb-2">
-                                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                  <label className="text-[12px] font-bold text-slate-500 block mb-1">
                                     Prioritate
                                   </label>
                                   <select
@@ -1429,7 +1429,7 @@ export default function PersonalTasksPage() {
                                   </select>
                                 </div>
                                 <div className="mb-2">
-                                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                  <label className="text-[12px] font-bold text-slate-500 block mb-1">
                                     Tipologie
                                   </label>
                                   <select
@@ -1446,14 +1446,14 @@ export default function PersonalTasksPage() {
                                   </select>
                                 </div>
                                 <div className="mb-3">
-                                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                  <label className="text-[12px] font-bold text-slate-500 block mb-1">
                                     Culoare task
                                   </label>
                                   <div className="flex flex-wrap gap-2">
                                     <button
                                       type="button"
                                       onClick={() => setTaskColorDraft("")}
-                                      className={`px-2 py-1 text-[11px] rounded border ${taskColorDraft ? "bg-white border-slate-200 text-slate-600" : "bg-slate-800 border-slate-800 text-white"}`}
+                                      className={`px-2 py-1 text-[12px] rounded border ${taskColorDraft ? "bg-white border-slate-200 text-slate-600" : "bg-slate-800 border-slate-800 text-white"}`}
                                     >
                                       Fără culoare
                                     </button>
@@ -1469,7 +1469,7 @@ export default function PersonalTasksPage() {
                                   </div>
                                 </div>
                                 <div className="mb-3">
-                                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                  <label className="text-[12px] font-bold text-slate-500 block mb-1">
                                     Progres ({normalizeTaskProgress(t.progress)}%)
                                   </label>
                                   <input
@@ -1523,7 +1523,7 @@ export default function PersonalTasksPage() {
                           </div>
 
                           <div className="flex items-center justify-between gap-3">
-                            <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                            <div className="text-xs font-bold text-slate-500">
                               Comandă legată
                             </div>
                             <div className="flex items-center gap-2">
@@ -1552,7 +1552,7 @@ export default function PersonalTasksPage() {
                           </div>
 
                           <div className="flex items-center justify-between gap-3">
-                            <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">Fișiere</div>
+                            <div className="text-xs font-bold text-slate-500">Fișiere</div>
                             <button
                               type="button"
                               onClick={() => setShowFiles((s) => !s)}
@@ -1596,7 +1596,7 @@ export default function PersonalTasksPage() {
                 onClick={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                <div className="text-[10px] text-slate-500 font-bold uppercase px-2 py-1">
+                <div className="text-[11px] text-slate-500 font-bold px-2 py-1">
                   Start/Stop
                 </div>
                 <div className="space-y-2 px-2 pb-2">

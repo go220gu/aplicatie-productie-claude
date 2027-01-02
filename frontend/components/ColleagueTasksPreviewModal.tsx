@@ -17,7 +17,7 @@ const COLLECTION_TASKS = "personal_tasks";
 
 const PRIORITY_OPTIONS = [
   { value: "mica", label: "Mică", styles: "bg-slate-50 text-slate-700 border-slate-200" },
-  { value: "medie", label: "Medie", styles: "bg-blue-50 text-blue-700 border-blue-100" },
+  { value: "medie", label: "Medie", styles: "bg-indigo-50 text-indigo-700 border-indigo-100" },
   { value: "mare", label: "Mare", styles: "bg-rose-50 text-rose-700 border-rose-100" },
 ];
 
@@ -149,7 +149,7 @@ function ColleagueTasks({
               {visibleRows.map((row, idx) => {
                 if (row.kind === "active_section") {
                   return (
-                    <div key={`active-${idx}`} className="text-[11px] text-slate-500 font-bold uppercase tracking-wide px-1 pt-1">
+                    <div key={`active-${idx}`} className="text-[12px] text-slate-500 font-bold px-1 pt-1">
                       În lucru ({row.count})
                     </div>
                   );
@@ -171,10 +171,10 @@ function ColleagueTasks({
                         <ChevronDown size={14} className="text-slate-400 shrink-0" />
                       )}
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
-                      <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wide flex-1 truncate">
+                      <span className="text-[12px] text-slate-600 font-bold flex-1 truncate">
                         {row.label}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-bold shrink-0">{row.count}</span>
+                      <span className="text-[11px] text-slate-400 font-bold shrink-0">{row.count}</span>
                     </button>
                   );
                 }
@@ -202,11 +202,11 @@ function ColleagueTasks({
                       {typologyMeta && (
                         <div className="mt-1">
                           <span
-                            className="text-[10px] font-bold px-2 py-1 rounded-full border"
+                            className="text-[11px] font-bold px-2 py-1 rounded border"
                             style={{
-                              backgroundColor: `${typologyMeta.color || "#6366f1"}18`,
-                              borderColor: `${typologyMeta.color || "#6366f1"}55`,
-                              color: typologyMeta.color || "#4f46e5",
+                              backgroundColor: `${typologyMeta.color || "#0d5f66"}18`,
+                              borderColor: `${typologyMeta.color || "#0d5f66"}55`,
+                              color: typologyMeta.color || "#0d5f66",
                             }}
                           >
                             {typologyMeta.name}
@@ -220,20 +220,20 @@ function ColleagueTasks({
                             style={{ width: `${normalizeTaskProgress(t?.progress)}%` }}
                           />
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-1">
+                        <div className="text-[11px] text-slate-500 mt-1">
                           Progres: {normalizeTaskProgress(t?.progress)}%
                         </div>
                       </div>
                       {deadlineTxt && (
-                        <div className="text-[11px] text-slate-500 mt-1">{deadlineTxt}</div>
+                        <div className="text-[12px] text-slate-500 mt-1">{deadlineTxt}</div>
                       )}
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <div className={`text-[10px] font-bold px-2 py-1 rounded-full border ${pr.styles}`}>
+                      <div className={`text-[11px] font-bold px-2 py-1 rounded border ${pr.styles}`}>
                         {pr.label}
                       </div>
                       {t?.done && (
-                        <div className="text-[10px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100">
+                        <div className="text-[11px] font-bold px-2 py-1 rounded bg-green-50 text-green-700 border border-green-100">
                           Done
                         </div>
                       )}

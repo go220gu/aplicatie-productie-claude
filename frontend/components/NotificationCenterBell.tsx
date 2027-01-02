@@ -53,7 +53,7 @@ export default function NotificationCenterBell(){
   const unread=active.length,groups=groupInbox(history?historyRows:active),visibleIds=active.map(n=>n.id),selectedVisible=selected.filter(id=>visibleIds.includes(id));
   return <>
     <button ref={anchor} aria-label="Notificări" aria-expanded={open} aria-controls={open?instance:undefined} onClick={()=>{setOpen(value=>!value);setNotice('');}} className="relative rounded-full p-3 text-slate-500 hover:bg-slate-100 hover:text-indigo-600">
-      <Bell size={20}/>{(unread>0||center.error||center.queued.failed>0)&&<span className="absolute right-0 top-0 rounded-full bg-red-600 px-1 text-[10px] text-white">{center.error||center.queued.failed?'!':unread>=100?'99+':unread}</span>}
+      <Bell size={20}/>{(unread>0||center.error||center.queued.failed>0)&&<span className="absolute right-0 top-0 rounded bg-red-600 px-1 text-[11px] text-white">{center.error||center.queued.failed?'!':unread>=100?'99+':unread}</span>}
     </button>
     {open&&createPortal(<section ref={panel} id={instance} role="dialog" aria-label="Centrul de notificări" style={position} className="fixed z-[100000] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-2xl">
       <header className="flex shrink-0 items-center gap-1 border-b px-3 py-2">
@@ -68,7 +68,7 @@ export default function NotificationCenterBell(){
         {!history&&<button disabled={busy||!unread} className="ml-auto flex items-center gap-1 rounded px-2 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40" onClick={()=>void clear()}><CheckCheck size={14}/> Curăță toate</button>}
       </div>
       {!legat&&!settings&&<div className="flex shrink-0 items-center gap-3 border-b bg-indigo-50 px-3 py-2 text-xs text-indigo-950"><span className="min-w-0 flex-1">Primește-le aici și cu aplicația închisă.</span><button disabled={busy} className="shrink-0 rounded bg-indigo-600 px-2.5 py-1 font-semibold text-white" onClick={()=>void enable()}>Activează</button><button className="shrink-0 text-indigo-700" onClick={()=>{amanaDispozitivul();setLegat(true);}}>Nu acum</button></div>}
-      {settings&&<div className="shrink-0 border-b bg-slate-50 px-3 py-2 text-xs"><button disabled={busy} className="text-indigo-700 underline" onClick={()=>void enable()}>Activează pe acest dispozitiv</button><p className="mt-1 text-[11px] text-slate-500">Sunetul și permisiunea se schimbă din setările telefonului sau ale browserului.</p></div>}
+      {settings&&<div className="shrink-0 border-b bg-slate-50 px-3 py-2 text-xs"><button disabled={busy} className="text-indigo-700 underline" onClick={()=>void enable()}>Activează pe acest dispozitiv</button><p className="mt-1 text-[12px] text-slate-500">Sunetul și permisiunea se schimbă din setările telefonului sau ale browserului.</p></div>}
       {(center.queued.pending>0||center.queued.failed>0)&&<div className="shrink-0 border-b bg-amber-50 p-2 text-xs">{center.queued.pending} în așteptare · {center.queued.failed} necesită verificare. {center.queued.failed>0&&<><button className="ml-2 underline" onClick={async()=>{await retryLocalNotifications();await center.refresh();}}>Reîncearcă</button><button className="ml-2 underline" onClick={async()=>{if(confirm('Renunți numai la notificările locale care nu au putut fi validate?')){await discardFailedNotifications();await center.refresh();}}}>Renunță la cele invalide</button></>}</div>}
       {(center.error||notice)&&<p role="status" className="shrink-0 border-b bg-amber-50 px-3 py-2 text-xs">{notice||center.error}</p>}
       {!history&&selectedVisible.length>0&&<div className="flex shrink-0 items-center justify-between border-b bg-indigo-50 px-3 py-1.5 text-xs"><span>{selectedVisible.length} selectate</span><button disabled={busy} className="font-semibold text-indigo-700" onClick={()=>void clear(selectedVisible)}>Curăță selectate</button></div>}
@@ -80,14 +80,14 @@ export default function NotificationCenterBell(){
             <div className="flex items-start gap-1 bg-slate-50 px-2 py-2">
               {!history&&<input type="checkbox" aria-label={`Selectează grupul ${group.label}`} className="mt-0.5 shrink-0" disabled={busy} checked={ids.length>0&&ids.every(id=>selected.includes(id))} onChange={()=>toggle(ids)}/>}
               <button aria-expanded={!folded} className="flex min-w-0 flex-1 items-start gap-1 text-left" onClick={()=>setCollapsed(previous=>folded?previous.filter(id=>id!==group.id):[...previous,group.id])}>
-                <ChevronDown size={13} className={`mt-0.5 shrink-0 transition-transform ${folded?'-rotate-90':''}`}/><span className="min-w-0 break-words text-xs font-semibold leading-4">{group.label}</span><span className="ml-auto rounded bg-white px-1 text-[10px] text-slate-500">{group.notes.length}</span>
+                <ChevronDown size={13} className={`mt-0.5 shrink-0 transition-transform ${folded?'-rotate-90':''}`}/><span className="min-w-0 break-words text-xs font-semibold leading-4">{group.label}</span><span className="ml-auto rounded bg-white px-1 text-[11px] text-slate-500">{group.notes.length}</span>
               </button>
               {!history&&<button disabled={busy} title="Curăță notificările acestui grup" aria-label={`Curăță grupul ${group.label}`} className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-white" onClick={()=>void clear(ids,group.id==='other'||group.id.startsWith('cerere:')?undefined:group.id)}><X size={13}/></button>}
             </div>
             {!folded&&group.notes.map(note=><div key={note.id} className={`flex items-start gap-2 border-t px-2 py-2 ${note.citit?'bg-white':'bg-indigo-50/40'}`}>
               {!history&&<input type="checkbox" className="mt-1 shrink-0" disabled={busy} aria-label={`Selectează notificarea ${note.title}`} checked={selected.includes(note.id)} onChange={()=>toggle([note.id])}/>}
               <button className="min-w-0 flex-1 text-left" onClick={async()=>{try{await centerRequest('read',{id:note.id});await center.refresh();setOpen(false);router.push(safeNotificationLink(note.link));}catch(e){setNotice((e as Error).message);}}}>
-                <b className="block break-words text-xs leading-4">{note.title}</b><p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-4 text-slate-600">{note.text}</p><small className="mt-1 block text-[10px] text-slate-400">{new Date(note.created.replace(' ','T')).toLocaleString('ro-RO')}{history&&note.citit?' · Citită':''}</small>
+                <b className="block break-words text-xs leading-4">{note.title}</b><p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-4 text-slate-600">{note.text}</p><small className="mt-1 block text-[11px] text-slate-400">{new Date(note.created.replace(' ','T')).toLocaleString('ro-RO')}{history&&note.citit?' · Citită':''}</small>
               </button>
               {!history&&<button disabled={busy} title="Curăță notificarea" aria-label={`Curăță notificarea ${note.title}`} className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-white hover:text-slate-700" onClick={()=>void clear([note.id])}><X size={12}/></button>}
             </div>)}
@@ -96,7 +96,7 @@ export default function NotificationCenterBell(){
         {!groups.length&&!historyBusy&&<p className="p-5 text-center text-xs text-slate-500">{history?'Nu ai notificări în istoric.':'Nu ai notificări active.'}</p>}
         {history&&more&&<button disabled={historyBusy} className="w-full rounded border p-2 text-xs text-indigo-700" onClick={async()=>{setHistoryBusy(true);try{const page=historyPage+1,data=await centerRequest(`history?page=${page}`);setHistoryRows(previous=>[...new Map([...previous,...data.items].map(note=>[note.id,note])).values()]);setHistoryPage(page);setMore(data.items.length===100);}catch(e){setNotice((e as Error).message);}finally{setHistoryBusy(false);}}}>Încarcă mai vechi</button>}
       </div>
-      <footer className="shrink-0 border-t px-3 py-1.5 text-[10px] text-slate-500">Curățarea mută notificările în istoric.</footer>
+      <footer className="shrink-0 border-t px-3 py-1.5 text-[11px] text-slate-500">Curățarea mută notificările în istoric.</footer>
     </section>,document.body)}
   </>;
 }

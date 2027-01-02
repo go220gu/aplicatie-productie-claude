@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Loader2, X, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, Loader2, X, type LucideIcon } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import GhidPagina from '@/components/GhidPagina';
 import type { GhidPaginaId } from '@/lib/pageTours';
@@ -21,14 +21,14 @@ export function Buton({ fel = 'secundar', mic, icon: Icon, ocupat, className = '
   return <button type="button" {...p} disabled={p.disabled || ocupat} className={`${clasa(fel, mic)} ${className}`}>{ocupat ? <Loader2 size={mic ? 14 : 16} className="animate-spin"/> : Icon && <Icon size={mic ? 14 : 16}/>}{children}</button>;
 }
 export function ButonLink({ fel = 'secundar', mic, icon: Icon, href, children, ...p }: { fel?: Fel; mic?: boolean; icon?: LucideIcon; href: string; children: ReactNode; target?: string }) {
-  return <Link prefetch={false} href={href} {...p} className={`${clasa(fel, mic)} rounded-[0.625rem]`}>{Icon && <Icon size={mic ? 14 : 16}/>}{children}</Link>;
+  return <Link prefetch={false} href={href} {...p} className={`${clasa(fel, mic)} rounded`}>{Icon && <Icon size={mic ? 14 : 16}/>}{children}</Link>;
 }
 export function Pagina({ titlu, subtitlu, inapoi, actiuni, children, sus, ghid, lat = false }: { titlu: ReactNode; ghid?: GhidPaginaId; subtitlu?: ReactNode; sus?: ReactNode; inapoi?: { href: string; nume: string }; actiuni?: ReactNode; children: ReactNode; lat?: boolean }) {
   return <div className="min-h-dvh bg-slate-50"><Sidebar/><main className="min-w-0 px-4 pb-16 pt-6 sm:px-8">
     <div className={`mx-auto ${lat ? 'max-w-[1600px]' : 'max-w-6xl'}`}>{sus}
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4"><div className="min-w-0">
-        {inapoi && <Link prefetch={false} href={inapoi.href} className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-700">{inapoi.nume}<ChevronRight size={13}/></Link>}
-        <div className="flex items-center gap-2"><h1 className="min-w-0 text-2xl font-bold text-slate-900">{titlu}</h1>{ghid && <GhidPagina id={ghid}/>}</div>{subtitlu && <div className="mt-1 text-sm text-slate-500">{subtitlu}</div>}
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-slate-900 pb-3"><div className="min-w-0">
+        {inapoi && <Link prefetch={false} href={inapoi.href} className="mb-1 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-indigo-700"><ChevronLeft size={14}/>{inapoi.nume}</Link>}
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5"><h1 className="min-w-0 text-[26px] font-semibold leading-8 text-slate-900">{titlu}</h1>{subtitlu && <div className="text-sm text-slate-500">{subtitlu}</div>}{ghid && <span className="self-center"><GhidPagina id={ghid}/></span>}</div>
       </div>{actiuni && <div data-tour="pagina-actiuni" className="flex flex-wrap items-center gap-2">{actiuni}</div>}</header>
       {children}
     </div></main></div>;

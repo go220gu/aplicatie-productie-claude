@@ -25,7 +25,7 @@ export default function Resurse() {
         </ol>
         {aici && <p className="mt-3 text-xs text-slate-500">Extensia descărcată de aici trimite comenzile la {aici}. Ca să schimbi adresa, apasă click dreapta pe iconița extensiei din Chrome și alege „Opțiuni”. Dacă ai o versiune mai veche, șterge-o înainte.</p>}
       </Resursa>
-      <Resursa icon={FolderOpen} nume="Deschidere în Explorer" pentru="Windows" text="Butoanele „Explorer” din aplicație deschid direct dosarul comenzii." buton={<a href="/downloads/Craftelis-Explorer.exe" download className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[0.625rem] bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Download size={16}/>Descarcă programul</a>}>
+      <Resursa icon={FolderOpen} nume="Deschidere în Explorer" pentru="Windows" text="Butoanele „Explorer” din aplicație deschid direct dosarul comenzii." buton={<a href="/downloads/Craftelis-Explorer.exe" download className="inline-flex min-h-10 items-center justify-center gap-2 rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"><Download size={16}/>Descarcă programul</a>}>
         <ol className="list-decimal space-y-1.5 pl-5">
           <li>Pornește <b>Craftelis-Explorer.exe</b>. Se instalează singur, pentru contul tău de Windows, fără drepturi de administrator.</li>
           <li>Apasă „Explorer” lângă o adresă din aplicație și acceptă întrebarea browserului.</li>

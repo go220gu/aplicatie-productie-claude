@@ -175,11 +175,11 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
 
         <div className="p-4 grid md:grid-cols-2 gap-4 overflow-y-auto flex-1 min-h-0">
           <form onSubmit={handleSave} className="space-y-3 border border-slate-200 rounded-xl p-3 bg-slate-50/50">
-            <p className="text-xs font-bold uppercase text-slate-500">
+            <p className="text-xs font-bold text-slate-500">
               {editId ? "Editează furnizor" : "Furnizor nou"}
             </p>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">Nume *</label>
+              <label className="block text-[12px] font-bold text-slate-500 mb-1">Nume *</label>
               <input
                 value={form.nume}
                 onChange={(e) => setForm((f) => ({ ...f, nume: e.target.value }))}
@@ -189,7 +189,7 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">Persoană contact</label>
+              <label className="block text-[12px] font-bold text-slate-500 mb-1">Persoană contact</label>
               <input
                 value={form.persoana_contact}
                 onChange={(e) => setForm((f) => ({ ...f, persoana_contact: e.target.value }))}
@@ -199,7 +199,7 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">Telefon</label>
+                <label className="block text-[12px] font-bold text-slate-500 mb-1">Telefon</label>
                 <input
                   value={form.telefon}
                   onChange={(e) => setForm((f) => ({ ...f, telefon: e.target.value }))}
@@ -207,7 +207,7 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">Email</label>
+                <label className="block text-[12px] font-bold text-slate-500 mb-1">Email</label>
                 <input
                   type="email"
                   value={form.email}
@@ -217,7 +217,7 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">Note</label>
+              <label className="block text-[12px] font-bold text-slate-500 mb-1">Note</label>
               <textarea
                 value={form.note}
                 onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
@@ -248,7 +248,7 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
           </form>
 
           <div className="border border-slate-200 rounded-xl overflow-hidden flex flex-col min-h-0">
-            <div className="px-3 py-2 bg-slate-50 border-b text-xs font-bold text-slate-600 uppercase">
+            <div className="px-3 py-2 bg-slate-50 border-b text-xs font-bold text-slate-600">
               Listă ({list.length})
             </div>
             {loading ? (
@@ -275,7 +275,7 @@ export default function FurnizoriManageModal({ open, onClose, onChanged }: Props
                           </p>
                         )}
                         {f.note ? (
-                          <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">{f.note}</p>
+                          <p className="text-[12px] text-slate-400 mt-0.5 line-clamp-2">{f.note}</p>
                         ) : null}
                       </div>
                       <div className="flex gap-1 shrink-0">

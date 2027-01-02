@@ -161,7 +161,7 @@ export default function OperatorScanPage() {
               <p className="text-sm text-slate-600 font-medium">{material.nume}</p>
             </div>
             <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Format</label>
+              <label className="block text-xs font-bold text-slate-500 mb-2">Format</label>
               <select
                 value={formatId}
                 onChange={(e) => setFormatId(e.target.value)}
@@ -177,7 +177,7 @@ export default function OperatorScanPage() {
               </select>
             </div>
             <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Cantitate (buc)</label>
+              <label className="block text-xs font-bold text-slate-500 mb-2">Cantitate (buc)</label>
               <input
                 type="number"
                 min="1"
@@ -192,7 +192,7 @@ export default function OperatorScanPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full py-4 bg-blue-600 text-white font-bold rounded-xl shadow-lg disabled:opacity-50"
+              className="w-full py-4 bg-indigo-600 text-white font-bold rounded-xl shadow-lg disabled:opacity-50"
             >
               {saving ? "Se salvează..." : "Scade din stoc"}
             </button>
@@ -213,7 +213,7 @@ export default function OperatorScanPage() {
             <p className="text-slate-600 text-sm mb-4">Cantitatea a fost scăzută și înregistrată pentru această comandă.</p>
             <Link
               href={orderId ? `/operator` : "/operator"}
-              className="inline-block py-3 px-6 bg-blue-600 text-white font-bold rounded-xl"
+              className="inline-block py-3 px-6 bg-indigo-600 text-white font-bold rounded-xl"
             >
               Înapoi la operator
             </Link>
@@ -222,7 +222,7 @@ export default function OperatorScanPage() {
 
         {orderId && step !== "done" && (
           <p className="mt-4 text-center text-slate-500 text-sm">
-            Comandă: <Link href={`/comenzi/${orderId}`} className="text-blue-600 underline">{orderId.slice(0, 8)}…</Link>
+            Comandă: <Link href={`/comenzi/${orderId}`} className="text-indigo-600 underline">{orderId.slice(0, 8)}…</Link>
           </p>
         )}
       </main>

@@ -61,7 +61,7 @@ function Account({id,email,verified,name,twoStep}:{id:string;email:string;verifi
       </div>
       {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{done}</p>}
       {!enabled?<p className="text-sm text-slate-600">Trimiterea de e-mailuri nu este pornită în aplicație. Dacă uiți parola, o schimbă administratorul.</p>:sent?<form className="space-y-3" onSubmit={e=>{e.preventDefault();void confirmCode(String(new FormData(e.currentTarget).get('cod')));}}>
-          <label className="block text-sm font-semibold">Scrie codul de 6 cifre trimis la {sent}<input name="cod" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className={input+' max-w-52 font-mono text-xl tracking-widest'} /></label>
+          <label className="block text-sm font-semibold">Scrie codul de 6 cifre trimis la {sent}<input name="cod" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className={input+' max-w-52 font-mono text-xl'} /></label>
           <p className="text-xs text-slate-600">Codul este valabil 15 minute. Dacă nu a ajuns, verifică și folderul Spam.</p>
           <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className={button}>Verifică adresa</button><button type="button" className="text-sm font-semibold text-indigo-700" onClick={()=>{setSent('');setMailMessage('');}}>Altă adresă sau alt cod</button></div>
         </form>:verified&&!changing?<><p className="text-sm text-slate-600">Dacă uiți parola, primești aici un cod cu care alegi alta.</p><button className="text-sm font-semibold text-indigo-700" onClick={()=>{setChanging(true);setDone('');}}>Schimbă adresa</button></>:

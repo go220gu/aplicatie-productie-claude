@@ -69,11 +69,11 @@ export default function FileManager({
     };
 
     const inputClass = compact
-        ? "min-w-0 flex-1 border p-1.5 rounded text-[11px] outline-none focus:border-indigo-500 font-mono text-slate-600 bg-slate-50"
+        ? "min-w-0 flex-1 border p-1.5 rounded text-[12px] outline-none focus:border-indigo-500 font-mono text-slate-600 bg-slate-50"
         : "min-w-0 flex-1 border p-2 rounded text-xs outline-none focus:border-indigo-500 font-mono text-slate-600 bg-slate-50";
 
     const labelClass = compact
-        ? "text-[10px] font-bold text-slate-600 mb-1"
+        ? "text-[11px] font-bold text-slate-600 mb-1"
         : "text-xs font-bold text-slate-600 mb-2";
 
   const copyBtnClass = `bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200 rounded flex items-center justify-center transition shrink-0 ${compact ? 'px-2' : 'px-3'}`;
@@ -82,7 +82,7 @@ export default function FileManager({
         <div className={"calendar-task-form " + (compact ? "space-y-3" : "bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-4")}>
             {!compact && (
                 <h4 className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                    <HardDrive size={16} className="text-blue-600" />
+                    <HardDrive size={16} className="text-indigo-600" />
                     Stocare Locală (NAS)
                 </h4>
             )}
@@ -137,15 +137,12 @@ export default function FileManager({
                         {copiedPrint ? <Check size={14} className="text-green-600" /> : <Copy size={14} />}
                     </button>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
-                    <p className="text-[10px] text-slate-500">Lipește aici calea completă din Explorer. Nu este necesar Browse sau indexare.</p>
-                    <button type="button" disabled={!comandaId || disabled || saving} onClick={() => { void savePath(manualPathPrint, true); }} className="border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] text-indigo-700 disabled:opacity-40">Salvează adresa de print</button>
-                </div>
+                {!compact && <p className="mt-1 text-xs text-slate-500">Lipește calea completă din Explorer.</p>}
             </div>
 
             {saving && <p className="text-xs text-slate-500">Se salvează adresa…</p>}
             {saveError && <p role="alert" className="text-xs text-red-700">{saveError}</p>}
-            <p className={`text-slate-400 italic ${compact ? 'text-[9px]' : 'text-[9px] text-right'}`}>
+            <p hidden={compact} className={`text-slate-400 italic ${compact ? 'text-[11px]' : 'text-[11px] text-right'}`}>
                 * Adresele se salvează automat la ieșirea din câmp.
                 {!comandaId && ' (Salvare indisponibilă fără ID comandă)'}
             </p>

@@ -150,7 +150,7 @@ export default function SearchableSelect<T extends { hasPretInDb?: boolean; pret
                     id={id}
                     type="text"
                     autoFocus={autoFocus}
-                    className={`w-full bg-transparent outline-none border-b border-transparent focus:border-blue-400 transition-colors p-1 pr-6 text-sm font-medium ${selectedHasPret ? 'text-blue-700 font-semibold' : ''}`}
+                    className={`w-full bg-transparent outline-none border-b border-transparent focus:border-indigo-400 transition-colors p-1 pr-6 text-sm font-medium ${selectedHasPret ? 'text-indigo-700 font-semibold' : ''}`}
                     placeholder={placeholder}
                     value={search}
                     onChange={handleChange}
@@ -172,9 +172,9 @@ export default function SearchableSelect<T extends { hasPretInDb?: boolean; pret
                     {filtered.map((opt, idx) => {
                         const priced = highlightPricedOptions && opt.extra?.hasPretInDb === true;
                         const itemClass = idx === highlightedIndex
-                            ? 'bg-blue-100 text-blue-900 font-bold'
+                            ? 'bg-indigo-100 text-indigo-900 font-bold'
                             : priced
-                              ? 'bg-blue-50 text-blue-800 hover:bg-blue-100 border-l-2 border-blue-400'
+                              ? 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border-l-2 border-indigo-400'
                               : 'text-slate-700 hover:bg-slate-50';
                         return (
                         <div
@@ -191,7 +191,7 @@ export default function SearchableSelect<T extends { hasPretInDb?: boolean; pret
                         >
                             <span>{opt.label}</span>
                             {priced && opt.extra?.pret_unitar != null && (
-                                <span className="ml-2 text-[10px] font-bold text-blue-600">
+                                <span className="ml-2 text-[11px] font-bold text-indigo-600">
                                     {opt.extra.pret_unitar} {opt.extra.moneda || 'EUR'}
                                 </span>
                             )}

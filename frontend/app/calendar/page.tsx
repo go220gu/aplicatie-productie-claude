@@ -12,7 +12,6 @@ import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
-  Calendar as CalendarIcon,
   Columns2,
   Wand2,
   Plus,
@@ -44,7 +43,8 @@ import { calendarWindowUrl, calendarWindowView, type CalendarWindowDrag } from '
 import { transferCalendarEntry } from '@/lib/calendarWindowTransfer';
 import { useCalendarWindowSync } from '@/hooks/useCalendarWindowSync';
 import CalendarOperationEditor, { type OperationAnchor } from '@/components/CalendarOperationEditor';
-import CalendarCellEditor from "@/components/CalendarCellEditor";
+import CalendarCellEditor, { type ContinutCartonas } from "@/components/CalendarCellEditor";
+import { anunta } from "@/components/ui/Anulare";
 import CalendarSlotCell, { parseCellDropId } from "@/components/CalendarSlotCell";
 import CalendarDayHeader from '@/components/CalendarDayHeader';
 import CalendarMachineBar, { MachineTaskContent, type MachineCalendarDrop, type OrderMachineProgress } from "@/components/CalendarMachineBar";
@@ -689,65 +689,51 @@ export default function CalendarPage() {
     });
   };
 
-  const saveCell = async (payload: {
-    comanda?: string | null;
-    text?: string;
-    notes?: string;
-    color?: string;
-    done?: boolean;
-  }) => {
-    if (!editor || isReadOnly) return;
-    const { dayKey, slot, entry } = editor;
+  const dupaScriere = async () => { await latestCalendarReload.current(); notifyCalendarRef.current(); };
+  /** Scrie un cartonaș și îl întoarce cum a rămas; livrarea comenzii merge împreună cu bifa. */
+  const scrieCartonas = async (loc: { dayKey: string; slot: number }, entry: CalendarEntry | null, c: ContinutCartonas): Promise<CalendarEntry> => {
+    if (isReadOnly) throw new Error('Nu ai drept de modificare în calendar.');
     const body: Record<string, unknown> = {
-      day: dayKey,
-      slot,
-      notes: payload.notes ?? "",
-      color: payload.done && !entry?.done ? culoareLivrat(legenda) : payload.color ?? "",
-      text: payload.text ?? "",
-      comanda: payload.comanda || "",
-      done: !!payload.done,
-      pinned: !!entry?.pinned,
-      group_id: entry?.group_id || "",
-      created_by: user?.id || undefined,
+      notes: c.notes, color: c.done && !entry?.done ? culoareLivrat(legenda) : c.color, text: c.text, comanda: c.comanda || null, done: c.done,
+      ...(entry ? {} : { day: loc.dayKey, slot: loc.slot, pinned: false, group_id: '', created_by: user?.id || undefined }),
     };
-    if (!payload.comanda) {
-      body.comanda = null;
-    }
-
-    if (entry?.id) {
-      await pb.collection("calendar_entries").update(entry.id, body);
-    } else {
-      const existing = entryAt(dayKey, slot);
-      if (existing?.id) {
-        await pb.collection("calendar_entries").update(existing.id, body);
-      } else {
-        await pb.collection("calendar_entries").create(body);
-      }
-    }
-
+    const id = entry?.id || entryAt(loc.dayKey, loc.slot)?.id, tabel = pb.collection('calendar_entries');
+    let scris = id ? await tabel.update<CalendarEntry>(id, body, { expand: 'comanda', requestKey: null }) : await tabel.create<CalendarEntry>(body, { expand: 'comanda', requestKey: null });
     try {
-      if (linkedOrder(payload.comanda)) {
-        const newLink = payload.comanda !== entry?.comanda;
-        if (payload.done && !entry?.done) await setCalendarOrderDelivery(payload.comanda, true);
-        else if (newLink) await reportCalendarProductionStatus(payload.comanda);
-        else if (entry?.done && payload.done === false) await setCalendarOrderDelivery(payload.comanda, false);
+      if (linkedOrder(c.comanda)) {
+        if (c.done && !entry?.done) await setCalendarOrderDelivery(c.comanda, true);
+        else if (c.comanda !== entry?.comanda) await reportCalendarProductionStatus(c.comanda);
+        else if (entry?.done && !c.done) await setCalendarOrderDelivery(c.comanda, false);
+        if (c.done !== !!entry?.done) scris = await tabel.getOne<CalendarEntry>(scris.id, { expand: 'comanda', requestKey: null });
       }
-    } finally {
-      await loadEntries();
-    }
+    } finally { await dupaScriere(); }
+    return mapPbCalendarRows([scris])[0];
   };
 
-  const deleteCell = async () => {
-    if (!editor?.entry?.id || isReadOnly) return;
-    const removed = editor.entry;
+  /** Pune cartonașul scos înapoi pe locul lui; cele care au urcat coboară până la primul loc liber. */
+  const puneInapoi = async (scos: CalendarEntry) => {
+    const tabel = pb.collection('calendar_entries');
+    if (!isShelfDay(scos.day)) {
+      const zi = await tabel.getFullList<CalendarEntry>({ filter: `day="${escapePbFilter(scos.day)}" && group_id !~ "machine-task:"`, fields: 'id,slot', requestKey: null });
+      const deMutat: CalendarEntry[] = [];
+      for (let slot = scos.slot; ; slot++) { const e = zi.find(x => x.slot === slot); if (!e) break; deMutat.unshift(e); }
+      for (const e of deMutat) await tabel.update(e.id, { slot: e.slot + 1 }, { requestKey: null });
+    }
+    await tabel.create({ day: scos.day, slot: scos.slot, comanda: scos.comanda || null, text: scos.text || '', notes: scos.notes || '', color: scos.color || '', done: !!scos.done, pinned: !!scos.pinned, group_id: scos.group_id || '', created_by: user?.id || undefined }, { requestKey: null });
+    await dupaScriere();
+  };
+
+  const scoateCartonas = async (removed: CalendarEntry) => {
+    if (isReadOnly) return;
     await pb.collection("calendar_entries").delete(removed.id);
     try {
       await closeCalendarSlotGap(removed);
     } catch {
       alert('Cartonașul a fost scos din calendar, dar comenzile de dedesubt nu au putut fi urcate complet. Verifică ordinea din ziua respectivă.');
     } finally {
-      await loadEntries();
+      await dupaScriere();
     }
+    anunta(`${removed.expand?.comanda?.client || removed.text || 'Cartonașul'}: scos din calendar`, () => puneInapoi(removed));
   };
 
   const handleAutoPopulate = async () => {
@@ -818,20 +804,15 @@ export default function CalendarPage() {
     });
   };
 
-  const toggleDone = async (entry: CalendarEntry) => {
-    if (isReadOnly || dndBusy) return;
+  const toggleDone = async (entry: CalendarEntry, inapoi = false) => {
+    if (isReadOnly || dndBusy && !inapoi) return;
     setDndBusy(true);
-    const nextDone = !entry.done;
     try {
-      const orderId = entry.comanda || entry.expand?.comanda?.id;
-      if (linkedOrder(orderId)) await setCalendarOrderDelivery(orderId, nextDone);
-      else await pb.collection("calendar_entries").update(entry.id, { done: nextDone, ...(nextDone ? { color: culoareLivrat(legenda) } : {}) });
-      await loadEntries();
+      const nou = await scrieCartonas({ dayKey: entry.day, slot: entry.slot }, entry, { comanda: entry.comanda || null, text: entry.text || '', notes: entry.notes || '', color: entry.color || '', done: !entry.done });
+      if (!inapoi) anunta(`${entry.expand?.comanda?.client || entry.text || 'Cartonașul'}: ${entry.done ? 'nu mai este livrat' : 'marcat livrat'}`, () => toggleDone({ ...nou, color: entry.color, expand: entry.expand }, true));
     } catch (e) {
-      alert(
-        (e instanceof Error && e.message) ||
-          'Eroare la bifare. Verifică dacă există câmpul "done" (bool) pe calendar_entries în PocketBase.'
-      );
+      const text = (e instanceof Error && e.message) || 'Livrarea nu a putut fi salvată. Încearcă din nou.';
+      if (inapoi) throw new Error(text); alert(text);
     } finally {
       setDndBusy(false);
     }
@@ -841,7 +822,7 @@ export default function CalendarPage() {
     if (isReadOnly || dndBusy) return;
     try { await pb.collection("calendar_entries").update(entry.id, { color }); }
     catch { alert("Culoarea nu a putut fi schimbată. Încearcă din nou."); }
-    await loadEntries();
+    await dupaScriere();
   };
 
   const handleSyncDelivery = async (entry: CalendarEntry) => {
@@ -1197,14 +1178,10 @@ export default function CalendarPage() {
       >
         <CalendarTutorial readOnly={isReadOnly}/>
         <CalendarDesktopHeader help={<CalendarTutorialAnchor/>} range={rangeLabel} onPrevious={() => setWeekStart(w => addDays(w, -7))} onCurrent={() => setWeekStart(startOfWeekMonday(new Date()))} onNext={() => setWeekStart(w => addDays(w, 7))}>
-        {help=><header data-calendar-main-header className="ui-page-header relative z-30 shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-2 py-2 sm:pr-11 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-between">
+        {help=><header data-calendar-main-header className="ui-page-header relative z-30 flex shrink-0 flex-col items-stretch justify-between gap-2 border-b border-slate-900 bg-slate-100 py-2.5 sm:mx-3 sm:flex-row sm:items-center sm:pr-8">
           <div className={`flex shrink-0 items-center gap-2 min-w-0 ${detached ? '' : 'pl-10 sm:pl-0'}`}>
-            <div className="h-9 w-9 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-              <CalendarIcon size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-lg font-bold text-slate-900 truncate">{t("nav_calendar")}{detached ? ' · Fereastră separată' : ''}</h1>{help}</div>
-              <p className="text-xs text-slate-500 truncate">{rangeLabel}</p>
+            <div className="flex min-w-0 items-baseline gap-3">
+              <h1 className="truncate text-2xl font-semibold text-slate-900">{t("nav_calendar")}{detached ? ' · Fereastră separată' : ''}</h1><p className="truncate text-sm text-slate-500">{rangeLabel}</p><span className="self-center">{help}</span>
             </div>
           </div>
 
@@ -1424,13 +1401,13 @@ export default function CalendarPage() {
                             strokeWidth={2.25}
                           />
                           <span
-                            className="text-[9px] font-black text-indigo-700 tracking-tight"
+                            className="text-[11px] font-bold text-indigo-700"
                             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                           >
                             Așteptare
                           </span>
                           {shelfEntryCount > 0 && (
-                            <span className="text-[10px] font-black text-white bg-indigo-600 rounded-full min-w-[1.125rem] h-[1.125rem] flex items-center justify-center px-0.5">
+                            <span className="text-[11px] font-bold text-white bg-indigo-600 rounded min-w-[1.125rem] h-[1.125rem] flex items-center justify-center px-0.5">
                               {shelfEntryCount}
                             </span>
                           )}
@@ -1451,7 +1428,7 @@ export default function CalendarPage() {
                                 <div
                                   className={`font-bold text-indigo-900 truncate ${
                                     density === "compact"
-                                      ? "text-[11px]"
+                                      ? "text-[12px]"
                                       : density === "dense"
                                         ? "text-xs"
                                         : "text-sm"
@@ -1459,7 +1436,7 @@ export default function CalendarPage() {
                                 >
                                   {CALENDAR_SHELF_LABEL}
                                 </div>
-                                <div className="text-indigo-600/80 font-semibold text-[10px]">
+                                <div className="text-indigo-600/80 font-semibold text-[11px]">
                                   {shelfEntryCount} {shelfEntryCount === 1 ? "intrare" : "intrări"}
                                 </div>
                               </div>
@@ -1572,8 +1549,8 @@ export default function CalendarPage() {
                     <div
                       ref={calendarScrollRef}
                       data-calendar-grid-scroll
-                      className={`flex-1 min-w-0 overflow-auto overscroll-contain rounded-[3px] border border-slate-200 bg-slate-50/80 ${
-                        isMulti ? "space-y-2 p-1.5" : ""
+                      className={`flex-1 min-w-0 overflow-auto overscroll-contain border border-t-slate-900 border-slate-300 bg-white ${
+                        ""
                       }`}
                     >
                     <div data-calendar-zoom-content className={isMulti ? 'space-y-2' : undefined} style={{ zoom: zoomEnabled ? calendarZoom / 100 : 1 }}>
@@ -1607,13 +1584,11 @@ export default function CalendarPage() {
                         <div
                           key={weekId}
                           style={{minWidth: mobileViewport.narrow && !mobileDayView ? 960 : undefined}}
-                          className={`rounded-[3px] border overflow-hidden bg-white ${
-                            isAnchor ? "border-indigo-300 shadow-sm" : "border-slate-200"
-                          }`}
+                          className="bg-white"
                         >
                           {isMulti && (
                             <div
-                              className={`px-2 py-1 text-[11px] font-bold border-b ${
+                              className={`px-2 py-1 text-[12px] font-bold border-b ${
                                 isAnchor
                                   ? "bg-indigo-50 text-indigo-800 border-indigo-100"
                                   : "bg-slate-50 text-slate-600 border-slate-100"
@@ -1631,15 +1606,7 @@ export default function CalendarPage() {
                             </div>
                           )}
 
-                          <div
-                            className={`sticky z-20 grid ${gridColsClass} bg-slate-100/95 backdrop-blur border-b border-slate-200 ${
-                              density === "compact"
-                                ? "top-0 p-0.5 gap-0.5"
-                                : density === "dense"
-                                  ? "top-0 p-1 gap-x-1 gap-y-1"
-                                  : "top-0 p-1 gap-x-1 gap-y-1"
-                            }`}
-                          >
+                          <div className={`sticky top-0 z-20 grid ${gridColsClass} divide-x divide-slate-300 border-b border-slate-300 bg-slate-50`}>
                             {displayDays.map((day) => {
                               const isToday = day.key === todayKey;
                               return (
@@ -1648,40 +1615,11 @@ export default function CalendarPage() {
                                   dayKey={day.key}
                                   dayLabel={`${day.label} ${day.short}`}
                                   disabled={isReadOnly || dndBusy || machineCalendar.busy}
-                                  className={`rounded-[3px] text-center border ${
-                                    density === "compact"
-                                      ? "px-0.5 py-1"
-                                      : density === "dense"
-                                        ? "px-1 py-1.5"
-                                        : "px-1 py-2"
-                                  } ${
-                                    isToday
-                                      ? "bg-indigo-50 border-indigo-300 ring-1 ring-indigo-200"
-                                      : "bg-white border-slate-200"
-                                  }`}
+                                  className={`flex min-w-0 items-baseline gap-2 whitespace-nowrap ${density === "compact" ? "px-2 py-1 text-xs" : density === "dense" ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-sm"} ${isToday ? "bg-indigo-600 text-white" : "text-slate-900"}`}
                                 >
-                                  <div data-ui-type="calendarDay"
-                                    className={`font-bold text-slate-900 ${
-                                      density === "compact"
-                                        ? "text-[11px]"
-                                        : density === "dense"
-                                          ? "text-xs"
-                                          : "text-sm"
-                                    }`}
-                                  >
-                                    {day.label}
-                                  </div>
-                                  <div data-ui-type="calendarDate"
-                                    className={`text-slate-500 font-semibold ${
-                                      density === "compact"
-                                        ? "text-[10px]"
-                                        : density === "dense"
-                                          ? "text-[10px]"
-                                          : "text-xs"
-                                    }`}
-                                  >
-                                    {day.short}
-                                  </div>
+                                  <span data-ui-type="calendarDay" className={`truncate font-semibold ${density === "comfortable" ? "text-base" : "text-sm"}`}>{day.label}</span>
+                                  <span data-ui-type="calendarDate" className={isToday ? "text-indigo-100" : "text-slate-500"}>{day.short}</span>
+                                  {!!entriesByDay[day.key]?.length && density !== "compact" && <span className={`ml-auto hidden truncate xl:inline ${isToday ? "text-indigo-100" : "text-slate-500"}`}>{entriesByDay[day.key].length} {entriesByDay[day.key].length === 1 ? "lucrare" : "lucrări"}</span>}
                                 </CalendarDayHeader>
                               );
                             })}
@@ -1695,13 +1633,11 @@ export default function CalendarPage() {
                                     ? `Arată Sâm/Dum (${weekendEntryCount} pe weekend)`
                                     : "Arată Sâmbătă și Duminică"
                                 }
-                                className={`rounded-[3px] border border-dashed border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-slate-500 hover:text-indigo-700 flex flex-col items-center justify-center gap-0.5 transition ${
-                                  density === "compact" ? "py-1" : "py-1.5"
-                                }`}
+                                className="flex items-center justify-center gap-0.5 text-slate-500 hover:bg-white hover:text-slate-900"
                               >
                                 <Plus size={density === "compact" ? 14 : 16} strokeWidth={2.5} />
                                 {weekendEntryCount > 0 && (
-                                  <span className="text-[9px] font-bold text-indigo-600 leading-none">
+                                  <span className="text-[11px] font-bold text-indigo-600 leading-none">
                                     {weekendEntryCount}
                                   </span>
                                 )}
@@ -1714,7 +1650,7 @@ export default function CalendarPage() {
                               <button
                                 type="button"
                                 onClick={toggleWeekend}
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-indigo-700 px-1.5 py-0.5 rounded hover:bg-indigo-50"
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-indigo-700 px-1.5 py-0.5 rounded hover:bg-indigo-50"
                                 title="Ascunde Sâmbătă și Duminică"
                               >
                                 <Minus size={12} /> Ascunde weekend
@@ -1722,29 +1658,14 @@ export default function CalendarPage() {
                             </div>
                           )}
 
-                          <div
-                            className={`flex flex-col ${
-                              density === "compact"
-                                ? "gap-0.5 p-0.5"
-                                : density === "dense"
-                                  ? "gap-y-1 p-1"
-                                  : "gap-y-1.5 p-1"
-                            }`}
-                          >
+                          <div className="flex flex-col divide-y divide-slate-200">
                             {visibleSlots.map(slot => {
                               const dayKeys = displayDays.map((d) => d.key);
                               const rowHasNotes = slotRowHasNotes(dayKeys, slot, entriesByDay);
-                              const rowGap =
-                                density === "compact"
-                                  ? "gap-0.5"
-                                  : density === "dense"
-                                    ? "gap-x-1"
-                                    : "gap-x-1";
-
                               return (
                                 <div
                                   key={slot}
-                                  className={`grid ${gridColsClass} items-stretch ${rowGap}`}
+                                  className={`grid ${gridColsClass} items-stretch divide-x divide-slate-300`}
                                   style={{
                                     minHeight: rowMin,
                                   }}
@@ -1759,8 +1680,8 @@ export default function CalendarPage() {
                                       entry.group_id === hoverGroupId
                                     );
                                     return (
+                                      <div key={`${day.key}-${slot}`} className={`flex min-w-0 ${density === "comfortable" ? "p-1" : "p-0.5"}`}>
                                       <CalendarSlotCell
-                                        key={`${day.key}-${slot}`}
                                         dayKey={day.key}
                                         windowUserId={user?.id}
                                         onWindowDrop={handleWindowDrop}
@@ -1810,11 +1731,12 @@ export default function CalendarPage() {
                                           setTip(emptyTip);
                                         }}
                                       />
+                                      </div>
                                     );
                                   })}
                                   {!showWeekend && (
                                     <div
-                                      className="rounded-[3px] border border-transparent bg-transparent pointer-events-none"
+                                      className="pointer-events-none"
                                       aria-hidden
                                     />
                                   )}
@@ -1841,13 +1763,13 @@ export default function CalendarPage() {
                     }`} style={{ background: overlayColor.fundal, borderColor: overlayColor.margine, color: overlayColor.text }}
                   >
                     {shiftDown && (
-                      <div className="text-[10px] font-black text-amber-700 mb-1">CLONĂ</div>
+                      <div className="text-[11px] font-bold text-amber-700 mb-1">CLONĂ</div>
                     )}
                     {overlayCmd ? (
                       <>
-                        <div className="font-mono text-[11px] font-bold">#{overlayCmd.ibee_id || overlayCmd.numar || "—"}</div>
+                        <div className="font-mono text-[12px] font-bold">#{overlayCmd.ibee_id || overlayCmd.numar || "—"}</div>
                         <div className="text-xs font-bold line-clamp-2">{overlayCmd.client}</div>
-                        <div className="text-[11px] line-clamp-2">{overlayCmd.titlu}</div>
+                        <div className="text-[12px] line-clamp-2">{overlayCmd.titlu}</div>
                       </>
                     ) : (
                       <div className="text-xs font-semibold line-clamp-4">
@@ -1872,15 +1794,14 @@ export default function CalendarPage() {
 
       {editor && (
         <CalendarCellEditor
-          open
-          dayKey={editor.dayKey}
+          key={`${editor.dayKey}:${editor.slot}:${editor.entry?.id || ''}`}
           dayLabel={editor.dayLabel}
           slot={editor.slot}
           entry={editor.entry}
           isReadOnly={isReadOnly}
           onClose={() => setEditor(null)}
-          onSave={saveCell}
-          onDelete={deleteCell}
+          onSave={(continut, entry) => scrieCartonas(editor, entry, continut)}
+          onDelete={scoateCartonas}
         />
       )}
 
@@ -1901,7 +1822,7 @@ export default function CalendarPage() {
             </div>
             <div className="p-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs font-bold text-slate-500 uppercase">
+                <label className="text-xs font-bold text-slate-500">
                   De la
                   <input
                     type="date"
@@ -1910,7 +1831,7 @@ export default function CalendarPage() {
                     className="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2 text-sm font-semibold text-slate-800"
                   />
                 </label>
-                <label className="text-xs font-bold text-slate-500 uppercase">
+                <label className="text-xs font-bold text-slate-500">
                   Până la
                   <input
                     type="date"
@@ -2017,15 +1938,15 @@ export default function CalendarPage() {
             top: Math.min(tip.y, Math.max(8, window.innerHeight - 460)),
           }}
         >
-          <div className="font-mono font-bold text-blue-300">#{tip.ibee || "—"}</div>
+          <div className="font-mono font-bold text-indigo-300">#{tip.ibee || "—"}</div>
           <div className="font-bold text-sm mt-0.5">{tip.client || "—"}</div>
           <div className="text-slate-300 mb-2">{tip.titlu || "—"}</div>
           {tip.colorLabel ? (
-            <div className="text-slate-300 font-bold uppercase tracking-wide text-[10px] mb-2">
+            <div className="text-slate-300 font-bold text-[11px] mb-2">
               {tip.colorLabel}
             </div>
           ) : null}
-          <div className="font-bold text-amber-300 uppercase tracking-wide mb-1">Articole</div>
+          <div className="font-bold text-amber-300 mb-1">Articole</div>
           {tip.articole.length === 0 ? (
             <p className="text-slate-400 mb-2">Fără articole</p>
           ) : (
@@ -2040,7 +1961,7 @@ export default function CalendarPage() {
               )}
             </ul>
           )}
-          <div className="font-bold text-amber-300 uppercase tracking-wide mb-1">Observații</div>
+          <div className="font-bold text-amber-300 mb-1">Observații</div>
           <p className="text-slate-200 whitespace-pre-wrap leading-snug max-h-28 overflow-hidden">
             {tip.observatii || "—"}
           </p>

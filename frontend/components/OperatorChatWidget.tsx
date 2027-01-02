@@ -85,14 +85,14 @@ export default function OperatorChatWidget({ utilaj }: { utilaj: string }) {
     <div className="min-w-0 flex flex-col rounded-lg border border-slate-200 bg-white overflow-hidden h-[5rem]">
       <div
         ref={listRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-1 space-y-0.5 text-[11px] leading-tight"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-1 space-y-0.5 text-[12px] leading-tight"
       >
         {recent.length === 0 ? (
           <p className="text-slate-400 py-0.5">Niciun mesaj. Scrie pentru operator.</p>
         ) : (
           recent.map((m) => (
             <div key={m.id} className="flex gap-1.5 items-baseline leading-tight">
-              <span className="text-slate-500 shrink-0 text-[10px]">{formatTime(m.created)}</span>
+              <span className="text-slate-500 shrink-0 text-[11px]">{formatTime(m.created)}</span>
               <span className="font-semibold text-slate-600 shrink-0 truncate max-w-[5rem]" title={senderLabel(m)}>{senderLabel(m)}:</span>
               <span className="text-slate-800 min-w-0 whitespace-pre-wrap line-clamp-2 break-words" title={m.text}>{m.text}</span>
             </div>

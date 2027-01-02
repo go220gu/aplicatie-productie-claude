@@ -232,7 +232,7 @@ function PreviewLabel({
 
 function LabelFontControl({heightMm,value,onChange}:{heightMm:number;value?:number;onChange:(fontPt:number|undefined)=>void}) {
   const automatic=getTextFontSizePt(heightMm),maximum=getMaxLabelFontPt(heightMm);
-  return <div className="space-y-1"><label className="block text-xs font-bold text-slate-600">Dimensiune font text (pt)<span className="mt-1 flex items-center gap-2"><input aria-label="Dimensiune font text (pt)" type="number" min={4} max={maximum} step={.5} value={value??''} placeholder={`${automatic.toFixed(1)} · automat`} onChange={event=>onChange(event.target.value===''?undefined:event.target.valueAsNumber)} onBlur={()=>{if(value!==undefined)onChange(getLabelTextFontPt(heightMm,value));}} className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"/><button type="button" className="rounded border border-slate-300 px-2 py-1.5 text-xs font-medium" onClick={()=>onChange(undefined)}>Automat</button></span></label><p className="text-[10px] text-slate-500">4–{maximum} pt · Se aplică în previzualizare și PDF. Un font mai mare permite mai puține rânduri.</p></div>;
+  return <div className="space-y-1"><label className="block text-xs font-bold text-slate-600">Dimensiune font text (pt)<span className="mt-1 flex items-center gap-2"><input aria-label="Dimensiune font text (pt)" type="number" min={4} max={maximum} step={.5} value={value??''} placeholder={`${automatic.toFixed(1)} · automat`} onChange={event=>onChange(event.target.value===''?undefined:event.target.valueAsNumber)} onBlur={()=>{if(value!==undefined)onChange(getLabelTextFontPt(heightMm,value));}} className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"/><button type="button" className="rounded border border-slate-300 px-2 py-1.5 text-xs font-medium" onClick={()=>onChange(undefined)}>Automat</button></span></label><p className="text-[11px] text-slate-500">4–{maximum} pt · Se aplică în previzualizare și PDF. Un font mai mare permite mai puține rânduri.</p></div>;
 }
 
 function LabelEditorFields({
@@ -249,7 +249,7 @@ function LabelEditorFields({
     <div className={`space-y-2 ${compact ? "" : "pt-1"}`}>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] font-bold text-slate-500 uppercase">Dimensiune</label>
+          <label className="text-[11px] font-bold text-slate-500">Dimensiune</label>
           <select
             value={value.sizeId}
             onChange={(e) => onChange({ sizeId: e.target.value as LabelSizeId })}
@@ -263,7 +263,7 @@ function LabelEditorFields({
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-bold text-slate-500 uppercase">Tip</label>
+          <label className="text-[11px] font-bold text-slate-500">Tip</label>
           <select
             value={value.kind}
             onChange={(e) => onChange({ kind: e.target.value as LabelKind })}
@@ -279,7 +279,7 @@ function LabelEditorFields({
       </div>
       {kindMeta.needsText && (
         <div>
-          <label className="text-[10px] font-bold text-slate-500 uppercase">
+          <label className="text-[11px] font-bold text-slate-500">
             {value.kind === "qr" ? "Conținut QR" : "Text"}
           </label>
           <textarea
@@ -292,7 +292,7 @@ function LabelEditorFields({
       )}
       {value.kind==='text'&&<LabelFontControl heightMm={LABEL_SIZES[value.sizeId].h} value={value.fontPt} onChange={fontPt=>onChange({fontPt})}/>}
       <div>
-        <label className="text-[10px] font-bold text-slate-500 uppercase">Copii</label>
+        <label className="text-[11px] font-bold text-slate-500">Copii</label>
         <input
           type="number"
           min={1}
@@ -454,7 +454,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
           <div className="w-[360px] bg-slate-50/80 border-r border-slate-200 flex flex-col overflow-y-auto shrink-0">
             <div className="p-5 space-y-5 flex-1">
               <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
-                <h4 className="text-xs font-bold text-slate-500 uppercase">Dimensiune etichetă</h4>
+                <h4 className="text-xs font-bold text-slate-500">Dimensiune etichetă</h4>
                 <div className="grid grid-cols-1 gap-2">
                   {(Object.keys(LABEL_SIZES) as LabelSizeId[]).map((id) => {
                     const s = LABEL_SIZES[id];
@@ -477,7 +477,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
               </div>
 
               <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
-                <h4 className="text-xs font-bold text-slate-500 uppercase">Tip conținut</h4>
+                <h4 className="text-xs font-bold text-slate-500">Tip conținut</h4>
                 <div className="grid grid-cols-2 gap-2">
                   {KIND_OPTIONS.map((k) => (
                     <button
@@ -509,7 +509,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
                     />
                     {draftKind === "qr" && draftText.trim() && (
                       <div className="mt-2 flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
-                        <span className="text-[10px] font-bold text-slate-500">Previzualizare QR:</span>
+                        <span className="text-[11px] font-bold text-slate-500">Previzualizare QR:</span>
                         <QrPreviewImage text={draftText} sizePx={56} />
                       </div>
                     )}
@@ -540,7 +540,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
               </div>
 
               <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-2">
-                <h4 className="text-xs font-bold text-slate-500 uppercase">Preseturi rapide</h4>
+                <h4 className="text-xs font-bold text-slate-500">Preseturi rapide</h4>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -552,7 +552,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
                   <button
                     type="button"
                     onClick={() => addPreset("this_side_up", "medium", 4)}
-                    className="text-xs font-bold px-2 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100"
+                    className="text-xs font-bold px-2 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100"
                   >
                     + This side up ×4
                   </button>
@@ -562,7 +562,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
               {labels.length > 0 && (
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-slate-500 uppercase">
+                    <h4 className="text-xs font-bold text-slate-500">
                       Listă ({labels.length} tipuri · {totalLabels} buc)
                     </h4>
                     <button
@@ -573,7 +573,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
                           setLabels([]);
                         }
                       }}
-                      className="text-[10px] font-bold text-red-600 hover:underline"
+                      className="text-[11px] font-bold text-red-600 hover:underline"
                     >
                       Golește
                     </button>
@@ -686,7 +686,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
           </div>
 
           <div className="flex-1 bg-slate-100 overflow-auto p-6">
-            <div className="text-xs font-bold text-slate-500 uppercase mb-3">
+            <div className="text-xs font-bold text-slate-500 mb-3">
               Previzualizare · {pages.length} {pages.length === 1 ? "foaie" : "foi"} A4
             </div>
             {pages.length === 0 ? (
@@ -697,7 +697,7 @@ export default function LabelGeneratorModal({ onClose }: { onClose: () => void }
               <div className="space-y-6">
                 {pages.map((page, pi) => (
                   <div key={pi} className="inline-block">
-                    <div className="text-[10px] font-bold text-slate-500 mb-1">Foaia {pi + 1}</div>
+                    <div className="text-[11px] font-bold text-slate-500 mb-1">Foaia {pi + 1}</div>
                     <div
                       className="bg-white shadow-lg border border-slate-300 relative"
                       style={{

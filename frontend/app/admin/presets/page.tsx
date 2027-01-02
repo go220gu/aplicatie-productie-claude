@@ -78,18 +78,18 @@ function ConfiguratorWorkflow() {
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">{t('preset_machines_processes')}</label>
+                                <label className="block text-xs font-bold text-slate-400 mb-2">{t('preset_machines_processes')}</label>
                                 <SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder={t('preset_add_machines')} />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">{t('preset_people_included')}</label>
+                                <label className="block text-xs font-bold text-slate-400 mb-2">{t('preset_people_included')}</label>
                                 <SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder={t('preset_add_people')} />
                             </div>
                         </div>
 
                         <div className="flex justify-end gap-3 pt-4 border-t">
                             <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-slate-500 hover:bg-slate-100 rounded">{t('cancel')}</button>
-                            <button onClick={handleSave} className="bg-blue-600 text-white px-6 py-2 rounded shadow font-bold hover:bg-blue-700">{t('save')}</button>
+                            <button onClick={handleSave} className="bg-indigo-600 text-white px-6 py-2 rounded shadow font-bold hover:bg-indigo-700">{t('save')}</button>
                         </div>
                     </div>
                 ) : (
@@ -97,15 +97,15 @@ function ConfiguratorWorkflow() {
                         {presets.map(p => (
                             <div key={p.id} className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 hover:shadow-md transition group relative">
                                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition flex gap-2">
-                                    <button onClick={() => handleEdit(p)} className="p-1 text-blue-500 bg-blue-50 rounded"><Pencil size={16} aria-hidden="true"/></button>
+                                    <button onClick={() => handleEdit(p)} className="p-1 text-indigo-500 bg-indigo-50 rounded"><Pencil size={16} aria-hidden="true"/></button>
                                     <button onClick={() => handleDelete(p.id)} className="p-1 text-red-500 bg-red-50 rounded"><Trash2 size={16} aria-hidden="true"/></button>
                                 </div>
                                 <h3 className="font-bold text-lg text-slate-800 mb-2">{p.nume}</h3>
                                 <div className="flex flex-wrap gap-1 mb-2">
-                                    {(p.tags_utilaje || []).map((t:string) => <span key={t} className="text-[10px] bg-slate-100 border px-1 rounded text-slate-600">{t}</span>)}
+                                    {(p.tags_utilaje || []).map((t:string) => <span key={t} className="text-[11px] bg-slate-100 border px-1 rounded text-slate-600">{t}</span>)}
                                 </div>
                                 <div className="flex flex-wrap gap-1">
-                                    {(p.tags_persoane || []).map((t:string) => <span key={t} className="text-[10px] bg-indigo-50 border border-indigo-100 px-1 rounded text-indigo-600">{t}</span>)}
+                                    {(p.tags_persoane || []).map((t:string) => <span key={t} className="text-[11px] bg-indigo-50 border border-indigo-100 px-1 rounded text-indigo-600">{t}</span>)}
                                 </div>
                             </div>
                         ))}

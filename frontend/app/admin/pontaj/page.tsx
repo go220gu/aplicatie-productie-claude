@@ -528,7 +528,7 @@ export default function AdminPontajPage() {
             </div>
           ) : (
             overtimeTotals.map((ot) => (
-              <div key={ot.label} className="px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-sm text-blue-900">
+              <div key={ot.label} className="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-sm text-indigo-900">
                 <span className="font-semibold">{ot.label}</span>: {formatMinutesHuman(ot.mins)}
               </div>
             ))
@@ -547,7 +547,7 @@ export default function AdminPontajPage() {
                   <span className="text-xs font-mono text-amber-800">{a.device_id}</span>
                   <button
                     type="button"
-                    className="text-xs font-semibold text-blue-700 hover:underline"
+                    className="text-xs font-semibold text-indigo-700 hover:underline"
                     onClick={async () => {
                       try {
                         await pb.collection(COL_PONTAJ_ALERTS).update(a.id, { resolved: true });
@@ -578,7 +578,7 @@ export default function AdminPontajPage() {
               <h2 className="text-lg font-bold text-slate-700 mb-3 border-b border-slate-200 pb-2">{date}</h2>
               <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
                 <table className="min-w-full text-sm">
-                  <thead className="bg-slate-100 text-left text-xs uppercase text-slate-500">
+                  <thead className="bg-slate-100 text-left text-xs text-slate-500">
                     <tr>
                       <th className="px-3 py-2">{t("pontaj_col_user")}</th>
                       <th className="px-3 py-2">Echipă</th>
@@ -604,7 +604,7 @@ export default function AdminPontajPage() {
                                 {r.pairsCount > 1 && (
                                   <button
                                     type="button"
-                                    className="text-[10px] px-1.5 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50"
+                                    className="text-[11px] px-1.5 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50"
                                     onClick={() =>
                                       setExpandedPairRows((prev) => ({
                                         ...prev,
@@ -620,7 +620,7 @@ export default function AdminPontajPage() {
                                   {r.pairsText || "—"}
                                 </div>
                               </div>
-                              <div className="text-[10px] text-slate-500 mt-0.5">
+                              <div className="text-[11px] text-slate-500 mt-0.5">
                                 {r.pairsCount || 0} {r.pairsCount === 1 ? "pereche" : "perechi"}
                               </div>
                             </td>
@@ -647,7 +647,7 @@ export default function AdminPontajPage() {
                           {expanded && r.pairsCount > 1 && (
                             <tr className="border-t border-slate-100 bg-slate-50/60">
                               <td className="px-3 py-2" colSpan={8}>
-                                <div className="text-[11px] text-slate-500 mb-2">Perechi individuale</div>
+                                <div className="text-[12px] text-slate-500 mb-2">Perechi individuale</div>
                                 <div className="space-y-1">
                                   {r.pairs.map((p, idx) => (
                                     <div

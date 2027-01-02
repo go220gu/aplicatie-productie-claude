@@ -138,7 +138,7 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
           <UploadCloud size={14} className="text-indigo-600" />
           Atașamente
         </div>
-        <div className="text-[10px] text-slate-400 font-bold">
+        <div className="text-[11px] text-slate-400 font-bold">
           {summary.count} fișier(e){summary.pdfCount ? ` • ${summary.pdfCount} PDF` : ""}
         </div>
       </div>
@@ -158,15 +158,15 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
           >
             <div className="font-bold text-slate-700 flex items-center gap-2">
               <span>Ctrl+V</span>
-              <span className="text-[11px] text-slate-500 font-bold">(poze/PDF)</span>
+              <span className="text-[12px] text-slate-500 font-bold">(poze/PDF)</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-1">Poți lipi sau trage aici fișierele.</div>
+            <div className="text-[12px] text-slate-500 mt-1">Poți lipi sau trage aici fișierele.</div>
           </div>
         )}
 
         <div className="flex items-center gap-2">
           <input type="file" multiple accept={accept} onChange={handleUpload} disabled={uploading} className="text-xs" />
-          <div className="text-[10px] text-slate-400">{enablePasteZone ? "sau selectează fișiere" : "poze + PDF"}</div>
+          <div className="text-[11px] text-slate-400">{enablePasteZone ? "sau selectează fișiere" : "poze + PDF"}</div>
         </div>
 
         {files.length === 0 ? (
@@ -189,13 +189,13 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[11px] font-bold text-slate-700 truncate" title={name}>{name}</div>
+                    <div className="text-[12px] font-bold text-slate-700 truncate" title={name}>{name}</div>
                     <div className="flex gap-2 mt-2">
                       <a
                         href={url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-blue-600 hover:underline flex items-center gap-1"
+                        className="text-[12px] text-indigo-600 hover:underline flex items-center gap-1"
                       >
                         <ExternalLink size={14} />
                         Deschide
@@ -203,7 +203,7 @@ export default function PersonalTaskFiles({ taskId, onFilesChange, enablePasteZo
                       <button
                         type="button"
                         onClick={() => remove(f.id)}
-                        className="text-[11px] text-red-600 hover:text-red-800 flex items-center gap-1"
+                        className="text-[12px] text-red-600 hover:text-red-800 flex items-center gap-1"
                       >
                         <Trash2 size={14} />
                         Șterge

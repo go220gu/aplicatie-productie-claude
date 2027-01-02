@@ -209,13 +209,13 @@ export default function ServerFolderBrowser({ storageKey, currentPath, getServer
         </div>
         {visibleEntries.length > displayLimit && <button type="button" onClick={() => setDisplayLimit((count) => count + 200)} className="mt-1 border p-2 text-xs">Încarcă următoarele 200 ({visibleEntries.length} rezultate)</button>}
         {!visibleEntries.length && !busy && <p className="mt-1 text-xs text-slate-500">Niciun rezultat pentru filtrul curent. Poți afișa toate folderele sau include folderele fără dată.</p>}
-        <p className="mt-2 text-[10px] text-slate-500">Apasă Dată pentru a încărca și sorta datele. Pentru foldere: data celui mai recent fișier direct din folder; fără fișiere accesibile se afișează —. Folderele rămân primele.</p>
+        <p className="mt-2 text-[11px] text-slate-500">Apasă Dată pentru a încărca și sorta datele. Pentru foldere: data celui mai recent fișier direct din folder; fără fișiere accesibile se afișează —. Folderele rămân primele.</p>
       </>}
       {stack.length === 1 && recentDays > 0 && <div className="mt-2 space-y-1 text-xs">
         <label className="flex items-center gap-2"><input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} /> Arată toate folderele (implicit ultimele {recentDays} zile)</label>
         {!showAll && <label className="flex items-center gap-2"><input type="checkbox" checked={includeUndated} onChange={(event) => setIncludeUndated(event.target.checked)} /> Include și folderele fără dată</label>}
       </div>}
-      {stack.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+      {stack.length > 0 && <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
         <span>{folders.length} elemente indexate{indexUpdated ? ` - ${new Date(indexUpdated).toLocaleTimeString("ro-RO")}` : ""}</span>
         <button type="button" disabled={busy} className="underline disabled:opacity-40" onClick={() => { void openDirectory(stack[stack.length - 1], stack.slice(0, -1), sort === "date", true, true); }}>Actualizează indexul</button>
       </div>}

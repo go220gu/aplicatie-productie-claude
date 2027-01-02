@@ -97,7 +97,7 @@ const getLogisticsInfo = (task: ListOrder, t?: (k: string) => string) => {
     const T = t || ((k: string) => k);
     if (task.livrare_curier) return { icon: <Truck size={18}/>, text: T('courier'), color: 'text-orange-600', bg: 'bg-orange-50' };
     const info = (task.info_livrare || '').toLowerCase();
-    if (info.includes('ridicare') || info.includes('sediu')) return { icon: <Store size={18}/>, text: T('pickup'), color: 'text-blue-600', bg: 'bg-blue-50' };
+    if (info.includes('ridicare') || info.includes('sediu')) return { icon: <Store size={18}/>, text: T('pickup'), color: 'text-indigo-600', bg: 'bg-indigo-50' };
     if (info.includes('montaj')) return { icon: <Hammer size={18}/>, text: T('assembly'), color: 'text-purple-600', bg: 'bg-purple-50' };
     return { icon: <MapPin size={18}/>, text: T('delivery'), color: 'text-slate-600', bg: 'bg-slate-50' };
 };
@@ -106,7 +106,7 @@ const getLogisticsInfo = (task: ListOrder, t?: (k: string) => string) => {
 const AgentAvatar = ({ name, size = "md" }: { name?: string, size?: "sm" | "md" }) => {
     const safeName = name || "-";
     const initials = safeName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-    const dims = size === "sm" ? "w-5 h-5 text-[9px]" : "w-6 h-6 text-[10px]";
+    const dims = size === "sm" ? "w-5 h-5 text-[11px]" : "w-6 h-6 text-[11px]";
     return <div className={`${dims} rounded-full bg-slate-100 border border-slate-200 text-slate-500 font-bold flex items-center justify-center select-none shrink-0`} title={safeName}>{initials}</div>;
 };
 
@@ -118,7 +118,7 @@ const renderDeadlineInfo = (task: ListOrder) => {
     if (type === 'tbd') {
         return (
             <div className="flex items-center gap-1">
-                <span className="text-slate-400 font-bold text-[9px] flex items-center gap-1"><Clock size={10}/> TBD</span>
+                <span className="text-slate-400 font-bold text-[11px] flex items-center gap-1"><Clock size={10}/> TBD</span>
             </div>
         );
     }
@@ -132,7 +132,7 @@ const renderDeadlineInfo = (task: ListOrder) => {
         return (
             <div className="flex items-center gap-1">
                 <span className={`text-sm font-mono font-bold leading-none ${isLate ? 'text-red-600' : 'text-slate-700'}`}>{text}</span>
-                <span className="text-[8px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5">
+                <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5">
                     <Layers size={10} /> {transeCount}
                 </span>
             </div>
@@ -146,7 +146,7 @@ const renderDeadlineInfo = (task: ListOrder) => {
     return (
         <div className="flex items-center gap-1">
             <span className={`text-sm font-mono font-bold leading-none ${isLate ? 'text-red-600' : 'text-slate-700'}`}>{text}</span>
-            <span className="text-[8px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">{type === 'estimat' ? 'EST' : 'FIX'}</span>
+            <span className="text-[11px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">{type === 'estimat' ? 'EST' : 'FIX'}</span>
         </div>
     );
 };
@@ -237,10 +237,10 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                                     <div className="h-10 px-3 flex items-center justify-between rounded-t-lg shadow-sm border-t border-x border-white/30" style={{ backgroundColor: statusColor }}>
                                         <div className="flex items-center gap-2 overflow-hidden">
                                             <span className="text-white/90 font-mono text-xs font-bold shrink-0">#{task.ibee_id || task.numar || '---'}</span>
-                                            <span className="text-white font-bold text-[10px] truncate max-w-[120px] opacity-90">{task.client}</span>
+                                            <span className="text-white font-bold text-[11px] truncate max-w-[120px] opacity-90">{task.client}</span>
                                         </div>
                                         {isActive && (
-                                            <div className="flex items-center gap-1 bg-black/20 px-1.5 py-0.5 rounded text-white text-[9px] font-bold shrink-0 ml-1">
+                                            <div className="flex items-center gap-1 bg-black/20 px-1.5 py-0.5 rounded text-white text-[11px] font-bold shrink-0 ml-1">
                                                 <User size={8} /><span>{agentName ? agentName.split(' ')[0].substring(0,6) : '-'}</span>
                                             </div>
                                         )}
@@ -251,7 +251,7 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                                 <div onClick={() => isActive && router.push(`/comenzi/${task.id}`)} style={{ backgroundColor: taskHighlights?.[task.id] && taskHighlights[task.id] !== 'transparent' ? taskHighlights[task.id] : undefined }} className={`relative w-full h-full rounded-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.15)] border border-slate-200 overflow-hidden flex flex-col z-10 -mt-1 ${!taskHighlights?.[task.id] || taskHighlights[task.id] === 'transparent' ? 'bg-white' : ''}`}>
                                     <div className="p-4 pb-2">
                                         <div className="flex justify-between items-start mb-1">
-                                            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">{getStatusName(task.status)}</span>
+                                            <span className="text-[11px] font-bold text-slate-400">{getStatusName(task.status)}</span>
                                             <div className="flex items-center gap-0.5 -mr-2 -mt-2">
                                                 <div className="flex flex-col items-center gap-0.5">
                                                     {isActive && onToggleDone && (
@@ -262,7 +262,7 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                                                     )}
                                                 </div>
                                                 {isActive && orderIdsWithPersonalTasks?.has(task.id) && setExpandedPersonalTaskId && (
-                                                    <button onClick={(e) => { e.stopPropagation(); setExpandedPersonalTaskId((prev: string | null) => prev === task.id ? null : task.id); }} className="p-2 text-blue-600 active:bg-slate-100 rounded-full transition" title="Tasks personale"><ListTodo size={18} /></button>
+                                                    <button onClick={(e) => { e.stopPropagation(); setExpandedPersonalTaskId((prev: string | null) => prev === task.id ? null : task.id); }} className="p-2 text-indigo-600 active:bg-slate-100 rounded-full transition" title="Tasks personale"><ListTodo size={18} /></button>
                                                 )}
                                                 <button onClick={(e) => { e.stopPropagation(); onContextMenu(e, task.id); }} className="p-2 text-slate-300 hover:text-slate-600 active:bg-slate-100 rounded-full transition"><MoreVertical size={20} /></button>
                                             </div>
@@ -272,16 +272,16 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                                             <Briefcase size={14} className="text-slate-400 mt-0.5 shrink-0"/>
                                             <span className="text-xs text-slate-600 font-bold leading-snug line-clamp-2">{task.client}</span>
                                         </div>
-                                        {isUrgent && <div className="inline-flex items-center gap-1 bg-red-50 text-red-600 px-2 py-1 rounded border border-red-100 text-[10px] font-bold animate-pulse"><AlertTriangle size={10}/> PRIORITATE MAXIMĂ</div>}
+                                        {isUrgent && <div className="inline-flex items-center gap-1 bg-red-50 text-red-600 px-2 py-1 rounded border border-red-100 text-[11px] font-bold animate-pulse"><AlertTriangle size={10}/> PRIORITATE MAXIMĂ</div>}
                                     </div>
 
                                     {isActive && (
                                         <div className="flex-1 px-4 py-2 space-y-3 overflow-y-auto bg-slate-50/50 border-t border-slate-100">
                                             {task.tags_utilaje?.length > 0 && (
-                                                <div className="flex flex-wrap gap-1.5">{task.tags_utilaje.map((t: string) => (<span key={t} className="text-[10px] px-2 py-1 rounded text-white font-bold shadow-sm" style={{backgroundColor: tagColorMap?.[t] || '#64748b'}}>{t}</span>))}</div>
+                                                <div className="flex flex-wrap gap-1.5">{task.tags_utilaje.map((t: string) => (<span key={t} className="text-[11px] px-2 py-1 rounded text-white font-bold shadow-sm" style={{backgroundColor: tagColorMap?.[t] || '#64748b'}}>{t}</span>))}</div>
                                             )}
                                             {task.tags_persoane?.length > 0 && (
-                                                <div className="flex flex-wrap gap-1.5">{task.tags_persoane.map((t: string) => {const color = tagColorMap?.[t] || '#6366f1'; return <span key={t} className="text-[10px] px-2 py-1 rounded border font-bold flex items-center gap-1 bg-white" style={{borderColor: color, color: color}}><User size={10}/> {t}</span>})}</div>
+                                                <div className="flex flex-wrap gap-1.5">{task.tags_persoane.map((t: string) => {const color = tagColorMap?.[t] || '#0d5f66'; return <span key={t} className="text-[11px] px-2 py-1 rounded border font-bold flex items-center gap-1 bg-white" style={{borderColor: color, color: color}}><User size={10}/> {t}</span>})}</div>
                                             )}
                                             {showAprovButton && (
                                                 <Link href={`/comenzi/${task.id}/estimari?tab=aprovizionare`} onClick={(e) => e.stopPropagation()} className="block mb-2" title="Centralizator Aprovizionare">
@@ -290,15 +290,15 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                                             )}
                                             <div className="grid grid-cols-2 gap-2 pt-1">
                                                 <div className="bg-white border border-slate-200 rounded-lg p-2 flex flex-col justify-center">
-                                                    <span className="text-[9px] text-slate-400 font-bold uppercase">Deadline</span>
+                                                    <span className="text-[11px] text-slate-400 font-bold">Deadline</span>
                                                     {renderDeadlineInfo(task)}
                                                 </div>
                                                 <div className="bg-white border border-slate-200 rounded-lg p-2 flex items-center justify-between px-3">
-                                                    <div className={`flex flex-col items-center ${logistics.color}`}>{LogisticsIcon}<span className="text-[8px] font-bold uppercase mt-0.5">{logistics.text}</span></div>
+                                                    <div className={`flex flex-col items-center ${logistics.color}`}>{LogisticsIcon}<span className="text-[11px] font-bold mt-0.5">{logistics.text}</span></div>
                                                     <div className="h-6 w-[1px] bg-slate-100"></div>
                                                     <div className="flex flex-col items-center">
                                                         {isUrgent ? (<AlertTriangle size={18} className="text-red-500"/>) : (<div className="w-3 h-3 rounded-full bg-emerald-400 shadow-sm border border-emerald-500 mb-1"></div>)}
-                                                        <span className="text-[8px] text-slate-400 font-bold uppercase">{isUrgent ? 'URGENT' : 'NORMAL'}</span>
+                                                        <span className="text-[11px] text-slate-400 font-bold">{isUrgent ? 'URGENT' : 'NORMAL'}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -320,7 +320,7 @@ const MobileTaskRolodex = ({ tasks, router, getStatusColor, getStatusName, onCon
                         {[...Array(20)].map((_, i) => (<div key={i} className="w-4 h-0.5 rounded-full bg-slate-400"></div>))}
                     </div>
                 </motion.div>
-                <div className="mt-2 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-full border border-slate-200 shadow-sm">{activeIndex + 1}/{tasks.length}</div>
+                <div className="mt-2 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded border border-slate-200 shadow-sm">{activeIndex + 1}/{tasks.length}</div>
             </div>
             <AnimatePresence>
             {expandedPersonalTaskId && tasks.some((ta) => ta.id === expandedPersonalTaskId) && (
@@ -410,7 +410,7 @@ const ColleaguesWidget = ({ onOpenHistory }: { onOpenHistory: () => void }) => {
     if (isCollapsed) {
         return (
             <div onClick={() => setIsCollapsed(false)} className="bg-slate-800 rounded-2xl shadow-lg mb-4 p-4 flex justify-between items-center cursor-pointer select-none border border-slate-700/80 transition-all duration-200 hover:shadow-xl">
-                <div className="flex items-center gap-3"><Users size={16} className="text-white"/><h2 className="font-bold text-white text-sm uppercase tracking-wider">Colegii Mei</h2>{colleagues.length > 0 && <span className="text-xs text-slate-300 bg-slate-600 px-2 py-0.5 rounded-full">{colleagues.length}</span>}</div><ChevronDown size={16} className="text-white"/>
+                <div className="flex items-center gap-3"><Users size={16} className="text-white"/><h2 className="font-bold text-white text-sm">Colegii Mei</h2>{colleagues.length > 0 && <span className="text-xs text-slate-300 bg-slate-600 px-2 py-0.5 rounded">{colleagues.length}</span>}</div><ChevronDown size={16} className="text-white"/>
             </div>
         );
     }
@@ -419,11 +419,11 @@ const ColleaguesWidget = ({ onOpenHistory }: { onOpenHistory: () => void }) => {
         <>
         <div className="bg-white rounded-2xl shadow-card border border-slate-200/80 mb-6 overflow-hidden transition-shadow duration-200 hover:shadow-card-hover">
             <div onClick={() => setIsCollapsed(true)} className="w-full p-4 flex justify-between items-center bg-slate-50 hover:bg-slate-100 border-b border-slate-200 transition cursor-pointer select-none">
-                <div className="flex items-center gap-2"><h2 className="font-bold text-slate-700 uppercase text-sm tracking-wider flex items-center gap-2"><Users size={18} className="text-blue-500"/> Colegii Mei</h2></div>
-                <div className="flex items-center gap-3"><div className="flex gap-2" onClick={(e) => e.stopPropagation()}><button onClick={onOpenHistory} className="text-xs font-bold text-slate-500 bg-white border border-slate-300 px-3 py-1.5 rounded hover:bg-slate-50 flex items-center gap-1 shadow-sm"><History size={14}/> Istoric</button><button onClick={() => { setIsAdding(!isAdding); }} className="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded hover:bg-blue-100 flex items-center gap-1 shadow-sm"><Plus size={14}/> Adaugă</button></div><ChevronUp size={20} className="text-slate-500"/></div>
+                <div className="flex items-center gap-2"><h2 className="font-bold text-slate-700 text-sm flex items-center gap-2"><Users size={18} className="text-indigo-500"/> Colegii Mei</h2></div>
+                <div className="flex items-center gap-3"><div className="flex gap-2" onClick={(e) => e.stopPropagation()}><button onClick={onOpenHistory} className="text-xs font-bold text-slate-500 bg-white border border-slate-300 px-3 py-1.5 rounded hover:bg-slate-50 flex items-center gap-1 shadow-sm"><History size={14}/> Istoric</button><button onClick={() => { setIsAdding(!isAdding); }} className="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded hover:bg-indigo-100 flex items-center gap-1 shadow-sm"><Plus size={14}/> Adaugă</button></div><ChevronUp size={20} className="text-slate-500"/></div>
             </div>
             <div className="p-6 border-t border-slate-200">
-                {isAdding && (<div className="mb-4 p-3 bg-slate-50 rounded border border-slate-200"><p className="text-xs text-slate-400 mb-2 uppercase font-bold">Selectează un coleg:</p><div className="flex flex-wrap gap-2">{allUsers.filter(u => u.id !== pb.authStore.model?.id && !colleagues.find(c => c.id === u.id)).map(u => (<button key={u.id} onClick={() => addColleague(u.id)} className="bg-white border px-2 py-1 rounded text-sm hover:border-blue-500 hover:text-blue-600 shadow-sm">{u.name || u.id}</button>))}</div></div>)}
+                {isAdding && (<div className="mb-4 p-3 bg-slate-50 rounded border border-slate-200"><p className="text-xs text-slate-400 mb-2 font-bold">Selectează un coleg:</p><div className="flex flex-wrap gap-2">{allUsers.filter(u => u.id !== pb.authStore.model?.id && !colleagues.find(c => c.id === u.id)).map(u => (<button key={u.id} onClick={() => addColleague(u.id)} className="bg-white border px-2 py-1 rounded text-sm hover:border-indigo-500 hover:text-indigo-600 shadow-sm">{u.name || u.id}</button>))}</div></div>)}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{colleagues.length === 0 ? <p className="text-sm text-slate-400 italic col-span-3">Nu ai adăugat colegi încă.</p> : colleagues.map(col => { const activity = activities[col.id]; return (<div key={col.id} className="flex items-center justify-between p-3 border rounded-lg bg-slate-50/50 group"><div className="flex items-center gap-3 overflow-hidden"><div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs border border-indigo-200">{col.name ? col.name.substring(0,2).toUpperCase() : '??'}</div><div className="flex-1 min-w-0"><div className="font-bold text-sm text-slate-700 truncate cursor-pointer hover:underline" onClick={() => setTasksPreview({ id: col.id, name: col.name })}>{col.name}</div><div className="text-xs truncate flex items-center gap-1">{activity ? (<span className="text-green-600 font-bold flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>{activity.client} - {activity.titlu}</span>) : (<span className="text-slate-400">N/A</span>)}</div></div></div><button onClick={() => removeColleague(col.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition"><Trash2 size={14}/></button></div>)})}</div>
             </div>
         </div>
@@ -447,7 +447,7 @@ const SortableItem = ({ id, children, className, disabled = false }: { id: Uniqu
         <div ref={setNodeRef} style={style} className={className}>
             <div className="relative h-full touch-auto"> 
                 {/* Handle drag centrat jos, ca să nu acopere simbolul agent */}
-                <div {...attributes} {...listeners} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-50 p-2 bg-slate-100/90 rounded-full border border-slate-200 cursor-grab active:cursor-grabbing hover:bg-blue-50 text-slate-400 hover:text-blue-600 touch-none shadow-sm transition-colors opacity-60 hover:opacity-100">
+                <div {...attributes} {...listeners} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-50 p-2 bg-slate-100/90 rounded-full border border-slate-200 cursor-grab active:cursor-grabbing hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 touch-none shadow-sm transition-colors opacity-60 hover:opacity-100">
                     <GripHorizontal size={14} />
                 </div>
                 {children}
@@ -905,8 +905,8 @@ export default function Dashboard() {
         
         <header className="ui-page-header ui-dashboard-header flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-slate-200 pb-6 mb-6 p-4 md:p-8 pt-16 md:pt-8">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1"><span>{dateString}</span><span className="text-slate-300">|</span><span>⌚ {timeString}</span></div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{t('hello')}, {currentUser?.name || t('colleague')}</h1>
+            <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1"><span>{dateString}</span><span className="text-slate-300">|</span><span>{timeString}</span></div>
+            <h1 className="text-2xl font-bold text-slate-800">{t('hello')}, {currentUser?.name || t('colleague')}</h1>
             <ActiveOnStrip />
           </div>
           <div className="flex gap-2 w-full md:w-auto">
@@ -915,7 +915,7 @@ export default function Dashboard() {
                     <Calendar size={16} /> {t('calendar')}
                 </button>
                 <Link href="/comenzi/noua" className="flex-1">
-                    <button className="bg-blue-600 text-white px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg hover:bg-blue-700 font-semibold text-sm flex items-center justify-center gap-1.5 w-full transition-all duration-200">
+                    <button className="bg-indigo-600 text-white px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg hover:bg-indigo-700 font-semibold text-sm flex items-center justify-center gap-1.5 w-full transition-all duration-200">
                         <span>+</span> {t('new_short')}
                     </button>
                 </Link>
@@ -931,15 +931,15 @@ export default function Dashboard() {
                     <section className="mb-10">
                         {isCardsCollapsed ? (
                             <div className="bg-slate-800 rounded-2xl shadow-lg p-4 flex justify-between items-center cursor-pointer select-none border border-slate-700/80 mb-4 transition-all duration-200 hover:shadow-xl" onClick={() => setIsCardsCollapsed(false)}>
-                                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2"><Globe size={16}/> {t('global_situation')}</h3>
+                                <h3 className="text-sm font-bold text-white flex items-center gap-2"><Globe size={16}/> {t('global_situation')}</h3>
                                 <ChevronDown size={16} className="text-white"/>
                             </div>
                         ) : (
                             <>
                                 <div className="flex justify-between items-center mb-4">
-                                    <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 cursor-pointer hover:text-slate-700 transition" onClick={() => setIsCardsCollapsed(true)}><Globe size={16}/> {t('global_situation')} <span className="text-[10px]">▲</span></h3>
+                                    <h3 className="text-xs font-bold text-slate-500 flex items-center gap-2 cursor-pointer hover:text-slate-700 transition" onClick={() => setIsCardsCollapsed(true)}><Globe size={16}/> {t('global_situation')} <span className="text-[11px]">▲</span></h3>
                                     <div className="flex gap-2">
-                                        {hiddenCardIds.length > 0 && (<button onClick={unhideAllCards} className="text-xs text-blue-600 hover:underline font-semibold">{t('show_all')} ({hiddenCardIds.length} {t('hidden')})</button>)}
+                                        {hiddenCardIds.length > 0 && (<button onClick={unhideAllCards} className="text-xs text-indigo-600 hover:underline font-semibold">{t('show_all')} ({hiddenCardIds.length} {t('hidden')})</button>)}
                                         <button onClick={openNewCardModal} className="text-xs bg-white border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 shadow-sm transition">+ {t('new_card')}</button>
                                     </div>
                                 </div>
@@ -950,12 +950,12 @@ export default function Dashboard() {
                                                 return (
                                                     <SortableItem key={card.id} id={card.id} className="h-full">
                                                         <div onClick={() => handleCardClick(card.id)} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 hover:shadow-card-hover transition-all duration-200 cursor-pointer group relative overflow-hidden select-none h-full pl-6">
-                                                            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500 rounded-l-xl"></div>
+                                                            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500 rounded-l-xl"></div>
                                                             <button onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleCardVisibility(e, card.id)} className="absolute top-2 right-6 text-slate-300 hover:text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('hide')}><Eye size={16} aria-hidden="true"/></button>
-                                                            <button onClick={(e) => openEditCardModal(e, card)} className="absolute top-2 right-1 text-slate-300 hover:text-blue-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('configure')}><Settings size={14}/></button>
+                                                            <button onClick={(e) => openEditCardModal(e, card)} className="absolute top-2 right-1 text-slate-300 hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('configure')}><Settings size={14}/></button>
                                                             <div className="ml-2">
-                                                                <h4 className="text-slate-500 text-xs font-bold uppercase mb-1 flex items-center gap-2 truncate pr-6">{card.name || card.id}</h4>
-                                                                <div className="flex items-end justify-between"><span className="text-3xl font-bold text-slate-800">{card.count}</span><span className="text-[10px] text-slate-400 mb-1">{t('orders_count')}</span></div>
+                                                                <h4 className="text-slate-500 text-xs font-bold mb-1 flex items-center gap-2 truncate pr-6">{card.name || card.id}</h4>
+                                                                <div className="flex items-end justify-between"><span className="text-3xl font-bold text-slate-800">{card.count}</span><span className="text-[11px] text-slate-400 mb-1">{t('orders_count')}</span></div>
                                                             </div>
                                                         </div>
                                                     </SortableItem>
@@ -978,7 +978,7 @@ export default function Dashboard() {
                                     <button type="button" onClick={() => setTasksSectionTab('done')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${tasksSectionTab === 'done' ? 'bg-green-600 text-white' : 'text-slate-300 hover:text-white'}`}>Done {doneTasks.length > 0 && <span className="ml-1 opacity-80">({doneTasks.length})</span>}</button>
                                 </div>
                                 <div className="flex flex-wrap gap-2 items-center">
-                                    {myTagName ? (<span className="text-[10px] bg-indigo-500 text-white px-2 py-0.5 rounded border border-indigo-400 font-bold flex items-center gap-1">{myTagName}</span>) : (<span className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded">Fără Tag</span>)}
+                                    {myTagName ? (<span className="text-[11px] bg-indigo-500 text-white px-2 py-0.5 rounded border border-indigo-400 font-bold flex items-center gap-1">{myTagName}</span>) : (<span className="text-[11px] bg-red-500 text-white px-2 py-0.5 rounded">Fără Tag</span>)}
                                 </div>
                                 <div className="relative" ref={sortDropdownRef}>
                                     <button type="button" onClick={(e) => { e.stopPropagation(); setShowSortDropdown(!showSortDropdown); setShowStatusFilter(false); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-600/80 text-slate-200 hover:bg-slate-500 text-xs font-semibold transition" title="Sortează">
@@ -988,7 +988,7 @@ export default function Dashboard() {
                                     {showSortDropdown && (
                                         <div className="absolute top-full left-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 min-w-[160px] py-1 animate-in fade-in zoom-in-95 duration-150" onClick={(e) => e.stopPropagation()}>
                                             {(['custom', 'created', 'deadline', 'ibee_id', 'client', 'agent', 'prioritate', 'status'] as const).map((mode) => (
-                                                <button key={mode} onClick={() => setTaskSortModeAndPersist(mode)} className={`w-full text-left px-3 py-2 text-xs font-medium transition ${taskSortMode === mode ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+                                                <button key={mode} onClick={() => setTaskSortModeAndPersist(mode)} className={`w-full text-left px-3 py-2 text-xs font-medium transition ${taskSortMode === mode ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-50'}`}>
                                                     {taskSortLabels[mode]} {mode === taskSortMode && mode !== 'custom' && (taskSortDirection === 'asc' ? '↑' : '↓')}
                                                 </button>
                                             ))}
@@ -1001,7 +1001,7 @@ export default function Dashboard() {
                                     <button onClick={() => setShowStatusFilter(!showStatusFilter)} className={`w-6 h-6 flex items-center justify-center rounded transition font-bold text-sm ${hiddenTaskStatuses.length > 0 ? 'bg-amber-500 text-white' : 'bg-slate-600 text-slate-300 hover:bg-slate-500'}`} title="Filtrează Statusuri"><Filter size={14}/></button>
                                     {showStatusFilter && (
                                         <div className="absolute top-8 right-0 bg-white border shadow-xl rounded p-2 z-50 w-48 animate-in fade-in zoom-in duration-100">
-                                            <div className="text-[10px] font-bold text-slate-400 uppercase mb-2 pb-1 border-b">Ascunde Statusuri:</div>
+                                            <div className="text-[11px] font-bold text-slate-400 mb-2 pb-1 border-b">Ascunde Statusuri:</div>
                                             <div className="max-h-48 overflow-y-auto space-y-1">
                                                 {statusDefs.map(s => (
                                                     <label key={s.id} className="flex items-center justify-between gap-2 p-1 hover:bg-slate-50 rounded cursor-pointer text-xs">
@@ -1010,15 +1010,15 @@ export default function Dashboard() {
                                                     </label>
                                                 ))}
                                             </div>
-                                            <button onClick={() => setShowStatusFilter(false)} className="w-full text-center text-[10px] text-blue-500 font-bold mt-2 pt-1 border-t hover:underline">{t('done')}</button>
+                                            <button onClick={() => setShowStatusFilter(false)} className="w-full text-center text-[11px] text-indigo-500 font-bold mt-2 pt-1 border-t hover:underline">{t('done')}</button>
                                         </div>
                                     )}
                                 </div>
-                                <div className="relative">{!isAddingTrackedTag ? (<button onClick={() => setIsAddingTrackedTag(true)} className="w-6 h-6 flex items-center justify-center rounded bg-slate-600 text-slate-300 hover:bg-blue-500 hover:text-white transition font-bold text-sm" title="+">+</button>) : (<div className="absolute top-0 right-0 bg-white border shadow-xl rounded p-2 z-50 flex flex-col w-48 animate-in fade-in zoom-in duration-100"><input autoFocus type="text" className="text-xs border p-1 rounded mb-1 w-full outline-none focus:border-blue-500" placeholder={t('tag_placeholder')} value={newTrackedTagInput} onChange={e => setNewTrackedTagInput(e.target.value)} />{newTrackedTagInput && (<div className="max-h-32 overflow-y-auto mb-1 border-b border-slate-100">{filteredTagsForTasks.slice(0, 5).map(tag => (<div key={tag} className="text-xs p-1 hover:bg-blue-50 cursor-pointer" onClick={() => addTrackedTag(tag)}>{tag}</div>))}{filteredTagsForTasks.length === 0 && <div className="text-[10px] text-slate-400 p-1">{t('no_tag_found')}</div>}</div>)}<button onClick={() => setIsAddingTrackedTag(false)} className="text-[10px] text-slate-500 hover:bg-slate-100 p-1 rounded text-center w-full">{t('close')}</button></div>)}</div>
+                                <div className="relative">{!isAddingTrackedTag ? (<button onClick={() => setIsAddingTrackedTag(true)} className="w-6 h-6 flex items-center justify-center rounded bg-slate-600 text-slate-300 hover:bg-indigo-500 hover:text-white transition font-bold text-sm" title="+">+</button>) : (<div className="absolute top-0 right-0 bg-white border shadow-xl rounded p-2 z-50 flex flex-col w-48 animate-in fade-in zoom-in duration-100"><input autoFocus type="text" className="text-xs border p-1 rounded mb-1 w-full outline-none focus:border-indigo-500" placeholder={t('tag_placeholder')} value={newTrackedTagInput} onChange={e => setNewTrackedTagInput(e.target.value)} />{newTrackedTagInput && (<div className="max-h-32 overflow-y-auto mb-1 border-b border-slate-100">{filteredTagsForTasks.slice(0, 5).map(tag => (<div key={tag} className="text-xs p-1 hover:bg-indigo-50 cursor-pointer" onClick={() => addTrackedTag(tag)}>{tag}</div>))}{filteredTagsForTasks.length === 0 && <div className="text-[11px] text-slate-400 p-1">{t('no_tag_found')}</div>}</div>)}<button onClick={() => setIsAddingTrackedTag(false)} className="text-[11px] text-slate-500 hover:bg-slate-100 p-1 rounded text-center w-full">{t('close')}</button></div>)}</div>
                             </div>
                         </div>
 
-                        {!myTagName && extraTrackedTags.length === 0 && pinnedOrderIds.size === 0 ? (<div className="bg-blue-50 border border-blue-100 rounded-lg p-6 text-center text-blue-800"><p>Nu ai un Tag asociat și nu urmărești niciun alt tag. Poți adăuga comenzi din Lista comenzi (meniu contextual → Sarcinile mele).</p></div>) : (tasksSectionTab === 'active' ? activeTasks : doneTasks).length === 0 ? (<div className="bg-green-50 border border-green-100 rounded-lg p-8 text-center text-green-800">{tasksSectionTab === 'done' ? '✓ Nicio comandă marcată ca terminată. Bifează comenzile din „Sarcinile mele” când le termini.' : 'Ești liber! Nu sunt comenzi active pentru tag-urile selectate.'}</div>) : (
+                        {!myTagName && extraTrackedTags.length === 0 && pinnedOrderIds.size === 0 ? (<div className="bg-indigo-50 border border-indigo-100 rounded-lg p-6 text-center text-indigo-800"><p>Nu ai un Tag asociat și nu urmărești niciun alt tag. Poți adăuga comenzi din Lista comenzi (meniu contextual → Sarcinile mele).</p></div>) : (tasksSectionTab === 'active' ? activeTasks : doneTasks).length === 0 ? (<div className="bg-green-50 border border-green-100 rounded-lg p-8 text-center text-green-800">{tasksSectionTab === 'done' ? '✓ Nicio comandă marcată ca terminată. Bifează comenzile din „Sarcinile mele” când le termini.' : 'Ești liber! Nu sunt comenzi active pentru tag-urile selectate.'}</div>) : (
                             <>
                                 {/* DESKTOP GRID */}
                                 <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -1040,22 +1040,22 @@ export default function Dashboard() {
                                                                 <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleTaskDone(task.id, e)} className={`p-1 rounded transition ${isDone ? 'text-green-600' : 'text-slate-300 opacity-0 group-hover:opacity-70 hover:text-green-500'}`} title={isDone ? 'Marchează ca neterminat' : 'Marchează ca terminat'}>{isDone ? <CheckSquare size={14} className="text-green-600" /> : <Square size={14} />}</button>
                                                                 <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleTaskHighlight(task.id, e)} className="p-1 rounded text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100 transition-opacity" title={t('highlight_title')}><Highlighter size={12}/></button>
                                                             </div>
-                                                            <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setExpandedPersonalTaskId(prev => prev === task.id ? null : task.id); }} className={`absolute top-1.5 left-1/2 -translate-x-1/2 z-10 p-1 rounded transition-opacity ${hasPersonalTasks ? 'text-blue-600 opacity-90 hover:opacity-100' : 'text-slate-200 opacity-0 group-hover:opacity-60'}`} title="Tasks personale"><ListTodo size={14}/></button>
+                                                            <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setExpandedPersonalTaskId(prev => prev === task.id ? null : task.id); }} className={`absolute top-1.5 left-1/2 -translate-x-1/2 z-10 p-1 rounded transition-opacity ${hasPersonalTasks ? 'text-indigo-600 opacity-90 hover:opacity-100' : 'text-slate-200 opacity-0 group-hover:opacity-60'}`} title="Tasks personale"><ListTodo size={14}/></button>
                                                             <div className={`p-3 flex-1 min-h-0 ${isWatchedOnly ? 'bg-yellow-50/20' : ''}`}>
                                                                 <div className="flex justify-between items-start gap-1 mb-1.5">
                                                                     <div className="flex gap-1 flex-wrap min-w-0">
-                                                                        {task.ibee_id && (<span className="text-[9px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">#{task.ibee_id}</span>)}
-                                                                        {task.prioritate === 'urgent' && (<span className="text-[9px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase border border-red-200">Urgent</span>)}
+                                                                        {task.ibee_id && (<span className="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">#{task.ibee_id}</span>)}
+                                                                        {task.prioritate === 'urgent' && (<span className="text-[11px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold border border-red-200">Urgent</span>)}
                                                                     </div>
                                                                     <div className="flex flex-col items-end shrink-0">
-                                                                        {task.in_productie && (<span className="text-[8px] bg-emerald-100 text-emerald-700 px-1 py-0.5 rounded font-bold uppercase mb-0.5 border border-emerald-200">Planificat</span>)}
-                                                                        <span className="text-[9px] font-bold uppercase px-1 py-0.5 rounded text-white" style={{ backgroundColor: getStatusColor(task.status) }}>{getStatusName(task.status)}</span>
+                                                                        {task.in_productie && (<span className="text-[11px] bg-emerald-100 text-emerald-700 px-1 py-0.5 rounded font-bold mb-0.5 border border-emerald-200">Planificat</span>)}
+                                                                        <span className="text-[11px] font-bold px-1 py-0.5 rounded text-white" style={{ backgroundColor: getStatusColor(task.status) }}>{getStatusName(task.status)}</span>
                                                                     </div>
                                                                 </div>
-                                                                <h4 className="font-bold text-slate-800 text-sm leading-tight mb-0.5 group-hover:text-blue-600 transition-colors line-clamp-2">{task.titlu}</h4>
-                                                                <p className="text-[11px] text-slate-500 font-medium mb-2 flex items-center gap-1"><Briefcase size={10}/> {task.client}</p>
+                                                                <h4 className="font-bold text-slate-800 text-sm leading-tight mb-0.5 group-hover:text-indigo-600 transition-colors line-clamp-2">{task.titlu}</h4>
+                                                                <p className="text-[12px] text-slate-500 font-medium mb-2 flex items-center gap-1"><Briefcase size={10}/> {task.client}</p>
                                                             </div>
-                                                            <div className={`px-3 py-2 border-t flex justify-between items-center gap-2 text-[11px] ${isWatchedOnly ? 'border-yellow-200' : 'border-slate-100'}`}>
+                                                            <div className={`px-3 py-2 border-t flex justify-between items-center gap-2 text-[12px] ${isWatchedOnly ? 'border-yellow-200' : 'border-slate-100'}`}>
                                                                 <div className="flex items-center gap-1 min-w-0" title="Deadline"><Clock size={12} className="text-slate-400 shrink-0"/><span className="truncate">{renderDeadlineInfo(task)}</span></div>
                                                                 <div className="flex items-center gap-1.5 text-slate-500 shrink-0">
                                                                     {showAprovButton && (
@@ -1063,7 +1063,7 @@ export default function Dashboard() {
                                                                             <button type="button" className="p-1 rounded bg-orange-100 text-orange-700 border border-orange-200 hover:bg-orange-200 transition"><Package size={14}/></button>
                                                                         </Link>
                                                                     )}
-                                                                    <span className="text-[9px] uppercase font-bold text-slate-400">Agent:</span><AgentAvatar name={agentNume} />
+                                                                    <span className="text-[11px] font-bold text-slate-400">Agent:</span><AgentAvatar name={agentNume} />
                                                                 </div>
                                                             </div>
                                                         </div>

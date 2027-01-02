@@ -33,13 +33,13 @@ export default function MachineBarChip({ id, name, disabled, dropDay, onEnter, o
   };
   return <div data-machine-chip={id} ref={(node) => { setDragNode(node); setDropNode(node); }}
     onMouseEnter={(event) => { if (!isDragging && !resizing.current) onEnter(event.currentTarget); }} onMouseLeave={onLeave}
-    className={`relative inline-flex min-w-0 items-center gap-0.5 rounded ${isOver ? "ring-2 ring-indigo-400" : ""}`}
+    className={`chip-masina relative inline-flex min-w-0 items-center gap-0.5 rounded ${isOver ? "ring-2 ring-indigo-400" : ""}`}
     style={{ ...style, flex: `0 1 ${width}px`, width, minWidth: `min(100%, ${minimum}px)`, maxWidth: '100%', transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, zIndex: isDragging ? 70 : undefined, opacity: isDragging ? 0.65 : 1 }}>
-    <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} disabled={disabled} aria-label={`Reordonează departamentul ${name}`} title="Trage pentru a schimba ordinea departamentelor" className="cursor-grab touch-none rounded px-0.5 py-1 text-slate-400 active:cursor-grabbing"><GripVertical size={compact ? 10 : 14} /></button>
+    <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} disabled={disabled} aria-label={`Reordonează departamentul ${name}`} title="Trage pentru a schimba ordinea departamentelor" className="doar-hover cursor-grab touch-none rounded px-0.5 py-1 text-slate-400 active:cursor-grabbing"><GripVertical size={compact ? 10 : 14} /></button>
     {children}
     <span role="separator" aria-orientation="vertical" aria-label={`Lățime departament ${name}`} aria-valuenow={width} aria-valuemin={minimum} aria-valuemax={440} tabIndex={disabled ? -1 : 0}
       title="Trage pentru lățime · ← / →: ajustează · dublu click / Home: reset"
-      data-machine-resize={id} className={`h-6 w-1.5 shrink-0 touch-none rounded border-r-2 border-slate-300 hover:border-indigo-500 ${disabled ? 'opacity-30' : 'cursor-col-resize'}`}
+      data-machine-resize={id} className={`h-6 w-1.5 shrink-0 touch-none rounded border-r border-slate-300 hover:border-r-2 hover:border-indigo-500 ${disabled ? 'opacity-30' : 'cursor-col-resize'}`}
       onPointerDown={event => {
         event.stopPropagation(); if (disabled || event.button !== 0) return; event.preventDefault(); stopResize.current?.();
         const actual = event.currentTarget.parentElement!.getBoundingClientRect().width, pointerId = event.pointerId;

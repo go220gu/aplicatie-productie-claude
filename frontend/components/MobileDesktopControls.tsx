@@ -91,7 +91,7 @@ export default function MobileDesktopControls() {
   }, [mobile, desktop, pathname, width]);
   const fullscreen = async () => {
     try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); ownedFullscreen.current = true; } const orientation = screen.orientation as LockableOrientation; if (!orientation?.lock) throw Error(); await orientation.lock('landscape'); setNotice(''); }
-    catch { setNotice('Dacă browserul nu permite fullscreen sau blocarea orientării, rotește telefonul manual. Poți reîncerca din ⛶.'); }
+    catch { setNotice('Dacă browserul nu permite fullscreen sau blocarea orientării, rotește telefonul manual. Poți reîncerca din butonul de ecran complet.'); }
   };
   const toggle = () => {
     const next = !desktop; setDesktop(next); setNotice('');

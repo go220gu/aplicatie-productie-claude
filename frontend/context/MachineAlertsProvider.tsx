@@ -190,7 +190,7 @@ export default function MachineAlertsProvider({ children }: { children: ReactNod
     {children}
     {current && <dialog ref={dialog} data-machine-alert-overlay aria-labelledby="machine-alert-title" aria-describedby="machine-alert-message" aria-modal="true" className={`m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-indigo-200 bg-white p-4 shadow-2xl backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm ${reviewOpen ? 'max-w-3xl' : 'max-w-lg'}`}
       onCancel={(event) => event.preventDefault()} onKeyDown={(event) => { if (event.key === "Escape") event.preventDefault(); event.stopPropagation(); }}>
-      <h2 id="machine-alert-title" className="mb-4 text-xl font-bold text-indigo-800">{currentIssueLink ? '🔴 Problemă care necesită atenție' : machineAlertInfo(current.link)?.kind === "problem" ? "🔴 Problemă raportată de operator" : "🔔 Modificare în program"}</h2>
+      <h2 id="machine-alert-title" className="mb-4 text-xl font-bold text-indigo-800">{currentIssueLink ? 'Problemă care necesită atenție' : machineAlertInfo(current.link)?.kind === "problem" ? "Problemă raportată de operator" : "Modificare în program"}</h2>
       <p id="machine-alert-message" className="whitespace-pre-wrap text-lg text-slate-800">{current.text}</p>
       {incoming.length > 1 && <p className="mt-3 text-sm text-slate-500">Mai ai {incoming.length - 1} alerte de confirmat.</p>}
       {confirmError && <p role="alert" className="mt-3 text-sm text-red-700">{confirmError}</p>}

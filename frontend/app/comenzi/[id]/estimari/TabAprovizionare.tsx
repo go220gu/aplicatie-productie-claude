@@ -213,15 +213,15 @@ export const TableAprovizionare = ({
                     {showPreturi && onMonedaPreturiChange && (
                         <AprovMonedaToggle value={monedaPreturi} onChange={onMonedaPreturiChange} />
                     )}
-                    <button onClick={onAddRow} className="text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition text-blue-600 font-semibold">+ Rând (Manual)</button>
+                    <button onClick={onAddRow} className="text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition text-indigo-600 font-semibold">+ Rând (Manual)</button>
                     {onImportRows && <ProcurementImportButton key={orderId || 'draft'} orderId={orderId} rows={rows} currency={monedaPreturi} disabled={importDisabled} onImport={onImportRows} />}
                 </div>
             </div>
-            {receipts.error&&<p role="alert" className="border-b border-amber-100 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800">{receipts.error} <button type="button" onClick={receipts.refresh} className="underline">Reîncearcă recepțiile</button></p>}
-            {reservations.error&&<p role="alert" className="border-b border-amber-100 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800">{reservations.error} <button type="button" onClick={reservations.refresh} className="underline">Reîncearcă rezervările</button></p>}
+            {receipts.error&&<p role="alert" className="border-b border-amber-100 bg-amber-50 px-3 py-1.5 text-[12px] text-amber-800">{receipts.error} <button type="button" onClick={receipts.refresh} className="underline">Reîncearcă recepțiile</button></p>}
+            {reservations.error&&<p role="alert" className="border-b border-amber-100 bg-amber-50 px-3 py-1.5 text-[12px] text-amber-800">{reservations.error} <button type="button" onClick={reservations.refresh} className="underline">Reîncearcă rezervările</button></p>}
             <div className="relative min-w-0 w-full overflow-x-auto overscroll-x-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
                 <table className="w-full text-xs min-w-[640px] lg:min-w-full lg:table-fixed">
-                    <thead data-ui-type="procurementTableHead" className="bg-slate-50 text-slate-500 uppercase border-b">
+                    <thead data-ui-type="procurementTableHead" className="bg-slate-50 text-slate-500 border-b">
                         <tr>
                             <th className="p-2 w-7 text-center" title="Adaugă în magazie dacă nu există"/>
                             <th className="p-2 w-8 text-center">Nr</th>
@@ -273,8 +273,8 @@ export const TableAprovizionare = ({
                                         onNavigate={(dir) => onNavigate(i, 'nume', dir, rows.length)}
                                     />
                                     <div className="mt-1 flex justify-end"><ProcurementInvoiceBadge invoices={invoiceFiles.invoices[row.id] || []} /></div>
-                                    {row.sursa_articol && <div className="text-[9px] text-slate-400 mt-0.5 ml-1">Sursă: {row.sursa_articol}</div>}
-                                    {orderId&&reservationsEnabled&&<div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]"><button type="button" onClick={()=>setReservationRow(row)} className="font-semibold text-indigo-700 underline decoration-indigo-200 underline-offset-2">Rezervă din stoc</button>{reservation&&reservation.quantity>0&&<span className={reservation.outdated?'text-amber-800':'text-indigo-700'}>{reservation.outdated?'Rezervare de verificat':`Rezervat ${displayStockQuantity(reservedForRow(reservation))} ${reservation.rowUnit} · neacoperit ${displayStockQuantity(Math.max(0,Number(row.cantitate)-reservedForRow(reservation)))}`}</span>}</div>}
+                                    {row.sursa_articol && <div className="text-[11px] text-slate-400 mt-0.5 ml-1">Sursă: {row.sursa_articol}</div>}
+                                    {orderId&&reservationsEnabled&&<div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"><button type="button" onClick={()=>setReservationRow(row)} className="font-semibold text-indigo-700 underline decoration-indigo-200 underline-offset-2">Rezervă din stoc</button>{reservation&&reservation.quantity>0&&<span className={reservation.outdated?'text-amber-800':'text-indigo-700'}>{reservation.outdated?'Rezervare de verificat':`Rezervat ${displayStockQuantity(reservedForRow(reservation))} ${reservation.rowUnit} · neacoperit ${displayStockQuantity(Math.max(0,Number(row.cantitate)-reservedForRow(reservation)))}`}</span>}</div>}
                                 </td>
 
                                 <td data-ui-type-group="procurementMaterial" className="p-2"><input aria-label={`Cod produs rând ${i + 1}`} id={`${prefix}-${i}-cod_produs`} value={row.cod_produs || ''} maxLength={200} onChange={event => onUpdateRow(i, 'cod_produs', event.target.value)} placeholder="Opțional" className="w-full min-w-20 rounded border border-slate-200 bg-white p-1.5 text-xs" /></td>
@@ -295,7 +295,7 @@ export const TableAprovizionare = ({
                                     <input
                                         data-ui-type="procurementQuantity" id={`${prefix}-${i}-cantitate`}
                                         type="number"
-                                        className="w-full text-center bg-transparent border-b border-transparent focus:border-blue-400 outline-none font-bold"
+                                        className="w-full text-center bg-transparent border-b border-transparent focus:border-indigo-400 outline-none font-bold"
                                         value={row.cantitate}
                                         onChange={e => onUpdateRow(i, 'cantitate', Number(e.target.value))}
                                         onKeyDown={(e) => onNavigate(i, 'cantitate', 'key', rows.length, true, e)}
@@ -355,10 +355,10 @@ export const TableAprovizionare = ({
                                         className={`flex items-center justify-center gap-2 w-full px-2 py-1 rounded border transition select-none ${receiptState?.outdated?'bg-amber-50 text-amber-800 border-amber-300':getStatusColor(receiptStatus)}`}
                                     >
                                         {getStatusIcon(receiptStatus)}
-                                        <span data-ui-type="procurementStatus" className="text-[10px] font-bold">{receiptState?.outdated?'DE VERIFICAT':receipt.partial?'PRIMIT PARȚIAL':getStatusLabel(receiptStatus)}</span>
+                                        <span data-ui-type="procurementStatus" className="text-[11px] font-bold">{receiptState?.outdated?'DE VERIFICAT':receipt.partial?'PRIMIT PARȚIAL':getStatusLabel(receiptStatus)}</span>
                                     </button>
-                                    {receiptState&&<p className="mt-1 text-[10px] tabular-nums text-slate-600">Com. {formatProcurementQuantity(receipt.ordered)} · Primit {formatProcurementQuantity(receipt.received)}<br/>Rest {formatProcurementQuantity(receipt.pending)} · Lipsă {formatProcurementQuantity(receipt.missing)}</p>}
-                                    {orderId&&receiptsEnabled&&<button type="button" onClick={()=>setReceiptRow(row)} className="mt-1 text-[11px] font-semibold text-indigo-700 underline decoration-indigo-200 underline-offset-2">Recepții</button>}
+                                    {receiptState&&<p className="mt-1 text-[11px] tabular-nums text-slate-600">Com. {formatProcurementQuantity(receipt.ordered)} · Primit {formatProcurementQuantity(receipt.received)}<br/>Rest {formatProcurementQuantity(receipt.pending)} · Lipsă {formatProcurementQuantity(receipt.missing)}</p>}
+                                    {orderId&&receiptsEnabled&&<button type="button" onClick={()=>setReceiptRow(row)} className="mt-1 text-[12px] font-semibold text-indigo-700 underline decoration-indigo-200 underline-offset-2">Recepții</button>}
                                 </td>
 
                                 <td data-ui-type-group="procurementMaterial" className="p-2">
@@ -378,7 +378,7 @@ export const TableAprovizionare = ({
                                         type="button"
                                         onClick={() => setLinkModalRowIndex(i)}
                                         title={row.link_achizitie?.length ? `${row.link_achizitie.length} link(uri)` : 'Linkuri unde se poate achiziționa'}
-                                        className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition ${(row.link_achizitie?.length ?? 0) > 0 ? 'bg-blue-100 text-blue-600 hover:bg-blue-200 hover:text-blue-700' : 'bg-slate-200 text-slate-600 hover:bg-slate-300 hover:text-slate-800'}`}
+                                        className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition ${(row.link_achizitie?.length ?? 0) > 0 ? 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200 hover:text-indigo-700' : 'bg-slate-200 text-slate-600 hover:bg-slate-300 hover:text-slate-800'}`}
                                     >
                                         <Link2 size={14} />
                                     </button>
@@ -392,7 +392,7 @@ export const TableAprovizionare = ({
                         ); })}
                         {showPreturi && rows.length > 0 && (
                             <tr className="bg-emerald-50/80 border-t-2 border-emerald-200 font-bold">
-                                <td colSpan={6} className="p-2 text-right text-emerald-800 uppercase text-[10px] tracking-wide">
+                                <td colSpan={6} className="p-2 text-right text-emerald-800 text-[11px]">
                                     Total
                                 </td>
                                 <td className="p-2" />
@@ -477,14 +477,14 @@ const MultiSelectDropdown = ({ options, selectedIds, onChange, label }: { option
                             <div
                                 key={opt.id}
                                 onClick={() => toggleSelection(opt.id)}
-                                className={`flex items-start gap-2 px-3 py-2 border-b border-slate-50 last:border-0 hover:bg-blue-50 cursor-pointer text-xs ${isSelected ? 'bg-blue-50/50' : ''}`}
+                                className={`flex items-start gap-2 px-3 py-2 border-b border-slate-50 last:border-0 hover:bg-indigo-50 cursor-pointer text-xs ${isSelected ? 'bg-indigo-50/50' : ''}`}
                             >
-                                <div className={`mt-1 ${isSelected ? 'text-blue-600' : 'text-slate-300'}`}>
+                                <div className={`mt-1 ${isSelected ? 'text-indigo-600' : 'text-slate-300'}`}>
                                     {isSelected ? <CheckSquare size={16} /> : <Square size={16} />}
                                 </div>
                                 <div className="flex-1">
-                                    <div className={`font-bold text-sm ${isSelected ? 'text-blue-800' : 'text-slate-800'}`}>{opt.nume_articol}</div>
-                                    <div className="text-[10px] text-slate-500 font-mono flex justify-between mt-0.5">
+                                    <div className={`font-bold text-sm ${isSelected ? 'text-indigo-800' : 'text-slate-800'}`}>{opt.nume_articol}</div>
+                                    <div className="text-[11px] text-slate-500 font-mono flex justify-between mt-0.5">
                                         <span className="bg-slate-100 px-1.5 rounded text-slate-600">{opt.nume_varianta}</span>
                                         <span className="text-slate-400">Tiraj: <b>{opt.tiraj_x}</b></span>
                                     </div>
@@ -731,7 +731,7 @@ export default function TabAprovizionare({ comandaId }: { comandaId: string }) {
                 </div>
 
                 <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase ml-2">Importă din:</span>
+                    <span className="text-[11px] font-bold text-slate-400 ml-2">Importă din:</span>
 
                     <MultiSelectDropdown
                         label="Alege Articole / Versiuni..."
@@ -743,7 +743,7 @@ export default function TabAprovizionare({ comandaId }: { comandaId: string }) {
                     <button
                         onClick={handleImport}
                         disabled={selectedVersionIds.length === 0}
-                        className={`flex items-center gap-1 text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-sm ${selectedVersionIds.length === 0 ? 'bg-slate-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
+                        className={`flex items-center gap-1 text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-sm ${selectedVersionIds.length === 0 ? 'bg-slate-300 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
                     >
                         <Download size={14} /> Importă
                     </button>

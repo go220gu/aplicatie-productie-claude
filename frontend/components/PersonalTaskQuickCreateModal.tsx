@@ -291,7 +291,7 @@ export default function PersonalTaskQuickCreateModal() {
                   ))}
                 </div>
 
-                <div className="text-[11px] text-slate-400 flex items-start gap-2">
+                <div className="text-[12px] text-slate-400 flex items-start gap-2">
                   <Info size={14} className="mt-0.5 text-slate-500" />
                   <div>
                     La conectare doar setăm comanda pe task (fișierele se leagă la nivelul paginii de task).
@@ -310,23 +310,23 @@ export default function PersonalTaskQuickCreateModal() {
             >
               <div className="font-bold text-slate-800 text-sm truncate">{hoverTip.comandaTitlu || "Comandă"}</div>
               <div className="mt-2">
-                <div className="text-[11px] font-bold text-slate-500 uppercase">Articole</div>
+                <div className="text-[12px] font-bold text-slate-500">Articole</div>
                 <div className="max-h-28 overflow-y-auto mt-1 space-y-1">
                   {(hoverTip.data.elemente_oferta || []).slice(0, 12).map((l, idx) => (
-                    <div key={idx} className="text-[11px] text-slate-700">
+                    <div key={idx} className="text-[12px] text-slate-700">
                       <span className="font-bold">{l?.denumire || l?.articol || "—"}</span>{" "}
                       <span className="text-slate-500">({l?.cantitate ?? ""} {l?.um || ""})</span>
-                      {l?.descriere ? <div className="text-[10px] text-slate-500 mt-0.5">{l.descriere}</div> : null}
+                      {l?.descriere ? <div className="text-[11px] text-slate-500 mt-0.5">{l.descriere}</div> : null}
                     </div>
                   ))}
                   {(hoverTip.data.elemente_oferta || []).length > 12 && (
-                    <div className="text-[10px] text-slate-400 italic">... (afișate primele 12)</div>
+                    <div className="text-[11px] text-slate-400 italic">... (afișate primele 12)</div>
                   )}
                 </div>
               </div>
               <div className="mt-3">
-                <div className="text-[11px] font-bold text-slate-500 uppercase">Detalii</div>
-                <div className="mt-1 text-[11px] text-slate-700 whitespace-pre-wrap max-h-24 overflow-y-auto">
+                <div className="text-[12px] font-bold text-slate-500">Detalii</div>
+                <div className="mt-1 text-[12px] text-slate-700 whitespace-pre-wrap max-h-24 overflow-y-auto">
                   {hoverTip.data.descriere || "—"}
                 </div>
               </div>
@@ -350,7 +350,7 @@ export default function PersonalTaskQuickCreateModal() {
               Anulează
             </button>
           </div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[12px] text-slate-400">
             Poți lăsa deadline gol dacă nu e necesar.
           </div>
         </div>

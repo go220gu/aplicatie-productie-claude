@@ -99,7 +99,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return (
         <div className="fixed inset-0 bg-slate-50 flex items-center justify-center z-[9999]">
             <div className="flex flex-col items-center gap-4">
-                <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
                 <div className="text-sm font-bold text-slate-500 animate-pulse">Se sincronizează datele...</div>
             </div>
         </div>

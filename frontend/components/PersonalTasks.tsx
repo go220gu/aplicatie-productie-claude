@@ -115,7 +115,7 @@ export default function PersonalTasks({ comandaId, onTasksChange }: { comandaId:
         const today = new Date();
         const isLate = date < today;
         return (
-            <span className={`text-[9px] flex items-center gap-1 px-1 rounded ${isLate && !tasks.find(t=>t.deadline===dateStr)?.done ? 'text-red-600 bg-red-50' : 'text-blue-500 bg-blue-50'}`}>
+            <span className={`text-[11px] flex items-center gap-1 px-1 rounded ${isLate && !tasks.find(t=>t.deadline===dateStr)?.done ? 'text-red-600 bg-red-50' : 'text-indigo-500 bg-indigo-50'}`}>
                 <Clock size={10} /> {date.toLocaleDateString('ro-RO', {day:'numeric', month:'short'})}
             </span>
         );
@@ -125,14 +125,14 @@ export default function PersonalTasks({ comandaId, onTasksChange }: { comandaId:
         <div className="flex flex-col h-full bg-white rounded border border-slate-200 shadow-sm overflow-hidden">
             <div className="bg-slate-50 p-2 border-b text-xs font-bold text-slate-600 flex justify-between">
                 <span>TASKS PERSONALE</span>
-                <span className="text-[10px] text-slate-400 bg-white px-1 rounded border">/azi, /maine...</span>
+                <span className="text-[11px] text-slate-400 bg-white px-1 rounded border">/azi, /maine...</span>
             </div>
             
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-2 space-y-2 min-h-[80px] max-h-[120px]">
                 {loading ? <div className="text-center text-xs text-slate-300">...</div> : tasks.length === 0 ? <div className="text-center text-xs text-slate-300 italic mt-4">Niciun task. Scrie jos...</div> : (
                     tasks.map(t => (
                         <div key={t.id} className={`flex items-start gap-2 text-xs group ${t.done ? 'opacity-50' : ''}`}>
-                            <button onClick={() => toggleTask(t)} className={`mt-0.5 ${t.done ? 'text-green-500' : 'text-slate-300 hover:text-blue-500'}`}>
+                            <button onClick={() => toggleTask(t)} className={`mt-0.5 ${t.done ? 'text-green-500' : 'text-slate-300 hover:text-indigo-500'}`}>
                                 {t.done ? <CheckSquare size={14}/> : <Square size={14}/>}
                             </button>
                             <div className="flex-1 break-words">
@@ -151,9 +151,9 @@ export default function PersonalTasks({ comandaId, onTasksChange }: { comandaId:
                     onChange={e => setNewTask(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Scrie task... (Shift+Enter pt rând nou)"
-                    className="w-full text-xs p-1.5 border rounded outline-none focus:border-blue-400 resize-none h-8 focus:h-16 transition-all"
+                    className="w-full text-xs p-1.5 border rounded outline-none focus:border-indigo-400 resize-none h-8 focus:h-16 transition-all"
                 />
-                <button onClick={addTask} className="absolute right-3 bottom-3 text-blue-500 hover:text-blue-700 bg-white rounded-full p-0.5 shadow-sm"><Plus size={14}/></button>
+                <button onClick={addTask} className="absolute right-3 bottom-3 text-indigo-500 hover:text-indigo-700 bg-white rounded-full p-0.5 shadow-sm"><Plus size={14}/></button>
             </div>
         </div>
     );

@@ -29,6 +29,7 @@ import NotificationCenterProvider from '@/components/NotificationCenterProvider'
 import MobileDesktopControls from '@/components/MobileDesktopControls';
 import GardaVerificare from '@/components/GardaVerificare';
 import GardaFerestre from "@/components/GardaFerestre";
+import Anunturi from "@/components/ui/Anulare";
 import GardaHala from "@/components/GardaHala";
 
 export async function generateViewport(): Promise<Viewport> {
@@ -58,6 +59,7 @@ export default function RootLayout({
         <LanguageProvider>
         <AppRecovery />
         <GardaFerestre />
+        <Anunturi />
         <Suspense fallback={null}><MobileDesktopControls /></Suspense>
        <Suspense fallback={null}>
             <ScrollKeeper />

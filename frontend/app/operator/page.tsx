@@ -194,7 +194,7 @@ const CollapsibleSection = ({ title, count, children, defaultOpen = true, color 
     return (
         <div data-tour={tour} className="mb-6">
             <button aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="mb-2 flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1 text-left hover:bg-slate-100">
-                <ChevronRight size={18} aria-hidden="true" className={`shrink-0 text-slate-500 transition-transform ${isOpen ? 'rotate-90' : ''}`}/><span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`}/><span data-ui-type="operatorHeader" className="text-base font-semibold text-slate-900">{title}</span><span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700">{count}</span>
+                <ChevronRight size={18} aria-hidden="true" className={`shrink-0 text-slate-500 transition-transform ${isOpen ? 'rotate-90' : ''}`}/><span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`}/><span data-ui-type="operatorHeader" className="text-base font-semibold text-slate-900">{title}</span><span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700">{count}</span>
             </button>
             {isOpen && <div className="animate-in fade-in slide-in-from-top-2 duration-300">{children}</div>}
         </div>
@@ -238,9 +238,9 @@ const WeeklyScheduleModal = ({ utilaj, machineNames, machineTags, onClose, t }: 
                             const tasks = getTasksForDay(idx);
                             const isToday = new Date().getDay() === (idx + 1) % 7;
                             return (
-                                <div key={day} className={`bg-white border rounded-lg flex flex-col shadow-sm ${isToday ? 'ring-2 ring-blue-400' : ''}`}>
-                                    <div className={`p-2 text-center font-bold text-sm border-b ${isToday ? 'bg-blue-50 text-blue-700' : 'bg-slate-50 text-slate-600'}`}>{day}</div>
-                                    <div className="p-2 space-y-2 flex-1 overflow-y-auto">{tasks.map(t => (<div key={operatorTaskId(t)} className="bg-blue-50 border border-blue-100 rounded p-2 text-xs shadow-sm hover:shadow-md transition-shadow"><div className="font-bold truncate text-slate-800" title={t.client}>{t.client}</div><div className="text-slate-500 truncate" title={t.titlu}>{t.titlu}</div></div>))}{tasks.length === 0 && <div className="text-[10px] text-slate-300 text-center mt-4">-</div>}</div>
+                                <div key={day} className={`bg-white border rounded-lg flex flex-col shadow-sm ${isToday ? 'ring-2 ring-indigo-400' : ''}`}>
+                                    <div className={`p-2 text-center font-bold text-sm border-b ${isToday ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-50 text-slate-600'}`}>{day}</div>
+                                    <div className="p-2 space-y-2 flex-1 overflow-y-auto">{tasks.map(t => (<div key={operatorTaskId(t)} className="bg-indigo-50 border border-indigo-100 rounded p-2 text-xs shadow-sm hover:shadow-md transition-shadow"><div className="font-bold truncate text-slate-800" title={t.client}>{t.client}</div><div className="text-slate-500 truncate" title={t.titlu}>{t.titlu}</div></div>))}{tasks.length === 0 && <div className="text-[11px] text-slate-300 text-center mt-4">-</div>}</div>
                                 </div>
                             );
                         })}
@@ -506,7 +506,7 @@ export default function OperatorInterface() {
         catch (e) { console.error(e); alert('Ordinea nu a putut fi salvată.'); }
     };
     const changeDate = (d: number) => { const n = new Date(currentDate); n.setDate(n.getDate() + d); setCurrentDate(n); }
-    const getStatusColor = (s?: string) => { if(s==='running') return 'border-l-green-600'; if(s==='paused') return 'border-l-amber-400'; if(s==='problem') return 'border-l-red-600'; if(s==='finished') return 'border-l-blue-500 opacity-70'; return 'border-l-slate-300'; };
+    const getStatusColor = (s?: string) => { if(s==='running') return 'border-l-green-600'; if(s==='paused') return 'border-l-amber-400'; if(s==='problem') return 'border-l-red-600'; if(s==='finished') return 'border-l-indigo-500 opacity-70'; return 'border-l-slate-300'; };
     const getTaskInfo = (task: OperatorTask) => {
         if (task._fromHistory) return { status: 'finished' as const, progress: 100, activeKey: selectedUtilaj, isRestanta: false };
         const plan = task.planificare_resurse || {};
@@ -535,7 +535,7 @@ export default function OperatorInterface() {
                         {status === 'running' && !isHistory && <span data-ui-type="operatorStatus" className="rounded-md bg-green-100 px-2 py-1 text-green-800">În lucru</span>}
                         {status === 'paused' && <span data-ui-type="operatorStatus" className="rounded-md bg-amber-100 px-2 py-1 text-amber-900">Pauză</span>}
                         {problemActive && <span data-ui-type="operatorStatus" className="rounded-md bg-red-100 px-2 py-1 text-red-800">Problemă</span>}
-                        {status === 'finished' && <span data-ui-type="operatorStatus" className="rounded-md bg-blue-100 px-2 py-1 text-blue-800">Gata</span>}
+                        {status === 'finished' && <span data-ui-type="operatorStatus" className="rounded-md bg-indigo-100 px-2 py-1 text-indigo-800">Gata</span>}
                     </div>
                     <div className="flex flex-wrap gap-2 mb-2 pr-16">
                         {position !== undefined && <b data-ui-type="operatorNumber" className="rounded-md bg-slate-800 px-2 py-1 text-xs text-white">Ordine #{position + 1}</b>}
@@ -547,10 +547,10 @@ export default function OperatorInterface() {
                     </div>
                     <div className="my-2"><WorkflowJobHeading variant="operator" target={isHistory?undefined:task.id} title={task.titlu} client={task.client} number={task.ibee_id || task.numar} standalone={!!task._standaloneTaskId}/></div>
                     {!isHistory && getDisplayPath(task) && (
-                        <p data-ui-type="operatorPaths" className="text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200 rounded px-2 py-1.5 mb-2 break-all leading-tight" title={getDisplayPath(task)}>{getDisplayPath(task)} <OpenExplorerButton value={getDisplayPath(task)} label="Explorer productie" /></p>
+                        <p data-ui-type="operatorPaths" className="text-[12px] font-mono text-slate-500 bg-slate-100 border border-slate-200 rounded px-2 py-1.5 mb-2 break-all leading-tight" title={getDisplayPath(task)}>{getDisplayPath(task)} <OpenExplorerButton value={getDisplayPath(task)} label="Explorer productie" /></p>
                     )}
                     {!isHistory && getDisplayPathPrint(task) && (
-                        <p data-ui-type="operatorPaths" className="text-[11px] font-mono text-indigo-600 bg-indigo-50 border border-indigo-200 rounded px-2 py-1.5 mb-3 break-all leading-tight" title={getDisplayPathPrint(task)}><span className="font-semibold text-indigo-700">Print:</span> {getDisplayPathPrint(task)} <OpenExplorerButton value={getDisplayPathPrint(task)} label="Explorer print" /></p>
+                        <p data-ui-type="operatorPaths" className="text-[12px] font-mono text-indigo-600 bg-indigo-50 border border-indigo-200 rounded px-2 py-1.5 mb-3 break-all leading-tight" title={getDisplayPathPrint(task)}><span className="font-semibold text-indigo-700">Print:</span> {getDisplayPathPrint(task)} <OpenExplorerButton value={getDisplayPathPrint(task)} label="Explorer print" /></p>
                     )}
                     {toggle}
                     <div hidden={!expanded} style={{ display: expanded ? undefined : 'none' }}>
@@ -562,7 +562,7 @@ export default function OperatorInterface() {
                         {operationDetails && <OperatorTaskText textRole="operatorInstructions" text={operationDetails} />}
                     </div>}
                     {!isHistory && (
-                    <><WorkflowInstructions target={task.id} operationKey={activeKey} fallback={operationDetails}/><DependencyBadge orderId={task.id} operationKey={activeKey}/><WorkflowOverview target={task.id}/>                    <OperatorProgressControl target={task.id} operationKey={activeKey} compact progress={Number(progress)} problem={problemActive} status={status} disabled={!!postponingTask} onCommit={(value) => handleProgress(task, value - Number(progress))} /></>
+                    <><WorkflowInstructions target={task.id} operationKey={activeKey} fallback={operationDetails}/><DependencyBadge orderId={task.id} operationKey={activeKey}/><WorkflowOverview target={task.id}/>                    <OperatorProgressControl target={task.id} operationKey={activeKey} nume={selectedUtilaj} progress={Number(progress)} problem={problemActive} status={status} disabled={!!postponingTask} onCommit={(value) => handleProgress(task, value - Number(progress))} /></>
                     )}
                     </div>
                 </div>
@@ -570,7 +570,7 @@ export default function OperatorInterface() {
                     {isHistory ? (
                         <div className="col-span-4 flex gap-2">
                             {viewOrderId ? (
-                                <Link href={`/comenzi/${viewOrderId}`} className="flex-1 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 py-3 rounded-lg font-bold text-sm flex items-center justify-center gap-1">Vizualizează comanda</Link>
+                                <Link href={`/comenzi/${viewOrderId}`} className="flex-1 bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 py-3 rounded-lg font-bold text-sm flex items-center justify-center gap-1">Vizualizează comanda</Link>
                             ) : (
                                 <span className="flex-1 py-3 text-center text-slate-400 text-sm">Comandă scoasă din planificare</span>
                             )}
@@ -655,7 +655,7 @@ export default function OperatorInterface() {
             {!selectedUtilaj ? <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Alege departamentul ca să vezi lucrările zilei.</div> : (
                 <>
                     <p className="mb-2 text-xs text-slate-500">Ordinea vine din calendarul departamentului. O poți schimba din Acțiuni, fără să muți ziua.</p>
-                    <CollapsibleSection title="În curs și restanțe" tour="operator-pending" count={tasksInCurs.length} defaultOpen={true} color="bg-blue-600">
+                    <CollapsibleSection title="În curs și restanțe" tour="operator-pending" count={tasksInCurs.length} defaultOpen={true} color="bg-indigo-600">
                         {tasksInCurs.length === 0 ? <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Nimic în lucru.</div> : (<div className="grid items-start grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">{tasksInCurs.map((task, position) => renderTaskCard(task, position))}</div>)}
                     </CollapsibleSection>
                     <CollapsibleSection title="Completate azi" tour="operator-completed" count={tasksFinalizate.length} defaultOpen={false} color="bg-emerald-600">
@@ -735,7 +735,7 @@ export default function OperatorInterface() {
                         <div className="space-y-2 max-h-60 overflow-y-auto mb-6">
                             {utilaje.map(u => (
                                 <label key={u} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
-                                    <input type="checkbox" checked={exportPdfUtilaje.has(u)} onChange={() => setExportPdfUtilaje(prev => { const next = new Set(prev); if (next.has(u)) next.delete(u); else next.add(u); return next; })} className="w-4 h-4 rounded border-slate-300 text-blue-600" />
+                                    <input type="checkbox" checked={exportPdfUtilaje.has(u)} onChange={() => setExportPdfUtilaje(prev => { const next = new Set(prev); if (next.has(u)) next.delete(u); else next.add(u); return next; })} className="w-4 h-4 rounded border-slate-300 text-indigo-600" />
                                     <span className="font-medium text-slate-800">{u}</span>
                                 </label>
                             ))}

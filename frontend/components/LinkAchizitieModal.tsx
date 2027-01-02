@@ -59,7 +59,7 @@ function LinkEditor({ title, links, onClose, onSave }: Props) {
                         <div key={index} className="flex gap-2 items-center">
                             <input
                                 type="url"
-                                className="shape-card flex-1 border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                                className="shape-card flex-1 border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30"
                                 placeholder="https://..."
                                 value={url}
                                 onChange={(e) => setLinkAt(index, e.target.value)}
@@ -69,7 +69,7 @@ function LinkEditor({ title, links, onClose, onSave }: Props) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => { if (!url.trim()) e.preventDefault(); }}
-                                className="shrink-0 p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition"
+                                className="shrink-0 p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 transition"
                                 title="Deschide în tab nou"
                             >
                                 <ExternalLink size={16} />
@@ -79,13 +79,13 @@ function LinkEditor({ title, links, onClose, onSave }: Props) {
                             )}
                         </div>
                     ))}
-                    <button type="button" onClick={addLink} className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-blue-600 border border-dashed border-slate-300 rounded-lg px-3 py-2 w-full justify-center">
+                    <button type="button" onClick={addLink} className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-indigo-600 border border-dashed border-slate-300 rounded-lg px-3 py-2 w-full justify-center">
                         <Plus size={14} /> Adaugă link
                     </button>
                 </div>
                 <div className="p-4 border-t border-slate-200 flex justify-end gap-2">
                     <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50">Anulare</button>
-                    <button type="button" onClick={handleSave} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">Salvează</button>
+                    <button type="button" onClick={handleSave} className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">Salvează</button>
                 </div>
             </div>
         </div>

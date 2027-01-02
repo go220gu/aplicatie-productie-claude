@@ -7,7 +7,7 @@ export const workflowCollection = (kind: WorkflowKind) => kind === 'status' ? 'w
 export const SYSTEM_STATUS_SLUGS = ['noua', 'in_lucru', 'terminat', 'anulata'];
 export const isProtectedDefinition = (kind: WorkflowKind, record: WorkflowDefinition) => !!record.is_system || kind === 'status' && SYSTEM_STATUS_SLUGS.includes(record.slug);
 export const WORKFLOW_COLORS = [
-  { hex: '#3b82f6', legacy: 'bg-blue-100 text-blue-800 border-blue-200' },
+  { hex: '#3b82f6', legacy: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
   { hex: '#10b981', legacy: 'bg-green-100 text-green-800 border-green-200' },
   { hex: '#eab308', legacy: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
   { hex: '#ef4444', legacy: 'bg-red-100 text-red-800 border-red-200' },

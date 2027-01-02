@@ -136,7 +136,7 @@ export default function CommandPalette() {
         <div id="global-search-results" role="listbox" aria-label="Rezultatele căutării" className="pb-2">
           {!loading && !permissionsLoading && groups.length === 0 && <div className="px-4 py-8 text-center text-sm text-slate-500">{errors.length ? 'Căutarea nu este completă. Reîncearcă încărcarea.' : 'Niciun rezultat. Încearcă alt număr sau o parte din denumire.'}</div>}
           {!loading && groups.map(group => <div key={group.type} role="group" aria-label={group.label}>
-            <div className="sticky top-0 z-10 flex items-center justify-between border-y border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500"><span>{group.label}</span><span>{group.items.length}</span></div>
+            <div className="sticky top-0 z-10 flex items-center justify-between border-y border-slate-100 bg-slate-50 px-4 py-1.5 text-[12px] font-bold text-slate-500"><span>{group.label}</span><span>{group.items.length}</span></div>
             {group.items.map(result => {
               const index = results.indexOf(result), Icon = result.type === 'comanda' ? FileText : result.type === 'client' ? Users : result.type === 'material' ? Box : LayoutGrid;
               return <button key={result.id} id={`global-search-result-${index}`} type="button" role="option" aria-selected={index === selectedIndex} tabIndex={-1} onMouseMove={() => setSelectedIndex(index)} onClick={() => navigate(result)} onContextMenu={event => {
@@ -144,18 +144,18 @@ export default function CommandPalette() {
                 if (result.type !== 'comanda' || can('meniu_contextual') === 'none') return;
                 event.preventDefault(); event.stopPropagation(); setContextMenu({ orderId: result.id, x: event.clientX, y: event.clientY });
               }} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${index === selectedIndex ? 'bg-indigo-50 text-indigo-950' : 'text-slate-800 hover:bg-slate-50'}`}>
-                <Icon size={17} className={`shrink-0 ${result.type === 'comanda' ? 'text-blue-500' : result.type === 'client' ? 'text-emerald-500' : result.type === 'material' ? 'text-amber-500' : 'text-slate-400'}`} />
+                <Icon size={17} className={`shrink-0 ${result.type === 'comanda' ? 'text-indigo-500' : result.type === 'client' ? 'text-emerald-500' : result.type === 'material' ? 'text-amber-500' : 'text-slate-400'}`} />
                 <div className="min-w-0 flex-1">
                   <div className="break-words text-sm font-semibold [overflow-wrap:anywhere]">{result.number && <span className="mr-2 font-mono text-xs text-indigo-600">#{result.number}</span>}{result.title}</div>
                   {result.subtitle && <div className="mt-0.5 break-words text-xs text-slate-500">{result.subtitle}</div>}
-                  {result.status && <span className="mt-1 inline-block max-w-full break-words rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">{result.status}</span>}
+                  {result.status && <span className="mt-1 inline-block max-w-full break-words rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">{result.status}</span>}
                 </div>
               </button>;
             })}
           </div>)}
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-2 text-[10px] text-slate-500"><span>↑ ↓ navigare · → / Enter deschide · ← acțiuni · Esc închide</span>{preferences.shortcuts.search && <span>{shortcutLabel(preferences.shortcuts.search)} căutare</span>}{results.some(result => result.type === 'comanda') && can('meniu_contextual') !== 'none' && <span>Click dreapta pe comandă: meniu complet</span>}</div>
+      <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500"><span>↑ ↓ navigare · → / Enter deschide · ← acțiuni · Esc închide</span>{preferences.shortcuts.search && <span>{shortcutLabel(preferences.shortcuts.search)} căutare</span>}{results.some(result => result.type === 'comanda') && can('meniu_contextual') !== 'none' && <span>Click dreapta pe comandă: meniu complet</span>}</div>
     </div>
     {contextMenu && <OrderContextMenu orderId={contextMenu.orderId} x={contextMenu.x} y={contextMenu.y} onClose={() => setContextMenu(null)} onUpdate={() => { setContextMenu(null); setRetry(value => value + 1); window.dispatchEvent(new CustomEvent('comenzi-updated')); }} />}
     {quickActionsEnabled && quickResult && <SearchQuickActions result={quickResult} onClose={() => setQuickResult(null)} onSaved={() => setRetry(value => value + 1)} />}

@@ -506,7 +506,7 @@ test("main-card background preserves the manually selected color for every opera
     }));
     const root = html.split(">")[0], { nuante } = common["@/lib/calendarLegenda"];
     assert(root.includes(nuante("#f59e0b").fundal), status);
-    assert(html.includes('role="progressbar"'), status);
+    assert(html.includes('bara-mica'), status);
   }
   legenda = [{ id: 'c1', nume: 'Montaj la client', culoare: '#0d9488' }];
   const propriu = renderToStaticMarkup(React.createElement(Slot, { dayKey: freeInput.start, dayLabel: "Luni", slot: 0, isReadOnly: true, entry: { id: "x", day: freeInput.start, slot: 0, color: "c1", text: "Comanda" }, onOpen: () => {}, onMouseMove: () => {}, onMouseLeave: () => {} }));

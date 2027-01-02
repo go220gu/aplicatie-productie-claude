@@ -101,7 +101,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
     return parts.map((part: string, idx: number) => {
       if (part.startsWith("@")) {
         return (
-          <span key={idx} className="text-blue-600 font-bold bg-blue-50 px-1 rounded">
+          <span key={idx} className="text-indigo-600 font-bold bg-indigo-50 px-1 rounded">
             {part}
           </span>
         );
@@ -184,7 +184,7 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
 
   return (
     <div className="min-w-0 flex flex-col rounded-lg border border-slate-200 bg-slate-50 overflow-hidden relative">
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-2 text-[11px] leading-tight">
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-2 text-[12px] leading-tight">
         {messages.length === 0 ? (
           <p className="text-slate-400 py-2 text-center">Nu există mesaje. Scrie un mesaj...</p>
         ) : (
@@ -199,10 +199,10 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
                 <div key={m.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                   <div
                     className={`max-w-[85%] rounded-lg p-2 shadow-sm ${
-                      isMe ? "bg-blue-100 text-slate-800" : "bg-white border border-slate-200"
+                      isMe ? "bg-indigo-100 text-slate-800" : "bg-white border border-slate-200"
                     }`}
                   >
-                    <span className="text-[9px] font-bold text-slate-500 block mb-1">
+                    <span className="text-[11px] font-bold text-slate-500 block mb-1">
                       {userNume} • {formatTime(m.created)}
                     </span>
                     {m.text && <p className="text-[12px] whitespace-pre-wrap">{renderMessageWithMentions(m.text)}</p>}
@@ -221,10 +221,10 @@ export default function PersonalTaskChat({ taskId, taskTitle, taskClient }: Prop
             return (
               <div
                 key={u.id} ref={laVedere(i === listaMentiuni.activ)} role="option" aria-selected={i === listaMentiuni.activ}
-                className="p-2 aria-selected:bg-blue-50 hover:bg-blue-50 cursor-pointer flex items-center gap-2 text-sm text-slate-700"
+                className="p-2 aria-selected:bg-indigo-50 hover:bg-indigo-50 cursor-pointer flex items-center gap-2 text-sm text-slate-700"
                 onClick={() => insertMention(label)}
               >
-                <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
+                <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-xs">
                   {(String(u.name || "?")[0] || "U").toUpperCase()}
                 </div>
                 <span className="truncate">{label}</span>

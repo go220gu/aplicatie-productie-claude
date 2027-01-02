@@ -1,4 +1,5 @@
 "use client";
+import Taburi from '@/components/ui/Taburi';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronLeft, ChevronRight, Printer, Search } from 'lucide-react';
@@ -29,7 +30,7 @@ function Ghid() {
           <div className="mt-3 flex flex-wrap gap-2"><Buton mic icon={ChevronLeft} disabled={!etapa} onClick={() => setEtapa(etapa - 1)}>Înapoi</Buton><Buton mic icon={ChevronRight} disabled={etapa === FLUX.length - 1} onClick={() => setEtapa(etapa + 1)}>Etapa următoare</Buton><Buton mic fel="discret" onClick={() => deschide(e.capitol)}>Citește capitolul „{CAPITOLE.find(c => c.id === e.capitol)?.nume}”</Buton></div></div>
       </Card>
       <Card className="print:hidden" titlu="O zi de lucru, pe rolul tău" descriere="Poți citi și ce fac ceilalți, ca să știi ce așteaptă de la tine.">
-        <div role="tablist" aria-label="Roluri" className="flex flex-wrap gap-1.5">{ROLURI_GHID.map(r => <button key={r.id} type="button" role="tab" aria-selected={r === rol} onClick={() => setRol(r.id)} className={`rounded-lg px-3 py-1.5 text-sm ${r === rol ? 'bg-indigo-600 font-semibold text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>{r.nume}</button>)}</div>
+        <Taburi aria-label="Roluri">{ROLURI_GHID.map(r => <button key={r.id} type="button" role="tab" aria-selected={r === rol} onClick={() => setRol(r.id)} className="tab">{r.nume}</button>)}</Taburi>
         <p className="mt-4 max-w-3xl text-sm text-slate-700">{rol.zi}</p>
         <ol className="mt-3 max-w-3xl space-y-2">{rol.pasi.map((p, i) => <li key={p} className="flex gap-3 text-sm text-slate-700"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">{i + 1}</span><span className="pt-0.5">{p}</span></li>)}</ol>
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4"><span className="text-xs text-slate-500">De citit:</span>{rol.capitole.map(id => { const c = CAPITOLE.find(x => x.id === id); return c && <button key={id} type="button" onClick={() => deschide(id)} className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50">{c.nume}</button>; })}</div>

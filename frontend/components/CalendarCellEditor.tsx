@@ -1,35 +1,30 @@
 "use client";
 import { filtruCautare } from '@/lib/cautare';
 import AdreseFisiere from "@/components/AdreseFisiere";
-import CalendarProgressEditor, { type ProgressEditorState } from "@/components/CalendarProgressEditor";
+import CalendarProgressEditor from "@/components/CalendarProgressEditor";
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, X, Trash2, ExternalLink } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import pb from "@/lib/pocketbase";
 import { useLegenda } from '@/hooks/useLegendaCalendar';
 import { FARA_CULOARE, nuante } from '@/lib/calendarLegenda';
 import { type CalendarEntry, type OrderPreview } from "@/lib/calendarWeek";
+import { anunta } from '@/components/ui/Anulare';
 
 type OrderHit = Pick<OrderPreview, "id" | "ibee_id" | "numar" | "client" | "titlu">;
+export type ContinutCartonas = { comanda: string | null; text: string; notes: string; color: string; done: boolean };
 
 type Props = {
-  open: boolean;
-  dayKey: string;
   dayLabel: string;
   slot: number;
   entry: CalendarEntry | null;
   isReadOnly: boolean;
   onClose: () => void;
-  onSave: (payload: {
-    comanda?: string | null;
-    text?: string;
-    notes?: string;
-    color?: string;
-    done?: boolean;
-  }) => Promise<void>;
-  onDelete: () => Promise<void>;
+  /** Scrie cartonașul și îl întoarce așa cum a rămas pe server. */
+  onSave: (continut: ContinutCartonas, entry: CalendarEntry | null) => Promise<CalendarEntry>;
+  onDelete: (entry: CalendarEntry) => Promise<void>;
 };
 
 type TipState = {
@@ -51,48 +46,18 @@ const emptyTip: TipState = {
   observatii: "",
 };
 
-export default function CalendarCellEditor({
-  open,
-  dayKey,
-  dayLabel,
-  slot,
-  entry,
-  isReadOnly,
-  onClose,
-  onSave,
-  onDelete,
-}: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const progressEditor = useRef<ProgressEditorState | null>(null);
-  const submitting = useRef(false);
-  const requestClose = async () => {
-    if (submitting.current || saving || progressEditor.current?.saving) return;
-    submitting.current = true; setSaving(true); setCloseError('');
-    try {
-      if (progressEditor.current?.dirty && !await progressEditor.current.save()) {
-        setCloseError('Progresul nu a putut fi salvat. Poți reîncerca închiderea.');
-        return;
-      }
-      onClose();
-    } catch (error) {
-      setCloseError(error instanceof Error ? error.message : 'Progresul nu a putut fi salvat. Fereastra a rămas deschisă.');
-    } finally { submitting.current = false; setSaving(false); }
-  };
-  /** Dacă utilizatorul face click/mousedown în popup și apoi își mișcă cursorul afară (selectare text),
-   *  fără acest flag, click-ul de tip "backdrop" de după mouseup poate închide modalul. */
-  const ignoreNextBackdropClickRef = useRef(false);
-  const legenda = useLegenda();
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<OrderHit[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [notes, setNotes] = useState("");
-  const [color, setColor] = useState("");
-  const [done, setDone] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [closeError, setCloseError] = useState('');
-  const [selected, setSelected] = useState<OrderHit | null>(null);
-  const articlePreviewEnabled=useAppFeature('orderArticlePreview');
-  const milestonesEnabled=useAppFeature('progressMilestones');
+const continutul = (e: CalendarEntry | null): ContinutCartonas => ({ comanda: e?.comanda || null, text: e?.text || '', notes: e?.notes || '', color: e?.color || '', done: !!e?.done });
+const mesaj = (e: unknown, altfel: string) => e instanceof Error && e.message || altfel;
+
+/** Fereastra unui cartonaș din calendar. Nu are buton de salvare: fiecare alegere se scrie imediat, observațiile când te oprești din scris. */
+export default function CalendarCellEditor({ dayLabel, slot, entry, isReadOnly, onClose, onSave, onDelete }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null), legenda = useLegenda();
+  const [cartonas, setCartonas] = useState(entry), actual = useRef(entry), coada = useRef<Promise<unknown>>(Promise.resolve()), inLucru = useRef(0);
+  const [continut, setContinut] = useState(() => continutul(entry)), ultim = useRef(continut), ceas = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [comanda, setComanda] = useState<OrderHit | null>(entry?.expand?.comanda || null), [cauta, setCauta] = useState(!entry);
+  const [stare, setStare] = useState<'' | 'lucreaza' | 'salvat'>(''), [eroare, setEroare] = useState('');
+  const [query, setQuery] = useState(""), [results, setResults] = useState<OrderHit[]>([]), [loading, setLoading] = useState(false);
+  const articlePreviewEnabled = useAppFeature('orderArticlePreview'), milestonesEnabled = useAppFeature('progressMilestones');
   const [ctrlDown, setCtrlDown] = useState(false);
   const [tip, setTip] = useState<TipState>(emptyTip);
   const hoveredOrder = useRef<string | null>(null);
@@ -104,38 +69,10 @@ export default function CalendarCellEditor({
   const tipCacheRef = useRef<
     Record<string, { articole: string[]; observatii: string; ibee?: string; client?: string; titlu?: string }>
   >({});
+  useEffect(() => { if (cauta && !isReadOnly) inputRef.current?.focus({ preventScroll: true }); }, [cauta, isReadOnly]);
+  useEffect(() => () => clearTimeout(ceas.current), []);
 
   useEffect(() => {
-    if (!open) return;
-    setQuery("");
-    setResults([]);
-    setNotes(entry?.notes || "");
-    setColor(entry?.color || "");
-    setDone(!!entry?.done);
-    hideOrderTip();
-    setSelected(
-      entry?.expand?.comanda
-        ? {
-            id: entry.expand.comanda.id,
-            ibee_id: entry.expand.comanda.ibee_id,
-            numar: entry.expand.comanda.numar,
-            client: entry.expand.comanda.client,
-            titlu: entry.expand.comanda.titlu,
-          }
-        : null
-    );
-    const requests = pendingTips.current;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 50);
-    return () => {
-      hoveredOrder.current = null;
-      requests.clear();
-      tipCacheRef.current = {};
-      window.clearTimeout(t);
-    };
-  }, [open, entry]);
-
-  useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Control" || e.key === "Meta") setCtrlDown(true);
     };
@@ -157,10 +94,9 @@ export default function CalendarCellEditor({
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [open]);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
     const term = query.trim();
     hideOrderTip();
     if (!term) {
@@ -189,7 +125,7 @@ export default function CalendarCellEditor({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, open]);
+  }, [query]);
 
   const showOrderTip = async (e: React.MouseEvent, orderId: string) => {
     if (!articlePreviewEnabled || !e.ctrlKey && !e.metaKey && !ctrlDown) {
@@ -249,255 +185,92 @@ export default function CalendarCellEditor({
     });
   };
 
-  if (!open) return null;
-
-  const linked = selected || entry?.expand?.comanda;
-  const freeText = entry?.text && !entry?.comanda ? entry.text : "";
-
-  const runSave = async (payload: {
-    comanda?: string | null;
-    text?: string;
-    notes?: string;
-    color?: string;
-    done?: boolean;
-  }) => {
-    if (isReadOnly || submitting.current) return;
-    submitting.current = true; setSaving(true); setCloseError('');
-    try {
-      if (progressEditor.current && !await progressEditor.current.save()) { setCloseError('Progresul nu a putut fi salvat. Poți reîncerca.'); return; }
-      await onSave({ ...payload, done: payload.done ?? done });
-      onClose();
-    } catch (e) {
-      alert((e instanceof Error && e.message) || "Eroare la salvare");
-    } finally {
-      submitting.current = false;
-      setSaving(false);
-    }
+  /** Scrierile merg una după alta, ca ultima alegere să rămână cea de pe server. */
+  const salveaza = (schimbare: Partial<ContinutCartonas>) => {
+    if (isReadOnly) return Promise.resolve(false);
+    clearTimeout(ceas.current); ceas.current = undefined;
+    const inainte = ultim.current, nou = { ...inainte, ...schimbare }; ultim.current = nou; setContinut(nou); setStare('lucreaza'); setEroare(''); inLucru.current++;
+    const p = coada.current.then(async () => {
+      const scris = await onSave(nou, actual.current); actual.current = scris; setCartonas(scris);
+      // La „Livrat” culoarea devine verde pe server: fereastra arată ce a rămas acolo.
+      if (ultim.current === nou) { ultim.current = { ...nou, color: scris.color || '' }; setContinut(ultim.current); }
+      return true;
+    }).catch(e => { ultim.current = inainte; setContinut(inainte); setEroare(mesaj(e, 'Modificarea nu a putut fi salvată. Încearcă din nou.')); return false; })
+      .finally(() => { if (!--inLucru.current) setStare(s => s === 'lucreaza' ? 'salvat' : s); });
+    coada.current = p; return p;
   };
-
-  const handleEnter = async () => {
-    const t = query.trim();
-    if (!t) return;
-    await runSave({
-      comanda: null,
-      text: t,
-      notes: notes.trim(),
-      color,
-      done,
-    });
+  const scrieObservatii = (notes: string) => { setContinut(c => ({ ...c, notes })); setStare(''); clearTimeout(ceas.current); ceas.current = setTimeout(() => { if (actual.current) void salveaza({ notes: notes.trim() }); }, 700); };
+  const observatiiNescrise = () => !!actual.current && !isReadOnly && continut.notes.trim() !== ultim.current.notes;
+  const requestClose = async () => {
+    if (observatiiNescrise() && !await salveaza({ notes: continut.notes.trim() })) return;
+    if (inLucru.current && await coada.current === false) return;
+    onClose();
   };
-
-  const pickOrder = async (o: OrderHit) => {
-    setSelected(o);
-    await runSave({
-      comanda: o.id,
-      text: "",
-      notes: notes.trim(),
-      color,
-      done,
-    });
+  const alegeComanda = async (o: OrderHit) => {
+    hideOrderTip(); setComanda(o); setCauta(false); setQuery('');
+    if (!await salveaza({ comanda: o.id, text: '', notes: continut.notes.trim() })) { setComanda(actual.current?.expand?.comanda || null); setCauta(!actual.current); }
   };
+  const scrieText = async () => { const text = query.trim(); if (!text) return; setComanda(null); setCauta(false); setQuery(''); if (!await salveaza({ comanda: null, text, notes: continut.notes.trim() })) { setCauta(true); setQuery(text); } };
+  const livrat = async () => {
+    const inainte = ultim.current, done = !inainte.done, cu = comanda?.client || inainte.text || dayLabel;
+    if (!await salveaza({ done, notes: continut.notes.trim() })) return;
+    const scris = actual.current!;
+    anunta(done ? `${cu}: marcat livrat` : `${cu}: nu mai este livrat`, () => onSave({ ...inainte, notes: ultim.current.notes }, scris));
+    if (done) onClose();
+  };
+  const scoate = async () => {
+    const e = actual.current; if (!e) return; clearTimeout(ceas.current); await coada.current;
+    try { await onDelete({ ...e, notes: continut.notes.trim() }); onClose(); } catch (x) { setEroare(mesaj(x, 'Cartonașul nu a putut fi scos.')); }
+  };
+  const numar = comanda && (comanda.ibee_id || comanda.numar), titlu = comanda ? comanda.client || 'Fără client' : cartonas ? continut.text || 'Fără text' : 'Loc liber';
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-start justify-center pt-[12vh] px-4 bg-black/40"
-      onClick={() => {
-        if (ignoreNextBackdropClickRef.current) {
-          ignoreNextBackdropClickRef.current = false;
-          return;
-        }
-        requestClose();
-      }}
-    >
-      <div
-        data-calendar-cell-editor role="dialog" aria-modal="true" aria-label={`${dayLabel} · slot ${slot + 1}`} aria-busy={saving}
-        className="w-full max-w-lg max-h-[85dvh] overflow-y-auto overscroll-contain bg-white rounded-none shadow-2xl border border-slate-200"
-        onKeyDownCapture={event => {
-          if (event.key === 'Escape' && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); void requestClose(); }
-        }}
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={() => {
-          ignoreNextBackdropClickRef.current = true;
-        }}
-      >
-        <div data-calendar-cell-header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
-          <div>
-            <p data-ui-type="calendarWindowHeading" className="text-sm font-bold text-slate-900">
-              {dayLabel} · slot {slot + 1}
-            </p>
-            <p data-ui-type="calendarDate" className="text-xs text-slate-500">{dayKey}</p>
-            {saving && <p role="status" className="text-[10px] text-indigo-600">Se salvează…</p>}
-            {closeError && <div role="alert" className="mt-1 text-xs text-red-700">{closeError}<button type="button" disabled={saving} onClick={onClose} className="ml-2 underline">Închide fără salvarea progresului</button></div>}
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3" onPointerDown={e => { if (e.target === e.currentTarget) void requestClose(); }}>
+      <div data-calendar-cell-editor role="dialog" aria-modal="true" aria-label={`${dayLabel} · slot ${slot + 1}`} aria-busy={stare === 'lucreaza'}
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[880px] flex-col overflow-hidden rounded border border-slate-300 bg-white shadow-2xl"
+        onKeyDownCapture={event => { if (event.key === 'Escape' && !event.nativeEvent.isComposing && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); void requestClose(); } }}>
+        <div data-calendar-cell-header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 px-5 py-3.5">
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 data-ui-type="calendarWindowClient" className="truncate text-lg font-semibold leading-snug text-slate-900" title={titlu}>{titlu}</h2>
+            <p className="truncate text-sm text-slate-500">{numar && <><span data-ui-type="calendarWindowNumber">{numar}</span> · </>}{comanda?.titlu && <><span data-ui-type="calendarWindowTitle">{comanda.titlu}</span> · </>}<span data-ui-type="calendarWindowHeading">{dayLabel}, slot {slot + 1}</span></p>
           </div>
-          <button type="button" aria-label="Închide fereastra comenzii" disabled={saving} onClick={requestClose} className="p-2 rounded-lg hover:bg-slate-200 text-slate-500 disabled:opacity-40">
-            <X size={18} />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {cartonas && !isReadOnly && <button type="button" aria-pressed={cauta} onClick={() => setCauta(v => !v)} className="h-9 rounded border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50">{comanda ? 'Schimbă comanda' : 'Leagă o comandă'}</button>}
+            {comanda && <Link href={`/comenzi/${comanda.id}`} className="inline-flex h-9 items-center rounded bg-indigo-600 px-3 text-sm font-medium text-white hover:bg-indigo-700">Deschide comanda</Link>}
+            <button type="button" aria-label="Închide fereastra comenzii" onClick={() => void requestClose()} className="rounded p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button>
+          </div>
         </div>
-
-        <div className="p-4 space-y-3">
-          {(linked || freeText) && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              {linked ? (
-                <div>
-                  <p data-ui-type="calendarWindowNumber" className="font-mono text-sm font-bold text-slate-800">
-                    #{linked.ibee_id || linked.numar || "—"}
-                  </p>
-                  <p data-ui-type="calendarWindowClient" className="text-base font-bold text-slate-900">{linked.client || "—"}</p>
-                  <p data-ui-type="calendarWindowTitle" className="text-sm text-slate-600">{linked.titlu || "—"}</p>
-                  <Link
-                    href={`/comenzi/${linked.id}`}
-                    className="inline-flex items-center gap-1 mt-2 text-xs font-bold text-blue-600 hover:underline"
-                  >
-                    <ExternalLink size={12} /> Deschide comanda
-                  </Link>
-                  <div className="mt-2 empty:hidden"><AdreseFisiere key={linked.id} comanda={linked.id}/></div>
-                </div>
-              ) : (
-                <p className="text-sm font-semibold text-slate-800 whitespace-pre-wrap">{freeText}</p>
-              )}
+        <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1fr)_14.5rem]">
+          <div className="min-w-0 space-y-5 px-5 py-4">
+            {cauta && !isReadOnly && <div>
+              <label className="relative block"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void scrieText(); } }}
+                  aria-label="Caută comandă sau scrie text" placeholder="Caută comanda sau scrie un text și apasă Enter" className="h-11 w-full rounded border border-slate-300 pl-9 pr-3 text-sm"/></label>
+              {(loading || results.length > 0) && <div className="mt-1.5 max-h-60 divide-y divide-slate-200 overflow-y-auto rounded border border-slate-200">
+                {loading && !results.length && <p className="px-3 py-2 text-sm text-slate-500">Se caută…</p>}
+                {results.map(o => <button key={o.id} type="button" onClick={() => void alegeComanda(o)} onMouseMove={e => showOrderTip(e, o.id)} onMouseLeave={hideOrderTip} className="flex w-full items-baseline gap-3 px-3 py-2 text-left text-sm hover:bg-slate-100">
+                  <span className="shrink-0 tabular-nums text-slate-500">{o.ibee_id || o.numar || '—'}</span><span className="shrink-0 font-semibold text-slate-900">{o.client || '—'}</span><span className="min-w-0 flex-1 truncate text-slate-600">{o.titlu || '—'}</span></button>)}
+              </div>}
+              {articlePreviewEnabled && results.length > 0 && <p className="mt-1.5 text-xs text-slate-500">Ține apăsat Ctrl sau ⌘ peste un rezultat ca să-i vezi articolele și observațiile.</p>}
+            </div>}
+            {milestonesEnabled && comanda && cartonas && <CalendarProgressEditor key={comanda.id} target={comanda.id} inline readOnly={isReadOnly}/>}
+            {comanda && <AdreseFisiere key={`fisiere-${comanda.id}`} comanda={comanda.id} titlu/>}
+            {cartonas && <label className="block"><span className="mb-1.5 block text-sm font-semibold text-slate-900">Observații</span>
+              <textarea value={continut.notes} disabled={isReadOnly} rows={3} onChange={e => scrieObservatii(e.target.value)} onBlur={() => { if (observatiiNescrise()) void salveaza({ notes: continut.notes.trim() }); }} placeholder="Detalii pentru această zi" className="block min-h-[4.25rem] w-full resize-y rounded border border-slate-300 px-3 py-2 text-sm"/></label>}
+          </div>
+          {cartonas ? <div className="border-t border-slate-200 px-3 py-4 md:border-l md:border-t-0">
+            <h3 className="mb-2 px-2 text-sm font-semibold text-slate-900">Culoare</h3>
+            <div role="radiogroup" aria-label="Culoare" className={`grid grid-cols-2 gap-px ${legenda.length > 10 ? '' : 'md:grid-cols-1'}`}>
+              {[{ id: '', nume: 'Fără culoare', culoare: '' }, ...legenda].map(c => { const n = c.culoare ? nuante(c.culoare) : FARA_CULOARE, ales = (continut.color || '') === c.id;
+                return <button key={c.id || 'fara'} type="button" role="radio" aria-checked={ales} disabled={isReadOnly} onClick={() => { if (!ales) void salveaza({ color: c.id }); }} className={`flex h-8 min-w-0 items-center gap-2.5 rounded border px-2 text-left text-sm disabled:opacity-60 ${ales ? 'border-slate-900 bg-slate-50 font-semibold' : 'border-transparent hover:bg-slate-100'}`}><span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-sm border" style={{ background: n.fundal, borderColor: c.culoare || '#bfc6c5' }}/><span className="truncate">{c.nume}</span></button>; })}
             </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Culoare</label>
-            <div role="radiogroup" aria-label="Culoare" className="flex flex-wrap gap-1.5">
-              {[{ id: '', nume: 'Fără culoare', culoare: '' }, ...legenda].map(c => { const n = c.culoare ? nuante(c.culoare) : FARA_CULOARE, ales = (color || '') === c.id;
-                return <button key={c.id || 'none'} type="button" role="radio" aria-checked={ales} disabled={isReadOnly || saving} onClick={() => setColor(c.id)} style={{ background: n.fundal, borderColor: ales ? '#4f46e5' : n.margine, color: n.text }} className={`inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium disabled:opacity-60 ${ales ? 'ring-2 ring-indigo-200' : ''}`}>{c.nume}</button>; })}
-            </div>
-          </div>
-
-          {milestonesEnabled && linked?.id && <CalendarProgressEditor key={linked.id} target={linked.id} inline readOnly={isReadOnly} onEditorState={state => { progressEditor.current = state; }}/> }
-
-          {!isReadOnly && (
-            <>
-              <div className="relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  ref={inputRef}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleEnter();
-                    }
-                  }}
-                  placeholder="Caută comandă (IBEE / client / titlu) sau scrie text + Enter..."
-                  className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                  disabled={saving}
-                />
-              </div>
-              <p className="text-[11px] text-slate-500 -mt-1">
-                Click pe rezultat = leagă comanda · <b>Enter</b> = text liber ·{" "}
-                <b>Ctrl/⌘ + hover</b> pe rezultat = articole & observații
-              </p>
-
-              {loading && <p className="text-xs text-slate-400">Se caută...</p>}
-              {results.length > 0 && (
-                <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
-                  {results.map((o) => (
-                    <button
-                      key={o.id}
-                      type="button"
-                      onClick={() => pickOrder(o)}
-                      onMouseMove={(e) => showOrderTip(e, o.id)}
-                      onMouseLeave={hideOrderTip}
-                      className="w-full text-left px-3 py-2.5 hover:bg-blue-50 transition"
-                      disabled={saving}
-                    >
-                      <div className="font-mono text-xs font-bold text-slate-700">#{o.ibee_id || o.numar || "—"}</div>
-                      <div className="text-sm font-semibold text-slate-900 truncate">{o.client || "—"}</div>
-                      <div className="text-xs text-slate-500 truncate">{o.titlu || "—"}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer select-none mb-1">
-              <input
-                type="checkbox"
-                checked={done}
-                disabled={isReadOnly || saving}
-                onChange={(e) => setDone(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600"
-              />
-              <span className="text-sm font-bold text-emerald-800">Marcat ca livrat / terminat</span>
-            </label>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Observații celulă</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={isReadOnly || saving}
-              rows={3}
-              placeholder="Detalii suplimentare pentru această celulă..."
-              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500 resize-y min-h-[72px]"
-            />
-          </div>
-
-
+          </div> : <p className="border-t border-slate-200 px-5 py-4 text-sm text-slate-500 md:border-l md:border-t-0">Alege o comandă sau scrie un text. Culoarea și observațiile apar imediat după.</p>}
         </div>
-
-        <div className="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
-          {entry && !isReadOnly ? (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={async () => {
-                if (submitting.current) return;
-                if (!confirm("Ștergi conținutul acestei celule?")) return;
-                submitting.current = true; setSaving(true);
-                try {
-                  if (progressEditor.current && !await progressEditor.current.save()) { setCloseError('Progresul nu a putut fi salvat. Poți reîncerca.'); return; }
-                  await onDelete();
-                  onClose();
-                } catch (e) {
-                  alert((e instanceof Error && e.message) || "Eroare la ștergere");
-                } finally {
-                  submitting.current = false;
-                  setSaving(false);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl"
-            >
-              <Trash2 size={15} /> Șterge
-            </button>
-          ) : (
-            <span />
-          )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={requestClose}
-              disabled={saving}
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200"
-            >
-              Închide
-            </button>
-            {!isReadOnly && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  runSave({
-                    comanda: selected?.id ?? entry?.comanda ?? null,
-                    text: selected || entry?.comanda ? "" : entry?.text || query.trim(),
-                    notes: notes.trim(),
-                    color,
-                    done,
-                  })
-                }
-                className="px-4 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {saving ? "..." : "Salvează"}
-              </button>
-            )}
-          </div>
+        <div className="flex shrink-0 items-center gap-4 border-t border-slate-200 bg-slate-50 px-5 py-2.5">
+          {cartonas && !isReadOnly && <button type="button" onClick={() => void scoate()} className="h-9 text-sm font-medium text-red-700 hover:underline">Scoate din calendar</button>}
+          {eroare ? <p role="alert" className="min-w-0 flex-1 text-sm text-red-700">{eroare}<button type="button" onClick={onClose} className="ml-2 underline">Închide fără salvare</button></p>
+            : <span role="status" className="bifa-noua inline-flex items-center gap-1.5 text-sm text-slate-500">{stare === 'lucreaza' ? 'Se salvează…' : stare === 'salvat' ? <><Check size={15}/>Salvat</> : isReadOnly ? 'Doar vizualizare' : ''}</span>}
+          {cartonas && !isReadOnly && <button type="button" aria-pressed={continut.done} onClick={() => void livrat()} className={`ml-auto h-9 rounded px-4 text-sm font-medium ${continut.done ? 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{continut.done ? 'Nu mai este livrat' : comanda ? 'Marchează livrat' : 'Marchează terminat'}</button>}
         </div>
       </div>
 
@@ -509,10 +282,10 @@ export default function CalendarCellEditor({
             top: Math.min(tip.y, typeof window !== "undefined" ? Math.max(8, window.innerHeight - 460) : tip.y),
           }}
         >
-          <div className="font-mono font-bold text-blue-300">#{tip.ibee || "—"}</div>
+          <div className="font-mono font-bold text-indigo-300">#{tip.ibee || "—"}</div>
           <div className="font-bold text-sm mt-0.5">{tip.client || "—"}</div>
           <div className="text-slate-300 mb-2">{tip.titlu || "—"}</div>
-          <div className="font-bold text-amber-300 uppercase tracking-wide mb-1">Articole</div>
+          <div className="font-bold text-amber-300 mb-1">Articole</div>
           {tip.articole.length === 0 ? (
             <p className="text-slate-400 mb-2">Fără articole</p>
           ) : (
@@ -527,7 +300,7 @@ export default function CalendarCellEditor({
               )}
             </ul>
           )}
-          <div className="font-bold text-amber-300 uppercase tracking-wide mb-1">Observații</div>
+          <div className="font-bold text-amber-300 mb-1">Observații</div>
           <p className="text-slate-200 whitespace-pre-wrap leading-snug max-h-28 overflow-hidden">
             {tip.observatii || "—"}
           </p>

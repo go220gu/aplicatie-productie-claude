@@ -34,7 +34,7 @@ export default function PontajPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-b from-slate-100 to-slate-200">
+    <div className="flex min-h-screen bg-slate-100 ">
       <Sidebar />
       <main className="w-full md:ml-64 p-4 md:p-8 max-w-lg mx-auto">
         <PontajClockCard />

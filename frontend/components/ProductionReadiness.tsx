@@ -58,7 +58,7 @@ function ProductionReadinessContent(props: Props) {
   const estimatesHref = `/comenzi/${encodeURIComponent(orderId)}/estimari`;
   return <section aria-label="Pregătire producție" aria-busy={pending} className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 md:p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-800">{tr('Pregătire producție', 'Production readiness')}</h2><div className="flex items-center gap-2">
-      <span role="status" className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${problemCount ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>{pending ? tr('Se verifică…', 'Checking…') : problemCount ? `${problemCount} ${tr('probleme / semnale active', 'active issues / signals')}` : tr('Verifică înainte de lansare', 'Review before release')}</span>
+      <span role="status" className={`rounded px-2 py-0.5 text-[12px] font-medium ${problemCount ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>{pending ? tr('Se verifică…', 'Checking…') : problemCount ? `${problemCount} ${tr('probleme / semnale active', 'active issues / signals')}` : tr('Verifică înainte de lansare', 'Review before release')}</span>
       <button type="button" aria-label={tr('Reverifică pregătirea producției', 'Refresh production readiness')} disabled={loading} onClick={() => { reload.current(); setConfirmationRefresh(value => value + 1); }} className="rounded border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
     </div></div>
     {props.draft && <p className="text-xs text-amber-700">{tr('Fișierele, detaliile și fluxul includ modificările din formular care nu au fost încă salvate.', 'Files, details and workflow include unsaved form changes.')}</p>}
@@ -69,7 +69,7 @@ function ProductionReadinessContent(props: Props) {
       <Card title={tr('Fișiere de producție', 'Production files')}>
         <p>{tr('Prelucrare', 'Processing')}: <span className={props.productionPath.trim() ? 'text-slate-800' : 'text-amber-700'}>{props.productionPath.trim() ? tr('cale completată', 'path provided') : tr('cale necompletată', 'path missing')}</span></p>
         <p>{tr('Print', 'Print')}: <span className={props.printPath.trim() ? 'text-slate-800' : 'text-amber-700'}>{props.printPath.trim() ? tr('cale completată', 'path provided') : tr('cale necompletată', 'path missing')}</span></p>
-        <p className="text-[11px] text-slate-500">{tr('O cale completată necesită verificarea conținutului de către echipă.', 'The team should verify the contents at the provided path.')}</p>
+        <p className="text-[12px] text-slate-500">{tr('O cale completată necesită verificarea conținutului de către echipă.', 'The team should verify the contents at the provided path.')}</p>
         <button type="button" className={linkClass} onClick={() => props.onSection('fisiere')}>{tr('Verifică fișierele →', 'Check files →')}</button>
       </Card>
       <Card title={tr('Consumuri și materiale', 'Consumption and materials')}>
@@ -100,7 +100,7 @@ function ProductionReadinessContent(props: Props) {
       </Card>
     </div>
     <ProductionRevisionHistory key={orderId} orderId={orderId} active={active} />
-    <p className="text-[11px] leading-relaxed text-slate-500">{tr('Rezumat din informațiile declarate. Echipa responsabilă verifică versiunea fișierelor, necesitatea etapelor și disponibilitatea efectivă a materialelor înainte de lansare.', 'Summary of declared information. The responsible team verifies file versions, required stages and actual material availability before release.')}</p>
+    <p className="text-[12px] leading-relaxed text-slate-500">{tr('Rezumat din informațiile declarate. Echipa responsabilă verifică versiunea fișierelor, necesitatea etapelor și disponibilitatea efectivă a materialelor înainte de lansare.', 'Summary of declared information. The responsible team verifies file versions, required stages and actual material availability before release.')}</p>
   </section>;
 }
 

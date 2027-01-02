@@ -20,7 +20,7 @@ const DONE_AT_LS_PREFIX = "personal_task_done_at_";
 
 const PRIORITY_OPTIONS = [
   { value: "mica", label: "Mică", styles: "bg-slate-50 text-slate-700 border-slate-200" },
-  { value: "medie", label: "Medie", styles: "bg-blue-50 text-blue-700 border-blue-100" },
+  { value: "medie", label: "Medie", styles: "bg-indigo-50 text-indigo-700 border-indigo-100" },
   { value: "mare", label: "Mare", styles: "bg-rose-50 text-rose-700 border-rose-100" },
 ];
 
@@ -262,7 +262,7 @@ export default function PersonalTasksQuickViewModal() {
                               style={{ width: `${normalizeTaskProgress(t?.progress)}%` }}
                             />
                           </div>
-                          <div className="text-[10px] text-slate-500 mt-1">
+                          <div className="text-[11px] text-slate-500 mt-1">
                             Progres: {normalizeTaskProgress(t?.progress)}%
                           </div>
                         </div>
@@ -281,15 +281,15 @@ export default function PersonalTasksQuickViewModal() {
                           {t.done ? <CheckSquare size={14} className="text-green-600" /> : <Square size={14} className="text-slate-300" />}
                         </button>
                         {deadlineTxt ? (
-                          <div className="text-[10px] font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+                          <div className="text-[11px] font-bold px-2 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
                             {deadlineTxt}
                           </div>
                         ) : (
-                          <div className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+                          <div className="text-[11px] font-bold px-2 py-1 rounded bg-slate-50 text-slate-600 border border-slate-200">
                             Fără dată
                           </div>
                         )}
-                        <div className={`text-[10px] font-bold px-2 py-1 rounded-full border ${pr.styles}`}>
+                        <div className={`text-[11px] font-bold px-2 py-1 rounded border ${pr.styles}`}>
                           {pr.label}
                         </div>
                       </div>
@@ -322,7 +322,7 @@ export default function PersonalTasksQuickViewModal() {
                 onClick={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                <div className="text-[10px] text-slate-500 font-bold uppercase px-2 py-1">Start/Stop</div>
+                <div className="text-[11px] text-slate-500 font-bold px-2 py-1">Start/Stop</div>
                 <div className="space-y-2 px-2 pb-2">
                   <button
                     type="button"

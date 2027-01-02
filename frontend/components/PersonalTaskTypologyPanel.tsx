@@ -169,7 +169,7 @@ export default function PersonalTaskTypologyPanel({
           <FolderOpen size={16} className="text-indigo-600" />
           Tipologii
         </div>
-        <p className="text-[10px] text-slate-500 mt-1">
+        <p className="text-[11px] text-slate-500 mt-1">
           Filtrează · trage un task aici pentru a-l muta
         </p>
       </div>
@@ -237,10 +237,10 @@ export default function PersonalTaskTypologyPanel({
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: ty.color || "#6366f1" }}
+                    style={{ backgroundColor: ty.color || "#0d5f66" }}
                   />
                   <span className="truncate">{ty.name}</span>
-                  <span className="text-[10px] opacity-80 shrink-0">({counts[ty.id] ?? 0})</span>
+                  <span className="text-[11px] opacity-80 shrink-0">({counts[ty.id] ?? 0})</span>
                 </button>
                 <div className="flex flex-col opacity-0 group-hover:opacity-100 transition shrink-0">
                   <button
@@ -288,7 +288,7 @@ export default function PersonalTaskTypologyPanel({
 
       <div className="p-2 border-t border-slate-100 bg-slate-50 space-y-2">
         {pbMissing && (
-          <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
+          <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
             Creează colecția în PocketBase (vezi PERSONAL_TASK_TYPOLOGIES.md).
           </p>
         )}

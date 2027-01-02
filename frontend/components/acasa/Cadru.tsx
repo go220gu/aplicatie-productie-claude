@@ -1,22 +1,22 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, type HTMLAttributes, type KeyboardEventHandler, type ReactNode } from 'react';
-import { GripVertical, Settings2, type LucideIcon } from 'lucide-react';
-import type { Culoare } from '@/lib/acasa';
+import { GripVertical, Settings2 } from 'lucide-react';
 
-const PLACA: Record<Culoare, string> = { indigo: 'bg-indigo-100 text-indigo-700', emerald: 'bg-emerald-100 text-emerald-700', orange: 'bg-orange-100 text-orange-700', teal: 'bg-teal-100 text-teal-700', violet: 'bg-violet-100 text-violet-700', sky: 'bg-sky-100 text-sky-700', amber: 'bg-amber-100 text-amber-800', rose: 'bg-rose-100 text-rose-700', slate: 'bg-slate-100 text-slate-600' };
-const LINIE: Record<Culoare, string> = { indigo: 'bg-indigo-500', emerald: 'bg-emerald-500', orange: 'bg-orange-500', teal: 'bg-teal-500', violet: 'bg-violet-500', sky: 'bg-sky-500', amber: 'bg-amber-500', rose: 'bg-rose-500', slate: 'bg-slate-400' };
+/** În rândul de cifre de sus, widgeturile „Ținta” și „Cursul” se arată restrâns. */
+export const InCifre = createContext(false);
 /** Pe Acasă, widgetul se mută tras de antet; mânerul servește tastaturii. */
 export const Tragere = createContext<{ nume: string; legaManer: (e: HTMLElement | null) => void; attributes: object; listeners?: Record<string, unknown> } | null>(null);
 function Maner({ lega, nume, atribute, laTasta }: { lega: (e: HTMLElement | null) => void; nume: string; atribute: object; laTasta?: KeyboardEventHandler<HTMLElement> }) {
-  return <button type="button" ref={lega} {...atribute} onKeyDown={laTasta} aria-label={`Mută: ${nume}`} title="Trage pentru a muta widgetul" className="-ml-2 -mr-2 grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-slate-300 hover:bg-slate-100 hover:text-slate-700"><GripVertical size={15}/></button>;
+  return <button type="button" ref={lega} {...atribute} onKeyDown={laTasta} aria-label={`Mută: ${nume}`} title="Trage pentru a muta widgetul" className="doar-hover -mr-1.5 grid h-7 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-slate-500 hover:bg-white hover:text-slate-900"><GripVertical size={15}/></button>;
 }
-/** Același cadru pentru toate widgeturile: culoarea spune domeniul (verde bani, portocaliu producție, violet grafică, turcoaz livrări, albastru cereri). */
-export default function Cadru({ nume, icon: Icon, culoare, valoare, actiuni, optiuni, children, indice = 0, subsol }: { optiuni?: () => void; nume: string; icon: LucideIcon; culoare: Culoare; valoare?: ReactNode; actiuni?: ReactNode; children: ReactNode; indice?: number; subsol?: ReactNode }) {
-  const t = useContext(Tragere), asculta = t?.listeners as HTMLAttributes<HTMLElement> | undefined;
-  return <section aria-label={nume} style={{ animationDelay: `${Math.min(indice, 10) * 45}ms` }} className="widget-intra group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition-shadow hover:shadow-card-hover">
-    <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${LINIE[culoare]}`}/>
-    <header onMouseDown={asculta?.onMouseDown} onTouchStart={asculta?.onTouchStart} className={`flex items-center gap-3 px-4 pb-2 pt-4 ${t ? 'cursor-grab select-none' : ''}`}><span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none ${PLACA[culoare]}`}><Icon size={18}/></span><h2 className="min-w-0 flex-1 text-sm font-semibold leading-tight text-slate-800">{nume}</h2>{valoare !== undefined && <span className="text-xl font-bold tabular-nums text-slate-900">{valoare}</span>}{actiuni}{optiuni && <button type="button" aria-label={`Opțiuni: ${nume}`} title="Opțiuni" onClick={optiuni} className="-mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-800"><Settings2 size={15}/></button>}{t && <Maner lega={t.legaManer} nume={t.nume} atribute={t.attributes} laTasta={asculta?.onKeyDown}/>}</header>
-    <div className="min-w-0 flex-1 px-4 pb-4 pt-1">{children}</div>{subsol && <footer className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-xs text-slate-500">{subsol}</footer>}</section>;
+/** Același cadru pentru toate widgeturile: titlu, linie, conținut. Butoanele apar la mouse. */
+export default function Cadru({ nume, valoare, actiuni, optiuni, children, indice = 0, subsol }: { optiuni?: () => void; nume: string; valoare?: ReactNode; actiuni?: ReactNode; children: ReactNode; indice?: number; subsol?: ReactNode }) {
+  const t = useContext(Tragere), cifra = useContext(InCifre), asculta = t?.listeners as HTMLAttributes<HTMLElement> | undefined;
+  const butoane = <>{optiuni && <button type="button" aria-label={`Opțiuni: ${nume}`} title="Opțiuni" onClick={optiuni} className="doar-hover grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 hover:bg-white hover:text-slate-900"><Settings2 size={15}/></button>}</>;
+  if (cifra) return <section aria-label={nume} className="widget cifra"><header className="flex h-6 items-center gap-1"><h2 className="min-w-0 flex-1 truncate text-sm font-normal text-slate-500">{nume}</h2>{actiuni}{butoane}</header>{children}</section>;
+  return <section aria-label={nume} style={{ animationDelay: `${Math.min(indice, 10) * 45}ms` }} className="widget widget-intra flex min-w-0 flex-col">
+    <header onMouseDown={asculta?.onMouseDown} onTouchStart={asculta?.onTouchStart} className={`flex min-h-10 items-center gap-1.5 border-b border-slate-300 ${t ? 'cursor-grab select-none' : ''}`}><h2 className="min-w-0 truncate text-[15px] font-semibold text-slate-900">{nume}</h2>{valoare !== undefined && <span className="text-[15px] tabular-nums text-slate-500">{valoare}</span>}<span className="flex-1"/>{butoane}{t && <Maner lega={t.legaManer} nume={t.nume} atribute={t.attributes} laTasta={asculta?.onKeyDown}/>}{actiuni && <span className="shrink-0 whitespace-nowrap">{actiuni}</span>}</header>
+    <div className="min-w-0 flex-1 pt-3">{children}</div>{subsol && <footer className="pt-2.5 text-[13px] text-slate-500">{subsol}</footer>}</section>;
 }
 /** Numărul crește o singură dată, la apariție; cine a cerut mai puțină mișcare îl vede direct. */
 export function Cifra({ valoare, scrie = n => Math.round(n).toLocaleString('ro-RO') }: { valoare: number; scrie?: (n: number) => string }) {

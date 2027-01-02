@@ -34,7 +34,7 @@ export default function CalendarOrdersSplit({ children, orders, userId, enabled 
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
     {enabled && <>
       <div role="separator" tabIndex={0} aria-label="Înălțimea listei de comenzi" aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={65} aria-valuenow={Math.round(size)} aria-controls="calendar-orders-panel"
-        className="relative flex h-7 shrink-0 touch-none select-none items-center justify-center gap-2 border-y border-slate-200 bg-white text-[11px] text-slate-500 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-indigo-500 cursor-row-resize"
+        className="relative flex h-7 shrink-0 touch-none select-none items-center justify-center gap-2 border-y border-slate-200 bg-white text-[12px] text-slate-500 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-indigo-500 cursor-row-resize"
         onPointerDown={event => {
           if ((event.target as HTMLElement).closest('button') || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);

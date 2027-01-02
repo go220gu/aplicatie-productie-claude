@@ -1,5 +1,5 @@
 "use client";
-import { Bell, Trash2, Wrench, BellOff, CircleCheck, Smartphone, Inbox } from 'lucide-react';
+import { Bell, Trash2, Wrench, BellOff, CircleCheck, Smartphone, Inbox, Plus, Minus } from 'lucide-react';
 import { useNotificationPermission, refreshNotificationPermission } from "@/hooks/useNotificationPermission";
 
 import { useNotificationCenter } from './NotificationCenterProvider';
@@ -253,11 +253,11 @@ function LegacyNotificariBell() {
     <div className="relative" ref={dropdownRef}>
       <button 
           onClick={() => setShowDropdown(!showDropdown)} 
-          className={`w-12 h-12 flex items-center justify-center transition-all rounded-full hover:scale-110 ${showDropdown ? 'text-blue-600 bg-blue-50' : 'text-slate-500 hover:text-blue-600 hover:bg-slate-50'}`}
+          className={`w-12 h-12 flex items-center justify-center transition-all rounded-full  ${showDropdown ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600 hover:bg-slate-50'}`}
       >
         <span className="ui-bell-icon text-2xl"><Bell size={16} aria-hidden="true"/></span>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-gradient-to-br from-red-500 to-red-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 flex items-center justify-center rounded-full animate-pulse border-2 border-white shadow-lg">
+          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[11px] font-bold min-w-[20px] h-5 px-1 flex items-center justify-center rounded animate-pulse border-2 border-white shadow-lg">
             {unreadCount}
           </span>
         )}
@@ -266,37 +266,37 @@ function LegacyNotificariBell() {
       {showDropdown && (
         <div className={`fixed md:absolute ${dropdownClasses} bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] border border-slate-200/60 z-[9999] overflow-hidden text-slate-800 flex flex-col animate-in fade-in zoom-in-95 duration-200 mb-2 mr-2`}>
           {/* HEADER MINIMALIST */}
-          <div className="bg-gradient-to-b from-white to-slate-50/50 border-b border-slate-100 shrink-0 z-10">
+          <div className="bg-white border-b border-slate-100 shrink-0 z-10">
             <div className="px-4 py-3 flex justify-between items-center gap-3">
                 {/* TABS */}
                 <div className="flex bg-slate-100/80 rounded-full p-1 gap-1 shadow-inner">
-                    <button onClick={() => setActiveTab('unread')} className={`text-[11px] font-bold px-4 py-1.5 rounded-full transition-all ${activeTab === 'unread' ? 'bg-white text-blue-600 shadow-sm scale-105' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}>
-                      {t('unread_tab')} {unreadCount > 0 && <span className="ml-1 bg-red-500 text-white px-1.5 py-0.5 rounded-full text-[9px] font-bold">{unreadCount}</span>}
+                    <button onClick={() => setActiveTab('unread')} className={`text-[12px] font-bold px-4 py-1.5 rounded transition-all ${activeTab === 'unread' ? 'bg-white text-indigo-600 shadow-sm scale-105' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}>
+                      {t('unread_tab')} {unreadCount > 0 && <span className="ml-1 bg-red-500 text-white px-1.5 py-0.5 rounded text-[11px] font-bold">{unreadCount}</span>}
                     </button>
-                    <button onClick={() => setActiveTab('history')} className={`text-[11px] font-bold px-4 py-1.5 rounded-full transition-all ${activeTab === 'history' ? 'bg-white text-slate-700 shadow-sm scale-105' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}>
+                    <button onClick={() => setActiveTab('history')} className={`text-[12px] font-bold px-4 py-1.5 rounded transition-all ${activeTab === 'history' ? 'bg-white text-slate-700 shadow-sm scale-105' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}>
                       {t('history')}
                     </button>
                 </div>
                 
                 {/* ICONIȚE */}
                 <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={toggleSoundMuted} className={`w-8 h-8 flex items-center justify-center rounded-full transition-all text-sm hover:scale-110 ${soundMuted ? 'bg-slate-100 text-slate-400 hover:bg-slate-200' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'}`} title={soundMuted ? 'Activează sunet' : 'Dezactivează sunet'}>
+                    <button type="button" onClick={toggleSoundMuted} className={`w-8 h-8 flex items-center justify-center rounded-full transition-all text-sm  ${soundMuted ? 'bg-slate-100 text-slate-400 hover:bg-slate-200' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'}`} title={soundMuted ? 'Activează sunet' : 'Dezactivează sunet'}>
                         {soundMuted ? <BellOff size={15}/> : <Bell size={15}/>}
                     </button>
                     <div className="relative">
                         <button 
                             type="button" 
                             onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }} 
-                            className={`w-8 h-8 flex items-center justify-center rounded-full transition-all text-sm hover:scale-110 ${showSettings ? 'bg-blue-500 text-white shadow-lg' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            className={`w-8 h-8 flex items-center justify-center rounded-full transition-all text-sm  ${showSettings ? 'bg-indigo-500 text-white shadow-lg' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                             title="Settings"
                         >
                             <Wrench size={16} aria-hidden="true"/>
                         </button>
                         {showSettings && (
                             <div className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 w-72 z-50 animate-in fade-in zoom-in-95 duration-150" onClick={(e) => e.stopPropagation()}>
-                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 px-1">Setări notificări</div>
+                                <div className="text-[11px] font-bold text-slate-400 mb-3 px-1">Setări notificări</div>
                                 <div className="space-y-2">
-                                    <button type="button" onClick={handleRequestPermission} className={`w-full text-xs font-bold py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 transition-all ${permStatus === 'granted' ? 'bg-green-50 text-green-700 border border-green-200 cursor-default' : 'bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 shadow-md hover:shadow-lg'}`}>
+                                    <button type="button" onClick={handleRequestPermission} className={`w-full text-xs font-bold py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 transition-all ${permStatus === 'granted' ? 'bg-green-50 text-green-700 border border-green-200 cursor-default' : 'bg-indigo-600 text-white hover:from-indigo-700 hover:to-indigo-600 shadow-md hover:shadow-lg'}`}>
                                         <span className="text-base">{permStatus === 'granted' ? <CircleCheck size={17}/> : <Bell size={17}/>}</span>
                                         {permStatus === 'granted' ? 'Notificări active' : 'Permite notificări'}
                                     </button>
@@ -314,9 +314,9 @@ function LegacyNotificariBell() {
             {/* REZULTATE TEST - în afara settings dropdown */}
             {pushTestResult && (
               <div className="px-4 pb-3">
-                <div className={`px-3 py-2.5 rounded-xl text-xs border shadow-sm ${pushTestResult.type === 'success' ? 'bg-green-50 border-green-200 text-green-800' : pushTestResult.type === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
+                <div className={`px-3 py-2.5 rounded-xl text-xs border shadow-sm ${pushTestResult.type === 'success' ? 'bg-green-50 border-green-200 text-green-800' : pushTestResult.type === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-indigo-50 border-indigo-200 text-indigo-800'}`}>
                   <p className="whitespace-pre-wrap break-words leading-relaxed font-medium">{pushTestResult.text}</p>
-                  <button type="button" onClick={() => setPushTestResult(null)} className="mt-2 text-[10px] font-bold px-2 py-1 bg-white/50 hover:bg-white rounded-full transition-all border border-current/20">Închide</button>
+                  <button type="button" onClick={() => setPushTestResult(null)} className="mt-2 text-[11px] font-bold px-2 py-1 bg-white/50 hover:bg-white rounded transition-all border border-current/20">Închide</button>
                 </div>
               </div>
             )}
@@ -324,15 +324,15 @@ function LegacyNotificariBell() {
             <div className="px-4 pb-3">
                 {activeTab === 'unread' ? (
                      <div className="flex gap-2 items-center justify-between">
-                        <button onClick={handleMarkAllRead} className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-[11px] font-bold px-4 py-2 rounded-full transition-all shadow-md hover:shadow-lg hover:scale-[1.02] flex items-center justify-center gap-1.5">
+                        <button onClick={handleMarkAllRead} className="flex-1 bg-indigo-500 hover:from-indigo-600 hover:to-indigo-700 text-white text-[12px] font-bold px-4 py-2 rounded transition-all shadow-md hover:shadow-lg hover:scale-[1.02] flex items-center justify-center gap-1.5">
                             <span className="text-sm">✓</span>
                             {t('mark_all_read')}
                         </button>
-                        <button onClick={() => toggleAllGroups(true)} className="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50 rounded-full text-[10px] transition-all shadow-sm hover:shadow hover:scale-110" title="Extinde tot">➕</button>
-                        <button onClick={() => toggleAllGroups(false)} className="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50 rounded-full text-[10px] transition-all shadow-sm hover:shadow hover:scale-110" title="Strânge tot">➖</button>
+                        <button onClick={() => toggleAllGroups(true)} className="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 rounded-full text-[11px] transition-all shadow-sm hover:shadow " title="Extinde tot"><Plus size={13}/></button>
+                        <button onClick={() => toggleAllGroups(false)} className="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 rounded-full text-[11px] transition-all shadow-sm hover:shadow " title="Strânge tot"><Minus size={13}/></button>
                      </div>
                 ) : (
-                    <button onClick={handleDeleteHistory} className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-[11px] font-bold px-4 py-2 rounded-full transition-all shadow-md hover:shadow-lg hover:scale-[1.02] flex items-center justify-center gap-1.5">
+                    <button onClick={handleDeleteHistory} className="w-full bg-red-500 hover:from-red-600 hover:to-red-700 text-white text-[12px] font-bold px-4 py-2 rounded transition-all shadow-md hover:shadow-lg hover:scale-[1.02] flex items-center justify-center gap-1.5">
                         <span className="text-sm"><Trash2 size={16} aria-hidden="true"/></span>
                         Șterge istoric
                     </button>
@@ -341,7 +341,7 @@ function LegacyNotificariBell() {
           </div>
           
           {/* LISTA NOTIFICĂRI - MODERN: înălțime maximă + scroll vertical */}
-          <div className="flex-1 min-h-0 overflow-y-auto max-h-[70vh] bg-gradient-to-b from-slate-50 to-slate-100/50 p-3 space-y-2.5">
+          <div className="flex-1 min-h-0 overflow-y-auto max-h-[70vh] bg-slate-50 p-3 space-y-2.5">
             {Object.keys(groupedNotificari).length === 0 ? (
               <div className="p-12 text-center text-slate-400 flex flex-col items-center gap-3 h-full justify-center">
                 <Inbox size={36} className="opacity-30"/>
@@ -354,15 +354,15 @@ function LegacyNotificariBell() {
                     return (
                     <div key={uniqueKey} className="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden shrink-0 hover:shadow-md transition-shadow">
                         <div 
-                            className="bg-gradient-to-r from-slate-50 to-white px-4 py-2.5 border-b border-slate-100 flex justify-between items-center cursor-pointer hover:from-blue-50 hover:to-blue-50/50 transition-all group" 
+                            className="bg-slate-50 px-4 py-2.5 border-b border-slate-100 flex justify-between items-center cursor-pointer hover:from-indigo-50 hover:to-indigo-50/50 transition-all group" 
                             onClick={() => setExpandedGroups(prev => ({...prev, [groupKey]: !(prev[groupKey] ?? true)}))}
                         >
-                            <span className="text-xs font-bold text-slate-700 truncate max-w-[240px] group-hover:text-blue-600 transition-colors" title={groupKey}>{groupKey}</span>
+                            <span className="text-xs font-bold text-slate-700 truncate max-w-[240px] group-hover:text-indigo-600 transition-colors" title={groupKey}>{groupKey}</span>
                             <div className="flex items-center gap-2.5">
                               {items.length > 1 && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200 font-bold shadow-sm">{items.length}</span>
+                                <span className="text-[11px] px-2 py-0.5 rounded bg-orange-100 text-orange-700 border border-orange-200 font-bold shadow-sm">{items.length}</span>
                               )}
-                              <span className={`text-xs text-slate-400 group-hover:text-blue-500 transition-all ${isExpanded ? 'rotate-90' : ''}`}>▶</span>
+                              <span className={`text-xs text-slate-400 group-hover:text-indigo-500 transition-all ${isExpanded ? 'rotate-90' : ''}`}>▶</span>
                             </div>
                         </div>
                         {isExpanded && (
@@ -371,16 +371,16 @@ function LegacyNotificariBell() {
                                     <div 
                                         key={`${n.id}-${idx}`} 
                                         onClick={() => { if(n.link) { router.push(n.link); setShowDropdown(false); } }} 
-                                        className={`relative p-4 cursor-pointer transition-all hover:bg-blue-50/80 group flex gap-3 items-start ${n.citit ? 'opacity-60' : 'bg-blue-50/30 border-l-[3px] border-l-blue-500'}`}
+                                        className={`relative p-4 cursor-pointer transition-all hover:bg-indigo-50/80 group flex gap-3 items-start ${n.citit ? 'opacity-60' : 'bg-indigo-50/30 border-l-[3px] border-l-indigo-500'}`}
                                     >
                                         <div className="flex-1 min-w-0">
                                           <p className="text-[13px] text-slate-700 leading-relaxed break-words font-medium">{n.text}</p>
-                                          <p className="text-[10px] text-slate-400 mt-1.5 font-medium">{new Date(n.created).toLocaleString('ro-RO', { month:'short', day:'numeric', hour: '2-digit', minute:'2-digit' })}</p>
+                                          <p className="text-[11px] text-slate-400 mt-1.5 font-medium">{new Date(n.created).toLocaleString('ro-RO', { month:'short', day:'numeric', hour: '2-digit', minute:'2-digit' })}</p>
                                         </div>
                                         {!n.citit && activeTab === 'unread' && (
                                           <button 
                                               onClick={(e) => markOneRead(e, n.id)} 
-                                              className="mt-0.5 shrink-0 w-7 h-7 rounded-full border-2 border-slate-200 text-slate-300 hover:bg-green-500 hover:text-white hover:border-green-500 flex items-center justify-center transition-all shadow-sm hover:shadow-md hover:scale-110 bg-white" 
+                                              className="mt-0.5 shrink-0 w-7 h-7 rounded-full border-2 border-slate-200 text-slate-300 hover:bg-green-500 hover:text-white hover:border-green-500 flex items-center justify-center transition-all shadow-sm hover:shadow-md  bg-white" 
                                               title="Marchează ca citit"
                                           >
                                               <span className="text-sm font-bold">✓</span>

@@ -54,7 +54,7 @@ export function MachineBarSettings({ machines, selectedIds, rowFor, onChange, ca
     <Intrare type="search" aria-label="Caută departament în configurarea barei" placeholder="Caută un departament" value={query} onChange={event => setQuery(event.target.value)}/>
     {error && <Avertizare ton="red">{error}</Avertizare>}
     <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">{visible.map(machine => <li key={machine.id} className="flex items-center gap-3 px-3 py-2">
-      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: machine.culoare || '#6366f1' }}/><span className="min-w-0 flex-1 break-words text-sm text-slate-800">{machine.nume}</span>
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: machine.culoare || '#0d5f66' }}/><span className="min-w-0 flex-1 break-words text-sm text-slate-800">{machine.nume}</span>
       <Alegere aria-label={`Rând pentru ${machine.nume}`} disabled={busy} value={selectedIds.includes(machine.id) ? rowFor(machine.id) : 0} onChange={event => incearca(() => onChange(machine.id, Number(event.target.value)))} className="!w-52 shrink-0"><option value={0}>Ascuns</option>{randuri.map(r => <option key={r} value={r}>{`Rândul ${r}${titlu(r) === 'Departamente' ? '' : ` · ${titlu(r)}`}`}</option>)}</Alegere>
     </li>)}{!visible.length && <li className="px-3 py-4 text-center text-sm text-slate-500">Niciun departament găsit.</li>}</ul>
   </Dialog>;

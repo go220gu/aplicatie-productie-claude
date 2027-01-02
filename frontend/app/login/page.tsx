@@ -98,7 +98,7 @@ function LoginContent() {
   };
 
   return (
-    <div className="ui-login-canvas min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 via-indigo-50 to-slate-100 p-4">
+    <div className="ui-login-canvas min-h-screen flex items-center justify-center bg-slate-100 p-4">
       <div className="ui-login-card bg-white p-6 sm:p-9 rounded-3xl shadow-elevated max-w-md w-full border border-slate-200/80 transition-shadow duration-300 hover:shadow-xl">
         
         <div className="text-center mb-8 flex flex-col items-center">
@@ -130,7 +130,7 @@ function LoginContent() {
               id="identity" name="username" type={mode==='legacy'?'email':'text'}
               autoCapitalize="none" spellCheck={false} autoComplete="username"
               required
-              className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all duration-200 bg-slate-50/80 focus:bg-white"
+              className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all duration-200 bg-slate-50/80 focus:bg-white"
               placeholder={mode==="legacy"?t("email_placeholder"):mode==="local"?"ion.popescu":t("login_example")}
               value={identity}
               onChange={(e) => { setIdentity(e.target.value); setCereCod(false); }}
@@ -143,7 +143,7 @@ function LoginContent() {
               <input 
                 id="password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"}
                 required
-                className="w-full p-3 pr-12 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-slate-50 focus:bg-white"
+                className="w-full p-3 pr-12 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-slate-50 focus:bg-white"
                 placeholder={t("password_placeholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -151,7 +151,7 @@ function LoginContent() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                 title={showPassword ? "Ascunde parola" : "Arată parola"}
                 aria-label={showPassword ? "Ascunde parola" : "Arată parola"}
               >
@@ -162,7 +162,7 @@ function LoginContent() {
 
           {cereCod && <div>
             <label htmlFor="cod" className="block text-xs font-bold text-slate-600 mb-2 ml-1">{t('login_code')}</label>
-            <input id="cod" name="cod" autoFocus required autoComplete="one-time-code" maxLength={12} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-center font-mono text-xl tracking-widest outline-none focus:ring-2 focus:ring-blue-500"/>
+            <input id="cod" name="cod" autoFocus required autoComplete="one-time-code" maxLength={12} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-center font-mono text-xl outline-none focus:ring-2 focus:ring-indigo-500"/>
             <p className="ml-1 mt-1.5 text-xs text-slate-500">{t('login_code_help')}</p>
           </div>}
 
@@ -172,7 +172,7 @@ function LoginContent() {
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded cursor-pointer"
+              className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer"
             />
             <label htmlFor="remember-me" className="ml-2 block text-sm text-slate-600 cursor-pointer select-none">
               {t("remember_me")}
@@ -182,7 +182,7 @@ function LoginContent() {
           <button 
             type="submit" 
             disabled={loading}
-            className="flex items-center justify-center gap-2 w-full bg-indigo-600 text-white py-3 rounded-xl hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] transition-all duration-200 font-bold shadow-md shadow-blue-200/50 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="flex items-center justify-center gap-2 w-full bg-indigo-600 text-white py-3 rounded-xl hover:bg-indigo-700 hover:shadow-lg active:scale-[0.98] transition-all duration-200 font-bold shadow-md shadow-indigo-200/50 disabled:opacity-70 disabled:cursor-not-allowed"
           >
             {loading ? "" + t("checking") : t("log_in_btn")}{!loading && <ArrowRight size={17}/>}
           </button>
@@ -194,7 +194,7 @@ function LoginContent() {
               <span className={'size-2 rounded-full '+(offline?'bg-amber-500':mode?'bg-emerald-500':'bg-slate-300')}/>
               {offline?t('login_unreachable'):mode?t('login_connected'):t('checking')}
             </p>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[11px] text-slate-400">
                 {t("system_footer")}
             </p>
         </div>

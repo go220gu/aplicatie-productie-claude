@@ -1,5 +1,5 @@
 "use client";
-import { Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon, RefreshCw } from 'lucide-react';
 import PreviewImage from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -505,16 +505,16 @@ export default function PaginaNecesar() {
                <span>IBEE: <b>{comanda.ibee_id || comanda.numar || '-'}</b></span>
                
                {/* SELECTOR MONEDA */}
-               <div className="flex items-center gap-0 border border-blue-300 rounded overflow-hidden">
-                   <button onClick={() => schimbaMoneda('EUR')} className={`px-3 py-1 font-bold transition ${monedaOfertare === 'EUR' ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'}`}>EUR</button>
-                   <button onClick={() => schimbaMoneda('RON')} className={`px-3 py-1 font-bold transition ${monedaOfertare === 'RON' ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'}`}>RON</button>
+               <div className="flex items-center gap-0 border border-indigo-300 rounded overflow-hidden">
+                   <button onClick={() => schimbaMoneda('EUR')} className={`px-3 py-1 font-bold transition ${monedaOfertare === 'EUR' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'}`}>EUR</button>
+                   <button onClick={() => schimbaMoneda('RON')} className={`px-3 py-1 font-bold transition ${monedaOfertare === 'RON' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'}`}>RON</button>
                </div>
 
                {/* INPUT CURS VALUTAR + BUTON BNR (RECUPERAT) */}
                <div className="flex items-center gap-1 bg-yellow-50 px-2 py-1 rounded border border-yellow-200">
                    <span className="font-bold text-slate-500">Curs:</span>
                    <input type="number" step="0.0001" className="w-16 font-bold text-slate-700 bg-transparent border-b border-slate-300 focus:outline-none text-center" value={cursValutar} onChange={(e) => setCursValutar(parseFloat(e.target.value))} />
-                   <button onClick={fetchCursBNR} title="Actualizează de la BNR" disabled={loadingCurs} className={`ml-1 text-slate-500 hover:text-blue-600 ${loadingCurs ? 'animate-spin' : ''}`}>🔄</button>
+                   <button onClick={fetchCursBNR} title="Actualizează de la BNR" disabled={loadingCurs} className={`ml-1 text-slate-500 hover:text-indigo-600 ${loadingCurs ? 'animate-spin' : ''}`}><RefreshCw size={13}/></button>
                </div>
                
                <span>|</span>
@@ -531,7 +531,7 @@ export default function PaginaNecesar() {
                 ← Înapoi / Esc
            </button>
 
-           <button onClick={handleSave} disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold shadow transition">{loading ? 'Se salvează…' : 'Salvează'}</button>
+           <button onClick={handleSave} disabled={loading} className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded font-bold shadow transition">{loading ? 'Se salvează…' : 'Salvează'}</button>
         </div>
       </div>
 
@@ -539,9 +539,9 @@ export default function PaginaNecesar() {
         
         {/* --- ZONA 1: NECESAR --- */}
         <div className="flex-1 border-r border-slate-300 flex flex-col min-w-[500px] bg-white">
-          <div className="bg-slate-100 p-2 font-bold text-slate-700 border-b text-center text-sm uppercase flex justify-between">
+          <div className="bg-slate-100 p-2 font-bold text-slate-700 border-b text-center text-sm flex justify-between">
               <span>ZONA 1 - NECESAR</span>
-              <span className="text-blue-600">Prețuri în {monedaOfertare}</span>
+              <span className="text-indigo-600">Prețuri în {monedaOfertare}</span>
           </div>
           <div className="p-4 overflow-y-auto flex-1 space-y-8">
             {items.map((item, index) => (
@@ -558,7 +558,7 @@ export default function PaginaNecesar() {
                            value={item.info} 
                            onChange={e=>updateItem(index,'info',e.target.value)} 
                            placeholder="Info (descriere, specificații)..." 
-                           className="w-full bg-transparent text-xs border-b border-dashed border-slate-400 focus:border-blue-500 outline-none resize-y min-h-[40px]" 
+                           className="w-full bg-transparent text-xs border-b border-dashed border-slate-400 focus:border-indigo-500 outline-none resize-y min-h-[40px]" 
                            rows={2}
                        />
 
@@ -592,7 +592,7 @@ export default function PaginaNecesar() {
                                                    <button onClick={()=>{
                                                        const val = calculeazaPret(mat);
                                                        updateMaterial(index,mIdx,'necesar','pret_unitar',val);
-                                                   }} className="absolute right-1 top-1 text-[10px] bg-green-100 px-1 rounded text-green-700 hover:bg-green-200 border border-green-300">Calc</button>
+                                                   }} className="absolute right-1 top-1 text-[11px] bg-green-100 px-1 rounded text-green-700 hover:bg-green-200 border border-green-300">Calc</button>
                                                </td>
                                                <td className="p-1 w-6"><button onClick={()=>stergeMaterial(index,mIdx,'necesar')} className="text-red-400 font-bold">×</button></td>
                                            </tr>
@@ -600,7 +600,7 @@ export default function PaginaNecesar() {
                                })}
                            </tbody>
                        </table>
-                       <button onClick={()=>adaugaMaterial(index,'necesar')} className="text-xs text-blue-600 font-bold">+ Material</button>
+                       <button onClick={()=>adaugaMaterial(index,'necesar')} className="text-xs text-indigo-600 font-bold">+ Material</button>
                    </div>
                </div>
             ))}
@@ -613,7 +613,7 @@ export default function PaginaNecesar() {
 
         {/* --- ZONA 2: CONSUM REAL --- */}
         <div className="flex-1 border-r border-slate-300 flex flex-col min-w-[500px] bg-slate-50">
-          <div className="bg-slate-200 p-2 font-bold text-slate-700 border-b text-center text-sm uppercase">ZONA 2 - CONSUM REAL</div>
+          <div className="bg-slate-200 p-2 font-bold text-slate-700 border-b text-center text-sm">ZONA 2 - CONSUM REAL</div>
           <div className="p-4 overflow-y-auto flex-1 space-y-8">
              {items.map((item, index) => (
                  <div key={`consum-${index}`} className="border border-slate-300 bg-white/80 rounded-md shadow-sm">
@@ -646,7 +646,7 @@ export default function PaginaNecesar() {
                                })}
                            </tbody>
                        </table>
-                       <button onClick={()=>adaugaMaterial(index,'consum')} className="text-xs text-blue-600 font-bold">+ Material Consum</button>
+                       <button onClick={()=>adaugaMaterial(index,'consum')} className="text-xs text-indigo-600 font-bold">+ Material Consum</button>
                      </div>
                  </div>
              ))}
@@ -656,7 +656,7 @@ export default function PaginaNecesar() {
 
         {/* --- ZONA 3: GRAFICA --- */}
         <div className="flex-1 bg-slate-900 flex flex-col relative overflow-hidden group" tabIndex={0} title="Dă Click aici și apasă Ctrl+V pentru a adăuga imagini">
-            <div className="bg-slate-800 p-2 font-bold text-white border-b border-slate-700 text-center text-sm uppercase">
+            <div className="bg-slate-800 p-2 font-bold text-white border-b border-slate-700 text-center text-sm">
                 ZONA 3 - SIMULĂRI {uploadingSim && <span className="text-orange-400 ml-2">(Se încarcă...)</span>}
             </div>
             <div className="flex-1 flex items-center justify-center relative bg-black/50">

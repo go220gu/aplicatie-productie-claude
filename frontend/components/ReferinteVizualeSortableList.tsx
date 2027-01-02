@@ -28,7 +28,7 @@ export type ReferintaListItem =
 function FileTypeIcon({ name, className = "w-5 h-5" }: { name: string; className?: string }) {
   if (isReferintaPdf(name)) return <FileText className={`${className} text-red-500 shrink-0`} />;
   if (isReferintaPpt(name)) return <Presentation className={`${className} text-orange-500 shrink-0`} />;
-  if (isReferintaImage(name)) return <FileImage className={`${className} text-blue-500 shrink-0`} />;
+  if (isReferintaImage(name)) return <FileImage className={`${className} text-indigo-500 shrink-0`} />;
   return <FileText className={`${className} text-slate-500 shrink-0`} />;
 }
 
@@ -76,7 +76,7 @@ function SortableReferintaRow({
             <GripVertical size={16} />
           </button>
         )}
-        <span className="text-[10px] font-bold uppercase text-amber-700 shrink-0">Separator</span>
+        <span className="text-[11px] font-bold text-amber-700 shrink-0">Separator</span>
         <input
           type="text"
           value={item.titlu ?? ""}
@@ -108,7 +108,7 @@ function SortableReferintaRow({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 py-2 hover:border-blue-300 hover:bg-slate-50/80 transition group"
+      className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 py-2 hover:border-indigo-300 hover:bg-slate-50/80 transition group"
     >
       {!isReadOnly && (
         <button

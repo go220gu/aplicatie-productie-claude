@@ -57,7 +57,7 @@ export default function MyHistoryModal({ onClose }: { onClose: () => void }) {
                 </div>
                 <div className="max-h-[60vh] overflow-y-auto p-0">
                     <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-100 text-xs uppercase text-slate-500 sticky top-0">
+                        <thead className="bg-slate-100 text-xs text-slate-500 sticky top-0">
                             <tr>
                                 <th className="p-3">Comandă</th>
                                 <th className="p-3">Data</th>
@@ -86,9 +86,9 @@ export default function MyHistoryModal({ onClose }: { onClose: () => void }) {
                                     </td>
                                     <td className="p-3 text-slate-500 text-xs">
                                         {new Date(log.start).toLocaleDateString('ro-RO')}
-                                        <div className="text-[10px]">{new Date(log.start).toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'})}</div>
+                                        <div className="text-[11px]">{new Date(log.start).toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'})}</div>
                                     </td>
-                                    <td className="p-3 text-right font-mono font-bold text-blue-600">
+                                    <td className="p-3 text-right font-mono font-bold text-indigo-600">
                                         {formatDuration(log.duration)}
                                     </td>
                                 </tr>

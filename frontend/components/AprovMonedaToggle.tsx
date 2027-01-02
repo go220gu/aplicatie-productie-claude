@@ -27,7 +27,7 @@ export default function AprovMonedaToggle({ value, onChange, disabled, className
             value === m
               ? m === "EUR"
                 ? "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200"
-                : "bg-white text-blue-700 shadow-sm ring-1 ring-blue-200"
+                : "bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200"
               : "text-slate-500 hover:text-slate-700"
           }`}
         >

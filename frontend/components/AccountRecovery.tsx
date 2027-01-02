@@ -35,7 +35,7 @@ export default function AccountRecovery(){
     {open && <form onSubmit={send} className="mt-3 space-y-3 rounded-xl bg-slate-50 p-4">
       {step==='identity'?<label className="block">{t('Nume de utilizator sau e-mail','Username or email')}<input name="identitate" autoComplete="username" required value={identity} onChange={e=>setIdentity(e.target.value)} className={input}/></label>:<>
         <p>{t('Dacă acest cont are o adresă verificată, am trimis un cod de 6 cifre. Verifică și Spam.','If this account has a verified address, we sent a 6-digit code. Check your spam folder too.')}</p>
-        <label className="block">{t('Codul primit','Code')}<input name="cod" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className={input+' font-mono text-lg tracking-widest'}/></label>
+        <label className="block">{t('Codul primit','Code')}<input name="cod" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className={input+' font-mono text-lg'}/></label>
         <label className="block">{t('Parola nouă','New password')}<input name="parola" type="password" autoComplete="new-password" minLength={8} maxLength={71} required className={input}/></label>
         <label className="block">{t('Repetă parola nouă','Repeat new password')}<input name="repeta" type="password" autoComplete="new-password" minLength={8} required className={input}/></label></>}
       {error && <p role="alert" className="text-red-700">{error}</p>}

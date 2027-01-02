@@ -3,7 +3,8 @@ import { tr } from '@/lib/limba/motor';
 
 import { FILTRE_CERERE, TIPURI_RAND } from '@/lib/comercial';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { ChevronDown, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { BUTON } from '@/components/calendar/stil';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function OrdersListTools({ children }: { children: ReactNode }) {
@@ -15,7 +16,7 @@ export function OrdersListTools({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('pointerdown', outside);
   }, []);
   return <details data-meniu data-tour="orders-list-tools" ref={ref} className="relative" onKeyDown={event => { if (event.key === 'Escape' && ref.current) { event.preventDefault(); ref.current.open = false; ref.current.querySelector('summary')?.focus(); } }}>
-    <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><SlidersHorizontal size={14} />{locale === 'en' ? 'List options' : 'Opțiuni listă'}<ChevronDown size={12} /></summary>
+    <summary className={`${BUTON} cursor-pointer list-none`}><SlidersHorizontal size={15} />{locale === 'en' ? 'List options' : 'Opțiuni listă'}</summary>
     <div className="absolute left-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xl sm:left-auto sm:right-0">{children}</div>
   </details>;
 }
@@ -50,23 +51,19 @@ export function OrdersActiveFilters({ rules, viewName, search, deep, canReset, o
     const interval = record(r.custom_interval);
     labels.push(`${en ? 'Date' : 'Dată'}: ${modes[String(r.date_mode)] || r.date_mode}${r.date_mode === 'interval' ? ` (${interval.start ? String(interval.start).slice(0, 10) : '—'} → ${interval.end ? String(interval.end).slice(0, 10) : '—'})` : ''}`);
   }
-  return <section aria-label={en ? 'Active order filters' : 'Filtre active comenzi'} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-    <div className="contents"><p className="text-[10px] text-slate-500">{en ? 'View' : 'Vedere'}: <strong className="text-slate-700">{viewName}</strong></p><button type="button" disabled={!canReset} onClick={onReset} title={en ? 'Clears search and returns to the All view. Saved view rules are retained.' : 'Golește căutarea și revine la vederea Toate (sau prima vedere disponibilă). Regulile salvate se păstrează.'} className="order-last ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"><RotateCcw size={10} />{en ? 'Reset filters' : 'Resetează filtrele'}</button></div>
-    <div className="contents">
-      {search && <span className="max-w-full break-words rounded border border-indigo-100 bg-indigo-50 px-1.5 py-0.5 text-[10px] text-indigo-700">{en ? 'Search' : 'Căutare'}: {search}</span>}
-      {deep && <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800">{en ? 'Deep search' : 'Căutare extinsă'}</span>}
-      {labels.map((label, index) => <span key={index} title={en ? 'Saved view rule' : 'Regulă salvată a vederii'} className="max-w-full break-words rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600">{label}</span>)}
-    </div>
-    {!!labels.length && <p className="text-[9px] text-slate-400">{en ? 'Saved rules are managed in view settings.' : 'Regulile salvate se modifică din setările vederii.'}</p>}
+  if (!canReset && !labels.length && !search && !deep) return <section aria-label={en ? 'Active order filters' : 'Filtre active comenzi'}/>;
+  const eticheta = 'max-w-full break-words rounded-sm border border-slate-300 bg-white px-1.5 py-0.5';
+  return <section aria-label={en ? 'Active order filters' : 'Filtre active comenzi'} title={`${en ? 'View' : 'Vedere'}: ${viewName}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs text-slate-700">
+    {search && <span className={eticheta}>{en ? 'Search' : 'Căutare'}: {search}</span>}
+    {deep && <span className={eticheta}>{en ? 'Deep search' : 'Căutare extinsă'}</span>}
+    {labels.map((label, index) => <span key={index} title={en ? 'Saved view rule. Change it in the tab options.' : 'Regulă salvată a tabului. Se schimbă din opțiunile tabului.'} className={eticheta}>{label}</span>)}
+    {canReset && <button type="button" onClick={onReset} title={en ? 'Clears search and returns to the All view. Saved view rules are retained.' : 'Golește căutarea și revine la vederea Toate (sau prima vedere disponibilă). Regulile salvate se păstrează.'} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-indigo-700 hover:underline"><RotateCcw size={12} />{en ? 'Reset filters' : 'Resetează filtrele'}</button>}
   </section>;
 }
 
 export function OrderStatusBadge({ label, color }: { label: string; color: string }) {
   const { locale } = useLanguage();
-  const match = /^#([\da-f]{6}|[\da-f]{3})$/i.exec(color || '');
-  const hex = match ? match[1].length === 3 ? match[1].split('').map(char => char + char).join('') : match[1] : '';
-  const light = hex && (parseInt(hex.slice(0, 2), 16) * .299 + parseInt(hex.slice(2, 4), 16) * .587 + parseInt(hex.slice(4, 6), 16) * .114) > 155;
-  return <span data-ui-type="ordersStatus" aria-label={`${locale === 'en' ? 'Order status' : 'Status comandă'}: ${tr(label)}`} title={label} className="block w-fit max-w-full truncate rounded-full border px-2 py-0.5 text-center text-[10px] font-bold" style={{ backgroundColor: color, borderColor: color, color: light ? '#1e293b' : '#ffffff' }}>{label}</span>;
+  return <span data-ui-type="ordersStatus" aria-label={`${locale === 'en' ? 'Order status' : 'Status comandă'}: ${tr(label)}`} title={label} className="flex min-w-0 max-w-full items-center gap-2 text-[13px] font-medium text-slate-900"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color || '#94a3b8' }}/><span className="truncate">{label}</span></span>;
 }
 
 export function OrderFluxIndicators({ flux }: { flux?: unknown }) {
@@ -83,9 +80,9 @@ export function OrderFluxIndicators({ flux }: { flux?: unknown }) {
 
 export function OrdersListLegend() {
   const { locale } = useLanguage(), en = locale === 'en';
-  return <details className="text-[10px] text-slate-500"><summary className="w-fit cursor-pointer rounded-md py-0.5 font-semibold">{en ? 'Status and workflow guide' : 'Legendă status, flux și logistică'}</summary><div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 rounded-lg bg-slate-50 p-2">
-    <span>{en ? 'Colored pill: order status, using configured colors.' : 'Etichetă colorată: statusul comenzii, în culorile configurate.'}</span>
-    <span>{en ? 'Outlined icon: delivery, courier, pickup or assembly.' : 'Icon cu chenar: livrare, curier, ridicare sau montaj.'}</span>
+  return <details className="ml-auto text-xs text-slate-500"><summary className="w-fit cursor-pointer rounded-md py-0.5 font-semibold">{en ? 'Status and workflow guide' : 'Legendă status, flux și logistică'}</summary><div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 rounded-lg bg-slate-50 p-2">
+    <span>{en ? 'Colored square: order status, using configured colors.' : 'Pătrat colorat: statusul comenzii, în culorile configurate.'}</span>
+    <span>{en ? 'Icon: delivery, courier, pickup or assembly.' : 'Icon: livrare, curier, ridicare sau montaj.'}</span>
     <span>{en ? 'Four dots: artwork, design, DTP, procurement. Gray: not started; yellow: in progress; green: done; red: stopped.' : 'Patru puncte: grafică, proiectare, DTP, aprovizionare. Gri: nepornit; galben: în curs; verde: terminat; roșu: oprit.'}</span>
   </div></details>;
 }

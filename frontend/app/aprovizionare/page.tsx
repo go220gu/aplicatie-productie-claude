@@ -88,7 +88,7 @@ function AprovModificatInfo({ meta, className = '' }: { meta: unknown; className
   if (!label) return null;
   return (
     <span data-ui-type="procurementMeta"
-      className={`inline-flex items-center gap-1 text-[11px] text-slate-500 shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1 text-[12px] text-slate-500 shrink-0 ${className}`}
       title={title || label}
     >
       <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -142,9 +142,9 @@ function AprovOrderExpand({ open, children }: { open: boolean; children: React.R
             visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
           }`}
         >
-          <div className="ml-3 md:ml-6 mr-2 md:mr-3 pl-3 md:pl-5 border-l-[3px] border-amber-400 bg-gradient-to-br from-amber-50/70 via-white to-slate-50/80 rounded-bl-xl shadow-[inset_4px_0_12px_-8px_rgba(245,158,11,0.35)]">
+          <div className="ml-3 md:ml-6 mr-2 md:mr-3 pl-3 md:pl-5 border-l-[3px] border-amber-400 bg-amber-50/70 rounded-bl-xl shadow-[inset_4px_0_12px_-8px_rgba(245,158,11,0.35)]">
             <div className="px-2 md:px-3 pt-2 pb-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700/80">
+              <span className="text-[11px] font-bold text-amber-700/80">
                 Materiale — această comandă
               </span>
             </div>
@@ -793,7 +793,7 @@ export default function AprovizionareDashboardPage() {
             <div data-tour="procurement-filters" role="group" aria-label="Afișează flux" className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-xs font-semibold text-slate-600">Afișează flux</span>
               {([['oprit', 'Roșu', 'bg-red-500'], ['in_curs', 'Galben', 'bg-yellow-400'], ['terminat', 'Verde', 'bg-green-500']] as const).map(([cheie, nume, punct]) => <button key={cheie} type="button" role="checkbox" aria-checked={ledFilter[cheie]} onClick={() => toggleLedFilter(cheie)} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm ${ledFilter[cheie] ? 'border-slate-400 bg-white font-semibold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'}`}><span className={`h-2.5 w-2.5 rounded-full ${punct} ${ledFilter[cheie] ? '' : 'opacity-30'}`}/>{nume}<span className="text-xs font-normal tabular-nums text-slate-500">{orders.filter(o => o.status_flux?.aprovizionare === cheie).length}</span></button>)}
-              <button type="button" data-tour="procurement-updates" aria-pressed={onlyUnseen} title="Comenzile cu materiale noi sau modificate de la ultima deschidere" onClick={() => setOnlyUnseen((v) => !v)} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm ${onlyUnseen ? 'border-sky-400 bg-sky-50 font-semibold text-sky-800' : 'border-slate-200 bg-white text-slate-600'}`}><Bell className="h-3.5 w-3.5"/>Doar modificări noi{unseenCount > 0 && <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{unseenCount}</span>}</button>
+              <button type="button" data-tour="procurement-updates" aria-pressed={onlyUnseen} title="Comenzile cu materiale noi sau modificate de la ultima deschidere" onClick={() => setOnlyUnseen((v) => !v)} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm ${onlyUnseen ? 'border-sky-400 bg-sky-50 font-semibold text-sky-800' : 'border-slate-200 bg-white text-slate-600'}`}><Bell className="h-3.5 w-3.5"/>Doar modificări noi{unseenCount > 0 && <span className="rounded bg-sky-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{unseenCount}</span>}</button>
             </div>
           </div>
 
@@ -899,14 +899,14 @@ export default function AprovizionareDashboardPage() {
                             }`}
                           />
                         </button>
-                        <span className="flex min-w-0 flex-col gap-0.5"><span data-ui-type="procurementNumber" className="font-mono font-bold text-slate-700">{cmd.ibee_id || (cmd.numar || cmd.expand?.cerere_ref?.numar)?.split('-').pop() || '-'}</span>{esteCerere(cmd) && <span className="w-fit rounded px-1 border text-[9px] font-semibold text-slate-700" style={{ borderColor: STARI_CERERE[stareCerere(cmd)].culoare, background: `${STARI_CERERE[stareCerere(cmd)].culoare}1f` }}>{STARI_CERERE[stareCerere(cmd)].nume}</span>}{unseen && <span className="w-fit rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-700">Modificat</span>}</span>
+                        <span className="flex min-w-0 flex-col gap-0.5"><span data-ui-type="procurementNumber" className="font-mono font-bold text-slate-700">{cmd.ibee_id || (cmd.numar || cmd.expand?.cerere_ref?.numar)?.split('-').pop() || '-'}</span>{esteCerere(cmd) && <span className="w-fit rounded px-1 border text-[11px] font-semibold text-slate-700" style={{ borderColor: STARI_CERERE[stareCerere(cmd)].culoare, background: `${STARI_CERERE[stareCerere(cmd)].culoare}1f` }}>{STARI_CERERE[stareCerere(cmd)].nume}</span>}{unseen && <span className="w-fit rounded bg-sky-100 px-1 text-[11px] font-semibold text-sky-700">Modificat</span>}</span>
                         <span data-ui-type="procurementClient" className="text-slate-600 truncate min-w-0 flex-1">{cmd.client || '-'}</span>
                         <span data-ui-type="procurementTitle" className="hidden md:block text-slate-800 font-medium truncate min-w-0">{cmd.titlu || '-'}</span>
                         <span data-ui-type="procurementDeadline" className={`hidden md:flex text-xs min-w-0 items-center gap-1 ${deadlineClass}`}>
                           <Calendar className="w-4 h-4" />
                           {deadlineStr}
                         </span>
-                        <span data-ui-type="procurementMeta" className="hidden min-w-0 xl:block"><AprovModificatInfo meta={cmd.necesar_aprovizionare_meta} className="max-w-full text-[10px]" /></span>
+                        <span data-ui-type="procurementMeta" className="hidden min-w-0 xl:block"><AprovModificatInfo meta={cmd.necesar_aprovizionare_meta} className="max-w-full text-[11px]" /></span>
                         <Link
                           href={esteCerere(cmd) ? `${adresaComanda(cmd)}?zona=estimare&tab=aprovizionare` : `/comenzi/${cmd.id}/estimari?tab=aprovizionare`}
                           onClick={(e) => e.stopPropagation()}

@@ -54,7 +54,7 @@ export default function HalaComandaDetaliiExpand({ articole, observatii }: Props
         <div className="mt-2 space-y-2">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 text-sm font-bold text-slate-700 flex items-center gap-2">
-              <ClipboardList size={16} className="text-blue-600" />
+              <ClipboardList size={16} className="text-indigo-600" />
               Articole
             </div>
             {!hasArticole ? (
@@ -69,7 +69,7 @@ export default function HalaComandaDetaliiExpand({ articole, observatii }: Props
                         <p className="text-base font-semibold text-slate-900 leading-snug">
                           {linie.denumire?.trim() || "—"}
                         </p>
-                        <p className="text-sm font-bold text-blue-700 mt-1">
+                        <p className="text-sm font-bold text-indigo-700 mt-1">
                           {linie.cantitate ?? "—"} {linie.um || "buc"}
                         </p>
                         {linie.descriere?.trim() && (

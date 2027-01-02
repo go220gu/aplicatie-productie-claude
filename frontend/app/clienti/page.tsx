@@ -129,9 +129,9 @@ function ClientiContent() {
       <Sidebar />
       <main className="flex-1 w-full px-4 md:px-8 pt-16 md:pt-8 pb-8 overflow-y-auto">
         <div className="flex justify-between items-center mb-8 border-b border-slate-200 pb-6">
-            <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-800 tracking-tight">{t('clients_library')}</h1><GhidPagina id="clients"/></div>
+            <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-800">{t('clients_library')}</h1><GhidPagina id="clients"/></div>
             {!showForm && (
-                <button data-tour="clienti-adauga" onClick={handleOpenCreate} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg shadow-sm font-semibold text-sm transition">
+                <button data-tour="clienti-adauga" onClick={handleOpenCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg shadow-sm font-semibold text-sm transition">
                     + {t('add_client')}
                 </button>
             )}
@@ -148,42 +148,42 @@ function ClientiContent() {
                 <form onSubmit={handleSave}>
                     <div className="grid grid-cols-2 gap-4 mb-4">
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{t('client_name_required')}</label>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" required 
+                            <label className="block text-xs font-bold text-slate-500 mb-1">{t('client_name_required')}</label>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition" required 
                                 value={formData.nume} onChange={e => setFormData({...formData, nume: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase">{t('cui_cif')}</label>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" 
+                            <label className="block text-xs font-bold text-slate-500">{t('cui_cif')}</label>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition" 
                                 value={formData.cui} onChange={e => setFormData({...formData, cui: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase">{t('contact_person_label')}</label>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" 
+                            <label className="block text-xs font-bold text-slate-500">{t('contact_person_label')}</label>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition" 
                                 value={formData.persoana_contact} onChange={e => setFormData({...formData, persoana_contact: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase">{t('email')}</label>
-                            <input type="email" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" 
+                            <label className="block text-xs font-bold text-slate-500">{t('email')}</label>
+                            <input type="email" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition" 
                                 value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase">{t('phone')}</label>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" 
+                            <label className="block text-xs font-bold text-slate-500">{t('phone')}</label>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition" 
                                 value={formData.telefon} onChange={e => setFormData({...formData, telefon: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase">{t('address')}</label>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition" 
+                            <label className="block text-xs font-bold text-slate-500">{t('address')}</label>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition" 
                                 value={formData.adresa} onChange={e => setFormData({...formData, adresa: e.target.value})} />
                         </div>
-                        <label><span className="block text-xs font-bold text-slate-500 uppercase">Agent care se ocupă de client</span>
-                            <select className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition bg-white" value={formData.agent} onChange={e => setFormData({...formData, agent: e.target.value})}><option value="">Nealocat</option>{agenti.filter(a => a.activ !== false || a.id === formData.agent).map(a => <option key={a.id} value={a.id}>{a.nume}</option>)}</select></label>
-                        <label><span className="block text-xs font-bold text-slate-500 uppercase">Nr. Registrul Comerțului (opțional)</span>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+                        <label><span className="block text-xs font-bold text-slate-500">Agent care se ocupă de client</span>
+                            <select className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition bg-white" value={formData.agent} onChange={e => setFormData({...formData, agent: e.target.value})}><option value="">Nealocat</option>{agenti.filter(a => a.activ !== false || a.id === formData.agent).map(a => <option key={a.id} value={a.id}>{a.nume}</option>)}</select></label>
+                        <label><span className="block text-xs font-bold text-slate-500">Nr. Registrul Comerțului (opțional)</span>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition"
                                 value={formData.nr_reg_com} onChange={e => setFormData({...formData, nr_reg_com: e.target.value})} /></label>
-                        <label><span className="block text-xs font-bold text-slate-500 uppercase">Cont bancar (opțional)</span>
-                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
+                        <label><span className="block text-xs font-bold text-slate-500">Cont bancar (opțional)</span>
+                            <input type="text" className="w-full border border-slate-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition"
                                 value={formData.cont_bancar} onChange={e => setFormData({...formData, cont_bancar: e.target.value})} /></label>
                     </div>
 
@@ -193,20 +193,20 @@ function ClientiContent() {
                         <div className="space-y-2 mb-3">
                             {extraFields.map((field, index) => (
                                 <div key={index} className="flex gap-2">
-                                    <input placeholder="Ex: Preț Banner" className="border border-slate-300 p-2 rounded-lg w-1/3 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    <input placeholder="Ex: Preț Banner" className="border border-slate-300 p-2 rounded-lg w-1/3 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                                         value={field.key} onChange={e => updateExtraField(index, 'key', e.target.value)} />
-                                    <input placeholder="Ex: 10 EUR/mp" className="border border-slate-300 p-2 rounded-lg w-1/2 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    <input placeholder="Ex: 10 EUR/mp" className="border border-slate-300 p-2 rounded-lg w-1/2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                                         value={field.value} onChange={e => updateExtraField(index, 'value', e.target.value)} />
                                     <button type="button" onClick={() => removeExtraField(index)} className="text-red-500 hover:text-red-700 font-bold px-2">X</button>
                                 </div>
                             ))}
                         </div>
-                        <button type="button" onClick={addExtraField} className="text-sm text-blue-600 hover:underline">+ {t('add_row')}</button>
+                        <button type="button" onClick={addExtraField} className="text-sm text-indigo-600 hover:underline">+ {t('add_row')}</button>
                     </div>
 
                     <div className="flex justify-end gap-3 mt-6 border-t border-slate-200 pt-4">
                         <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold text-sm transition">{t('cancel')}</button>
-                        <button type="submit" className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-semibold text-sm shadow-sm hover:bg-blue-700 transition">{t('save')}</button>
+                        <button type="submit" className="px-6 py-2.5 bg-indigo-600 text-white rounded-lg font-semibold text-sm shadow-sm hover:bg-indigo-700 transition">{t('save')}</button>
                     </div>
                 </form>
             </div>
@@ -217,7 +217,7 @@ function ClientiContent() {
                         <div className="flex justify-between items-start mb-2">
                             <h3 className="font-bold text-lg text-slate-800">{client.nume}</h3>
                             <div className="flex gap-1">
-                                <button onClick={() => handleOpenEdit(client)} className="text-blue-500 hover:bg-blue-50 p-1 rounded"><Pencil size={16} aria-hidden="true"/></button>
+                                <button onClick={() => handleOpenEdit(client)} className="text-indigo-500 hover:bg-indigo-50 p-1 rounded"><Pencil size={16} aria-hidden="true"/></button>
                                 <button onClick={() => handleDelete(client.id)} className="text-red-500 hover:bg-red-50 p-1 rounded"><Trash2 size={16} aria-hidden="true"/></button>
                             </div>
                         </div>

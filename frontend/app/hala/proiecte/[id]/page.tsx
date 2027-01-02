@@ -17,7 +17,7 @@ import { trackHalaRecentOrder } from "@/lib/halaRecentOrders";
 function ReferintaFileIcon({ name }: { name: string }) {
   if (isReferintaPdf(name)) return <FileText className="w-6 h-6 text-red-500 shrink-0" />;
   if (isReferintaPpt(name)) return <Presentation className="w-6 h-6 text-orange-500 shrink-0" />;
-  if (isReferintaImage(name)) return <FileImage className="w-6 h-6 text-blue-500 shrink-0" />;
+  if (isReferintaImage(name)) return <FileImage className="w-6 h-6 text-indigo-500 shrink-0" />;
   return <FileText className="w-6 h-6 text-slate-500 shrink-0" />;
 }
 
@@ -245,7 +245,7 @@ export default function HalaProiectDetaliuPage() {
                 {order.titlu || "—"}
               </div>
               <div className="flex items-center gap-1.5 mt-1.5 text-sm font-bold text-slate-700">
-                <Calendar size={15} className="text-blue-600 shrink-0" />
+                <Calendar size={15} className="text-indigo-600 shrink-0" />
                 {deadline}
               </div>
             </div>
@@ -270,7 +270,7 @@ export default function HalaProiectDetaliuPage() {
           <div className="text-xl font-bold text-slate-900 leading-snug">{order.client || "—"}</div>
           <div className="text-base text-slate-600 mt-1 leading-snug">{order.titlu || "—"}</div>
           <div className="flex items-center gap-2 mt-3 text-base font-bold text-slate-700">
-            <Calendar size={18} className="text-blue-600" />
+            <Calendar size={18} className="text-indigo-600" />
             Deadline: {deadline}
           </div>
 
@@ -288,7 +288,7 @@ export default function HalaProiectDetaliuPage() {
               {personalTaskDone ? <RotateCcw size={18} /> : <CheckSquare size={18} />}
               {personalTaskDone ? "Redeschide" : "Terminat"}
             </button>
-            <p className="text-[11px] text-slate-500 mt-2 text-center">
+            <p className="text-[12px] text-slate-500 mt-2 text-center">
               {personalTaskDone
                 ? "Ai marcat comanda ca terminată. Dacă mai ai corecții, apasă Redeschide."
                 : "Apasă Terminat când ai terminat ce ai avut de făcut la această comandă."}

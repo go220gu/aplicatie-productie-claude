@@ -247,7 +247,7 @@ export default function HalaProiectePage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Caută IBEE, client, titlu..."
-              className="w-full bg-white border border-slate-200 rounded-2xl pl-11 pr-11 py-3.5 text-base text-slate-800 placeholder:text-slate-400 shadow-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+              className="w-full bg-white border border-slate-200 rounded-2xl pl-11 pr-11 py-3.5 text-base text-slate-800 placeholder:text-slate-400 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20"
               autoComplete="off"
               enterKeyHint="search"
             />
@@ -268,7 +268,7 @@ export default function HalaProiectePage() {
             data-tour="sort" onClick={() =>
               setSortCreatedDir((d) => (d === "desc" ? "asc" : "desc"))
             }
-            className="shrink-0 bg-white border border-slate-200 rounded-2xl px-3.5 shadow-sm flex flex-col items-center justify-center gap-0.5 text-slate-700 active:bg-slate-50 hover:border-blue-300 min-w-[4.5rem]"
+            className="shrink-0 bg-white border border-slate-200 rounded-2xl px-3.5 shadow-sm flex flex-col items-center justify-center gap-0.5 text-slate-700 active:bg-slate-50 hover:border-indigo-300 min-w-[4.5rem]"
             title={
               sortCreatedDir === "desc"
                 ? "Sortat: nou → vechi. Apasă pentru vechi → nou."
@@ -277,11 +277,11 @@ export default function HalaProiectePage() {
             aria-label="Sortează după data introducerii"
           >
             {sortCreatedDir === "desc" ? (
-              <ArrowDownWideNarrow size={22} className="text-blue-600" />
+              <ArrowDownWideNarrow size={22} className="text-indigo-600" />
             ) : (
-              <ArrowUpWideNarrow size={22} className="text-blue-600" />
+              <ArrowUpWideNarrow size={22} className="text-indigo-600" />
             )}
-            <span className="text-[10px] font-bold leading-tight text-center text-slate-600">
+            <span className="text-[11px] font-bold leading-tight text-center text-slate-600">
               {sortCreatedDir === "desc" ? "Nou→Vechi" : "Vechi→Nou"}
             </span>
           </button>
@@ -317,7 +317,7 @@ export default function HalaProiectePage() {
           <button
             type="button"
             onClick={() => setSearchQuery("")}
-            className="mt-4 block mx-auto text-blue-600 font-bold text-base"
+            className="mt-4 block mx-auto text-indigo-600 font-bold text-base"
           >
             Resetează căutarea
           </button>
@@ -356,7 +356,7 @@ export default function HalaProiectePage() {
                     : "text-slate-700";
 
             return (
-              <div key={cmd.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 transition hover:border-blue-300 hover:shadow-md">
+              <div key={cmd.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 transition hover:border-indigo-300 hover:shadow-md">
                 <Link data-tour="order" href={`/hala/proiecte/${cmd.id}`} className="block">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="font-mono text-base font-bold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
@@ -379,7 +379,7 @@ export default function HalaProiectePage() {
           </div>
 
           <details className="group/finished">
-            <summary data-tour="finished" className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-lg py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+            <summary data-tour="finished" className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-lg py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
               <span className="flex items-center gap-2 text-base font-bold text-slate-700"><span aria-hidden="true" className="text-xs transition-transform group-open/finished:rotate-90">▶</span>Terminate</span>
               <span className="text-xs font-bold text-slate-500">{doneOrders.length}</span>
             </summary>
@@ -403,7 +403,7 @@ export default function HalaProiectePage() {
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="font-mono text-base font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg flex items-center gap-2">
                             <span>#{cmd.ibee_id || cmd.numar || "—"}</span>
-                            <span className="text-emerald-600 font-black">✓</span>
+                            <span className="text-emerald-600 font-bold">✓</span>
                           </span>
                           <span className="flex items-center gap-1.5 text-base font-bold text-slate-700">
                             <Calendar size={18} />

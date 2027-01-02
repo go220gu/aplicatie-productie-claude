@@ -28,7 +28,7 @@ export default function MobileControls() {
       {/* 2. Buton HOME (Mijloc) */}
       <button 
         onClick={() => { if (allowAppNavigation()) router.push(homePage); }} 
-        className="ui-home-control w-12 h-12 bg-blue-600 text-white rounded-full shadow-xl border-2 border-blue-500 flex items-center justify-center text-xl active:scale-95 transition-transform hover:scale-100 hover:bg-blue-700"
+        className="ui-home-control w-12 h-12 bg-indigo-600 text-white rounded-full shadow-xl border-2 border-indigo-500 flex items-center justify-center text-xl active:scale-95 transition-transform hover:scale-100 hover:bg-indigo-700"
         title={`Pagina de start${preferences.shortcuts.home ? ` · ${shortcutLabel(preferences.shortcuts.home)}` : ''}`}
       >
         

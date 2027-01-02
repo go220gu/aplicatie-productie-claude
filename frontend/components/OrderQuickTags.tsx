@@ -65,12 +65,12 @@ export default function OrderQuickTags({ order, tags, save }: Props) {
                 }} />
             <button type="button" aria-label={t(kind === 'utilaj' ? 'add_as_machine' : 'add_as_person')}
                 disabled={!value || busy} onClick={() => add(value)}
-                className="rounded-md bg-blue-600 px-3 text-white disabled:opacity-40"><Plus size={16}/></button>
+                className="rounded-md bg-indigo-600 px-3 text-white disabled:opacity-40"><Plus size={16}/></button>
         </div>
         {suggestions.length > 0 && <div className="rounded-md border bg-white">
             {suggestions.map(name => <button key={name} type="button" disabled={busy} onClick={() => add(name)}
-                className="flex w-full items-center justify-between gap-2 p-1.5 text-left hover:bg-blue-50">
-                <span className="break-all">{name}</span><span className="text-[10px] text-slate-500">{label(kind)}</span>
+                className="flex w-full items-center justify-between gap-2 p-1.5 text-left hover:bg-indigo-50">
+                <span className="break-all">{name}</span><span className="text-[11px] text-slate-500">{label(kind)}</span>
             </button>)}
         </div>}
         {query.trim() && !value && <p role="status" className="text-slate-600">{duplicate

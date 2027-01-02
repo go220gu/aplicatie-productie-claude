@@ -9,17 +9,18 @@ import { workflowRequest, signalWorkflow } from '@/lib/workflowClient';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 
 import WorkflowIssueResolveButton from "@/components/WorkflowIssueResolveButton";
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import pb from '@/lib/pocketbase';
 import { sendFromRule, sendSmartNotification, sendStatusNotificationRules } from '@/lib/notifications';
 import { usePermissions } from '@/hooks/usePermissions';
 import { syncCalendarChecks } from '@/lib/calendarDelivery';
 import { useActivity } from '@/hooks/useActivity';
+import { BUTON_PRINCIPAL, MIC } from '@/components/calendar/stil';
 import { useLanguage } from '@/context/LanguageContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Settings, ChevronLeft, Play, Square, PauseCircle, PlusCircle, ListTodo, Package, Truck, SlidersHorizontal, FileText, ChevronDown } from 'lucide-react';
+import { Settings, ChevronLeft, Play, Square, PauseCircle, PlusCircle, ListTodo, Package, Truck, SlidersHorizontal, FileText, Send, Check, X } from 'lucide-react';
 import FileManager from '@/app/comenzi/[id]/FileManager';
 import { departamenteNeprogramate, getMachinesOnOrder, programeazaDepartament } from '@/lib/planificareRapida';
 import { openWorkflowIssueForm } from '@/lib/workflowIssueLauncher';
@@ -57,25 +58,10 @@ interface ContextMenuProps {
 
 const playDing = () => { try { const AudioContext = window.AudioContext || (window as Window & { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext; if (!AudioContext) return; const ctx = new AudioContext(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.type = 'sine'; osc.frequency.setValueAtTime(1200, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.5); gain.gain.setValueAtTime(0.1, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5); osc.start(); osc.stop(ctx.currentTime + 0.5); } catch {} };
 
-const MenuLayoutContext = createContext({ primary: ['planning', 'file_storage'], expanded: false });
+/** O secțiune din meniu: mereu deschisă, ca orice acțiune să fie la un click. */
+const MenuSection = ({ id, title, children, visible = true }: { id: string, title: string, children: React.ReactNode, visible?: boolean }) => visible ? <section data-menu-section={id} aria-label={title} className="break-inside-avoid border-b border-slate-200 px-3 py-2.5"><h3 className="mb-1.5 text-xs font-semibold text-slate-500">{title}</h3>{children}</section> : null;
 
-const MenuSection = ({ id, title, children, defaultOpen = false, visible = true }: { id: string, title: string, children: React.ReactNode, defaultOpen?: boolean, visible?: boolean }) => { 
-    const layout = useContext(MenuLayoutContext);
-    const index = layout.primary.indexOf(id);
-    const isPrimary = index >= 0;
-    const [isOpen, setIsOpen] = useState(defaultOpen || id === 'planning' && isPrimary);
-    if (!visible) return null;
-    return ( 
-        <div data-menu-section={id} hidden={!isPrimary && !layout.expanded} style={{ order: isPrimary ? index : 200, display: !isPrimary && !layout.expanded ? 'none' : undefined }} className="border-b border-slate-100 last:border-0"> 
-            <button type="button" aria-expanded={isOpen} aria-controls={`context-section-${id}`} onClick={() => setIsOpen(!isOpen)} className="w-full flex justify-between items-center px-2.5 py-2 bg-slate-50/80 hover:bg-slate-100 text-xs font-bold text-slate-600 transition-colors rounded-t"> 
-                {title} <span className="text-slate-400 font-mono text-[10px]">{isOpen ? '−' : '+'}</span> 
-            </button> 
-            {isOpen && <div id={`context-section-${id}`} className="px-2.5 py-1.5 bg-white animate-in slide-in-from-top-1 duration-150">{children}</div>} 
-        </div> 
-    ); 
-};
-
-export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, source = 'dashboard', isInSarcinileMele, onToggleSarcinileMele, onEditProduction, onOpenOperationDetails }: ContextMenuProps) {
+export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, isInSarcinileMele, onToggleSarcinileMele, onEditProduction, onOpenOperationDetails }: ContextMenuProps) {
     const { t, locale } = useLanguage();
     const issuesEnabled=useAppFeature('workflowIssues'), operationEditingEnabled=useAppFeature('calendarOperationEditing');
     const workflowMachinesEnabled = useAppFeature('operationDependencies');
@@ -98,6 +84,9 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
     const [localProgress, setLocalProgress] = useState<number>(0);
     const [mounted, setMounted] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+    // Înălțimea reală ține meniul întreg pe ecran, oriunde s-ar da click.
+    const [inaltime, setInaltime] = useState(500);
+    const masoara = useCallback((el: HTMLDivElement | null) => { if (!el) return; const o = new ResizeObserver(() => setInaltime(el.offsetHeight)); o.observe(el); return () => o.disconnect(); }, []);
     const [workflowPresets, setWorkflowPresets] = useState<{ id: string; nume: string; tags_utilaje?: string[]; tags_persoane?: string[] }[]>([]);
     const [presetsLoading, setPresetsLoading] = useState(true), [presetSaving, setPresetSaving] = useState(false);
     const [presetError, setPresetError] = useState(''), [presetNotice, setPresetNotice] = useState(''), [presetAttempt, setPresetAttempt] = useState(0);
@@ -116,7 +105,6 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
     const chatInputRef = useRef<HTMLInputElement>(null);
     const [mentionDropdownRect, setMentionDropdownRect] = useState<{ top: number; left: number; width: number } | null>(null);
     const [showSettings, setShowSettings] = useState(false);
-    const [moreActions, setMoreActions] = useState(false);
     const [visibleSections, setVisibleSections] = useState<Record<string, boolean>>({
         progress: false, 
         programare: true,
@@ -386,60 +374,60 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
 
     if (!mounted || !orderId) return null;
     let left = x; let top = y;
-    const primarySections = source === 'calendar_machine' ? ['file_storage'] : ['planning', 'file_storage', 'progress'];
 
     if (typeof window !== 'undefined') {
         const winW = window.innerWidth;
         const winH = window.innerHeight;
         if (winW < 768) { left = (winW - 288) / 2; top = Math.max(50, y - 200); if (top + 400 > winH) top = winH - 450; } 
-        else { if (x + 300 > winW) left = x - 300; if (y + 500 > winH) top = y - 500; }
+        else { left = Math.min(x, winW - 650); top = Math.min(y, winH - inaltime - 10); }
         if (left < 10) left = 10; if (top < 10) top = 10;
     }
 
     return createPortal(
-        <div role="dialog" aria-label={english ? 'Order actions' : 'Acțiuni comandă'} style={{ position: 'fixed', top, left, zIndex: 99999 }} className="w-72 max-w-[calc(100vw-20px)] bg-white rounded-xl shadow-xl border border-slate-200 text-sm flex flex-col overflow-visible animate-in fade-in zoom-in-95 duration-100 font-sans max-h-[85vh]" onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
-            <style jsx global>{` @media (max-width: 768px) { .react-datepicker-popper { position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; z-index: 100000 !important; } .day-mobile-small { margin: 0 !important; width: 1.7rem !important; line-height: 1.7rem !important; font-size: 0.9rem !important; } } .react-datepicker-popper { z-index: 100000 !important; } .react-datepicker__input-container input { width: 100%; background: transparent; font-weight: bold; cursor: pointer; outline: none; } .day-busy-red { color: #dc2626 !important; font-weight: 900 !important; background-color: #fee2e2 !important; border-radius: 50%; } .day-busy-yellow { color: #d97706 !important; font-weight: 900 !important; background-color: #fef3c7 !important; border-radius: 50%; } .day-busy-green { color: #16a34a !important; font-weight: 900 !important; background-color: #dcfce7 !important; border-radius: 50%; } .day-free { color: #1e293b !important; } .day-today { border: 2px solid #2563eb !important; font-weight: bold !important; background-color: transparent; } .day-today.day-free { background-color: transparent !important; } `}</style>
-            <div onClick={handleCloseWithRefresh} className="fixed inset-0 -z-10 bg-black/20 backdrop-blur-[1px]" /> 
+        <><div onClick={handleCloseWithRefresh} onContextMenu={e => { e.preventDefault(); handleCloseWithRefresh(); }} style={{ zIndex: 99998 }} className="fixed inset-0 bg-black/10"/>
+        <div ref={masoara} role="dialog" aria-label={english ? 'Order actions' : 'Acțiuni comandă'} style={{ position: 'fixed', top, left, zIndex: 99999 }} className="flex max-h-[85vh] w-72 max-w-[calc(100vw-20px)] flex-col overflow-visible rounded border border-slate-300 bg-white font-sans text-sm shadow-xl md:max-h-[calc(100vh-20px)] md:w-[640px]" onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+            <style jsx global>{` @media (max-width: 768px) { .react-datepicker-popper { position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; z-index: 100000 !important; } .day-mobile-small { margin: 0 !important; width: 1.7rem !important; line-height: 1.7rem !important; font-size: 0.9rem !important; } } .react-datepicker-popper { z-index: 100000 !important; } .react-datepicker__input-container input { width: 100%; background: transparent; font-weight: bold; cursor: pointer; outline: none; } .day-busy-red { color: #dc2626 !important; font-weight: 900 !important; background-color: #fee2e2 !important; border-radius: 50%; } .day-busy-yellow { color: #d97706 !important; font-weight: 900 !important; background-color: #fef3c7 !important; border-radius: 50%; } .day-busy-green { color: #16a34a !important; font-weight: 900 !important; background-color: #dcfce7 !important; border-radius: 50%; } .day-free { color: #1e293b !important; } .day-today { border: 2px solid #0d5f66 !important; font-weight: bold !important; background-color: transparent; } .day-today.day-free { background-color: transparent !important; } `}</style>
+ 
             
             <div className="overflow-y-auto custom-scrollbar flex-1">
                 {loading ? <div className="p-4 text-center">...</div> : !orderData ? <div className="p-4 text-red-500">Err</div> : (
                     <>
-                        <div className="bg-slate-800 text-white px-3 py-2 shrink-0 sticky top-0 z-20 rounded-t-xl">
+                        <div className="sticky top-0 z-20 shrink-0 rounded-t border-b border-slate-900 bg-slate-50 px-3 py-2.5">
                             {showSettings ? (
                                 <div className="flex items-center w-full">
-                                    <button aria-label={english ? 'Back to actions' : 'Înapoi la acțiuni'} onClick={() => setShowSettings(false)} className="mr-2 text-slate-300 hover:text-white"><ChevronLeft size={18}/></button>
+                                    <button aria-label={english ? 'Back to actions' : 'Înapoi la acțiuni'} onClick={() => setShowSettings(false)} className="mr-2 text-slate-600 hover:text-slate-900"><ChevronLeft size={18}/></button>
                                     <span className="font-bold">{t('menu_config')}</span>
                                 </div>
                             ) : (
                                 <>
-                                    <div className="flex justify-between items-start gap-2 mb-1.5">
-                                        <div className="flex flex-col overflow-hidden flex-1 min-w-0">
-                                            <span className="font-bold truncate text-sm">{orderData.client}</span>
-                                            {<span className="text-[10px] text-slate-300 truncate">{orderData.titlu}</span>}
-                                            {orderData.ibee_id && <span className="text-[9px] font-mono text-yellow-400">#{orderData.ibee_id}</span>}
+                                    <div className="mb-2 flex items-start justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="truncate text-base font-semibold text-slate-900">{orderData.client}</div>
+                                            <div className="truncate text-[13px] text-slate-600">{[orderData.ibee_id, orderData.titlu].filter(Boolean).join(' · ')}</div>
                                         </div>
-                                        <div className="flex items-center gap-0.5 shrink-0">
-                                            <button onClick={() => setShowSettings(true)} className="text-slate-400 hover:text-white p-1" title={t('settings_title')}><Settings size={12}/></button>
-                                            <button aria-label={english ? 'Close order actions' : 'Închide acțiunile comenzii'} onClick={handleCloseWithRefresh} className="text-slate-400 hover:text-white font-bold px-1.5 text-base leading-none">✕</button>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            <button type="button" onClick={() => window.open(`/comenzi/${orderData.id}`, '_self')} className={BUTON_PRINCIPAL}>{t('open_order')}</button>
+                                            <button type="button" onClick={() => setShowSettings(true)} className="rounded p-2 text-slate-500 hover:bg-white hover:text-slate-900" title={t('settings_title')} aria-label={t('settings_title')}><Settings size={16}/></button>
+                                            <button type="button" aria-label={english ? 'Close order actions' : 'Închide acțiunile comenzii'} onClick={handleCloseWithRefresh} className="rounded p-2 text-slate-500 hover:bg-white hover:text-slate-900"><X size={18}/></button>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-1 pt-1 border-t border-slate-600/50 flex-wrap">
+                                    <div className="flex flex-wrap items-center gap-1.5">
                                         {isTimerActiveHere ? (
-                                            <button onClick={stopActivity} className="bg-red-500 hover:bg-red-600 text-white px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-0.5 animate-pulse"><Square size={10} fill="currentColor"/> STOP</button>
+                                            <button onClick={stopActivity} className={`${MIC} !border-red-700 !bg-red-700 !text-white`}><Square size={12} fill="currentColor"/> Stop</button>
                                         ) : (
                                             <>
-                                                <button onClick={() => orderId && startActivity(orderId)} className="bg-green-600 hover:bg-green-700 text-white px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-0.5"><Play size={10} fill="currentColor"/> START</button>
+                                                <button onClick={() => orderId && startActivity(orderId)} className={MIC}><Play size={12} fill="currentColor"/> Start</button>
                                                 {isTimerActiveElsewhere && (
-                                                    <button onClick={stopActivity} className="bg-orange-500 hover:bg-orange-600 text-white px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-0.5" title={t('stop_background_activity')}><PauseCircle size={10}/> ALT</button>
+                                                    <button onClick={stopActivity} className={MIC} title={t('stop_background_activity')}><PauseCircle size={12}/> {english ? 'Stop the other' : 'Oprește cealaltă'}</button>
                                                 )}
                                             </>
                                         )}
-                                        {issuesEnabled && <button type="button" onClick={() => { if (openWorkflowIssueForm(orderId)) handleCloseWithRefresh(); }} className="rounded border border-rose-300/40 bg-rose-500/15 px-2 py-1 text-[10px] font-bold text-rose-100 hover:bg-rose-500/30">{english ? 'Report a problem' : 'Semnalează problemă'}</button>}<WorkflowIssueResolveButton orderId={orderId} onResolved={onUpdate} className="rounded border border-emerald-300/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-100 hover:bg-emerald-500/30" />
+                                        {issuesEnabled && <button type="button" onClick={() => { if (openWorkflowIssueForm(orderId)) handleCloseWithRefresh(); }} className={MIC}>{english ? 'Report a problem' : 'Semnalează problemă'}</button>}<WorkflowIssueResolveButton orderId={orderId} onResolved={onUpdate} className={MIC} />
                                         {onToggleSarcinileMele && (
-                                            <button onClick={onToggleSarcinileMele} className={`px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-0.5 border ${isInSarcinileMele ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-600/80 text-slate-200 border-slate-500 hover:bg-slate-500'}`} title={isInSarcinileMele ? 'Scoate din Sarcinile mele' : 'Adaugă la Sarcinile mele'}><ListTodo size={10}/> Sarcinile mele</button>
+                                            <button type="button" onClick={onToggleSarcinileMele} aria-pressed={!!isInSarcinileMele} className={MIC} title={isInSarcinileMele ? 'Scoate din Sarcinile mele' : 'Adaugă la Sarcinile mele'}><ListTodo size={13}/> Sarcinile mele</button>
                                         )}
                                         {orderId && (
-                                            <Link href={`/comenzi/${orderId}/estimari?tab=aprovizionare`} onClick={(e) => e.stopPropagation()} className="w-7 h-7 flex items-center justify-center rounded border border-slate-500 bg-slate-600/80 text-slate-200 hover:bg-amber-600 hover:text-white hover:border-amber-500 transition shrink-0" title="Centralizator Aprovizionare"><Package size={14}/></Link>
+                                            <Link href={`/comenzi/${orderId}/estimari?tab=aprovizionare`} onClick={(e) => e.stopPropagation()} className={MIC} title="Centralizator Aprovizionare"><Package size={13}/> Aprovizionare</Link>
                                         )}
                                     </div>
                                 </>
@@ -448,7 +436,7 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
 
                         {showSettings ? (
                             <div className="p-3 space-y-2 bg-slate-50 min-h-[200px]">
-                                <p className="text-xs text-slate-500 font-bold uppercase mb-2">{t('show_sections')}</p>
+                                <p className="text-xs text-slate-500 font-bold mb-2">{t('show_sections')}</p>
                                 {Object.keys(visibleSections).map(key => (
                                     <label key={key} className="flex items-center justify-between p-2 bg-white rounded border border-slate-200 cursor-pointer">
                                         <span className="capitalize text-sm text-slate-700">{({
@@ -471,38 +459,57 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
                                 ))}
                             </div>
                         ) : (
-                            <MenuLayoutContext.Provider value={{ primary: primarySections, expanded: moreActions }}>
-                            <div className="flex flex-col">
-                                <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-2 py-1.5">
+                            <>
+                                <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-2">
                                     <WorkflowButtons target={orderId}/>
-                                    {permLevel === 'edit' && <select aria-label={english ? 'Choose workflow' : 'Alege workflow'} value="" disabled={presetsLoading || presetSaving || !workflowPresets.length} onChange={event => { void applyWorkflowPreset(event.target.value); }} className="ml-auto min-w-0 max-w-[60%] rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 disabled:opacity-50">
+                                    {permLevel === 'edit' && <select aria-label={english ? 'Choose workflow' : 'Alege workflow'} value="" disabled={presetsLoading || presetSaving || !workflowPresets.length} onChange={event => { void applyWorkflowPreset(event.target.value); }} className="ml-auto min-w-0 max-w-[60%] rounded border border-slate-200 bg-white px-2 py-1 text-[12px] font-semibold text-slate-600 disabled:opacity-50">
                                         <option value="">{presetSaving ? 'Se aplică…' : presetsLoading ? 'Se încarcă…' : english ? 'Choose workflow' : 'Alege workflow'}</option>
                                         {workflowPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.nume}</option>)}
                                     </select>}
-                                    {presetError && <p role="alert" className="w-full text-[10px] text-red-700">{presetError} {workflowPresets.length === 0 && <button type="button" onClick={() => setPresetAttempt(value => value + 1)} className="underline">Reîncearcă</button>}</p>}
-                                    {presetNotice && <p role="status" className="w-full text-[10px] text-slate-600">{presetNotice}</p>}
+                                    {presetError && <p role="alert" className="w-full text-[11px] text-red-700">{presetError} {workflowPresets.length === 0 && <button type="button" onClick={() => setPresetAttempt(value => value + 1)} className="underline">Reîncearcă</button>}</p>}
+                                    {presetNotice && <p role="status" className="w-full text-[11px] text-slate-600">{presetNotice}</p>}
                                 </div>
-                                {(onEditProduction || onOpenOperationDetails) && <div className="order-first space-y-1 border-b border-slate-100 p-2">
-                                    {operationEditingEnabled && onEditProduction && !isReadOnly && <button type="button" onClick={event => { if (hasChanges) onUpdate?.(); onEditProduction(event.currentTarget); }} className="flex w-full items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-2.5 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><SlidersHorizontal size={14}/>{english ? 'Progress · Done · Problem' : 'Progres · Gata · Problemă'}</button>}
-                                    {onOpenOperationDetails && !isReadOnly && <button type="button" onClick={() => { if (hasChanges) onUpdate?.(); onOpenOperationDetails(); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-100"><FileText size={14}/>{english ? 'Operation details' : 'Detaliile operației'}</button>}
+                                {(onEditProduction || onOpenOperationDetails) && <div className="flex flex-wrap gap-1.5 border-b border-slate-200 px-3 py-2">
+                                    {operationEditingEnabled && onEditProduction && !isReadOnly && <button type="button" onClick={event => { if (hasChanges) onUpdate?.(); onEditProduction(event.currentTarget); }} className={MIC}><SlidersHorizontal size={14}/>{english ? 'Progress · Done · Problem' : 'Progres · Gata · Problemă'}</button>}
+                                    {onOpenOperationDetails && !isReadOnly && <button type="button" onClick={() => { if (hasChanges) onUpdate?.(); onOpenOperationDetails(); }} className={MIC}><FileText size={14}/>{english ? 'Operation details' : 'Detaliile operației'}</button>}
                                 </div>}
-                                <button type="button" aria-expanded={moreActions} onClick={() => setMoreActions(value => !value)} style={{ order: 100 }} className="flex w-full items-center justify-between gap-2 border-y border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
-                                    {moreActions ? (english ? 'Fewer actions' : 'Mai puține acțiuni') : (english ? 'More actions' : 'Mai multe acțiuni')}
-                                    <ChevronDown size={14} className={`transition-transform ${moreActions ? 'rotate-180' : ''}`}/>
-                                </button>
-                                {visibleSections.progress && (
-                                    <MenuSection id="progress" title={t('progress_section')} defaultOpen={false} visible={visibleSections.progress}>
-                                            <div className="p-1">
-                                                <div className="flex justify-between mb-1"><span className="font-bold text-blue-800 text-xs uppercase">{t('progress_order')}</span><span className="font-bold text-blue-900">{localProgress}%</span></div>
-                                                <input type="range" min="0" max="100" step="5" value={localProgress} disabled={isReadOnly} onChange={handleSliderChange} onMouseUp={commitProgress} onTouchEnd={commitProgress} className={`w-full h-2 bg-blue-200 rounded-lg accent-blue-600 ${isReadOnly ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`} />
+                                <div className="md:columns-2 md:gap-0 md:[column-rule:1px_solid_theme(colors.slate.200)]">
+                                    <MenuSection id="planning" title={"" + t('planning_info')} visible={visibleSections.planning}>
+                                    <div className="space-y-2">
+                                            <div className="flex justify-between items-center"><span className="text-[13px] text-slate-700">{t('status')}</span><select disabled={isReadOnly} value={orderData.status} onChange={(e) => updateField('status', e.target.value)} className="h-8 w-40 rounded border border-slate-300 bg-white px-2 text-[13px] disabled:opacity-50">{statusList.map(s => <option key={s.id} value={s.slug}>{s.nume}</option>)}</select></div>
+                                            <div className="flex justify-between items-center"><span className="text-[13px] text-slate-700">{t('priority')}</span><select disabled={isReadOnly} value={orderData.prioritate} onChange={(e) => updateField('prioritate', e.target.value)} className="h-8 w-40 rounded border border-slate-300 bg-white px-2 text-[13px] disabled:opacity-50">{priorityList.map(p => <option key={p.id} value={p.slug}>{p.nume}</option>)}</select></div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-[13px] text-slate-700">{t('termen_label')}</span>
+                                                <div className="flex gap-1 w-40">
+                                                    <div className="flex-1 relative">
+                                                        <DatePicker selected={orderData.termen_limita ? new Date(orderData.termen_limita) : null} onChange={handleDateChange} disabled={isReadOnly} locale="ro" dateFormat="dd/MM/yyyy" className="border rounded text-xs p-1 w-full bg-white outline-none disabled:opacity-50 text-center" popperPlacement="right-start" dayClassName={getDayClassName} renderDayContents={renderDayContents} popperContainer={({ children }) => createPortal(children, document.body)} />
+                                                    </div>
+                                                    <select value={orderData.tip_deadline || 'fix'} onChange={(e) => updateField('tip_deadline', e.target.value)} disabled={isReadOnly} className="w-16 border rounded text-[11px] bg-white outline-none"> <option value="fix">FIX</option> <option value="estimat">EST</option> <option value="in_transe">{t('transe')}</option> <option value="tbd">TBD</option> </select>
+                                                </div>
+                                            </div>
+                                    </div>
+                                </MenuSection>
+                                    <MenuSection id="flux" title={"" + t('flux_status')} visible={visibleSections.flux}>
+                                            <div className="grid grid-cols-4 gap-2 text-center">
+                                                {LED_KEYS.map((led) => ( <div key={led.key} onClick={() => cycleLed(led.key)} className={`flex flex-col items-center p-1 rounded ${isReadOnly ? 'opacity-70 cursor-default' : 'cursor-pointer hover:bg-slate-100'}`}> <div className={`w-4 h-4 rounded-full border mb-1 ${getLedColor(orderData.status_flux?.[led.key])}`}></div> <span className="text-[11px] font-bold text-slate-600">{t(led.labelKey)}</span> </div> ))}
                                             </div>
                                     </MenuSection>
-                                )}
-
-                                {!isReadOnly && (
-                                    <MenuSection id="programare" title={`${t('programare_departament')}`} defaultOpen={false} visible={visibleSections.programare}>
+                                    <MenuSection id="logistics" title={"" + t('logistics')} visible={visibleSections.logistics}>
+                                            <div className="space-y-2">
+                                                <select disabled={isReadOnly} value={currentLogisticsType} onChange={(e) => updateLogisticsType(e.target.value)} className="w-full border rounded text-xs p-1 bg-white outline-none font-bold">
+                                                    <option value="livrare">{t('delivery_client')}</option>
+                                                    <option value="curier">{t('delivery_courier')}</option>
+                                                    <option value="ridicare">{t('pickup_sede_label')}</option>
+                                                    <option value="montaj">{t('assembly_option')}</option>
+                                                </select>
+                                                {currentLogisticsType !== 'ridicare' && (
+                                                    <textarea disabled={isReadOnly} rows={2} placeholder={t('details_placeholder')} value={currentLogisticsType === 'montaj' ? orderData.info_montaj : orderData.info_livrare || ''} onChange={(e) => updateLogisticsDetails(e.target.value)} className="w-full border rounded p-1 text-xs bg-slate-50 outline-none resize-none" />
+                                                )}
+                                            </div>
+                                    </MenuSection>
+                                    {!isReadOnly && <MenuSection id="programare" title={`${t('programare_departament')}`} visible={visibleSections.programare}>
                                         {neprogramate.length === 0 ? (
-                                            <p className="text-[10px] text-slate-400 leading-snug">
+                                            <p className="text-[11px] text-slate-400 leading-snug">
                                                 {machinesOnOrder.length === 0
                                                     ? t('programare_fara_departamente')
                                                     : t('programare_completa')}
@@ -515,7 +522,7 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
                                                         type="button"
                                                         disabled={seProgrameaza === m}
                                                         onClick={() => programeaza(m)}
-                                                        className="px-2 py-1 rounded text-white text-[10px] font-bold shadow-sm flex items-center gap-1 hover:opacity-80 disabled:opacity-60"
+                                                        className="px-2 py-1 rounded text-white text-[11px] font-bold shadow-sm flex items-center gap-1 hover:opacity-80 disabled:opacity-60"
                                                         style={{ backgroundColor: machineColors[m] || '#94a3b8' }}
                                                     >
                                                         + {seProgrameaza === m ? '...' : m}
@@ -523,23 +530,37 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
                                                 ))}
                                             </div>
                                         )}
+                                    </MenuSection>}
+                                    <MenuSection id="progress" title={t('progress_section')} visible={visibleSections.progress}>
+                                            <div className="p-1">
+                                                <div className="flex justify-between mb-1"><span className="font-bold text-indigo-800 text-xs">{t('progress_order')}</span><span className="font-bold text-indigo-900">{localProgress}%</span></div>
+                                                <input type="range" min="0" max="100" step="5" value={localProgress} disabled={isReadOnly} onChange={handleSliderChange} onMouseUp={commitProgress} onTouchEnd={commitProgress} className={`w-full h-2 bg-indigo-200 rounded-lg accent-indigo-600 ${isReadOnly ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`} />
+                                            </div>
                                     </MenuSection>
-                                )}
-
-                                {visibleSections.file_storage && (
-                                    <MenuSection id="file_storage" title={`${t('file_storage_section')}`} defaultOpen={false} visible={visibleSections.file_storage}>
-                                        <FileManager
-                                            comandaId={orderId}
-                                            initialManualPath={orderData?.manual_path || ''}
-                                            initialManualPathPrint={orderData?.path_nas_print || ''}
-                                            compact
-                                            disabled={isReadOnly}
-                                        />
-                                    </MenuSection>
-                                )}
-
-                                {!isReadOnly && (
-                                    <MenuSection id="tags" title={"" + t('quick_tags')} defaultOpen={false} visible={visibleSections.tags}>
+                                    <MenuSection id="quick_task" title={"" + t('quick_task')} visible={visibleSections.quick_task}>
+                                    <div className="flex gap-1 items-center">
+                                        <input type="text" className="flex-1 border p-1 rounded text-xs outline-none focus:border-indigo-400" placeholder={t('task_placeholder')} value={taskText} onChange={e => setTaskText(e.target.value)} onKeyDown={e => e.key === 'Enter' && !isSavingTask && handleAddTask()} disabled={isSavingTask} />
+                                        <button onClick={handleAddTask} disabled={isSavingTask} className="px-2 rounded text-xs bg-green-500 text-white font-bold transition-all duration-300 w-8 h-7 flex justify-center items-center hover:bg-green-600"> {isSavingTask ? '...' : <PlusCircle size={14}/>} </button>
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 mt-1">{t('quick_task_hint')}</p>
+                                </MenuSection>
+                                    <MenuSection id="chat" title={"" + t('communication')} visible={visibleSections.chat}>
+                                    <div className="flex gap-1 relative">
+                                            <input ref={chatInputRef} type="text" className="flex-1 border border-slate-200 p-1.5 rounded-md text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200" placeholder={t('quick_message_placeholder')} value={msg} onChange={e => handleMsgChange(e.target.value)} onKeyDown={e => { if (!listaMentiuni.tasta(e) && e.key === 'Enter' && !isSending && !messageSent) void handleQuickMessage(); }} disabled={isSending || messageSent} />
+                                            <button onClick={handleQuickMessage} disabled={isSending || messageSent} className={`px-2 rounded-md text-xs text-white font-bold transition w-8 flex justify-center items-center shrink-0 ${messageSent ? 'bg-green-500' : 'bg-indigo-600 hover:bg-indigo-700'}`}> {messageSent ? <Check size={14}/> : <Send size={14}/>} </button>
+                                            {showMentions && filteredMentionUsers.length > 0 && mentionDropdownRect && typeof document !== 'undefined' && createPortal(
+                                                <div role="listbox" aria-label={english ? 'Colleagues' : 'Colegi'} className="fixed z-[100000] bg-white border border-slate-200 rounded-md shadow-xl max-h-32 overflow-y-auto min-w-[160px]" style={{ left: mentionDropdownRect.left, top: mentionDropdownRect.top, width: Math.max(mentionDropdownRect.width, 160) }} onClick={e => e.stopPropagation()}>
+                                                    {filteredMentionUsers.map((u, i) => (
+                                                        <button key={u.id} ref={laVedere(i === listaMentiuni.activ)} type="button" role="option" aria-selected={i === listaMentiuni.activ} onClick={() => insertMention(u.nume_complet || u.name || '')} className="w-full aria-selected:bg-indigo-50 text-left px-2 py-1.5 text-xs hover:bg-indigo-50 flex items-center gap-1.5">
+                                                            <span className="font-medium text-slate-700">{u.nume_complet || u.name || ''}</span>
+                                                        </button>
+                                                    ))}
+                                                </div>,
+                                                document.body
+                                            )}
+                                    </div>
+                                </MenuSection>
+                                    {!isReadOnly && <MenuSection id="tags" title={"" + t('quick_tags')} visible={visibleSections.tags}>
                                             <OrderQuickTags key={orderData.id} order={orderData} tags={allTagsList}
                                                 save={async (field, name) => {
                                                     const target = orderData.id;
@@ -554,45 +575,11 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
                                                     setHasChanges(true);
                                                 }} />
                                             <div className="flex flex-wrap gap-1">
-                                                {orderData.tags_utilaje?.map((t:string) => <span key={t} className="bg-amber-100 text-amber-800 text-[9px] px-1 rounded">{t}</span>)}
-                                                {orderData.tags_persoane?.map((t:string) => <span key={t} className="bg-indigo-100 text-indigo-800 text-[9px] px-1 rounded">{t}</span>)}
+                                                {orderData.tags_utilaje?.map((t:string) => <span key={t} className="bg-amber-100 text-amber-800 text-[11px] px-1 rounded">{t}</span>)}
+                                                {orderData.tags_persoane?.map((t:string) => <span key={t} className="bg-indigo-100 text-indigo-800 text-[11px] px-1 rounded">{t}</span>)}
                                             </div>
-                                    </MenuSection>
-                                )}
-
-                                <MenuSection id="planning" title={"" + t('planning_info')} defaultOpen={false} visible={visibleSections.planning}>
-                                    <div className="space-y-2">
-                                            <div className="flex justify-between items-center"><span className="text-xs font-bold text-slate-500">{t('status')}:</span><select disabled={isReadOnly} value={orderData.status} onChange={(e) => updateField('status', e.target.value)} className="border rounded text-xs p-1 w-32 bg-white outline-none disabled:opacity-50">{statusList.map(s => <option key={s.id} value={s.slug}>{s.nume}</option>)}</select></div>
-                                            <div className="flex justify-between items-center"><span className="text-xs font-bold text-slate-500">{t('priority')}:</span><select disabled={isReadOnly} value={orderData.prioritate} onChange={(e) => updateField('prioritate', e.target.value)} className="border rounded text-xs p-1 w-32 bg-white outline-none disabled:opacity-50">{priorityList.map(p => <option key={p.id} value={p.slug}>{p.nume}</option>)}</select></div>
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-xs font-bold text-slate-500">{t('termen_label')}</span>
-                                                <div className="flex gap-1 w-40">
-                                                    <div className="flex-1 relative">
-                                                        <DatePicker selected={orderData.termen_limita ? new Date(orderData.termen_limita) : null} onChange={handleDateChange} disabled={isReadOnly} locale="ro" dateFormat="dd/MM/yyyy" className="border rounded text-xs p-1 w-full bg-white outline-none disabled:opacity-50 text-center" popperPlacement="right-start" dayClassName={getDayClassName} renderDayContents={renderDayContents} popperContainer={({ children }) => createPortal(children, document.body)} />
-                                                    </div>
-                                                    <select value={orderData.tip_deadline || 'fix'} onChange={(e) => updateField('tip_deadline', e.target.value)} disabled={isReadOnly} className="w-16 border rounded text-[10px] bg-white outline-none"> <option value="fix">FIX</option> <option value="estimat">EST</option> <option value="in_transe">{t('transe')}</option> <option value="tbd">TBD</option> </select>
-                                                </div>
-                                            </div>
-                                    </div>
-                                </MenuSection>
-
-                                {(
-                                    <>
-                                    <MenuSection id="logistics" title={"" + t('logistics')} defaultOpen={false} visible={visibleSections.logistics}>
-                                            <div className="space-y-2">
-                                                <select disabled={isReadOnly} value={currentLogisticsType} onChange={(e) => updateLogisticsType(e.target.value)} className="w-full border rounded text-xs p-1 bg-white outline-none font-bold">
-                                                    <option value="livrare">{t('delivery_client')}</option>
-                                                    <option value="curier">{t('delivery_courier')}</option>
-                                                    <option value="ridicare">{t('pickup_sede_label')}</option>
-                                                    <option value="montaj">{t('assembly_option')}</option>
-                                                </select>
-                                                {currentLogisticsType !== 'ridicare' && (
-                                                    <textarea disabled={isReadOnly} rows={2} placeholder={t('details_placeholder')} value={currentLogisticsType === 'montaj' ? orderData.info_montaj : orderData.info_livrare || ''} onChange={(e) => updateLogisticsDetails(e.target.value)} className="w-full border rounded p-1 text-xs bg-slate-50 outline-none resize-none" />
-                                                )}
-                                            </div>
-                                    </MenuSection>
-                                    {(
-                                    <MenuSection id="transport" title={"Transport"} defaultOpen={false} visible={visibleSections.transport}>
+                                    </MenuSection>}
+                                    <MenuSection id="transport" title={"Transport"} visible={visibleSections.transport}>
                                         <div className="space-y-2">
                                             <select value={transportVehicleId} onChange={(e) => setTransportVehicleId(e.target.value)} className="w-full border rounded text-xs p-1.5 bg-white outline-none font-medium">
                                                 <option value="">— Mașină —</option>
@@ -614,52 +601,23 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, sou
                                             </button>
                                         </div>
                                     </MenuSection>
-                                    )}
-                                    <MenuSection id="flux" title={"" + t('flux_status')} defaultOpen={false} visible={visibleSections.flux}>
-                                            <div className="grid grid-cols-4 gap-2 text-center">
-                                                {LED_KEYS.map((led) => ( <div key={led.key} onClick={() => cycleLed(led.key)} className={`flex flex-col items-center p-1 rounded ${isReadOnly ? 'opacity-70 cursor-default' : 'cursor-pointer hover:bg-slate-100'}`}> <div className={`w-4 h-4 rounded-full border mb-1 ${getLedColor(orderData.status_flux?.[led.key])}`}></div> <span className="text-[9px] font-bold text-slate-600">{t(led.labelKey)}</span> </div> ))}
-                                            </div>
+                                    <MenuSection id="file_storage" title={`${t('file_storage_section')}`} visible={visibleSections.file_storage}>
+                                        <FileManager
+                                            comandaId={orderId}
+                                            initialManualPath={orderData?.manual_path || ''}
+                                            initialManualPathPrint={orderData?.path_nas_print || ''}
+                                            compact
+                                            disabled={isReadOnly}
+                                        />
                                     </MenuSection>
-                                    </>
-                                )}
-
-                                <MenuSection id="quick_task" title={"" + t('quick_task')} defaultOpen={false} visible={visibleSections.quick_task}>
-                                    <div className="flex gap-1 items-center">
-                                        <input type="text" className="flex-1 border p-1 rounded text-xs outline-none focus:border-blue-400" placeholder={t('task_placeholder')} value={taskText} onChange={e => setTaskText(e.target.value)} onKeyDown={e => e.key === 'Enter' && !isSavingTask && handleAddTask()} disabled={isSavingTask} />
-                                        <button onClick={handleAddTask} disabled={isSavingTask} className="px-2 rounded text-xs bg-green-500 text-white font-bold transition-all duration-300 w-8 h-7 flex justify-center items-center hover:bg-green-600"> {isSavingTask ? '...' : <PlusCircle size={14}/>} </button>
-                                    </div>
-                                    <p className="text-[9px] text-slate-400 mt-1">{t('quick_task_hint')}</p>
-                                </MenuSection>
-
-                                <MenuSection id="chat" title={"" + t('communication')} defaultOpen={false} visible={visibleSections.chat}>
-                                    <div className="flex gap-1 relative">
-                                            <input ref={chatInputRef} type="text" className="flex-1 border border-slate-200 p-1.5 rounded-md text-xs outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200" placeholder={t('quick_message_placeholder')} value={msg} onChange={e => handleMsgChange(e.target.value)} onKeyDown={e => { if (!listaMentiuni.tasta(e) && e.key === 'Enter' && !isSending && !messageSent) void handleQuickMessage(); }} disabled={isSending || messageSent} />
-                                            <button onClick={handleQuickMessage} disabled={isSending || messageSent} className={`px-2 rounded-md text-xs text-white font-bold transition w-8 flex justify-center items-center shrink-0 ${messageSent ? 'bg-green-500' : 'bg-blue-600 hover:bg-blue-700'}`}> {messageSent ? '✓' : '➤'} </button>
-                                            {showMentions && filteredMentionUsers.length > 0 && mentionDropdownRect && typeof document !== 'undefined' && createPortal(
-                                                <div role="listbox" aria-label={english ? 'Colleagues' : 'Colegi'} className="fixed z-[100000] bg-white border border-slate-200 rounded-md shadow-xl max-h-32 overflow-y-auto min-w-[160px]" style={{ left: mentionDropdownRect.left, top: mentionDropdownRect.top, width: Math.max(mentionDropdownRect.width, 160) }} onClick={e => e.stopPropagation()}>
-                                                    {filteredMentionUsers.map((u, i) => (
-                                                        <button key={u.id} ref={laVedere(i === listaMentiuni.activ)} type="button" role="option" aria-selected={i === listaMentiuni.activ} onClick={() => insertMention(u.nume_complet || u.name || '')} className="w-full aria-selected:bg-blue-50 text-left px-2 py-1.5 text-xs hover:bg-blue-50 flex items-center gap-1.5">
-                                                            <span className="font-medium text-slate-700">{u.nume_complet || u.name || ''}</span>
-                                                        </button>
-                                                    ))}
-                                                </div>,
-                                                document.body
-                                            )}
-                                    </div>
-                                </MenuSection>
-                            </div>
-                            </MenuLayoutContext.Provider>
+                                </div>
+                            </>
                         )}
                     </>
                 )}
             </div>
             
-            {orderData && !showSettings && (
-                <div className="bg-slate-50 px-3 py-2 flex justify-between items-center shrink-0 gap-2 border-t border-slate-200 rounded-b-xl">
-                      <button onClick={() => window.open(`/comenzi/${orderData.id}`, '_self')} className="text-blue-600 text-xs font-bold hover:underline">↗ {t('open_order')}</button>
-                </div>
-            )}
-        </div>,
+        </div></>,
         document.body
     );
 }

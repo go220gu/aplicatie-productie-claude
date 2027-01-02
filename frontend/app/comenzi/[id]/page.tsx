@@ -1286,7 +1286,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
   const isReadOnly = accessLevel === 'view';
   if (!mounted) return null;
   if (loading) return <div className="p-10 text-slate-500">{t('loading_folder')}</div>;
-  const LabelReq = ({ text }: { text: string }) => (<label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{text} <span className="text-red-500">*</span></label>);
+  const LabelReq = ({ text }: { text: string }) => (<label className="block text-xs font-bold text-slate-500 mb-1">{text} <span className="text-red-500">*</span></label>);
 
   return (
     <div className="flex min-h-screen bg-slate-50">
@@ -1318,23 +1318,23 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
 <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1fr)_auto]">
 <div data-tour="sheet-identity" className="grid grid-cols-2 md:grid-cols-[1fr_1fr_auto] gap-2 md:gap-4 w-full flex-1 min-w-0">
                     <div className="relative min-w-0 flex flex-col justify-center">
-                        <textarea ref={clientTextareaRef} disabled={isReadOnly} placeholder={t('client_required')} value={client} onChange={handleClientChange} onFocus={() => !isReadOnly && setShowClientSuggestions(true)} onBlur={() => setTimeout(() => setShowClientSuggestions(false), 200)} rows={1} className={`header-field-no-scrollbar text-sm font-bold border px-2 md:px-3 rounded-xl placeholder-slate-400 resize-none w-full min-w-0 text-center h-[2.75rem] ${!client ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : 'bg-white'}`} style={{ lineHeight: '1.4', paddingTop: headerClientTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)', paddingBottom: headerClientTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)' }} />
-                        {showClientSuggestions && !isReadOnly && client.length > 0 && filteredClients.length > 0 && <div className="absolute top-full left-0 w-full bg-white border border-slate-200 shadow-lg rounded-xl mt-1 z-50 max-h-60 overflow-y-auto">{filteredClients.map(c => <div key={c.id} className="p-2 hover:bg-blue-50 cursor-pointer text-sm border-b border-slate-50 last:border-0" onClick={() => selectClient(c)}><div className="font-bold text-slate-700">{c.nume}</div></div>)}</div>}
+                        <textarea ref={clientTextareaRef} disabled={isReadOnly} placeholder={t('client_required')} value={client} onChange={handleClientChange} onFocus={() => !isReadOnly && setShowClientSuggestions(true)} onBlur={() => setTimeout(() => setShowClientSuggestions(false), 200)} rows={1} className={`header-field-no-scrollbar text-sm font-bold border px-2 md:px-3 rounded-xl placeholder-slate-400 resize-none w-full min-w-0 text-center h-[2.75rem] ${!client ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : 'bg-white'}`} style={{ lineHeight: '1.4', paddingTop: headerClientTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)', paddingBottom: headerClientTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)' }} />
+                        {showClientSuggestions && !isReadOnly && client.length > 0 && filteredClients.length > 0 && <div className="absolute top-full left-0 w-full bg-white border border-slate-200 shadow-lg rounded-xl mt-1 z-50 max-h-60 overflow-y-auto">{filteredClients.map(c => <div key={c.id} className="p-2 hover:bg-indigo-50 cursor-pointer text-sm border-b border-slate-50 last:border-0" onClick={() => selectClient(c)}><div className="font-bold text-slate-700">{c.nume}</div></div>)}</div>}
                     </div>
                     <div className="min-w-0 flex flex-col justify-center">
-                        <textarea ref={titluTextareaRef} disabled={isReadOnly} placeholder={t('title_required')} value={titlu} onChange={e => setTitlu(e.target.value)} rows={1} className={`header-field-no-scrollbar text-sm font-bold border px-2 md:px-3 rounded-xl placeholder-slate-400 resize-none w-full min-w-0 text-center h-[2.75rem] ${!titlu ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : 'bg-white'}`} style={{ lineHeight: '1.4', paddingTop: headerTitluTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)', paddingBottom: headerTitluTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)' }} />
+                        <textarea ref={titluTextareaRef} disabled={isReadOnly} placeholder={t('title_required')} value={titlu} onChange={e => setTitlu(e.target.value)} rows={1} className={`header-field-no-scrollbar text-sm font-bold border px-2 md:px-3 rounded-xl placeholder-slate-400 resize-none w-full min-w-0 text-center h-[2.75rem] ${!titlu ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : 'bg-white'}`} style={{ lineHeight: '1.4', paddingTop: headerTitluTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)', paddingBottom: headerTitluTwoLines ? 'calc((2.75rem - 2.8em) / 2)' : 'calc((2.75rem - 1.4em) / 2)' }} />
                     </div>
                     <div className="col-span-2 min-w-0 flex flex-col justify-center md:col-span-1 md:min-w-[160px]">
-                        <select value={agentId} disabled={isReadOnly} onChange={(e) => setAgentId(e.target.value)} className={`w-full border px-3 pr-10 rounded-xl text-sm font-medium outline-none min-w-0 text-center appearance-none bg-no-repeat h-[2.75rem] ${isReadOnly ? 'cursor-not-allowed opacity-70 bg-slate-50 text-slate-600' : 'bg-white text-slate-700'} ${!agentId ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20`} style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%2364748b\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\'%3E%3C/path%3E%3C/svg%3E")', backgroundSize: '1.25rem', backgroundPosition: 'right 0.75rem center' }}>
+                        <select value={agentId} disabled={isReadOnly} onChange={(e) => setAgentId(e.target.value)} className={`w-full border px-3 pr-10 rounded-xl text-sm font-medium outline-none min-w-0 text-center appearance-none bg-no-repeat h-[2.75rem] ${isReadOnly ? 'cursor-not-allowed opacity-70 bg-slate-50 text-slate-600' : 'bg-white text-slate-700'} ${!agentId ? 'border-red-300' : 'border-slate-200 hover:border-slate-300'} focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20`} style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%2364748b\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\'%3E%3C/path%3E%3C/svg%3E")', backgroundSize: '1.25rem', backgroundPosition: 'right 0.75rem center' }}>
                             <option value="">-- {t('agent_option')} --</option>{agentiList.map(a => <option key={a.id} value={a.id}>{a.nume}</option>)}
                         </select>
                     </div>
                 </div>
 <div className="flex flex-wrap items-center justify-end gap-2"><OrderSheetTutorial key={comandaId} newOrder={esteComandaNoua} readOnly={isReadOnly} surveyOrder={isSurveyOrder}/><button onClick={() => { if (allowAppNavigation()) router.push('/comenzi'); }} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-300 hover:border-slate-400 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">← {t('back_btn')}</button>{!esteComandaNoua && (
                     <button data-tour="sheet-pdf" onClick={genereazaFisaComanda} disabled={generatingPdf} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-slate-400 hover:border-slate-500 hover:bg-slate-100 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">
-                        {generatingPdf ? '⏳...' : '' + t('sheet_btn')}
+                        {generatingPdf ? '…' : '' + t('sheet_btn')}
                     </button>
-                )}{!isReadOnly && (<button data-tour="sheet-save" onClick={() => handleSave()} disabled={saving} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-blue-500 hover:border-blue-600 hover:bg-blue-50/50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">{saving ? '⏳...' : '' + t('save_btn')}</button>)}</div>
+                )}{!isReadOnly && (<button data-tour="sheet-save" onClick={() => handleSave()} disabled={saving} className="rounded-lg min-h-[2.25rem] md:min-h-[2.5rem] px-3 md:px-4 py-1.5 md:py-2 font-bold text-xs md:text-sm bg-slate-50 text-slate-700 border-2 border-indigo-500 hover:border-indigo-600 hover:bg-indigo-50/50 transition-all flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_4px_rgba(0,0,0,0.08)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">{saving ? '…' : '' + t('save_btn')}</button>)}</div>
 </div>
 <div data-tour="sheet-deadline" className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:grid-cols-2"><div>
                         <LabelReq text={t('status')} />
@@ -1370,7 +1370,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                                         }
                                     }
                                 }} 
-                                className="w-20 shrink-0 border p-2 rounded text-xs font-bold bg-white focus:border-blue-500 outline-none"
+                                className="w-20 shrink-0 border p-2 rounded text-xs font-bold bg-white focus:border-indigo-500 outline-none"
                             >
                                 <option value="fix">FIX</option>
                                 <option value="estimat">EST</option>
@@ -1401,17 +1401,17 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                             locale="ro"
                             dateFormat="dd/MM/yyyy"
                             placeholderText={t('select_date')}
-                            className={`w-full border p-2 rounded font-bold outline-none ${!isReadOnly ? "bg-slate-50 border-slate-300 hover:border-blue-400" : "bg-slate-100 text-slate-500 cursor-not-allowed"}`}
+                            className={`w-full border p-2 rounded font-bold outline-none ${!isReadOnly ? "bg-slate-50 border-slate-300 hover:border-indigo-400" : "bg-slate-100 text-slate-500 cursor-not-allowed"}`}
                         />
                     </div></div>{tipDeadline === 'in_transe' && (
                     <div className="mt-4 pt-4 border-t border-slate-200">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold text-slate-600 uppercase">{t('transe_intermediate')}</span>
+                            <span className="text-xs font-bold text-slate-600">{t('transe_intermediate')}</span>
                             {!isReadOnly && (
                                 <button 
                                     type="button"
                                     onClick={() => setTranseLivrare([...transeLivrare, { id: Math.random().toString(36), data: null, detalii: '' }])}
-                                    className="text-xs bg-blue-500 text-white px-3 py-1.5 rounded hover:bg-blue-600 transition font-bold"
+                                    className="text-xs bg-indigo-500 text-white px-3 py-1.5 rounded hover:bg-indigo-600 transition font-bold"
                                 >
                                     + {t('add_transe')}
                                 </button>
@@ -1476,24 +1476,24 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                                         <span className="text-xs font-bold text-slate-400 shrink-0">#{i + 1}</span>
                                         {!isReadOnly && <button onClick={() => stergeLinie(l.id)} className="text-red-400 hover:text-red-600 font-bold text-sm shrink-0">×</button>}
                                     </div>
-                                    <input type="text" disabled={isReadOnly} className={`w-full bg-white border border-slate-200 rounded px-2 py-2 text-sm font-bold text-slate-700 outline-none focus:border-blue-400 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.denumire} onChange={e => updateLinie(l.id, 'denumire', e.target.value)} placeholder="Denumire articol..." />
+                                    <input type="text" disabled={isReadOnly} className={`w-full bg-white border border-slate-200 rounded px-2 py-2 text-sm font-bold text-slate-700 outline-none focus:border-indigo-400 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.denumire} onChange={e => updateLinie(l.id, 'denumire', e.target.value)} placeholder="Denumire articol..." />
                                     <div className="flex gap-2">
-                                        <input type="number" disabled={isReadOnly} className={`w-20 text-center bg-white border border-slate-200 rounded px-2 py-2 text-sm font-bold outline-none focus:border-blue-400 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.cantitate} onChange={e => updateLinie(l.id, 'cantitate', Number(e.target.value))} />
-                                        <select disabled={isReadOnly} className={`flex-1 bg-white border border-slate-200 rounded px-2 py-2 text-sm font-medium outline-none focus:border-blue-400 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.um || 'buc'} onChange={e => updateLinie(l.id, 'um', e.target.value)}>
+                                        <input type="number" disabled={isReadOnly} className={`w-20 text-center bg-white border border-slate-200 rounded px-2 py-2 text-sm font-bold outline-none focus:border-indigo-400 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.cantitate} onChange={e => updateLinie(l.id, 'cantitate', Number(e.target.value))} />
+                                        <select disabled={isReadOnly} className={`flex-1 bg-white border border-slate-200 rounded px-2 py-2 text-sm font-medium outline-none focus:border-indigo-400 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.um || 'buc'} onChange={e => updateLinie(l.id, 'um', e.target.value)}>
                                             <option value="buc">buc</option><option value="set">set</option><option value="mp">mp</option><option value="ml">ml</option><option value="role">role</option>
                                         </select>
                                     </div>
-                                    <input type="text" disabled={isReadOnly} className={`w-full bg-white/80 text-xs text-slate-500 rounded px-2 py-1.5 border border-slate-100 outline-none focus:border-blue-200 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." />
+                                    <input type="text" disabled={isReadOnly} className={`w-full bg-white/80 text-xs text-slate-500 rounded px-2 py-1.5 border border-slate-100 outline-none focus:border-indigo-200 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." />
                                     {vedePret && <CampuriPret card nume={l.denumire} cantitate={l.cantitate} pret={preturi[l.id] || 0} blocat={isReadOnly} onPret={p => setPreturi(x => ({ ...x, [l.id]: p }))}/>}
                                 </div>
                             ))}
-                            {!isReadOnly && <button onClick={adaugaLinie} className="w-full py-2.5 text-sm text-blue-600 font-bold border border-dashed border-blue-300 rounded-lg hover:bg-blue-50">+ Adaugă rând</button>}
+                            {!isReadOnly && <button onClick={adaugaLinie} className="w-full py-2.5 text-sm text-indigo-600 font-bold border border-dashed border-indigo-300 rounded-lg hover:bg-indigo-50">+ Adaugă rând</button>}
                         </div>
                         {/* Desktop: tabel */}
                         <div className="hidden md:block p-4 overflow-x-auto">
                             <table className="w-full text-sm min-w-[450px]">
                                 <thead>
-                                    <tr className="text-slate-400 text-xs uppercase text-left border-b">
+                                    <tr className="text-slate-400 text-xs text-left border-b">
                                         <th className="pb-2 w-10">#</th>
                                         <th className="pb-2 min-w-[120px]">Articol</th>
                                         <th className="pb-2 w-16 text-center">Cant.</th>
@@ -1507,22 +1507,22 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                                         <React.Fragment key={l.id}>
                                             <tr>
                                                 <td className="py-2 text-slate-400 align-top pt-3">{i+1}</td>
-                                                <td className="py-2 align-top"><input type="text" disabled={isReadOnly} className={`w-full bg-transparent border-b border-transparent focus:border-blue-300 outline-none font-bold text-slate-700 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.denumire} onChange={e => updateLinie(l.id, 'denumire', e.target.value)} placeholder="Denumire..." /></td>
-                                                <td className="py-2 align-top"><input type="number" disabled={isReadOnly} className={`w-full text-center bg-transparent border-b border-transparent focus:border-blue-300 outline-none ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.cantitate} onChange={e => updateLinie(l.id, 'cantitate', Number(e.target.value))} /></td>
+                                                <td className="py-2 align-top"><input type="text" disabled={isReadOnly} className={`w-full bg-transparent border-b border-transparent focus:border-indigo-300 outline-none font-bold text-slate-700 ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.denumire} onChange={e => updateLinie(l.id, 'denumire', e.target.value)} placeholder="Denumire..." /></td>
+                                                <td className="py-2 align-top"><input type="number" disabled={isReadOnly} className={`w-full text-center bg-transparent border-b border-transparent focus:border-indigo-300 outline-none ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.cantitate} onChange={e => updateLinie(l.id, 'cantitate', Number(e.target.value))} /></td>
                                                 <td className="py-2 align-top">
-                                                    <select disabled={isReadOnly} className={`w-full text-center bg-transparent border-b border-transparent focus:border-blue-300 outline-none text-xs ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.um || 'buc'} onChange={e => updateLinie(l.id, 'um', e.target.value)}>
+                                                    <select disabled={isReadOnly} className={`w-full text-center bg-transparent border-b border-transparent focus:border-indigo-300 outline-none text-xs ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.um || 'buc'} onChange={e => updateLinie(l.id, 'um', e.target.value)}>
                                                         <option value="buc">buc</option><option value="set">set</option><option value="mp">mp</option><option value="ml">ml</option><option value="role">role</option>
                                                     </select>
                                                 </td>
                                                 {vedePret && <CampuriPret nume={l.denumire} cantitate={l.cantitate} pret={preturi[l.id] || 0} blocat={isReadOnly} onPret={p => setPreturi(x => ({ ...x, [l.id]: p }))}/>}
                                                 <td className="py-2 text-right align-top pt-1">{!isReadOnly && <button onClick={() => stergeLinie(l.id)} className="text-red-300 hover:text-red-500 font-bold">×</button>}</td>
                                             </tr>
-                                            <tr><td></td><td colSpan={vedePret ? 6 : 4} className="pb-3 pt-0"><input type="text" disabled={isReadOnly} className={`w-full bg-slate-50 text-xs text-slate-500 p-1 rounded border border-transparent focus:border-blue-200 outline-none ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." /></td></tr>
+                                            <tr><td></td><td colSpan={vedePret ? 6 : 4} className="pb-3 pt-0"><input type="text" disabled={isReadOnly} className={`w-full bg-slate-50 text-xs text-slate-500 p-1 rounded border border-transparent focus:border-indigo-200 outline-none ${isReadOnly ? 'cursor-not-allowed' : ''}`} value={l.descriere || ''} onChange={e => updateLinie(l.id, 'descriere', e.target.value)} placeholder="Descriere suplimentară..." /></td></tr>
                                         </React.Fragment>
                                     ))}
                                 </tbody>
                             </table>
-                            {!isReadOnly && <button onClick={adaugaLinie} className="mt-4 text-sm text-blue-600 font-bold hover:underline">+ Adaugă rând</button>}
+                            {!isReadOnly && <button onClick={adaugaLinie} className="mt-4 text-sm text-indigo-600 font-bold hover:underline">+ Adaugă rând</button>}
                         </div>
                         {vedePret && liniiOferta.length > 0 && <TotaluriArticole linii={liniiOferta.map(l => ({ cantitate: l.cantitate, pret: preturi[l.id] || 0 }))} tva={firma?.tva ?? 21} moneda={moneda} curs={firma?.curs || 0} blocat={isReadOnly} onMoneda={schimbaMoneda} ibee={dinIbee ? { valoare: valoareIbee, link: ibeeLink } : undefined}/>}
                     </div>}<div data-tour="sheet-details" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden transition-shadow duration-200">
@@ -1530,7 +1530,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                         <div className="p-4 space-y-3">
                             <textarea 
                                 disabled={isReadOnly} 
-                                className={`shape-card w-full min-w-0 p-3 h-32 outline-none text-sm resize-y border border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 transition box-border ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : ''}`} 
+                                className={`shape-card w-full min-w-0 p-3 h-32 outline-none text-sm resize-y border border-slate-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition box-border ${isReadOnly ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : ''}`} 
                                 value={descriere} 
                                 onChange={e => setDescriere(e.target.value)} 
                                 placeholder="Specificații opționale..."
@@ -1550,21 +1550,21 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                             />
                             {!esteComandaNoua && !isReadOnly && (
                                 <div
-                                    className={`rounded-lg border-2 border-dashed p-4 text-center transition ${dragActiveDetalii ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50'}`}
+                                    className={`rounded-lg border-2 border-dashed p-4 text-center transition ${dragActiveDetalii ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50'}`}
                                     onDragEnter={handleDragDetalii}
                                     onDragOver={(e) => { e.preventDefault(); handleDragDetalii(e); }}
                                     onDragLeave={handleDragDetalii}
                                     onDrop={handleDrop}
                                     title="Trage imagini aici sau lipește (Ctrl+V) în câmpul de mai sus"
                                 >
-                                    <UploadCloud size={24} className={`mx-auto mb-1 ${dragActiveDetalii ? 'text-blue-500' : 'text-slate-400'}`} />
-                                    <p className="text-xs text-slate-500 font-medium">Trage imagini/PDF aici sau <kbd className="bg-white border border-slate-300 px-1.5 py-0.5 rounded text-[10px]">Ctrl+V</kbd> în câmpul de text</p>
-                                    <p className="text-[10px] text-slate-400 mt-0.5">Se adaugă la Referințe vizuale</p>
+                                    <UploadCloud size={24} className={`mx-auto mb-1 ${dragActiveDetalii ? 'text-indigo-500' : 'text-slate-400'}`} />
+                                    <p className="text-xs text-slate-500 font-medium">Trage imagini/PDF aici sau <kbd className="bg-white border border-slate-300 px-1.5 py-0.5 rounded text-[11px]">Ctrl+V</kbd> în câmpul de text</p>
+                                    <p className="text-[11px] text-slate-400 mt-0.5">Se adaugă la Referințe vizuale</p>
                                 </div>
                             )}
                         </div>
                     </div>{!isSurveyOrder&&!esteComandaNoua&&<details className="rounded-xl border border-slate-200 bg-white" onToggle={e => setArataPregatire(e.currentTarget.open)}><summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-700">Pregătire producție</summary>{arataPregatire&&<ProductionReadiness orderId={comandaId} active={activeSection === 'general'} draft={save.dirty} locale={locale} productionPath={manualPath} printPath={pathNasPrint} description={descriere} articleCount={liniiOferta.length} flux={statusFlux} plans={planificareResurse} onSection={setActiveSection} />}</details>}</div><div className="min-w-0 space-y-4"><div data-tour="sheet-tags"><div className={`bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 ${isReadOnly ? 'pointer-events-none opacity-80' : ''}`}>
-                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Etichete</h3>{!isReadOnly && <div className="mb-4"><select data-tour="sheet-preset" aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select></div>}
+                        <h3 className="font-bold text-slate-700 text-sm md:text-base mb-3 md:mb-4 border-b pb-2">Etichete</h3>{!isReadOnly && <div className="mb-4"><select data-tour="sheet-preset" aria-label={locale === 'en' ? 'Choose workflow' : 'Alege workflow'} defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-indigo-500"><option value="">{locale === 'en' ? 'Choose workflow' : 'Alege workflow'}</option>{presetsList.map(p => <option key={p.id} value={p.id}>{p.nume}</option>)}</select></div>}
                         <div className="mb-4"><label className="text-xs font-bold text-slate-400 block mb-1">Departamente</label><SmartTagInput category="utilaj" value={tagsUtilaje} onChange={setTagsUtilaje} placeholder="Caută departament..." /></div>
                         <div><label className="text-xs font-bold text-slate-400 block mb-1">Persoane</label><SmartTagInput category="persoana" value={tagsPersoane} onChange={setTagsPersoane} placeholder="Caută persoană..." /></div>
                     </div></div>{!isSurveyOrder&&<div data-tour="sheet-logistics"><div className="bg-white rounded-2xl shadow-card border border-slate-200/80 p-3 md:p-4 transition-shadow duration-200 overflow-hidden min-w-0">
@@ -1579,7 +1579,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                             <label className={`flex items-center cursor-pointer min-w-0 ${isReadOnly ? 'cursor-not-allowed' : ''}`}><input disabled={isReadOnly} type="radio" name="logistica" className="mr-2 shrink-0" checked={tipLivrare === 'ridicare'} onChange={() => setTipLivrare('ridicare')} /><span className="text-sm font-bold text-slate-700">Ridicare Sediu</span></label>
 
                             <label className={`flex items-center cursor-pointer min-w-0 ${isReadOnly ? 'cursor-not-allowed' : ''}`}><input disabled={isReadOnly} type="radio" name="logistica" className="mr-2 shrink-0" checked={tipLivrare === 'montaj'} onChange={() => setTipLivrare('montaj')} /><span className="text-sm font-bold text-slate-700">Montaj</span></label>
-                            {tipLivrare === 'montaj' && <div className="min-w-0 w-full pl-6 flex items-start gap-2"><textarea disabled={isReadOnly} className={`flex-1 min-w-0 max-w-full border p-2 text-sm bg-blue-50 box-border ${isReadOnly ? 'cursor-not-allowed' : ''}`} rows={2} value={infoMontaj} onChange={e => setInfoMontaj(e.target.value)} placeholder="Detalii montaj..." />{!isReadOnly && <button type="button" onClick={() => setAddressModalType('montaj')} className="shrink-0 p-2 text-slate-500 hover:bg-slate-100 rounded-lg border border-slate-200" title="Adresă pe hartă"><MapPin size={18} /></button>}</div>}
+                            {tipLivrare === 'montaj' && <div className="min-w-0 w-full pl-6 flex items-start gap-2"><textarea disabled={isReadOnly} className={`flex-1 min-w-0 max-w-full border p-2 text-sm bg-indigo-50 box-border ${isReadOnly ? 'cursor-not-allowed' : ''}`} rows={2} value={infoMontaj} onChange={e => setInfoMontaj(e.target.value)} placeholder="Detalii montaj..." />{!isReadOnly && <button type="button" onClick={() => setAddressModalType('montaj')} className="shrink-0 p-2 text-slate-500 hover:bg-slate-100 rounded-lg border border-slate-200" title="Adresă pe hartă"><MapPin size={18} /></button>}</div>}
                         </div>
                     </div></div>}{!isSurveyOrder&&!esteComandaNoua&&<LivrariComanda comanda={comandaId} client={client} adresa={detaliiLivrare}/>}{!esteComandaNoua && <div data-tour="sheet-discussion" className="bg-white rounded-2xl shadow-card border border-slate-200/80 overflow-hidden"><div className="bg-slate-100 p-3 border-b border-slate-200 font-bold text-slate-700 text-sm">Comentarii & Fișiere</div><div className="px-3 py-2 empty:hidden"><OperatorReportsButton orderId={comandaId}/></div><div className="p-0 border-b border-slate-100"><ChatComanda comandaId={comandaId} /></div></div>}{!esteComandaNoua && <Istoric entitate="comanda" id={comandaId}/>}</div></div>
 </OrderSheetPanel>
@@ -1593,7 +1593,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                         </div>
                         
                         <div data-tour="sheet-references"
-                            className={`relative bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center group focus-within:border-blue-400 focus-within:bg-blue-50 transition-all duration-200 ${dragActive ? 'border-blue-500 bg-blue-50' : ''} ${!isReadOnly ? 'cursor-pointer' : ''}`} 
+                            className={`relative bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center group focus-within:border-indigo-400 focus-within:bg-indigo-50 transition-all duration-200 ${dragActive ? 'border-indigo-500 bg-indigo-50' : ''} ${!isReadOnly ? 'cursor-pointer' : ''}`} 
                             tabIndex={0} 
                             title={isReadOnly ? undefined : "Click, Ctrl+V sau Drag & Drop pentru mai multe fișiere"}
                             onClick={() => { if (!isReadOnly && !esteComandaNoua) referinteFileInputRef.current?.click(); }}
@@ -1609,16 +1609,16 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                             />
                             {!isReadOnly && (
                               <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
-                                <button type="button" onClick={(e) => { e.stopPropagation(); adaugaSeparator(); }} className="py-1.5 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:border-amber-400 hover:bg-amber-50 flex items-center justify-center gap-1 text-slate-500 hover:text-amber-700 text-[10px] font-medium shadow-sm" title="Adaugă separator în PDF">
+                                <button type="button" onClick={(e) => { e.stopPropagation(); adaugaSeparator(); }} className="py-1.5 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:border-amber-400 hover:bg-amber-50 flex items-center justify-center gap-1 text-slate-500 hover:text-amber-700 text-[11px] font-medium shadow-sm" title="Adaugă separator în PDF">
                                     + Separator
                                 </button>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); stergeToateReferintele(); }} className="py-1.5 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:border-red-300 hover:bg-red-50 flex items-center justify-center gap-1 text-slate-500 hover:text-red-700 text-[10px] font-medium shadow-sm" title="Șterge toate fișierele (păstrează separatoarele)">
+                                <button type="button" onClick={(e) => { e.stopPropagation(); stergeToateReferintele(); }} className="py-1.5 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:border-red-300 hover:bg-red-50 flex items-center justify-center gap-1 text-slate-500 hover:text-red-700 text-[11px] font-medium shadow-sm" title="Șterge toate fișierele (păstrează separatoarele)">
                                     Sterge tot
                                 </button>
                               </div>
                             )}
                             <div className="text-3xl mb-2 flex justify-center gap-2">
-                                <UploadCloud size={32} className={dragActive ? 'text-blue-500' : 'text-slate-400'} />
+                                <UploadCloud size={32} className={dragActive ? 'text-indigo-500' : 'text-slate-400'} />
                             </div>
                             <h3 className="font-bold text-slate-600">Referințe Vizuale Producție</h3>
                             <p className="text-xs text-slate-400 mb-4">
@@ -1627,7 +1627,7 @@ if (!confirm(`${t("duplicate_title_msg")} "${titlu}".\n\n${t("client")}: ${confl
                                 : <>Trage <b>mai multe fișiere</b> odată, apasă pe zonă, <b>Ctrl+V</b> sau selectează din dialog.<br/>Acceptă imagini, PDF și PowerPoint. Reordonează cu drag &amp; drop. Poți adăuga <b>separatoare</b> (pagini cu titlu în PDF).</>}
                             </p>
                             {uploadingReferinte && (
-                              <p className="text-sm text-blue-600 font-medium mb-3 animate-pulse">Se încarcă fișierele...</p>
+                              <p className="text-sm text-indigo-600 font-medium mb-3 animate-pulse">Se încarcă fișierele...</p>
                             )}
 
                             <div className="text-left mt-2" onClick={(e) => e.stopPropagation()}>
