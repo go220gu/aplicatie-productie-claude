@@ -1,4 +1,5 @@
 "use client";
+import { anunta } from '@/components/ui/Anulare';
 import { tr } from '@/lib/limba/motor';
 import { visibleRefresh } from '@/lib/visibleRefresh';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -664,7 +665,7 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       }
     }
   };
-  const deleteView = async (id: string) => { if(!confirm(t('delete_tab_confirm'))) return; const newViews = views.filter(v => v.id !== id); setViews(newViews); if (activeViewId === id && newViews.length > 0) setActiveViewId(newViews[0].id); if (currentUser) { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } };
+  const deleteView = async (id: string) => { const scos = views.find(v => v.id === id), newViews = views.filter(v => v.id !== id); setViews(newViews); if (activeViewId === id && newViews.length > 0) setActiveViewId(newViews[0].id); if (!currentUser) return; const scrie = (v: typeof views) => pb.collection('users').update(currentUser.id, { saved_views: v }); await scrie(newViews); anunta(`Tabul „${scos?.name || ''}” a fost șters`, async () => { await scrie(views); setViews(views); setActiveViewId(activeViewId); }); };
   
   // UI COMPONENTS DEFINED IN SCOPE (FIX ERROR)
   const renderTags = (list: string[], expanded?: OrderTag[]) => (expanded && expanded.length > 0 ? expanded : list.map(n => ({nume: n, culoare: tagColorMap[n]}))).map((t, i: number) => <span data-ui-type="ordersDetails" key={i} className="inline-flex max-w-full items-center gap-1.5 text-[13px] leading-5 text-slate-800" title={t.nume}><span className="h-3 w-[3px] shrink-0 rounded-sm" style={{ backgroundColor: grayscaleMode ? '#94a3b8' : (t.culoare || '#94a3b8') }}/><span className="truncate">{t.nume}</span></span>);
@@ -691,8 +692,8 @@ function ListaComenziContent({ embedded = false, calendarReadOnly = false }: Ord
       let ids=archiveSelection;
       if(all){ids=[];let page=1,totalPages=1;do{const result=await pb.collection('comenzi').getList(page,500,{filter:orderHistoryFilter(historyView,statusesList,{archiveReady:true,includeArchive:false,search:searchTerm,deep:deepSearch,user:currentUser ?? undefined}),fields:'id',sort:'id',requestKey:null});ids.push(...result.items.map(row=>row.id));totalPages=result.totalPages;page++;}while(page<=totalPages);}
       if(!ids.length){setArchiveMessage('Nu sunt comenzi de procesat.');return;}
-      if(!confirm(`${archiveOnly?'Restabilești':'Arhivezi'} ${ids.length} comenzi? Operațiunea este reversibilă; comenzile și fișierele lor rămân păstrate.`)){setArchiveMessage('');return;}
       const done=await archiveOrders(pb,ids,archiveOnly,statusesList,(count,total)=>setArchiveMessage(`${count} / ${total} comenzi procesate…`));setArchiveSelection([]);setArchiveMessage(`${done} comenzi ${archiveOnly?'restabilite':'arhivate'}.`);
+      anunta(`${done} comenzi ${archiveOnly?'restabilite':'arhivate'}`,async()=>{await archiveOrders(pb,ids,!archiveOnly,statusesList,()=>{});setArchiveMessage('');archiveData.refresh();});
     }catch(error){setArchiveMessage((error as Error).message+' Operațiunile deja confirmate sunt păstrate; poți actualiza și reîncerca.');}
     finally{setArchiveBusy(false);archiveData.refresh();}
   };

@@ -1,11 +1,12 @@
 "use client";
+import { anunta } from '@/components/ui/Anulare';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import pb, { safeUnsubscribe } from "@/lib/pocketbase";
 import Sidebar from "@/components/Sidebar";
 import OrderContextMenu from "@/components/OrderContextMenu";
-import { Plus, Filter, Briefcase, User, Clock, GripHorizontal, Users, History, Calendar, Trash2, ChevronDown, ChevronUp, ChevronLeft, Package, MoreVertical, Truck, Globe, AlertTriangle, Store, MapPin, Hammer, Layers, Settings, Highlighter, ListTodo, CheckSquare, Square, Eye } from 'lucide-react';
+import { Plus, Filter, Briefcase, User, Clock, GripHorizontal, History, Calendar, Trash2, ChevronDown, ChevronUp, ChevronLeft, Package, MoreVertical, Truck, AlertTriangle, Store, MapPin, Hammer, Layers, Settings, Highlighter, ListTodo, CheckSquare, Square, Eye } from 'lucide-react';
 
 import MachineCalendarModal from "@/components/MachineCalendarModal";
 import PersonalTasks from "@/components/PersonalTasks";
@@ -362,7 +363,7 @@ const ColleaguesWidget = ({ onOpenHistory }: { onOpenHistory: () => void }) => {
     const [tasksPreview, setTasksPreview] = useState<{ id: string; name?: string } | null>(null);
     
     // PERSISTENTA
-    const [isCollapsed, setIsCollapsed] = usePersistentState('dashboard_colleagues_collapsed', true);
+    const [isCollapsed, setIsCollapsed] = usePersistentState('panou_colegi_strans', false);
 
     const loadColleagues = () => {
         const userId = pb.authStore.model?.id;
@@ -409,22 +410,22 @@ const ColleaguesWidget = ({ onOpenHistory }: { onOpenHistory: () => void }) => {
 
     if (isCollapsed) {
         return (
-            <div onClick={() => setIsCollapsed(false)} className="bg-slate-800 rounded-2xl shadow-lg mb-4 p-4 flex justify-between items-center cursor-pointer select-none border border-slate-700/80 transition-all duration-200 hover:shadow-xl">
-                <div className="flex items-center gap-3"><Users size={16} className="text-white"/><h2 className="font-bold text-white text-sm">Colegii Mei</h2>{colleagues.length > 0 && <span className="text-xs text-slate-300 bg-slate-600 px-2 py-0.5 rounded">{colleagues.length}</span>}</div><ChevronDown size={16} className="text-white"/>
+            <div onClick={() => setIsCollapsed(false)} className="mb-6 flex cursor-pointer select-none items-center justify-between border-b border-slate-300 py-2 hover:border-slate-900">
+                <div className="flex items-center gap-3"><h2 className="text-[15px] font-semibold text-slate-900">Colegii mei</h2>{colleagues.length > 0 && <span className="text-[15px] tabular-nums text-slate-500">{colleagues.length}</span>}</div><ChevronDown size={16} className="text-slate-500"/>
             </div>
         );
     }
 
     return (
         <>
-        <div className="bg-white rounded-2xl shadow-card border border-slate-200/80 mb-6 overflow-hidden transition-shadow duration-200 hover:shadow-card-hover">
-            <div onClick={() => setIsCollapsed(true)} className="w-full p-4 flex justify-between items-center bg-slate-50 hover:bg-slate-100 border-b border-slate-200 transition cursor-pointer select-none">
-                <div className="flex items-center gap-2"><h2 className="font-bold text-slate-700 text-sm flex items-center gap-2"><Users size={18} className="text-indigo-500"/> Colegii Mei</h2></div>
+        <div className="mb-8">
+            <div onClick={() => setIsCollapsed(true)} className="flex w-full cursor-pointer select-none items-center justify-between border-b border-slate-300 py-1.5">
+                <div className="flex items-center gap-2"><h2 className="text-[15px] font-semibold text-slate-900">Colegii mei</h2></div>
                 <div className="flex items-center gap-3"><div className="flex gap-2" onClick={(e) => e.stopPropagation()}><button onClick={onOpenHistory} className="text-xs font-bold text-slate-500 bg-white border border-slate-300 px-3 py-1.5 rounded hover:bg-slate-50 flex items-center gap-1 shadow-sm"><History size={14}/> Istoric</button><button onClick={() => { setIsAdding(!isAdding); }} className="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded hover:bg-indigo-100 flex items-center gap-1 shadow-sm"><Plus size={14}/> Adaugă</button></div><ChevronUp size={20} className="text-slate-500"/></div>
             </div>
-            <div className="p-6 border-t border-slate-200">
+            <div className="pt-3">
                 {isAdding && (<div className="mb-4 p-3 bg-slate-50 rounded border border-slate-200"><p className="text-xs text-slate-400 mb-2 font-bold">Selectează un coleg:</p><div className="flex flex-wrap gap-2">{allUsers.filter(u => u.id !== pb.authStore.model?.id && !colleagues.find(c => c.id === u.id)).map(u => (<button key={u.id} onClick={() => addColleague(u.id)} className="bg-white border px-2 py-1 rounded text-sm hover:border-indigo-500 hover:text-indigo-600 shadow-sm">{u.name || u.id}</button>))}</div></div>)}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{colleagues.length === 0 ? <p className="text-sm text-slate-400 italic col-span-3">Nu ai adăugat colegi încă.</p> : colleagues.map(col => { const activity = activities[col.id]; return (<div key={col.id} className="flex items-center justify-between p-3 border rounded-lg bg-slate-50/50 group"><div className="flex items-center gap-3 overflow-hidden"><div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs border border-indigo-200">{col.name ? col.name.substring(0,2).toUpperCase() : '??'}</div><div className="flex-1 min-w-0"><div className="font-bold text-sm text-slate-700 truncate cursor-pointer hover:underline" onClick={() => setTasksPreview({ id: col.id, name: col.name })}>{col.name}</div><div className="text-xs truncate flex items-center gap-1">{activity ? (<span className="text-green-600 font-bold flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>{activity.client} - {activity.titlu}</span>) : (<span className="text-slate-400">N/A</span>)}</div></div></div><button onClick={() => removeColleague(col.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition"><Trash2 size={14}/></button></div>)})}</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{colleagues.length === 0 ? <p className="text-sm text-slate-400 italic col-span-3">Nu ai adăugat colegi încă.</p> : colleagues.map(col => { const activity = activities[col.id]; return (<div key={col.id} className="flex items-center justify-between rounded border border-slate-200 bg-white p-3 group"><div className="flex items-center gap-3 overflow-hidden"><div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs border border-indigo-200">{col.name ? col.name.substring(0,2).toUpperCase() : '??'}</div><div className="flex-1 min-w-0"><div className="font-bold text-sm text-slate-700 truncate cursor-pointer hover:underline" onClick={() => setTasksPreview({ id: col.id, name: col.name })}>{col.name}</div><div className="text-xs truncate flex items-center gap-1">{activity ? (<span className="text-green-600 font-bold flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>{activity.client} - {activity.titlu}</span>) : (<span className="text-slate-400">N/A</span>)}</div></div></div><button onClick={() => removeColleague(col.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition"><Trash2 size={14}/></button></div>)})}</div>
             </div>
         </div>
         {tasksPreview && (
@@ -496,7 +497,7 @@ export default function Dashboard() {
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   
   // PERSISTENTA SITUATIE GLOBALA
-  const [isCardsCollapsed, setIsCardsCollapsed] = usePersistentState('dashboard_global_stats_collapsed', true);
+  const [isCardsCollapsed, setIsCardsCollapsed] = usePersistentState('panou_situatie_strans', false);
   
   // --- FILTRU STATUSURI SARCINI MELE ---
   const [hiddenTaskStatuses, setHiddenTaskStatuses] = usePersistentState('dashboard_my_tasks_hidden_statuses', [] as string[]);
@@ -858,13 +859,14 @@ export default function Dashboard() {
 
   const deleteView = async () => {
       if (!editingView) return;
-      if(!confirm("Ștergi acest card?")) return;
+      const inainte = userViews;
       const newViews = userViews.filter(v => v.id !== editingView.id);
       setUserViews(newViews);
       setShowConfigModal(false);
-      if (currentUser) {
-          try { await pb.collection('users').update(currentUser.id, { saved_views: newViews }); } catch {}
-      }
+      if (!currentUser) return;
+      const scrie = (v: typeof newViews) => pb.collection('users').update(currentUser.id, { saved_views: v });
+      try { await scrie(newViews); } catch {}
+      anunta(`Cardul „${editingView.name}” a fost șters`, async () => { await scrie(inainte); setUserViews(inainte); });
   };
 
   const toggleCardVisibility = (e: React.MouseEvent, id: string) => { 
@@ -903,19 +905,19 @@ export default function Dashboard() {
       <Sidebar />
       <main id="app-scroll-container" className="flex-1 w-full overflow-y-auto overflow-x-hidden h-full transition-all duration-300">
         
-        <header className="ui-page-header ui-dashboard-header flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-slate-200 pb-6 mb-6 p-4 md:p-8 pt-16 md:pt-8">
+        <header className="ui-page-header mx-4 md:mx-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b !border-slate-900 pb-3 mb-5 pt-16 md:pt-6">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1"><span>{dateString}</span><span className="text-slate-300">|</span><span>{timeString}</span></div>
-            <h1 className="text-2xl font-bold text-slate-800">{t('hello')}, {currentUser?.name || t('colleague')}</h1>
+            <h1 className="text-[26px] font-semibold leading-8 text-slate-900">{t('hello')}, {currentUser?.name || t('colleague')}</h1>
             <ActiveOnStrip />
           </div>
-          <div className="flex gap-2 w-full md:w-auto">
+          <div className="flex items-center gap-2 w-full md:w-auto">
                 <DashboardTools onBoxes={() => setShowBoxGenerator(true)} onLabels={() => setShowLabelGenerator(true)} english={locale === 'en'} />
-                <button onClick={() => setShowCalendar(true)} className="flex-1 bg-white text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg hover:bg-slate-50 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all duration-200">
+                <button onClick={() => setShowCalendar(true)} className="flex-1 bg-white text-slate-800 border border-slate-300 px-3.5 py-2 rounded hover:border-slate-900 font-medium text-sm flex items-center justify-center gap-1.5 transition-all duration-200">
                     <Calendar size={16} /> {t('calendar')}
                 </button>
                 <Link href="/comenzi/noua" className="flex-1">
-                    <button className="bg-indigo-600 text-white px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg hover:bg-indigo-700 font-semibold text-sm flex items-center justify-center gap-1.5 w-full transition-all duration-200">
+                    <button className="bg-indigo-600 text-white px-3.5 py-2 rounded hover:bg-indigo-700 font-medium text-sm flex items-center justify-center gap-1.5 w-full transition-all duration-200">
                         <span>+</span> {t('new_short')}
                     </button>
                 </Link>
@@ -928,16 +930,16 @@ export default function Dashboard() {
                     <DashboardAttention canReadOrders={!permLoading && can('lista_comenzi') !== 'none'} canReadProblems={!permLoading && can('calendar') !== 'none'} canReadSupplies={!permLoading && can('aprovizionare') !== 'none'} canOpenOrder={!permLoading && can('fise_comanda') !== 'none'} canOpenOperator={!permLoading && can('mod_operator') !== 'none'} statuses={statusDefs} english={locale === 'en'} />
                     <ColleaguesWidget onOpenHistory={() => setShowHistory(true)} />
 
-                    <section className="mb-10">
+                    <section className="mb-8">
                         {isCardsCollapsed ? (
-                            <div className="bg-slate-800 rounded-2xl shadow-lg p-4 flex justify-between items-center cursor-pointer select-none border border-slate-700/80 mb-4 transition-all duration-200 hover:shadow-xl" onClick={() => setIsCardsCollapsed(false)}>
-                                <h3 className="text-sm font-bold text-white flex items-center gap-2"><Globe size={16}/> {t('global_situation')}</h3>
-                                <ChevronDown size={16} className="text-white"/>
+                            <div className="flex cursor-pointer select-none items-center justify-between border-b border-slate-300 py-2 hover:border-slate-900" onClick={() => setIsCardsCollapsed(false)}>
+                                <h3 className="text-[15px] font-semibold text-slate-900">{t('global_situation')}</h3>
+                                <ChevronDown size={16} className="text-slate-500"/>
                             </div>
                         ) : (
                             <>
-                                <div className="flex justify-between items-center mb-4">
-                                    <h3 className="text-xs font-bold text-slate-500 flex items-center gap-2 cursor-pointer hover:text-slate-700 transition" onClick={() => setIsCardsCollapsed(true)}><Globe size={16}/> {t('global_situation')} <span className="text-[11px]">▲</span></h3>
+                                <div className="mb-3 flex items-center justify-between border-b border-slate-300 py-1.5">
+                                    <h3 className="flex cursor-pointer items-center gap-2 text-[15px] font-semibold text-slate-900" onClick={() => setIsCardsCollapsed(true)}>{t('global_situation')} <ChevronDown size={15} className="rotate-180 text-slate-500"/></h3>
                                     <div className="flex gap-2">
                                         {hiddenCardIds.length > 0 && (<button onClick={unhideAllCards} className="text-xs text-indigo-600 hover:underline font-semibold">{t('show_all')} ({hiddenCardIds.length} {t('hidden')})</button>)}
                                         <button onClick={openNewCardModal} className="text-xs bg-white border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 shadow-sm transition">+ {t('new_card')}</button>
@@ -949,13 +951,12 @@ export default function Dashboard() {
                                             {calculatedViews.filter(c => !hiddenCardIds.includes(c.id)).map((card) => {
                                                 return (
                                                     <SortableItem key={card.id} id={card.id} className="h-full">
-                                                        <div onClick={() => handleCardClick(card.id)} className="bg-white p-4 rounded-2xl shadow-card border border-slate-200/80 hover:shadow-card-hover transition-all duration-200 cursor-pointer group relative overflow-hidden select-none h-full pl-6">
-                                                            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500 rounded-l-xl"></div>
+                                                        <div onClick={() => handleCardClick(card.id)} className="group relative h-full cursor-pointer select-none overflow-hidden rounded border border-slate-200 bg-white p-3 transition-colors duration-150 hover:border-slate-900">
                                                             <button onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleCardVisibility(e, card.id)} className="absolute top-2 right-6 text-slate-300 hover:text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('hide')}><Eye size={16} aria-hidden="true"/></button>
                                                             <button onClick={(e) => openEditCardModal(e, card)} className="absolute top-2 right-1 text-slate-300 hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity z-10 p-1" title={t('configure')}><Settings size={14}/></button>
-                                                            <div className="ml-2">
-                                                                <h4 className="text-slate-500 text-xs font-bold mb-1 flex items-center gap-2 truncate pr-6">{card.name || card.id}</h4>
-                                                                <div className="flex items-end justify-between"><span className="text-3xl font-bold text-slate-800">{card.count}</span><span className="text-[11px] text-slate-400 mb-1">{t('orders_count')}</span></div>
+                                                            <div>
+                                                                <h4 className="text-slate-500 text-[13px] mb-0.5 flex items-center gap-2 truncate pr-6">{card.name || card.id}</h4>
+                                                                <div className="flex items-end justify-between"><span className="text-[28px] font-semibold leading-9 tabular-nums text-slate-900">{card.count}</span><span className="text-[11px] text-slate-400 mb-1">{t('orders_count')}</span></div>
                                                             </div>
                                                         </div>
                                                     </SortableItem>
@@ -968,20 +969,19 @@ export default function Dashboard() {
                         )}
                     </section>
                     
-                    <hr className="border-slate-200 mb-10" />
                     
                     <section>
-                        <div className="flex flex-wrap items-center justify-between mb-6 gap-4 bg-slate-800 p-4 rounded-2xl border border-slate-700/80 shadow-lg">
+                        <div className="flex flex-wrap items-center justify-between mb-4 gap-3 border-b border-slate-300 py-1.5">
                             <div className="flex items-center gap-3 flex-wrap">
-                                <div className="flex items-center gap-1 rounded-lg bg-slate-700/80 p-0.5">
-                                    <button type="button" onClick={() => setTasksSectionTab('active')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${tasksSectionTab === 'active' ? 'bg-slate-600 text-white' : 'text-slate-300 hover:text-white'}`}>Sarcinile mele {activeTasks.length > 0 && <span className="ml-1 opacity-80">({activeTasks.length})</span>}</button>
-                                    <button type="button" onClick={() => setTasksSectionTab('done')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${tasksSectionTab === 'done' ? 'bg-green-600 text-white' : 'text-slate-300 hover:text-white'}`}>Done {doneTasks.length > 0 && <span className="ml-1 opacity-80">({doneTasks.length})</span>}</button>
+                                <div className="flex items-center gap-5">
+                                    <button type="button" onClick={() => setTasksSectionTab('active')} aria-pressed={tasksSectionTab === 'active'} className={`text-[15px] ${tasksSectionTab === 'active' ? 'font-semibold text-slate-900 underline decoration-indigo-600 decoration-2 underline-offset-[11px]' : 'text-slate-500 hover:text-slate-900'}`}>Sarcinile mele {activeTasks.length > 0 && <span className="ml-1 opacity-80">({activeTasks.length})</span>}</button>
+                                    <button type="button" onClick={() => setTasksSectionTab('done')} aria-pressed={tasksSectionTab === 'done'} className={`text-[15px] ${tasksSectionTab === 'done' ? 'font-semibold text-slate-900 underline decoration-indigo-600 decoration-2 underline-offset-[11px]' : 'text-slate-500 hover:text-slate-900'}`}>Terminate {doneTasks.length > 0 && <span className="ml-1 opacity-80">({doneTasks.length})</span>}</button>
                                 </div>
                                 <div className="flex flex-wrap gap-2 items-center">
-                                    {myTagName ? (<span className="text-[11px] bg-indigo-500 text-white px-2 py-0.5 rounded border border-indigo-400 font-bold flex items-center gap-1">{myTagName}</span>) : (<span className="text-[11px] bg-red-500 text-white px-2 py-0.5 rounded">Fără Tag</span>)}
+                                    {myTagName ? (<span className="text-[13px] text-slate-700 border-l-[3px] border-indigo-600 pl-1.5 flex items-center gap-1">{myTagName}</span>) : (<span className="text-[11px] bg-red-500 text-white px-2 py-0.5 rounded">Fără Tag</span>)}
                                 </div>
                                 <div className="relative" ref={sortDropdownRef}>
-                                    <button type="button" onClick={(e) => { e.stopPropagation(); setShowSortDropdown(!showSortDropdown); setShowStatusFilter(false); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-600/80 text-slate-200 hover:bg-slate-500 text-xs font-semibold transition" title="Sortează">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setShowSortDropdown(!showSortDropdown); setShowStatusFilter(false); }} className="flex items-center gap-1.5 px-2 py-1.5 rounded text-slate-600 hover:bg-white hover:text-slate-900 text-[13px] transition" title="Sortează">
                                         Sortează: {taskSortLabels[taskSortMode]} {taskSortMode !== 'custom' && (taskSortDirection === 'asc' ? '↑' : '↓')}
                                         <ChevronDown size={12} className={showSortDropdown ? 'rotate-180' : ''} />
                                     </button>
@@ -998,7 +998,7 @@ export default function Dashboard() {
                             </div>
                             <div className="flex items-center gap-3 justify-end flex-1 min-w-0">
                                 <div className="relative">
-                                    <button onClick={() => setShowStatusFilter(!showStatusFilter)} className={`w-6 h-6 flex items-center justify-center rounded transition font-bold text-sm ${hiddenTaskStatuses.length > 0 ? 'bg-amber-500 text-white' : 'bg-slate-600 text-slate-300 hover:bg-slate-500'}`} title="Filtrează Statusuri"><Filter size={14}/></button>
+                                    <button onClick={() => setShowStatusFilter(!showStatusFilter)} className={`w-6 h-6 flex items-center justify-center rounded transition font-bold text-sm ${hiddenTaskStatuses.length > 0 ? 'bg-amber-500 text-white' : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-900'}`} title="Filtrează Statusuri"><Filter size={14}/></button>
                                     {showStatusFilter && (
                                         <div className="absolute top-8 right-0 bg-white border shadow-xl rounded p-2 z-50 w-48 animate-in fade-in zoom-in duration-100">
                                             <div className="text-[11px] font-bold text-slate-400 mb-2 pb-1 border-b">Ascunde Statusuri:</div>
@@ -1014,7 +1014,7 @@ export default function Dashboard() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="relative">{!isAddingTrackedTag ? (<button onClick={() => setIsAddingTrackedTag(true)} className="w-6 h-6 flex items-center justify-center rounded bg-slate-600 text-slate-300 hover:bg-indigo-500 hover:text-white transition font-bold text-sm" title="+">+</button>) : (<div className="absolute top-0 right-0 bg-white border shadow-xl rounded p-2 z-50 flex flex-col w-48 animate-in fade-in zoom-in duration-100"><input autoFocus type="text" className="text-xs border p-1 rounded mb-1 w-full outline-none focus:border-indigo-500" placeholder={t('tag_placeholder')} value={newTrackedTagInput} onChange={e => setNewTrackedTagInput(e.target.value)} />{newTrackedTagInput && (<div className="max-h-32 overflow-y-auto mb-1 border-b border-slate-100">{filteredTagsForTasks.slice(0, 5).map(tag => (<div key={tag} className="text-xs p-1 hover:bg-indigo-50 cursor-pointer" onClick={() => addTrackedTag(tag)}>{tag}</div>))}{filteredTagsForTasks.length === 0 && <div className="text-[11px] text-slate-400 p-1">{t('no_tag_found')}</div>}</div>)}<button onClick={() => setIsAddingTrackedTag(false)} className="text-[11px] text-slate-500 hover:bg-slate-100 p-1 rounded text-center w-full">{t('close')}</button></div>)}</div>
+                                <div className="relative">{!isAddingTrackedTag ? (<button onClick={() => setIsAddingTrackedTag(true)} className="w-6 h-6 flex items-center justify-center rounded border border-slate-300 bg-white text-slate-600 hover:border-slate-900 transition font-bold text-sm" title="+">+</button>) : (<div className="absolute top-0 right-0 bg-white border shadow-xl rounded p-2 z-50 flex flex-col w-48 animate-in fade-in zoom-in duration-100"><input autoFocus type="text" className="text-xs border p-1 rounded mb-1 w-full outline-none focus:border-indigo-500" placeholder={t('tag_placeholder')} value={newTrackedTagInput} onChange={e => setNewTrackedTagInput(e.target.value)} />{newTrackedTagInput && (<div className="max-h-32 overflow-y-auto mb-1 border-b border-slate-100">{filteredTagsForTasks.slice(0, 5).map(tag => (<div key={tag} className="text-xs p-1 hover:bg-indigo-50 cursor-pointer" onClick={() => addTrackedTag(tag)}>{tag}</div>))}{filteredTagsForTasks.length === 0 && <div className="text-[11px] text-slate-400 p-1">{t('no_tag_found')}</div>}</div>)}<button onClick={() => setIsAddingTrackedTag(false)} className="text-[11px] text-slate-500 hover:bg-slate-100 p-1 rounded text-center w-full">{t('close')}</button></div>)}</div>
                             </div>
                         </div>
 
@@ -1035,7 +1035,7 @@ export default function Dashboard() {
                                                 return (
                                                     <SortableItem key={`${task.id}-${taskIndex}`} id={task.id} className="h-full">
                                                         <div className="flex flex-col gap-2">
-                                                        <div onContextMenu={(e) => handleContextMenu(e, task.id)} onClick={() => router.push(`/comenzi/${task.id}`)} style={{ backgroundColor: taskHighlights[task.id] && taskHighlights[task.id] !== 'transparent' ? taskHighlights[task.id] : undefined }} className={`rounded-2xl shadow-card border border-slate-200/80 hover:shadow-card-hover transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-0 group relative overflow-hidden pl-7 ${!taskHighlights[task.id] || taskHighlights[task.id] === 'transparent' ? 'bg-white' : ''} ${isWatchedOnly ? 'border-yellow-400' : ''}`}>
+                                                        <div onContextMenu={(e) => handleContextMenu(e, task.id)} onClick={() => router.push(`/comenzi/${task.id}`)} style={{ backgroundColor: taskHighlights[task.id] && taskHighlights[task.id] !== 'transparent' ? taskHighlights[task.id] : undefined }} className={`rounded border border-slate-200 hover:border-slate-900 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-h-0 group relative overflow-hidden pl-7 ${!taskHighlights[task.id] || taskHighlights[task.id] === 'transparent' ? 'bg-white' : ''} ${isWatchedOnly ? 'border-yellow-400' : ''}`}>
                                                             <div className="absolute top-1.5 left-1 z-10 flex flex-col gap-0.5">
                                                                 <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleTaskDone(task.id, e)} className={`p-1 rounded transition ${isDone ? 'text-green-600' : 'text-slate-300 opacity-0 group-hover:opacity-70 hover:text-green-500'}`} title={isDone ? 'Marchează ca neterminat' : 'Marchează ca terminat'}>{isDone ? <CheckSquare size={14} className="text-green-600" /> : <Square size={14} />}</button>
                                                                 <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => toggleTaskHighlight(task.id, e)} className="p-1 rounded text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100 transition-opacity" title={t('highlight_title')}><Highlighter size={12}/></button>

@@ -1,4 +1,5 @@
 "use client";
+import { anunta } from '@/components/ui/Anulare';
 import { useAppFeature } from '@/context/AppFeaturesProvider';
 import useSaveAction from '@/hooks/useSaveAction';
 import useUnsavedChanges from '@/hooks/useUnsavedChanges';
@@ -676,10 +677,11 @@ export default function TabAprovizionare({ comandaId }: { comandaId: string }) {
         setNecesar((current) => current.map((row, index) => index === idx ? { ...row, ...patch } : row));
     };
     const removeRow = (idx: number) => {
-        if (!confirm('Stergi?')) return;
+        const scos = necesar[idx]; if (!scos) return;
         const autosave = !draft.dirty && !draft.saving;
         const next = setNecesar((current) => current.filter((_, index) => index !== idx));
         if (autosave) void saveNecesar(next);
+        anunta('Rândul a fost șters', () => { const inapoi = setNecesar((current) => [...current.slice(0, idx), scos, ...current.slice(idx)]); if (autosave) void saveNecesar(inapoi); });
     };
     const toggleStatus = (idx: number) => {
         const map: Record<AprovRow['status'], AprovRow['status']> = { necomandat:'comandat', comandat:'stoc', stoc:'necomandat' };

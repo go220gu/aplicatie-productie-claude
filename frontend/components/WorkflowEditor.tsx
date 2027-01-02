@@ -1,4 +1,5 @@
 "use client";
+import { anunta } from '@/components/ui/Anulare';
 import { reportCalendarProductionStatus } from '@/lib/calendarOrderStatus';
 import NextImage from 'next/image';
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
@@ -108,8 +109,9 @@ export default function WorkflowEditor({ target, showTemplates = false, onClose 
     if (!ids.length) return;
     if ([...nodes, ...regions].some(item => ids.includes(item.id) && item.locked)) { setError('Deblochează elementele selectate înainte de ștergere.'); return; }
     if (nodes.some(node => ids.includes(node.id) && node.binding && !view.nodes.find(item => item.id === node.id)?.missing)) { setError('Selecția conține operații programate. Scoate-le întâi din calendar; progresul este păstrat.'); return; }
-    if (!window.confirm(`Ștergi cele ${ids.length} elemente selectate și legăturile lor?`)) return;
+    const scoase = nodes.filter(node => ids.includes(node.id)), zone = regions.filter(region => ids.includes(region.id)), legaturi = new Map(nodes.map(node => [node.id, node.incoming.filter(id => ids.includes(id))]));
     setNodes(old => old.filter(node => !ids.includes(node.id)).map(node => ({ ...node, incoming: node.incoming.filter(id => !ids.includes(id)) }))); setRegions(old => old.filter(region => !ids.includes(region.id))); setSelected('');
+    anunta(ids.length === 1 ? 'Element șters' : `${ids.length} elemente șterse`, () => { setNodes(old => [...old.map(node => ({ ...node, incoming: [...new Set([...node.incoming, ...(legaturi.get(node.id) || [])])] })), ...scoase.filter(node => !old.some(x => x.id === node.id))]); setRegions(old => [...old, ...zone.filter(region => !old.some(x => x.id === region.id))]); });
   };
   const schedule = async () => {
     if (!view?.canEdit || busy || !selected) return;

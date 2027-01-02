@@ -1,4 +1,5 @@
 "use client";
+import { anunta } from '@/components/ui/Anulare';
 import { adresaComanda, esteCerere, STARI_CERERE, stareCerere } from '@/lib/comercial';
 import type { AprovMaterial } from '@/lib/aprovizionareFormatPrice';
 import dynamic from 'next/dynamic';
@@ -377,10 +378,11 @@ function CentralizatorEmbed({
     setNecesar((current) => current.map((row, index) => index === idx ? { ...row, ...patch } : row));
   };
   const removeRow = (idx: number) => {
-    if (!confirm('Stergi randul?')) return;
+    const scos = necesar[idx]; if (!scos) return;
     const autosave = !draft.dirty && !draft.saving;
     const next = setNecesar((current) => current.filter((_, index) => index !== idx));
     if (autosave) void saveNecesar(next);
+    anunta('Rândul a fost șters', () => { const inapoi = setNecesar((current) => [...current.slice(0, idx), scos, ...current.slice(idx)]); if (autosave) void saveNecesar(inapoi); });
   };
   const toggleStatus = (idx: number) => {
     const map: Record<AprovRow['status'], AprovRow['status']> = { necomandat: 'comandat', comandat: 'stoc', stoc: 'necomandat' };
@@ -776,8 +778,8 @@ export default function AprovizionareDashboardPage() {
       {orderedOpen && <OrderedMaterialsDialog onClose={() => setOrderedOpen(false)} />}
       <main data-procurement-page data-sidebar-page-gutter className="flex-1 min-w-0 w-full md:ml-64 overflow-auto p-3 pt-20 pb-32 md:pt-4 md:pb-28 md:p-4 lg:p-6">
         <div className="w-full min-w-0">
-          <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0"><h1 className="text-2xl font-bold text-slate-900">Aprovizionare</h1><p className="mt-1 text-sm text-slate-500">Materialele cerute de comenzi și stadiul lor.</p></div>
+          <header className="cap-pagina flex flex-wrap items-end justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3"><h1>Aprovizionare</h1><p className="text-sm text-slate-500">Materialele cerute de comenzi și stadiul lor.</p></div>
             <div className="flex flex-wrap items-center gap-2">
               <ProcurementTutorial readOnly={aprovPerm !== 'edit'} expanded={!!openId} orderedEnabled={orderedEnabled} receiptsEnabled={receiptFeature} canOpenContext={can('meniu_contextual') !== 'none'} ready={!loading}/>
               <Buton data-tour="procurement-suppliers" icon={Truck} onClick={() => setFurnizoriModalOpen(true)}>Furnizori</Buton>

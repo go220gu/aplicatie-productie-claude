@@ -6,7 +6,7 @@ import { notificationRefreshRelevant } from '@/lib/notificationRealtime';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { AlertTriangle, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { useAuth } from '@/context/AuthProvider';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -93,7 +93,7 @@ function WorkflowIssuesWorkspaceContent({ inFereastra = false }: { inFereastra?:
     setIssues(rows => rows.filter(row => row.id !== id)); setSelected(''); setSyncNotice('Problema a fost ștearsă.'); void load();
   };
   return <div className="space-y-3">
-    <div className={`flex flex-wrap items-center gap-2 ${inFereastra ? 'justify-end' : 'justify-between md:pl-10'}`}>{!inFereastra && <div className="flex items-center gap-2"><h1 className="flex items-center gap-2 text-xl font-bold text-slate-800"><AlertTriangle size={20} className="text-amber-600" />Probleme și blocaje</h1><GhidPagina id="issues"/></div>}<div className="flex gap-2"><button type="button" className={button} disabled={loading} onClick={() => void load()}><RefreshCw size={14} /></button><button type="button" disabled={!configured} className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40" onClick={() => { if (allowAppNavigation()) setCreateOpen(true); }}><Plus size={14} />Semnalează problemă</button></div></div>
+    <div className={`flex flex-wrap items-center gap-2 ${inFereastra ? 'justify-end' : 'cap-pagina items-end justify-between'}`}>{!inFereastra && <div className="flex items-center gap-2"><h1>Probleme și blocaje</h1><GhidPagina id="issues"/></div>}<div className="flex gap-2"><button type="button" className={button} disabled={loading} onClick={() => void load()}><RefreshCw size={14} /></button><button type="button" disabled={!configured} className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40" onClick={() => { if (allowAppNavigation()) setCreateOpen(true); }}><Plus size={14} />Semnalează problemă</button></div></div>
     <p className="text-xs text-slate-500">Problemele noi trebuie deschise și verificate. Preluarea responsabilității și rezolvarea se fac separat.</p>
     {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} <button type="button" onClick={() => void load()} className="font-semibold underline">Reîncearcă</button>{isAdmin && !configured && <p className="mt-2 text-xs">Pentru prima utilizare: importă cele două colecții din pocketbase/workflow-issues/collection.json, activează Batch API și configurează serverul aplicației. Configurarea completă este în docs/WORKFLOW_ISSUES.md.</p>}</div>}
     {loading && <p role="status" className="text-sm text-slate-500">Se încarcă…</p>}

@@ -103,6 +103,9 @@ input::placeholder, textarea::placeholder { color: #7c8689; opacity: 1; }
 :where(.bg-white.rounded-xl, .bg-white.rounded-2xl) { box-shadow: var(--shadow-card); }
 .ui-login-card { box-shadow: var(--shadow-elevated); }
 .ui-login-canvas { background: var(--ui-canvas); }
+/* Capul de pagină pentru paginile care nu folosesc „Pagina”. */
+.cap-pagina { border-bottom: 1px solid var(--ui-ink); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+.cap-pagina h1 { font-size: 26px; line-height: 2rem; font-weight: 600; color: var(--ui-ink); }
 .ui-dashboard-header { background: #fff; }
 .ui-breadcrumbs { font-size: 0.75rem; }
 .ui-breadcrumbs a:hover { color: var(--ui-brand); }

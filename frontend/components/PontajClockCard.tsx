@@ -5,7 +5,7 @@ import pb from "@/lib/pocketbase";
 import { useLanguage } from "@/context/LanguageContext";
 import { getOrCreatePontajDeviceId } from "@/lib/pontajDeviceId";
 import { bucharestCalendarDayKey, bucharestDayKeyFromRecordCreated } from "@/lib/pontaj";
-import { MapPin, Clock, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { MapPin, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 type Props = {
   /** UI mărită pentru ecrane tactile / angajați din hală */
@@ -182,12 +182,7 @@ export default function PontajClockCard({ large = false, showTitle = true }: Pro
     <div className="space-y-5">
       {showTitle && (
         <div>
-          <h1
-            className={`font-bold text-slate-800 mb-1 flex items-center gap-2 ${
-              large ? "text-3xl" : "text-2xl"
-            }`}
-          >
-            <Clock className="text-indigo-600 shrink-0" size={large ? 32 : 24} />
+          <h1 className={`font-semibold text-slate-900 ${large ? "text-3xl" : "text-[26px] leading-8"}`}>
             {t("pontaj_title")}
           </h1>
           <p className={`text-slate-500 ${large ? "text-base" : "text-sm"}`}>{t("pontaj_subtitle")}</p>

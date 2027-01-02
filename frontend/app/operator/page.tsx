@@ -462,7 +462,7 @@ export default function OperatorInterface() {
     const handleStart = (task: OperatorTask) => updateTaskStatus(task, 'running', {}, `Start lucru`);
     const handlePause = (task: OperatorTask) => updateTaskStatus(task, 'paused', {}, `Pauză`);
     const handleFinish = (task: OperatorTask) => updateTaskStatus(task, 'finished', { progress: 100 }, `Finalizat`);
-    const handleReopen = (task: OperatorTask) => { if(confirm("Redeschizi?")) updateTaskStatus(task, 'paused', { progress: 90 }, `↩️ Redeschis`); }
+    const handleReopen = (task: OperatorTask) => { void updateTaskStatus(task, 'paused', { progress: 90 }, `↩️ Redeschis`); }
     const handleProgress = (task: OperatorTask, delta: number) => { const plan = task.planificare_resurse || {}; const key = task._machineKey || Object.keys(plan).find(k => k === selectedUtilaj || k.startsWith(`${selectedUtilaj}_`)) || selectedUtilaj; const currentProg = Number(plan[key]?.progress) || 0; const newProg = Math.min(100, Math.max(0, currentProg + delta)); return updateTaskStatus(task, plan[key]?.status, { progress: newProg }, `Progres: ${newProg}%`); };
     const handleProblemReport = async (task: OperatorTask, description: string) => {
         if (postponeLock.current) return false;

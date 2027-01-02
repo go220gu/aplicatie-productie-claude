@@ -1,6 +1,6 @@
 "use client";
 import {useState} from 'react';
-import {Mail,KeyRound,UserRound} from 'lucide-react';
+import {Mail,KeyRound} from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import {useAuth} from '@/context/AuthProvider';
 import {useAccountMail,useStareCont} from '@/hooks/useAccountMail';
@@ -91,8 +91,8 @@ export default function AccountPage(){
   if(stare?.lipseste&&!blocat)setBlocat(true);
   const gata=blocat&&stare?.lipseste===false;
   return <div className="min-h-dvh bg-slate-50 text-slate-900">{!blocat&&<Sidebar/>}<main className="mx-auto max-w-2xl space-y-5 px-4 pb-10 pt-16 sm:p-8">
-    <header><h1 className="flex items-center gap-2 text-2xl font-semibold"><UserRound/>Contul meu</h1>
-      <p className="mt-2 break-words text-slate-600">{user?.name||user?.nume_complet||'Utilizator'}{user?.login_name?' · '+user.login_name:''}</p>
+    <header className="cap-pagina flex flex-wrap items-baseline gap-x-3"><h1>Contul meu</h1>
+      <p className="break-words text-sm text-slate-500">{user?.name||user?.nume_complet||'Utilizator'}{user?.login_name?' · '+user.login_name:''}</p>
     </header>
     {blocat&&<section role="status" className={'flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5 '+(gata?'border-emerald-200 bg-emerald-50':'border-indigo-200 bg-indigo-50')}><div className="min-w-0 flex-1 basis-64"><h2 className="font-semibold">{gata?'Contul este verificat':'Încă un pas până la aplicație'}</h2><p className="mt-1 text-sm text-slate-700">{gata?'Poți lucra mai departe.':'Administratorul cere conturi verificate. '+(stare?.ceruta==='email'?'Confirmă mai jos adresa de e-mail.':stare?.ceruta==='doi_pasi'?'Pornește mai jos verificarea în doi pași.':stare?.email?'Confirmă adresa de e-mail sau pornește verificarea în doi pași, la alegere.':'Pornește mai jos verificarea în doi pași.')}</p></div>{gata?<button className={button} onClick={()=>window.location.replace('/')}>Deschide aplicația</button>:<button className="text-sm font-semibold text-indigo-700" onClick={()=>{pb.authStore.clear();window.location.replace('/login');}}>Ieși din cont</button>}</section>}
     {user?.id && <Account key={user.id} id={user.id} email={user.email||''} verified={!!user.verified} name={String(user.login_name||user.email||user.name||'')} twoStep={!!user.doi_pasi}/>}

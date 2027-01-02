@@ -127,11 +127,11 @@ function ClientiContent() {
   return (
     <div className="flex min-h-screen bg-slate-50">
       <Sidebar />
-      <main className="flex-1 w-full px-4 md:px-8 pt-16 md:pt-8 pb-8 overflow-y-auto">
-        <div className="flex justify-between items-center mb-8 border-b border-slate-200 pb-6">
-            <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-800">{t('clients_library')}</h1><GhidPagina id="clients"/></div>
+      <main className="flex-1 w-full px-4 md:px-8 pt-16 md:pt-6 pb-8 overflow-y-auto">
+        <div className="cap-pagina flex items-end justify-between gap-3">
+            <div className="flex items-center gap-2"><h1>{t('clients_library')}</h1><GhidPagina id="clients"/></div>
             {!showForm && (
-                <button data-tour="clienti-adauga" onClick={handleOpenCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg shadow-sm font-semibold text-sm transition">
+                <button data-tour="clienti-adauga" onClick={handleOpenCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded font-medium text-sm transition">
                     + {t('add_client')}
                 </button>
             )}

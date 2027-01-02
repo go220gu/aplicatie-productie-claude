@@ -965,13 +965,13 @@ export default function PersonalTasksPage() {
   return (
     <div className="flex h-screen bg-slate-50 w-full overflow-hidden">
       <Sidebar />
-      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden h-full transition-all duration-300 pt-16">
-        <div className="p-4 md:p-8">
-          <div className="flex items-start justify-between gap-4 mb-4">
+      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden h-full pt-16 md:pt-0">
+        <div className="p-4 md:px-8 md:pt-6">
+          <div className="cap-pagina flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-slate-800">Taskuri personale</h1><GhidPagina id="tasks"/></div>
-              <p className="text-slate-500 text-sm mt-1">
-                Tipologii restrânse/deschise per secțiune · trage taskul pe altă tipologie · detalii + fișiere (Ctrl+V).
+              <div className="flex items-center gap-2"><h1>Taskuri personale</h1><GhidPagina id="tasks"/></div>
+              <p className="text-slate-500 text-sm">
+                Trage un task pe altă tipologie ca să-l muți. Fișierele se lipesc cu Ctrl+V.
               </p>
             </div>
             <div className="flex items-center gap-2">
