@@ -8,14 +8,16 @@ const comercial=load('../lib/comercial.ts'),helpers=load('../lib/viewHelpers.ts'
 /** Desface și componentele locale, ca să se vadă exact ce apare în fereastră. */
 function nodes(tree,match){if(!tree||typeof tree!=='object')return [];if(typeof tree.type==='function'&&!tree.type.ui)return nodes(tree.type(tree.props),match);return [...(match(tree)?[tree]:[]),...[tree.props?.children,tree.props?.actiuni].flat(Infinity).flatMap(child=>nodes(child,match))];}
 const ui=nume=>Object.assign(()=>null,{ui:nume});
-function setup(rules={}){let cauta='',view={id:'custom',name:'Relevee',rules};const react={useState:()=>[cauta,v=>cauta=v]};const Baza=Object.fromEntries(['Alegere','Buton','Camp','Dialog','Intrare'].map(n=>[n,ui(n)]));
+function setup(rules={}){let cauta='',ales='tip',view={id:'custom',name:'Relevee',rules};const react={useState:x=>x==='tip'?[ales,v=>ales=v]:[cauta,v=>cauta=v]};const Baza=Object.fromEntries(['Alegere','Buton','Camp','Dialog','Intrare'].map(n=>[n,ui(n)]));
   const {default:Modal}=load('../components/ViewConfigModal.tsx',{'react':{...react,default:react,__esModule:true},'react/jsx-runtime':jsx,'@/components/ui/Baza':Baza,'@/lib/viewHelpers':helpers,'@/lib/comercial':comercial});
-  const render=()=>Modal({editingView:view,setEditingView:next=>view=next,statusesList:[{id:'new',slug:'noua',nume:'Nouă'},{id:'r',slug:'releveu',nume:'Releveu'}],prioritiesList:[],agentiList:[],globalTags:Array.from({length:12},(_,i)=>({id:`t${i}`,nume:i?`Etichetă ${i}`:'CNC'}))});
-  const grup=titlu=>nodes(render(),n=>n.props?.role==='group'&&n.props['aria-label']===titlu)[0];
-  return {get view(){return view;},grup,buton:(g,t)=>nodes(grup(g),n=>n.type==='button'&&n.props.children===t)[0],bifa:(g,t)=>nodes(grup(g),n=>n.type==='label').find(l=>nodes(l,n=>n.type==='span'&&n.props.children===t).length)};}
+  const render=()=>Modal({editingView:view,setEditingView:next=>view=next,statusesList:[{id:'new',slug:'noua',nume:'Nouă'},{id:'r',slug:'releveu',nume:'Releveu'}],prioritiesList:[],agentiList:[],globalTags:Array.from({length:16},(_,i)=>({id:`t${i}`,nume:i?`Etichetă ${i}`:'CNC'}))});
+  // Filtrul se alege în stânga, variantele lui apar în dreapta.
+  const text=n=>[n].flat(Infinity).map(x=>x&&typeof x==='object'?text(x.props?.children):x??'').join('');
+  const grup=titlu=>{const tab=nodes(render(),n=>n.props?.role==='tab').find(n=>text(n).startsWith(titlu));assert(tab,titlu);tab.props.onClick();return nodes(render(),n=>n.props?.role==='group'&&n.props['aria-label']===titlu)[0];};
+  return {get view(){return view;},grup,bifa:(g,t)=>nodes(grup(g),n=>n.type==='label').find(l=>nodes(l,n=>n.type==='span'&&n.props.children===t).length)};}
 const alege=(c,g,t)=>nodes(c.bifa(g,t),n=>n.type==='input')[0].props.onChange();
 test('tipologia are Comenzi, Cereri și Relevee, iar releveul nu mai este status',()=>{
-  const c=setup();c.buton('Tipologie','Relevee').props.onClick();assert.deepEqual(c.view.rules.tipologie_is,['releveu']);assert(c.buton('Tipologie','Comenzi')&&c.buton('Tipologie','Cereri'));
+  const c=setup();alege(c,'Tipologie','Relevee');assert.deepEqual(c.view.rules.tipologie_is,['releveu']);assert(c.bifa('Tipologie','Comenzi')&&c.bifa('Tipologie','Cereri'));
   assert(helpers.applyRules({id:'rv2abcdef123456',status:'releveu'},c.view.rules));assert(!helpers.applyRules({id:'regular-order',status:'noua'},c.view.rules));
   assert.equal(setup().bifa('Statusul comenzii','Releveu'),undefined);assert(setup().bifa('Statusul comenzii','Nouă'));
   const s=setup();alege(s,'Statusul comenzii','Nouă');alege(s,'Statusul cererii','Cerere completată');assert.deepEqual(s.view.rules.status_is,['noua','cerere:completata']);

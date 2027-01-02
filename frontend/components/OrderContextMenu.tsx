@@ -451,7 +451,7 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, isI
                                             chat: t('communication'),
                                             transport: 'Transport',
                                         } as Record<string, string>)[key] ?? key.replace('_', ' ')}</span>
-                                        <div className={`w-10 h-5 rounded-full relative transition ${visibleSections[key] ? 'bg-green-500' : 'bg-slate-300'}`}>
+                                        <div className={`w-10 h-5 rounded-full relative transition ${visibleSections[key] ? "bg-indigo-600" : 'bg-slate-300'}`}>
                                             <input type="checkbox" checked={visibleSections[key]} onChange={() => toggleSection(key)} className="opacity-0 w-full h-full absolute cursor-pointer"/>
                                             <div className={`w-3 h-3 bg-white rounded-full absolute top-1 transition-all ${visibleSections[key] ? 'left-6' : 'left-1'}`}/>
                                         </div>
@@ -540,7 +540,7 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, isI
                                     <MenuSection id="quick_task" title={"" + t('quick_task')} visible={visibleSections.quick_task}>
                                     <div className="flex gap-1 items-center">
                                         <input type="text" className="flex-1 border p-1 rounded text-xs outline-none focus:border-indigo-400" placeholder={t('task_placeholder')} value={taskText} onChange={e => setTaskText(e.target.value)} onKeyDown={e => e.key === 'Enter' && !isSavingTask && handleAddTask()} disabled={isSavingTask} />
-                                        <button onClick={handleAddTask} disabled={isSavingTask} className="px-2 rounded text-xs bg-green-500 text-white font-bold transition-all duration-300 w-8 h-7 flex justify-center items-center hover:bg-green-600"> {isSavingTask ? '...' : <PlusCircle size={14}/>} </button>
+                                        <button onClick={handleAddTask} disabled={isSavingTask} className="px-2 rounded text-xs bg-indigo-600 text-white font-bold transition-all duration-300 w-8 h-7 flex justify-center items-center hover:bg-indigo-700"> {isSavingTask ? '...' : <PlusCircle size={14}/>} </button>
                                     </div>
                                     <p className="text-[11px] text-slate-400 mt-1">{t('quick_task_hint')}</p>
                                 </MenuSection>
@@ -575,7 +575,7 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, isI
                                                     setHasChanges(true);
                                                 }} />
                                             <div className="flex flex-wrap gap-1">
-                                                {orderData.tags_utilaje?.map((t:string) => <span key={t} className="bg-amber-100 text-amber-800 text-[11px] px-1 rounded">{t}</span>)}
+                                                {orderData.tags_utilaje?.map((t:string) => <span key={t} className="bg-slate-100 text-slate-800 text-[11px] px-1 rounded">{t}</span>)}
                                                 {orderData.tags_persoane?.map((t:string) => <span key={t} className="bg-indigo-100 text-indigo-800 text-[11px] px-1 rounded">{t}</span>)}
                                             </div>
                                     </MenuSection>}
@@ -596,7 +596,7 @@ export default function OrderContextMenu({ orderId, x, y, onClose, onUpdate, isI
                                                 } catch (e) {
                                                     console.error(e); alert('Comanda nu a putut fi programată. Încearcă din Logistică.');
                                                 } finally { setTransportSaving(false); }
-                                            }} className="w-full bg-teal-600 text-white py-1.5 rounded text-xs font-bold hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1">
+                                            }} className="w-full bg-indigo-600 text-white py-1.5 rounded text-xs font-bold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1">
                                                 <Truck size={12} /> {transportSaving ? '...' : 'Programează'}
                                             </button>
                                         </div>

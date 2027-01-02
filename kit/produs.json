@@ -1,7 +1,7 @@
 {
   "nume": "Craftelis",
   "descriere": "Managementul producției publicitare",
-  "versiune": "1.20.3",
+  "versiune": "1.21",
   "portImplicit": 8080,
   "zileEvaluare": 60,
   "conectare": { "google": { "id": "", "secret": "" }, "microsoft": { "id": "", "secret": "" } },

@@ -30,8 +30,8 @@ export const ROLURI_GHID: readonly { id: string; nume: string; zi: string; pasi:
 
 export const CAPITOLE: readonly Capitol[] = [
   { id: 'acasa', grup: 'Zi de zi', nume: 'Acasă', href: '/', rezumat: 'Pagina care îți spune ce ai de făcut azi. Fiecare rol pornește cu widgeturile potrivite, iar tu le schimbi cum vrei.', pasi: [
-    ['Citește întâi listele', 'Fiecare listă arată numai ce ține de tine. Un rând roșu este întârziat, unul portocaliu așteaptă o decizie. Apasă rândul și ajungi direct la lucrare.'],
-    ['Folosește butoanele de sus', 'Cerere nouă, Comandă nouă și Releveu nou pornesc o lucrare. Tot aici sunt Pontaj, Activitate colegi, Instrumente și Probleme și blocaje.'],
+    ['Citește întâi listele', 'Fiecare listă arată numai ce ține de tine. Nota roșie înseamnă întârziere. Apasă rândul și ajungi direct la lucrare; livrarea și termenul cerut se confirmă direct din listă.'],
+    ['Folosește butoanele de sus', 'Cerere nouă, Comandă nouă, Montaj nou și Releveu nou pornesc o lucrare. Sub titlu sunt Pontaj, Activitate colegi, Instrumente și Probleme și blocaje.'],
     ['Aranjează pagina', 'Trage un widget de titlu ca să îi schimbi locul. Din „Personalizează” alegi ce vezi și în ce ordine. Aranjarea este numai a contului tău.'],
     ['Schimbă opțiunile unui widget', 'Butonul de opțiuni de pe widget îi modifică titlul și ce arată, de exemplu cu câte zile înainte apar termenele.'],
   ], detalii: ['Ținta de vânzări și vânzările pe luni socotesc comenzile livrate, în lei, fără TVA.', 'Cursul euro vine de la BNR. Fără internet îl scrii de mână.', 'Listele se actualizează singure când un coleg schimbă ceva.', 'Butonul „Setări” apare numai dacă administratorul ți-a dat voie să schimbi ceva: aspectul, meniul, statusurile sau tipologiile.', 'Administratorul poate folosi widgeturile tuturor rolurilor.'] },
@@ -82,7 +82,7 @@ export const CAPITOLE: readonly Capitol[] = [
   { id: 'comenzi', grup: 'Comenzi', nume: 'Lista de comenzi', href: '/comenzi', zona: 'lista_comenzi', rezumat: 'Toate lucrările, de la cerere la livrare, cu flux, termen și departamente pe un singur rând.', pasi: [
     ['Alege vederea', 'Fiecare tab are regulile lui: Toate, Cereri, Cotații, Livrate, Arhivă. Rotița îl configurează, iar + adaugă unul nou, de exemplu numai comenzile tale urgente.'],
     ['Caută și sortează', 'Cauți după număr, client sau titlu; „Căutare avansată” caută și în detalii. Sortarea prin tragere păstrează ordinea aleasă de tine.'],
-    ['Lucrează din listă', 'Dublu-click deschide fișa. Click dreapta schimbă statusul, prioritatea, termenul și workflow-ul fără să o deschizi.'],
+    ['Lucrează din listă', 'Un click pe titlu deschide fișa. Click dreapta arată toate acțiunile odată: status, prioritate, termen, workflow și fișiere, fără să o deschizi.'],
     ['Alege coloanele', 'Din „Coloane” ascunzi sau readuci informații, iar marginea antetului schimbă lățimea lor.'],
     ['Exportă', '„Opțiuni listă” face un PDF din lista afișată acum.'],
   ], detalii: ['Punctele de flux sunt, în ordine: Client Service, Proiectare, DTP, Aprovizionare. Gri înseamnă nepornit, galben în curs, verde terminat, roșu oprit.', 'Fluxul arată pregătirea lucrării. Statusul arată unde se află comanda. Sunt separate.', 'Ctrl ținut apăsat peste un rând arată articolele, fără să deschizi fișa.', '„Resetează filtrele” golește căutarea și revine la „Toate”; regulile taburilor rămân.', 'Arhivarea păstrează comanda. Nu este ștergere.', 'Aceeași listă se poate deschide și sub calendar.'] },
@@ -112,14 +112,14 @@ export const CAPITOLE: readonly Capitol[] = [
     ['Pune-o pe departamente', 'Trage aceeași lucrare peste numele unui departament. Intră în programul lui, iar operatorul o vede în ziua respectivă.'],
     ['Editează taskul', 'În calendarul departamentului, meniul lucrării schimbă perioada, instrucțiunile pentru operator și ordinea. Tot aici sunt adresele fișierelor, cu buton Explorer.'],
     ['Alege culoarea', 'Butonul de culoare de pe cartonaș îți lasă ție alegerea. Singurul pas care o schimbă automat este „Livrat”, când cartonașul se face verde. Din „Culori” scrii ce înseamnă fiecare.'],
-    ['Urmărește progresul', 'Cercurile de pe cartonaș sunt departamentele. Se umplu pe măsură ce operatorii lucrează, iar o problemă le schimbă culoarea.'],
+    ['Urmărește progresul', 'Barele de pe cartonaș sunt departamentele. Se umplu pe măsură ce operatorii lucrează. Deschizi cartonașul și apeși pe bară, la procentul dorit: se salvează imediat, cu „Anulează” câteva secunde.'],
     ['Anunță operatorii', 'Butonul de lângă departament le trimite programul nou.'],
     ['Printează programul', 'Export A4 sau A3, pe săptămână sau pe un interval ales.'],
   ], detalii: ['Alt ținut la tragere mută lucrarea într-o fereastră separată; Alt și Shift fac o copie.', '„Auto populează” adaugă comenzile cu termen fix din săptămâna afișată.', 'Poți vedea o săptămână sau două alăturate și poți deschide o săptămână în altă fereastră, de exemplu pe al doilea monitor.', '„Task fără comandă” rezervă timp pe un departament pentru întreținere sau altceva.', 'Pinul ține un cartonaș sus. Bifa verde trece toată comanda la Livrate.', 'Rândurile de departamente se aranjează pe unul sau mai multe rânduri, din butonul de configurare.', 'Pe telefon și pe iPad ții apăsat pe lucrare ca să o muți.'] },
   { id: 'operator', grup: 'Producție', nume: 'Mod Operator', href: '/operator', zona: 'mod_operator', rezumat: 'Lista de lucru a unui departament pentru o zi, cu butoane mari și fără altceva pe ecran.', pasi: [
     ['Alege departamentul și ziua', 'Dacă ai un singur departament, este deja ales.'],
     ['Pregătește lucrarea', 'Citești instrucțiunile, verifici referințele și deschizi dosarul cu Explorer.'],
-    ['START, progres, Gata', 'Bara se trage pe reperele departamentului. 100% nu înseamnă terminat: confirmi cu Gata.'],
+    ['START, progres, Gata', 'Apeși pe bară, la reperul sau procentul dorit. 100% nu înseamnă terminat: confirmi cu Gata.'],
     ['Pauză', 'Când pornești altă lucrare, cea dinainte intră singură în pauză.'],
     ['Problemă', 'Scrii ce s-a întâmplat. Colegii desemnați primesc o alertă, iar lucrarea se colorează în calendar.'],
     ['Nu mai ajungi azi', 'Din Acțiuni împingi lucrarea pe ziua următoare și îi anunți pe cei care planifică.'],
